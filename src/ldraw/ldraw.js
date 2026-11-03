@@ -580,6 +580,15 @@ const r1 = (v) => Math.round(v * 10) / 10;
 //   height-error 高度差无法用凸点解释 —— 目录 h 定义与官方几何矛盾（硬错误，ok=false）
 //   missing      官方库无此编号
 //
+// **圆盘类（wheel）：h 不是实心体高度，不能按网格口径核对。**
+// 轮毂/轮胎目录条目的 size/h 描述的是「外接圆占用的格与片」，由外径除 20/8 后取整得到
+// （11208 外径 36.4 LDU → size [2,1]、h 5）。官方 bbox 是圆的**轴向厚度**（11208 25 LDU > 40），
+// 两者语义不同，直接比对必然报 height-error。这类差异可由 wheel 字段（官方实测的
+// outer/bore/axis/cy）完整解释，不构成目录写错，因此降级为过时口径下的可解释差异。
+// 只看高度（y）：x/z 仍是真实占用格，超出/小于照样如实报 protrudes / smaller。
+// 判定依据是 `wheel` 字段的存在，而不是 category 名字——category 是人工分类，
+// wheel 字段才是生成器从 .dat 放射剖面实测出来的语义标记。
+//
 // 包围盒只能核对「外形占多高多大」，核对不了「凸点长在哪一面、有几个」。目录里
 // sideFaces/sideRows 是手写参数，装配引擎直接拿它生成侧凸点坐标，写错会让侧装件
 // 扣在空气上却又自洽通过校验。因此这里额外拿官方 .dat 实测的 sideStuds 对账：
@@ -603,6 +612,10 @@ export function verifyPart(def, box, opts = {}) {
     if (Math.abs(axes.y.measured - (expected.y + 4)) <= 0.5) {
       flags.push('stud-offset');
       axes.y = { ...axes.y, ok: true, note: '官方几何含顶部凸点 +4 LDU，实体占位一致' };
+    } else if (def.wheel) {
+      // 圆盘件：h 是外径取整片数，官方 bbox 是轴向厚度——两者语义不同（见函数头注释）
+      flags.push('round-profile');
+      axes.y = { ...axes.y, ok: true, note: '圆盘件：h 为外径取整片数，官方 bbox 为轴向厚度，语义不同' };
     } else {
       flags.push('height-error');
     }
@@ -658,43 +671,67 @@ export function officialSideRows(studs) {
   return rows;
 }
 
-// 目录声明（sideFaces/sideRows）与官方实测侧凸点对账。返回 null 表示无可比信息。
+// 目录声明与官方实测侧凸点对账。返回 null 表示无可比信息。
 //
-// 只在「目录自认有侧装接口」时才核对：sideFaces 已声明，或 kind 是 snot/bracket。
+// 只在「目录自认有侧装接口」时才核对：显式 sideStuds、sideFaces 已声明，或 kind 是 snot/bracket。
 // 否则零件没有侧装面，把它的外凸销/夹口/把柄当侧凸点比对会全是误报。
+//
+// **声明口径优先级**（仅在零件自认有侧装面时适用）：
+//   ① 显式 `sideStuds` 数组（每项自带面朝向与行高，是目录对该件侧接口最完整的陈述）；
+//   ② `sideFaces` + `sideRows`：只能给「面 × 行」，每面点数要按该面宽度推。
+//
+// ② 的推导对**基板与墙板等长**的支架成立，对墙板比基板长的支架（如 1×2 基板配 1×4 墙板的
+// 2436 / 28802）必然算少：基板宽 2 格 → 推出 2 个侧凸点，官方实测 4 个，于是误报
+// `side-count-mismatch`。这类件的目录本来就写了 4 个显式侧凸点，按 ① 比对才是它们的真实声明。
+//
+// 范围仍由 sideFaces / kind 决定：只有自认有侧装面的件才核对。像 4274 这类
+// 「technic 销 + 一根横向凸点」的件不声明 sideFaces，其 sideStuds 描述的是销自身朝向，
+// 不在本函数的核对范围内（行高基准也由销的建模方式决定，不是支架墙板那一套）。
 export function verifySideStuds(def, officialSideStuds) {
-  const declared = Array.isArray(def.sideFaces) ? def.sideFaces : null;
-  const claimsSide = (declared && declared.length) || def.kind === 'snot' || def.kind === 'bracket';
+  const faceField = Array.isArray(def.sideFaces) ? def.sideFaces : null;
+  const claimsSide = (faceField && faceField.length) || def.kind === 'snot' || def.kind === 'bracket';
   if (!claimsSide) return null;
+  const explicit = Array.isArray(def.sideStuds) && def.sideStuds.length ? def.sideStuds : null;
+  const declaredFaces = explicit
+    ? [...new Set(explicit.map((s) => s[3]).filter(Boolean))].sort()
+    : faceField && faceField.length ? [...new Set(faceField)].sort() : null;
   const measured = groupSideStuds(officialSideStuds);
   const measuredFaces = Object.keys(measured).sort();
   if (!measuredFaces.length) return null;
-  if (!declared || !declared.length) {
+  if (!declaredFaces || !declaredFaces.length) {
     return { flag: 'side-faces-missing', declaredFaces: [], measuredFaces, measuredCount: measuredFaces.length };
   }
-  const declaredFaces = [...new Set(declared)].sort();
   if (declaredFaces.join(',') !== measuredFaces.join(',')) {
     return { flag: 'side-face-mismatch', declaredFaces, measuredFaces };
   }
-  const rows = def.sideRows || (def.h >= 5 ? [1.25, 3.75] : [1.75]);
-  // 每面凸点数：目录用 sideRows × 该面宽度推期望数，官方按实测点个数
+
+  // 逐面声明：显式数组按条目数；否则按 sideRows × 该面宽度推期望数（旧口径）。
+  const gridRows = def.sideRows || (def.h >= 5 ? [1.25, 3.75] : [1.75]);
+  const declaredRowsByFace = {};
   const counts = {};
   for (const face of measuredFaces) {
-    const span = face === '+z' || face === '-z' ? def.size[0] : def.size[1];
-    counts[face] = { declared: rows.length * span, measured: measured[face].length };
+    if (explicit) {
+      const list = explicit.filter((s) => s[3] === face);
+      declaredRowsByFace[face] = [...new Set(list.map((s) => Math.round(s[1] * STUDS_TO_PLATES * 100) / 100))].sort((a, b) => a - b);
+      counts[face] = { declared: list.length, measured: measured[face].length };
+    } else {
+      const span = face === '+z' || face === '-z' ? def.size[0] : def.size[1];
+      declaredRowsByFace[face] = [...new Set(gridRows)].sort((a, b) => a - b);
+      counts[face] = { declared: gridRows.length * span, measured: measured[face].length };
+    }
   }
   const badCount = measuredFaces.find((f) => counts[f].declared !== counts[f].measured);
   if (badCount) {
-    return { flag: 'side-count-mismatch', counts, offendingFace: badCount, declaredRows: rows };
+    return { flag: 'side-count-mismatch', counts, offendingFace: badCount, declaredRows: declaredRowsByFace[badCount] };
   }
   // 行高对账：目录每一行的 y（片）都必须能在官方实测行高里找到对应项，反之亦然。
   // 只比数量会漏掉「整体平移一片」这类错误——朝向与个数都不变，但侧装件全错位。
   const officialRows = officialSideRows(officialSideStuds);
-  const declaredRows = [...new Set(rows)].sort((a, b) => a - b);
   const rowDiff = {};
   let rowOffender = null;
   for (const face of measuredFaces) {
     const want = officialRows[face] || [];
+    const declaredRows = declaredRowsByFace[face];
     const same = want.length === declaredRows.length
       && want.every((v, i) => Math.abs(v - declaredRows[i]) <= ROW_TOL);
     if (!same) {
@@ -703,7 +740,7 @@ export function verifySideStuds(def, officialSideStuds) {
     }
   }
   if (rowOffender) {
-    return { flag: 'side-row-mismatch', rows: rowDiff, offendingFace: rowOffender, declaredRows };
+    return { flag: 'side-row-mismatch', rows: rowDiff, offendingFace: rowOffender, declaredRows: declaredRowsByFace[rowOffender] };
   }
   return null;
 }
