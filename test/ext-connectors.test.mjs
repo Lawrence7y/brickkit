@@ -302,3 +302,30 @@ test('回归：mecha / lantern / cottage / demo-ext-part 与修复前一致（0 
     assert.equal(r.stats.parts, n, `${name} 零件数`);
   }
 });
+
+// ---------------------------------------------------------------- 转角件缺格方向
+test('转角件（2357/2420/14719）的缺格方向与官方高度图一致：缺 (sx-1,0)，碰撞盒不得覆盖该格', () => {
+  // 用生成器产 boxes 的同一套权威工具（双向首撞高度图）确认真值：
+  // 2×2 corner 的 (1,0) 格 top/bottom 均为 null（该格无材料），其余三格有材料。
+  // 旧实现把缺格当成 (sx-1,sz-1)=(1,1)，碰撞盒覆盖 (0,0)(1,0)(0,1) —— 空腔当实体、实心当空腔。
+  for (const id of ['2357', '2420', '14719']) {
+    const def = cat.parts[id];
+    assert.equal(def.kind, 'corner', `${id} 应为 corner`);
+    // 顶凸点：无实测 studCells 时，缺格不应输出凸点（localCells 用 (sx-1,0)）
+    const p = { id: 'x', part: id, at: [0, 0, 0], step: 1 };
+    const tops = partConnectors(p, def).studs.filter((s) => s.kind === 'top');
+    const cells = new Set(tops.map((s) => `${Math.floor(s.pos[0])},${Math.floor(s.pos[2])}`));
+    assert.ok(!cells.has('1,0'), `${id} 的 (1,0) 格是空腔，不应有凸点（实际 ${[...cells].join(' ')}）`);
+    // 碰撞盒：在世界占位上，本地 (1,0) 格中心不应被任何盒覆盖
+    const boxes = partBoxes(p, def);
+    const cx = 1.5, cz = 0.5;  // (i,k)=(1,0) 格中心的世界坐标（at=[0,0,0]、rot=0）
+    const covered = boxes.some((b) => cx >= b.x0 && cx <= b.x1 && cz >= b.z0 && cz <= b.z1);
+    assert.equal(covered, false, `${id} 的 (1,0) 是空腔，碰撞盒不应覆盖它；实际盒 ${JSON.stringify(boxes.map((b) => [b.x0, b.x1, b.z0, b.z1]))}`);
+    // 其余三格必须被覆盖
+    for (const [i, k] of [[0, 0], [0, 1], [1, 1]]) {
+      const x = i + 0.5, z = k + 0.5;
+      const hit = boxes.some((b) => x >= b.x0 && x <= b.x1 && z >= b.z0 && z <= b.z1);
+      assert.equal(hit, true, `${id} 的 (${i},${k}) 有材料，碰撞盒必须覆盖`);
+    }
+  }
+});

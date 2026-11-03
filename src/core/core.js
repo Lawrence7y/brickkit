@@ -400,8 +400,17 @@ export function studLevels(def) {
 export function localCells(def) {
   const [sx, sz] = def.size, out = [];
   const cellSet = Array.isArray(def.studCells) ? new Set(def.studCells.map(([i, k]) => `${i},${k}`)) : null;
+  // L 形转角件缺的那一格。
+  //
+  // 优先用实测：扩展目录从官方 .dat 提取的 studCells 就是「哪几格有顶凸点」的实测结果，
+  // 缺格自然由缺席表达，不要再额外剔除（2357/2420 实测 (0,0)(0,1)(1,1)，缺 (1,0)）。
+  // 只有完全没有实测时才退回几何约定，且方位取 (sx-1, 0)：
+  // 官方 2×2 corner（2357/2420/14719）的双向首撞高度图（heightMapColumns，生成器产 boxes
+  // 用的同一套）显示 (1,0) 格 top/bottom 均为 null（无材料），其余三格有材料；
+  // 旧代码假设的 (sx-1, sz-1) 是错的。
+  const cornerGap = def.kind === 'corner' && !cellSet ? { i: sx - 1, k: 0 } : null;
   for (let i = 0; i < sx; i++) for (let k = 0; k < sz; k++) {
-    if (def.kind === 'corner' && i === sx - 1 && k === sz - 1) continue;
+    if (cornerGap && i === cornerGap.i && k === cornerGap.k) continue;
     let stud = false;
     if (!def.tile && !def.noTopStuds && def.studs !== 0 && !def.centerStuds) {
       if (cellSet) stud = cellSet.has(`${i},${k}`);
@@ -508,7 +517,11 @@ export function partBoxes(p, def) {
       }
     }
   } else if (def.kind === 'corner') {
-    localBoxes.push([-hx, hx, 0, H, -hz, 0], [-hx, 0, 0, H, 0, hz]);
+    // L 形转角：缺本地格 (sx-1, 0)，覆盖剩下三格。证据是官方几何的双向首撞高度图
+    // （heightMapColumns，生成器产 boxes 用的同一套）：2×2 corner 的 (1,0) 格 top/bottom 均为 null
+    // （该格无材料），其余三格有材料。旧实现写 [-hx,hx]×[-hz,0] + [-hx,0]×[0,hz]，
+    // 覆盖 (0,0)(1,0)(0,1) 而漏掉 (1,1)——正好把空腔格当实体、把实心格当空腔，结论与真实几何相反。
+    localBoxes.push([-hx, 0, 0, H, -hz, hz], [0, hx, 0, H, 0, hz]);
   } else if (def.kind === 'bracket') {
     // P0-b 守卫：ext 支架必须带实测 vH/dir（缺字段时 NaN 经 r6 静默归 0 → 竖板零高度盒 → 穿模假阴性）
     if (typeof def.vH !== 'number' || !Number.isFinite(def.vH) || (def.dir !== 'up' && def.dir !== 'down')) {
