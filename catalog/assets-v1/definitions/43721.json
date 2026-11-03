@@ -9,7 +9,7 @@
   "source": {
     "kind": "catalog-entry",
     "ref": "catalog/parts.json",
-    "sha256": "0170b1bc4f0bfb6d63c278f84bf15a81eb57f483f94f2a65b004d9cdfc9393a0",
+    "sha256": "5c804020d1e491b7b282eb31c4b174ba0472ba2e02d4fcbf8f3d29448c6684fb",
     "license": "CC BY 2.0",
     "licenseUrl": "https://library.ldraw.org/license",
     "extractor": "assets-v1/build-definition@1",
@@ -87,7 +87,7 @@
     "evidence": {
       "grade": "inferred",
       "method": "按 kind/size/h 单盒推导",
-      "recordedAt": "2026-11-01T11:20:33.427Z",
+      "recordedAt": "2026-11-03T12:08:23.776Z",
       "recordedBy": "assets-v1/build-definition"
     }
   },
@@ -196,9 +196,9 @@
     "evidenceRefs": [
       "catalog/ldraw/parts/43721.dat"
     ],
-    "recordedAt": "2026-11-01T11:20:33.427Z",
+    "recordedAt": "2026-11-03T12:08:23.776Z",
     "recordedBy": "assets-v1/build-definition"
   },
   "_buildWarnings": [],
-  "contentHash": "5d73d564cb32a6e3be20dcf526f8e52a7c79f7989e4231512c9866ca6a224ca1"
+  "contentHash": "1dac9d790d0fc9e643a8ce959e36007f48b6cf6d093d0cca0ae2943529da7422"
 }

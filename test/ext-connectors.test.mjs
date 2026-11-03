@@ -329,3 +329,16 @@ test('转角件（2357/2420/14719）的缺格方向与官方高度图一致：�
     }
   }
 });
+
+// ---------------------------------------------------------------- 逐字段坐标可信度
+test('4081b：sideStudsFrame=mismatch 只否定侧凸点，不得连坐精选目录自有的 clips', () => {
+  // 精选 size [1,1]、扩展 [1,2] → 合并只给 sideStudsFrame 打 'mismatch'（扩展的 2 个侧凸点
+  // 确实没有可信基准，丢掉是对的）；但精选目录自己手写的 clips 与扩展目录无关，必须照常生成。
+  // 旧实现把它算成整件不可信，引擎输出 0 个夹口。
+  const def = cat.parts['4081b'];
+  assert.equal(def.sideStudsFrame, 'mismatch', '前提：该件的侧凸点坐标系确实不可信');
+  const c = partConnectors({ id: 'x', part: '4081b', at: [0, 0, 0], step: 1 }, def);
+  const clips = c.receptors.filter((r) => r.kind === 'clip');
+  assert.equal(clips.length, 1, `精选目录声明 1 个夹口，引擎必须输出 1 个（实际 ${clips.length}）`);
+  assert.equal(c.studs.filter((s) => s.kind === 'side').length, 0, '不可信的侧凸点仍必须被挡掉');
+});

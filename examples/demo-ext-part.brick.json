@@ -3,7 +3,9 @@
  "version": "0.2",
  "meta": {
   "name": "扩充目录零件演示",
-  "front": "+z"
+  "front": "+z",
+  "allowScattered": true,
+  "note": "扩充目录零件演示：三个 3386 圆柱并排摆放，本来就不构成一个模型（2026-11-01 连接层修复 F4 后需显式声明 allowScattered，否则会被默认散件门禁点名）"
  },
  "parts": [
   {

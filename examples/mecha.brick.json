@@ -1736,8 +1736,8 @@
       "rot": 0,
       "up": "+y",
       "snot": 0,
-      "step": 10,
-      "module": "head",
+      "step": 7,
+      "module": "back_armor",
       "mount": "p47",
       "status": "confirmed",
       "confidence": 0.99,
@@ -1780,8 +1780,8 @@
       "rot": 0,
       "up": "+y",
       "snot": 0,
-      "step": 10,
-      "module": "head",
+      "step": 7,
+      "module": "back_armor",
       "mount": "p68",
       "status": "confirmed",
       "confidence": 0.98,
@@ -1898,6 +1898,16 @@
         "p58",
         "p59"
       ],
+      "groups": [
+        [
+          "p56",
+          "p57"
+        ],
+        [
+          "p58",
+          "p59"
+        ]
+      ],
       "pivot": [
         1,
         20,
@@ -1928,6 +1938,16 @@
         "p61",
         "p62",
         "p63"
+      ],
+      "groups": [
+        [
+          "p60",
+          "p61"
+        ],
+        [
+          "p62",
+          "p63"
+        ]
       ],
       "pivot": [
         1,

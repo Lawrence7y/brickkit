@@ -9,7 +9,7 @@
   "source": {
     "kind": "catalog-entry",
     "ref": "catalog/parts.json",
-    "sha256": "0170b1bc4f0bfb6d63c278f84bf15a81eb57f483f94f2a65b004d9cdfc9393a0",
+    "sha256": "5c804020d1e491b7b282eb31c4b174ba0472ba2e02d4fcbf8f3d29448c6684fb",
     "license": "CC BY 2.0",
     "licenseUrl": "https://library.ldraw.org/license",
     "extractor": "assets-v1/build-definition@1",
@@ -61,17 +61,91 @@
       "datFile": "catalog/ldraw/parts/60623.dat",
       "sha256": "3eec68f5894ab1fa49f9b5d3a596ccf63d1e064c70a2675eaec4ee60e9cd7f8e",
       "bytes": 4956
-    }
+    },
+    "bboxLdu": [
+      5,
+      75,
+      9,
+      139,
+      -2,
+      12
+    ]
   },
   "collision": {
-    "shape": "none",
-    "state": "verified",
-    "boxes": [],
-    "occupiesVolume": false,
+    "shape": "boxes",
+    "state": "inferred",
+    "boxes": [
+      [
+        5,
+        12,
+        9,
+        139,
+        3,
+        7
+      ],
+      [
+        68,
+        75,
+        9,
+        139,
+        3,
+        7
+      ],
+      [
+        12,
+        68,
+        131,
+        139,
+        3,
+        7
+      ],
+      [
+        37,
+        43,
+        85,
+        131,
+        3,
+        7
+      ],
+      [
+        12,
+        68,
+        105,
+        111,
+        3,
+        7
+      ],
+      [
+        12,
+        68,
+        9,
+        85,
+        3,
+        7
+      ],
+      [
+        57,
+        75,
+        67,
+        85,
+        2,
+        8
+      ],
+      [
+        60,
+        72,
+        70,
+        82,
+        -2,
+        12
+      ]
+    ],
+    "complete": false,
+    "limitations": "门轴销尚未纳入；把手与面板浮雕为保守包围盒近似",
     "evidence": {
       "grade": "inferred",
-      "method": "按 kind/size/h 单盒推导",
-      "recordedAt": "2026-11-01T11:20:33.427Z",
+      "method": "目录 boxes 多盒分解（inferred）",
+      "recordedAt": "2026-11-03T12:08:23.776Z",
       "recordedBy": "assets-v1/build-definition"
     }
   },
@@ -119,9 +193,9 @@
       "note": "catalog/ldraw 中存在对应 .dat，渲染可走官方几何"
     },
     "collide": {
-      "state": "verified",
-      "boxCount": 0,
-      "note": "声明不占体积（occupies:false），碰撞视为空集"
+      "state": "inferred",
+      "boxCount": 8,
+      "note": "碰撞代理尚不完整：门轴销尚未纳入；把手与面板浮雕为保守包围盒近似"
     },
     "assemble": {
       "state": "measured",
@@ -137,9 +211,9 @@
     "evidenceRefs": [
       "catalog/ldraw/parts/60623.dat"
     ],
-    "recordedAt": "2026-11-01T11:20:33.427Z",
+    "recordedAt": "2026-11-03T12:08:23.776Z",
     "recordedBy": "assets-v1/build-definition"
   },
   "_buildWarnings": [],
-  "contentHash": "310c6d8be34bde4ad90322a8b1f5eb21ce796ac5b1204177abc91df5f934ebb5"
+  "contentHash": "0e04574887807037bb711b057e7bf96ea2da9d7b79d5b3bb52874b70baff332b"
 }

@@ -34,7 +34,7 @@ export function tryReadAssetIndex(assetsDir) {
 // 索引登记的源文件（仓库相对路径）。index.json 记录的是「生成索引时读到的源文件哈希」；
 // 源文件改过而没重跑 `assets compile`，索引就是过期的。拿过期索引核验 assetLock 等于
 // 用旧定义验证新模型，比没有索引更危险，所以这里要把过期状态显式查出来。
-const INDEX_SOURCE_FILES = ['catalog/parts.json', 'catalog/parts-ldraw.json', 'catalog/colors.json'];
+const INDEX_SOURCE_FILES = ['catalog/parts.json', 'catalog/parts-ldraw.json', 'catalog/colors.json', 'catalog/ldraw/manifest.json'];
 
 /**
  * 读文件并归一化行尾后取哈希。
@@ -54,6 +54,9 @@ export function staleAssetIndexSources(index, repoRoot) {
   if (!sources || typeof sources !== 'object' || !repoRoot) return [];
   const root = path.resolve(repoRoot);
   const stale = [];
+  if (fs.existsSync(path.join(root, 'catalog/ldraw/manifest.json')) && !sources.geometry) {
+    stale.push({ role: 'geometry', file: 'catalog/ldraw/manifest.json', reason: 'source-not-recorded' });
+  }
   for (const [role, meta] of Object.entries(sources)) {
     if (!meta || typeof meta.file !== 'string' || typeof meta.sha256 !== 'string') continue;
     const rel = meta.file.split('\\').join('/');

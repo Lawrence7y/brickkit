@@ -1,0 +1,100 @@
+{
+  "version": 1,
+  "note": "门销/销座接口特征（由 tools/gen-door-interfaces.mjs 从官方 .dat 生成）",
+  "parts": {
+    "60596": {
+      "part": "60596",
+      "interfaces": [
+        {
+          "kind": "socket",
+          "mate": "pin",
+          "c": [
+            -1.6,
+            0.75,
+            -0.25
+          ],
+          "r": 0.125,
+          "h": 0.5
+        },
+        {
+          "kind": "socket",
+          "mate": "pin",
+          "c": [
+            1.6,
+            0.75,
+            -0.25
+          ],
+          "r": 0.125,
+          "h": 0.5
+        },
+        {
+          "kind": "socket",
+          "mate": "pin",
+          "c": [
+            -1.6,
+            17.25,
+            -0.25
+          ],
+          "r": 0.125,
+          "h": 0.5
+        },
+        {
+          "kind": "socket",
+          "mate": "pin",
+          "c": [
+            1.6,
+            17.25,
+            -0.25
+          ],
+          "r": 0.125,
+          "h": 0.5
+        }
+      ],
+      "evidence": {
+        "sha256": "7c2dfe7f1adb69f8e530328b1d1427f04d3b19e7be8d1149699b761c668666d7",
+        "source": "catalog/ldraw/parts/60596.dat",
+        "primitives": [
+          "60596.dat:97",
+          "60596.dat:102",
+          "60596.dat:148",
+          "60596.dat:152"
+        ]
+      }
+    },
+    "60623": {
+      "part": "60623",
+      "interfaces": [
+        {
+          "kind": "pin",
+          "mate": "socket",
+          "c": [
+            -1.65,
+            17.25,
+            -0.25
+          ],
+          "r": 0.15,
+          "h": 0.5
+        },
+        {
+          "kind": "pin",
+          "mate": "socket",
+          "c": [
+            -1.65,
+            0.75,
+            -0.25
+          ],
+          "r": 0.15,
+          "h": 0.5
+        }
+      ],
+      "evidence": {
+        "sha256": "3eec68f5894ab1fa49f9b5d3a596ccf63d1e064c70a2675eaec4ee60e9cd7f8e",
+        "source": "catalog/ldraw/parts/60623.dat",
+        "primitives": [
+          "60623.dat:46",
+          "60623.dat:76"
+        ]
+      }
+    }
+  }
+}

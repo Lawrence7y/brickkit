@@ -5,7 +5,7 @@ import { LineSegments2 } from 'three/examples/jsm/lines/LineSegments2.js';
 import { LineSegmentsGeometry } from 'three/examples/jsm/lines/LineSegmentsGeometry.js';
 import { LineMaterial } from 'three/examples/jsm/lines/LineMaterial.js';
 import { cat, colorOf, luminance, partGeometry, baseMatrix, mechMatrix, mechRange, esc } from './geom.js';
-import { bom, PLATE } from '../core/core.js';
+import { bom, PLATE, validate } from '../core/core.js';
 
 const VIEW = { az: 32, el: 30 };     // 说明书固定视角：正面偏右、俯视 30°
 const PPU = 44;                      // 零件图：每格渲染像素
@@ -13,6 +13,23 @@ const MAIN = [1800, 900];            // 步骤主图渲染尺寸
 const MECH_ZH = { hinge: '合页', slide: '滑动', removable: '可取下' };
 const tick = () => new Promise((r) => setTimeout(r, 0));
 const V3 = THREE.Vector3;
+
+/** Bound notice text per page without dropping long warnings or splitting Unicode characters. */
+export function bookletNoticePages(report) {
+  const pages = []; let page = [], chars = 0;
+  for (const [kind, rows] of [['error', report.errors || []], ['warning', report.warnings || []]]) {
+    for (const row of rows) {
+      const text = Array.from(String(row.msg || row.code || '未说明的校验事项'));
+      for (let i = 0; i < text.length; i += 360) {
+        const msg = text.slice(i, i + 360).join('');
+        if (page.length && (chars + msg.length > 900 || page.length >= 6)) { pages.push(page); page = []; chars = 0; }
+        page.push({ kind, msg, continued: i > 0 }); chars += msg.length;
+      }
+    }
+  }
+  if (page.length) pages.push(page);
+  return pages;
+}
 
 export class Booklet {
   init() {
@@ -24,7 +41,7 @@ export class Booklet {
     sc.add(new THREE.HemisphereLight(0xffffff, 0xc9ccd2, 1.15));
     const key = new THREE.DirectionalLight(0xffffff, 1.0); key.position.set(-4, 10, 7); sc.add(key);
     this.cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 1, 2000);
-    this.mats = new Map(); this.lineMats = []; this.lineGeo = new Map();
+    this.mats = new Map(); this.lineMats = []; this.lineGeo = new WeakMap();
     this.glass = new THREE.MeshStandardMaterial({ color: 0xbcd3e0, roughness: 0.1, transparent: true, opacity: 0.75, side: THREE.DoubleSide });
   }
   mat(code, faded) {
@@ -41,20 +58,29 @@ export class Booklet {
     const m = { solid, line }; this.mats.set(k, m); return m;
   }
   makeGroup(part, code) {
-    const g = partGeometry(part), m = this.mat(code, false);
+    const key = `${part}|${code}`;
+    if (!this.geometryCache.has(key)) this.geometryCache.set(key, this.geometryFor(part, code));
+    const g = this.geometryCache.get(key), m = this.mat(code, false);
     const group = new THREE.Group(); group.matrixAutoUpdate = false;
-    let lg = this.lineGeo.get(part);
-    if (!lg) { lg = new LineSegmentsGeometry().fromEdgesGeometry(g.edges); this.lineGeo.set(part, lg); }
+    let lg = this.lineGeo.get(g.edges);
+    if (!lg) {
+      lg = new LineSegmentsGeometry().setPositions(g.edges.getAttribute('position')?.array || []);
+      this.lineGeo.set(g.edges, lg);
+    }
     const mesh = new THREE.Mesh(g.main, m.solid), lines = new LineSegments2(lg, m.line);
     group.add(mesh, lines);
     if (g.glass) group.add(new THREE.Mesh(g.glass, this.glass));
-    return { group, mesh, lines, localBox: g.main.boundingBox };
+    const extras = (g.extras || []).map((e) => ({ mesh: new THREE.Mesh(e.geo, this.mat(e.code, false).solid), code: e.code }));
+    for (const e of extras) group.add(e.mesh);
+    return { group, mesh, lines, extras, localBox: g.bbox || g.main.boundingBox, geometrySource: g.fromLdraw ? 'ldraw' : 'param' };
   }
-  load(model, plan) {
+  load(model, plan, { geometryFor = (part) => partGeometry(part), report } = {}) {
     this.init();
     if (this.root) this.scene.remove(this.root);
     this.root = new THREE.Group(); this.scene.add(this.root);
     this.model = model; this.plan = plan; this.thumbs = new Map();
+    this.geometryFor = geometryFor; this.geometryCache = new Map();
+    this.report = report || validate(model, cat);
     const idx = new Map(plan.steps.map((s, i) => [s.n, i]));
     this.attachIdx = new Map([...plan.subs.values()].map((s) => [s.id, idx.get(s.attachStep)]));
     this.objs = [];
@@ -78,6 +104,7 @@ export class Booklet {
       M.premultiply(T.makeTranslation(0, (staged(o) ? -this.subMin.get(o.sub) * PLATE : 0) + lift(o), 0));
       o.group.matrix.copy(M); o.group.matrixWorldNeedsUpdate = true;
       const m = this.mat(o.p.color, !!fade(o)); o.mesh.material = m.solid; o.lines.material = m.line;
+      for (const e of o.extras) e.mesh.material = this.mat(e.code, !!fade(o)).solid;
       box.union(tmp.copy(o.localBox).applyMatrix4(M));
     }
     return box;
@@ -147,7 +174,9 @@ export class Booklet {
     const invRows = bom(model, cat, (p) => cat.parts[p.part]);
     const INV_PER = 24, invPages = Math.max(1, Math.ceil(invRows.length / INV_PER));
     const mechs = this.mechs;
-    const total = 1 + steps.length + (mechs.length ? 1 : 0) + invPages;
+    const noticePages = bookletNoticePages(this.report);
+    const noticeCount = this.report.errors.length + this.report.warnings.length;
+    const total = 1 + noticePages.length + steps.length + (mechs.length ? 1 : 0) + invPages;
     let n = 0;
     const emit = async (html) => { await tick(); return onPage(html, n++, total) !== false; };
     const foot = () => `<footer class="pg-foot"><span>${esc(name)}</span><span class="pg-n">${n + 1}</span></footer>`;
@@ -160,9 +189,14 @@ export class Booklet {
     // 封面
     let img = this.url(this.shot(this.pose(final), { W: 1800, H: 1040, pad: 0.04, view: { az: 30, el: 24 }, lw: 2.2 }));
     const nParts = this.objs.length, nMech = mechs.length;
-    if (!(await emit(`<article class="page cover"><header class="cv-head"><p class="cv-kicker">拼装图纸</p><h2 class="cv-title">${esc(name)}</h2>${model.meta?.description ? `<p class="cv-desc">${esc(model.meta.description)}</p>` : ''}</header>
+    if (!(await emit(`<article class="page cover"><header class="cv-head"><p class="cv-kicker">拼装图纸</p><h2 class="cv-title">${esc(name)}</h2>${model.meta?.description ? `<p class="cv-desc">${esc(model.meta.description)}</p>` : ''}${noticeCount ? `<p class="cv-notice">本图纸含 ${noticeCount} 条待核查事项，请先阅读下一页。</p>` : ''}</header>
       <div class="p-img"><img src="${img}" alt="${esc(name)} 完整模型"></div>
       <footer class="cv-foot"><div class="cv-stats"><span><b>${nParts}</b>个零件</span><span><b>${steps.length}</b>步</span>${nMech ? `<span><b>${nMech}</b>处可开合</span>` : ''}${subs.length ? `<span><b>${subs.length}</b>个子组件</span>` : ''}</div><span class="cv-brand">brickkit</span></footer></article>`))) return;
+
+    for (const [i, rows] of noticePages.entries()) {
+      const notices = rows.map((r) => `<li><b>${r.kind === 'error' ? '错误' : '警告'}${r.continued ? '（续）' : ''}</b><p>${esc(r.msg)}</p></li>`).join('');
+      if (!(await emit(`<article class="page validation-page"><header class="pg-title"><h3>校验与待确认事项${noticePages.length > 1 ? ` ${i + 1}/${noticePages.length}` : ''}</h3><p>请对照模型与实物核查</p></header><ul class="book-notices">${notices}</ul>${foot()}</article>`))) return;
+    }
 
     // 每一步
     for (const [i, st] of steps.entries()) {

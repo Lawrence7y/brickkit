@@ -12,7 +12,8 @@ import os from 'node:os';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 
-const SRC = 'catalog/ldraw-full';
+// This regression needs only the distributed dependency closure, not a local full library.
+const SRC = 'catalog/ldraw';
 
 /** 递归收集一个 .dat 及其全部引用（parts/、p/、p/8/、p/48/ 都收），返回 Map<相对路径, 内容> */
 function collect(libRoot, startRel) {

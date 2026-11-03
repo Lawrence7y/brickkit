@@ -839,7 +839,75 @@ export function mechMatrix(m, v, out = new THREE.Matrix4()) {
   else out.makeTranslation(m.offset[0] * v, m.offset[1] * PLATE * v, m.offset[2] * v);
   return out;
 }
+
+const _composeMech = new THREE.Matrix4(), _composeTranslation = new THREE.Matrix4(), _composeOffset = new THREE.Vector3();
+/** Compose the displayed pose without changing the assembly base or model coordinates.
+ * Offsets are metric (stud) units; staging and drop are display-only translations.
+ * Mechanisms act in model space, then explosion/staging translates the result.
+ */
+export function composePartMatrix(o, out, target = false, staged = o.staged) {
+  out.copy(o.base);
+  for (const mm of o.mechs) out.premultiply(mechMatrix(mm.m, target ? mm.target : mm.cur, _composeMech));
+  _composeOffset.copy(target ? o.offTarget : o.off);
+  if (staged) _composeOffset.add(o.stageOff);
+  if (!target) {
+    const easedDrop = 1 - Math.pow(1 - o.drop, 3);
+    _composeOffset.y += (1 - easedDrop) * o.dropH;
+  }
+  return out.premultiply(_composeTranslation.makeTranslation(_composeOffset.x, _composeOffset.y, _composeOffset.z));
+}
 export const mechRange = (m) => (m.type === 'removable' ? [0, 1] : [m.range?.[0] ?? 0, m.range?.[1] ?? 1]);
 export const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 // 模型 JSON 是不可信输入：数值字段直接拼进 HTML 属性前先归一，杜绝 `1" onpointerover="…` 之类的逃逸
 export const num = (v, d = 0) => { const n = Number(v); return Number.isFinite(n) ? n : d; };
+
+/**
+ * 打开文件时的**可加载性**检查：只判「这份 JSON 能不能安全地作为模型载入」，
+ * 不判物理是否正确（重叠/悬空/未连接的零件允许带错打开，错误由 validate 面板展示）。
+ *
+ * 为什么要单独一层：`readFile` 旧实现只捕获 JSON.parse 异常，于是
+ * `{"parts":[{"part":"NOT_A_PART"}]}` 这类结构合法但内容非法的文件会**整个替换**
+ * 当前模型，场景直接变成 1 件坏模型。物理错误与数据不可加载是两件事：
+ *   - 数据不可加载 → 拒绝替换，保留当前模型；
+ *   - 数据可加载但物理有问题 → 正常打开，交给校验面板。
+ *
+ * 判据（任一不满足即拒绝）：
+ *   ① 顶层是对象，format 为 brickbuild，parts 是非空数组；
+ *   ② 每个实例有唯一的字符串 id、字符串 part、整数颜色；
+ *   ③ at 是 3 个有限数字；rot 为 90° 整数倍（缺省 0）；up 为六向之一（缺省 +y）；
+ *      snot / step / confidence 若给出必须是有限数字。
+ * 未知零件编号**不**视为不可加载（加载时跳过该件并计数，与旧行为一致）。
+ * @returns {{ok: true} | {ok: false, code: string, message: string, partIds?: string[]}}
+ */
+export function modelLoadProblem(model) {
+  const bad = (code, message, partIds) => ({ ok: false, code, message, ...(partIds ? { partIds } : {}) });
+  if (!model || typeof model !== 'object' || Array.isArray(model)) return bad('model-shape', '文件内容不是一个模型对象');
+  if (model.format !== 'brickbuild') return bad('model-format', `format 必须是 "brickbuild"，实际是 ${JSON.stringify(model.format)}`);
+  if (!Array.isArray(model.parts)) return bad('model-parts', 'parts 必须是数组');
+  if (!model.parts.length) return bad('model-parts-empty', 'parts 是空的，没有可以显示的内容');
+
+  const seen = new Set(), dup = [], badId = [], badPart = [], badColor = [], badAt = [], badRot = [], badUp = [], badNum = [];
+  const UPs = new Set(['+y', '-y', '+z', '-z', '+x', '-x']);
+  const finite = (v) => typeof v === 'number' && Number.isFinite(v);
+  for (const [i, p] of model.parts.entries()) {
+    const where = `parts[${i}]`;
+    if (!p || typeof p !== 'object' || Array.isArray(p)) { badAt.push(where); continue; }
+    const id = typeof p.id === 'string' && p.id ? p.id : null;
+    if (!id) badId.push(where); else if (seen.has(id)) dup.push(id); else seen.add(id);
+    if (typeof p.part !== 'string' || !p.part) badPart.push(id || where);
+    if (!Number.isInteger(p.color) || p.color < 0) badColor.push(id || where);
+    if (!Array.isArray(p.at) || p.at.length !== 3 || !p.at.every(finite)) badAt.push(id || where);
+    if (p.rot !== undefined && (!Number.isInteger(p.rot) || p.rot % 90 !== 0)) badRot.push(id || where);
+    if (p.up !== undefined && !UPs.has(p.up)) badUp.push(id || where);
+    for (const k of ['snot', 'step', 'confidence']) if (p[k] !== undefined && !finite(p[k])) badNum.push(`${id || where}.${k}`);
+  }
+  if (badId.length) return bad('part-id', `${badId.length} 个零件缺少字符串 id（${badId.slice(0, 4).join(', ')}）`, badId);
+  if (dup.length) return bad('part-id-duplicate', `零件 id 重复：${[...new Set(dup)].slice(0, 6).join(', ')}`, [...new Set(dup)]);
+  if (badPart.length) return bad('part-missing', `${badPart.length} 个零件缺少 part 编号（${badPart.slice(0, 4).join(', ')}）`, badPart);
+  if (badColor.length) return bad('part-color', `${badColor.length} 个零件的 color 不是非负整数（${badColor.slice(0, 4).join(', ')}）`, badColor);
+  if (badAt.length) return bad('part-at', `${badAt.length} 个零件的 at 不是 3 个有限数字（${badAt.slice(0, 4).join(', ')}）`, badAt);
+  if (badRot.length) return bad('part-rot', `${badRot.length} 个零件的 rot 不是 90° 的整数倍（${badRot.slice(0, 4).join(', ')}）`, badRot);
+  if (badUp.length) return bad('part-up', `${badUp.length} 个零件的 up 不是六向之一（${badUp.slice(0, 4).join(', ')}）`, badUp);
+  if (badNum.length) return bad('part-number', `${badNum.length} 处数值字段不是有限数字（${badNum.slice(0, 4).join(', ')}）`, badNum);
+  return { ok: true };
+}

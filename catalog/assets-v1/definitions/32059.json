@@ -51,12 +51,17 @@
     }
   },
   "geometry": {
-    "kind": "parametric",
+    "kind": "ldraw-mesh",
     "sizeStud": [
       6,
       4
     ],
     "heightPlate": 1,
+    "assetRef": {
+      "datFile": "catalog/ldraw/parts/32059.dat",
+      "sha256": "2a4ce2b1a4fd9c713410b0a1592f600cecfb51ca18727d7f88f2c2964339d95f",
+      "bytes": 6705
+    },
     "bboxLdu": [
       0,
       120,
@@ -82,7 +87,7 @@
     "evidence": {
       "grade": "inferred",
       "method": "按 kind/size/h 单盒推导",
-      "recordedAt": "2026-11-01T11:20:33.427Z",
+      "recordedAt": "2026-11-03T12:08:23.776Z",
       "recordedBy": "assets-v1/build-definition"
     }
   },
@@ -426,9 +431,9 @@
   ],
   "capabilities": {
     "render": {
-      "state": "inferred",
-      "geometryKind": "parametric",
-      "note": "无 .dat 镜像；只能按 kind/size/h 参数化近似，与真实外形有差异"
+      "state": "measured",
+      "geometryKind": "ldraw-mesh",
+      "note": "catalog/ldraw 中存在对应 .dat，渲染可走官方几何"
     },
     "collide": {
       "state": "inferred",
@@ -447,10 +452,12 @@
   "provenance": {
     "grade": "inferred",
     "method": "LDraw 官方 .dat 自动提取",
-    "evidenceRefs": [],
-    "recordedAt": "2026-11-01T11:20:33.427Z",
+    "evidenceRefs": [
+      "catalog/ldraw/parts/32059.dat"
+    ],
+    "recordedAt": "2026-11-03T12:08:23.776Z",
     "recordedBy": "assets-v1/build-definition"
   },
   "_buildWarnings": [],
-  "contentHash": "a634a6b5e56f7043f9f9c9be7f9c56ba4c52ce302c5899c5b3da986157bea10b"
+  "contentHash": "9f393caf6687e89bffbc23f62d0a7f26224cad732a5f2a4c42705404742d4666"
 }

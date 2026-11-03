@@ -211,7 +211,15 @@ test('实物样本：机甲翼关节行程改为「向外张开」后，行程�
   const m = JSON.parse(fs.readFileSync('examples/mecha.brick.json', 'utf8'));
   const r = validate(m, cat);
   assert.ok(!codes(r.errors).includes('mech-clearance'), `声明行程内不得碰撞，实际：${codes(r.errors).join(',')}`);
-  assert.ok(codes(r.warnings).includes('mech-rigid'), '左右两翼各为独立刚体，共轴联动——这条拓扑事实必须继续报出');
+  // 左右两翼各为独立刚体、共轴联动：这条拓扑事实现在**显式写进 mechanisms[].groups**，
+  // 所以不再以「未知的不连通」形式报 mech-rigid。删掉 groups 必须退回旧口径继续报——
+  // 否则「兼容老模型」就成了一句空话（见 test/mech-groups.test.mjs 的兼容性用例）。
+  assert.ok(!codes(r.warnings).includes('mech-rigid'),
+    `已在 groups 里显式声明分组，不应再报 mech-rigid：${codes(r.warnings).join(',')}`);
+  const legacy = JSON.parse(JSON.stringify(m));
+  for (const mech of legacy.mechanisms) delete mech.groups;
+  assert.ok(codes(validate(legacy, cat).warnings).includes('mech-rigid'),
+    '未声明 groups 的模型必须保持旧行为：继续报 mech-rigid');
 
   // 反向行程必须被拒：把前翼改成 0..30（向内摆）应立刻报 mech-clearance
   const flipped = JSON.parse(JSON.stringify(m));

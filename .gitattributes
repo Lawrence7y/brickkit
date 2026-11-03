@@ -1,0 +1,2 @@
+# Official geometry manifests hash exact file bytes; do not rewrite DAT line endings.
+catalog/ldraw/**/*.dat -text

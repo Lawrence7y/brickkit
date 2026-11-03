@@ -157,6 +157,10 @@ code{font:14px/1.6 "SF Mono",Menlo,Consolas,monospace;background:var(--soft);bor
 .cv-kicker{margin:0;font-size:max(14px,1.35cqw);font-weight:600;color:#0071E3;letter-spacing:.08em}
 .cv-title{margin:.6cqw 0 0;font-size:4.4cqw;line-height:1.1;font-weight:700;letter-spacing:-.02em}
 .cv-desc{margin:1cqw 0 0;font-size:max(14px,1.55cqw);color:#6E6E73;max-width:60cqw}
+.cv-notice{margin:1cqw 0 0;font-size:max(14px,1.45cqw);color:#9a5100}
+.book-notices{flex:1;min-height:0;margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:1.8cqw;font-size:max(14px,1.5cqw);line-height:1.5}
+.book-notices li{border-left:3px solid #bd7b2a;padding-left:1.4cqw;overflow-wrap:anywhere;white-space:pre-wrap}
+.book-notices b{font-weight:650}.book-notices p{margin:.4cqw 0 0}
 .cv-foot{display:flex;justify-content:space-between;align-items:flex-end;padding-top:1.6cqw;border-top:1px solid #E5E5EA}
 .cv-stats{display:flex;gap:3.4cqw;font-size:max(14px,1.4cqw);color:#6E6E73}
 .cv-stats span{display:flex;align-items:baseline;gap:.5cqw}

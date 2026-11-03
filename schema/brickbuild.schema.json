@@ -234,6 +234,18 @@
       },
       "minItems": 1
      },
+     "groups": {
+      "type": "array",
+      "description": "显式声明组内零件各自是一个刚体（同一转轴上多片独立零件同步运动，例如左右双翼各一套合页）。缺省时 parts 必须整体连通。每项是一个零件 id 数组；每组必须非空、刚性连通（只算凸点↔底孔这类锁死连接，转动副 bar↔clip / pin↔hole / 门铰 不算），并各自在声明转轴上找到真实铰接；所有组必须不重不漏地覆盖 parts，且恰好等于 parts 的刚性连通分量。",
+      "items": {
+       "type": "array",
+       "items": {
+        "type": "string"
+       },
+       "minItems": 1
+      },
+      "minItems": 1
+     },
      "pivot": {
       "type": "array",
       "items": {

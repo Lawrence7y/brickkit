@@ -2,13 +2,13 @@
   "format": "brickkit-asset-index",
   "version": "1.0.0",
   "generatedBy": "src/core/assets-v1/index.js#buildIndex",
-  "generatedAt": "2026-11-01T11:20:33.427Z",
+  "generatedAt": "2026-11-03T12:08:23.776Z",
   "profileId": "default-2026-10-26",
   "sourceHashes": {
     "curated": {
       "file": "catalog/parts.json",
-      "sha256": "0170b1bc4f0bfb6d63c278f84bf15a81eb57f483f94f2a65b004d9cdfc9393a0",
-      "bytes": 82606
+      "sha256": "5c804020d1e491b7b282eb31c4b174ba0472ba2e02d4fcbf8f3d29448c6684fb",
+      "bytes": 80147
     },
     "extracted": {
       "file": "catalog/parts-ldraw.json",
@@ -19,6 +19,11 @@
       "file": "catalog/colors.json",
       "sha256": "4652bcf5a0b385f59ac288e1e116d67fd1f43b23c87d6e12931a9006c757059c",
       "bytes": 3602
+    },
+    "geometry": {
+      "file": "catalog/ldraw/manifest.json",
+      "sha256": "a863b0a06f61017258fca1227ca181959ccee39cacfad48d96de8cd72a27ca3f",
+      "bytes": 206428
     }
   },
   "parts": [
@@ -1373,7 +1378,7 @@
     {
       "partId": "11208",
       "revision": "r1-curated",
-      "contentHash": "e6885f6f60761ef509266db2cd19e3ab4be4ad7182228d10795c622ae976aa4d",
+      "contentHash": "aff2c927aef81250621f94ddab39489263fece5ecfe05f691017467f2902e040",
       "definitionFile": "definitions/11208.json",
       "aliases": [],
       "capabilities": {
@@ -1402,7 +1407,7 @@
     {
       "partId": "11209",
       "revision": "r1-curated",
-      "contentHash": "babffca9ab65340d7562b78d62a84f13a2dae478acc68a47a881081b9c7a2877",
+      "contentHash": "1387408f83622170e26bd69ed319ef88b7ad0937dd6bf210bd61e00c5badb5ec",
       "definitionFile": "definitions/11209.json",
       "aliases": [],
       "capabilities": {
@@ -1430,7 +1435,7 @@
     {
       "partId": "11211",
       "revision": "r1-curated",
-      "contentHash": "cffb404ba9367a35d4d3de50fd17010bedf93a1375f51d0e69cf93d98d6f2dff",
+      "contentHash": "426b3ce6bf14129b7d979d41e3ea1f79bd3324992ed4703ca74392e2c167a97c",
       "definitionFile": "definitions/11211.json",
       "aliases": [],
       "capabilities": {
@@ -1974,14 +1979,14 @@
     {
       "partId": "11303",
       "revision": "r1-extracted",
-      "contentHash": "37079d38120afbcc15f9de1d963fad21b2582b770ca807f40c51f9545cdf71c9",
+      "contentHash": "23ffa32c4df6c84b59440023e3dd2bf45f4b02b8fb13fa8d822afae2b5d38f9d",
       "definitionFile": "definitions/11303.json",
       "aliases": [],
       "capabilities": {
         "render": {
-          "state": "inferred",
-          "geometryKind": "parametric",
-          "note": "无 .dat 镜像；只能按 kind/size/h 参数化近似，与真实外形有差异"
+          "state": "measured",
+          "geometryKind": "ldraw-mesh",
+          "note": "catalog/ldraw 中存在对应 .dat，渲染可走官方几何"
         },
         "collide": {
           "state": "unsupported",
@@ -2120,7 +2125,7 @@
     {
       "partId": "11476",
       "revision": "r1-curated",
-      "contentHash": "7c4add677ebbe0861282258590c6c96d01ca93514d5c7c57f002211eb80e4510",
+      "contentHash": "e5453a12a9e8c614966357544c98f2f123d8d0d4ef3d2214819e4d7338b24e6b",
       "definitionFile": "definitions/11476.json",
       "aliases": [],
       "capabilities": {
@@ -2150,7 +2155,7 @@
     {
       "partId": "11477",
       "revision": "r1-curated",
-      "contentHash": "c20cc77447ba57a566de7b7a7abd2fb7f3be8981196cab409419dffb32cb3cc1",
+      "contentHash": "9df4aae9c0f103b36f780d1dc58f3e8624cefef0ce6f60b993043d908df2a011",
       "definitionFile": "definitions/11477.json",
       "aliases": [],
       "capabilities": {
@@ -3662,7 +3667,7 @@
     {
       "partId": "14417",
       "revision": "r1-curated",
-      "contentHash": "ecf3ef84781edafd9135ef346fbc117199754064f930e84aaaacf69813775c7e",
+      "contentHash": "dd8d332b4157dafb09766a28f2dbff7702ff16b5afa7ba4136490c938e6af49f",
       "definitionFile": "definitions/14417.json",
       "aliases": [],
       "capabilities": {
@@ -3691,7 +3696,7 @@
     {
       "partId": "14418",
       "revision": "r1-curated",
-      "contentHash": "a8a0718d91dc81edbf639a7779b468eee5a47ad7908a70cc8f1c7751fc851a26",
+      "contentHash": "8812d706853e130fdb5f4e5b02e20db8f24e6792b892b53150e2750efaf34960",
       "definitionFile": "definitions/14418.json",
       "aliases": [],
       "capabilities": {
@@ -3986,7 +3991,7 @@
     {
       "partId": "14704",
       "revision": "r1-curated",
-      "contentHash": "a84c491dab361d3f258ec56e29b79af70fd2b6eaae90e30d1816d09eea9f4580",
+      "contentHash": "1b4c3fcbab39cb0aa1ff508669615ffdb88351ac4c79400996d84a2deca55cf1",
       "definitionFile": "definitions/14704.json",
       "aliases": [],
       "capabilities": {
@@ -4044,7 +4049,7 @@
     {
       "partId": "14716",
       "revision": "r1-curated",
-      "contentHash": "1fd234416de84ca434142066aa0bd76f941d6637f15671d3e171310a729eec4f",
+      "contentHash": "32231f16611643fad0b99ed56c0c002089995327bbb9679c63432154469a7817",
       "definitionFile": "definitions/14716.json",
       "aliases": [],
       "capabilities": {
@@ -4102,7 +4107,7 @@
     {
       "partId": "14719",
       "revision": "r1-curated",
-      "contentHash": "3c98a49fad2269786803a267d2bd738823fae611785fec82def5a875edb039a7",
+      "contentHash": "7c29712618d7cb5e7b129efeb984f73bebd7cf1b15956d0ce98a211ce46a9894",
       "definitionFile": "definitions/14719.json",
       "aliases": [],
       "capabilities": {
@@ -4236,7 +4241,7 @@
     {
       "partId": "14769",
       "revision": "r1-curated",
-      "contentHash": "70da165b5b596a3c3405faafba6d2120eb29cba11eeacedf75f1c6eb826d3a47",
+      "contentHash": "729fab3f51a69f7ad1d9b3e52224761fbf44977951a7f045e81aef0c5f6baf98",
       "definitionFile": "definitions/14769.json",
       "aliases": [],
       "capabilities": {
@@ -4320,7 +4325,7 @@
     {
       "partId": "15068",
       "revision": "r1-curated",
-      "contentHash": "4df59f42218a1b2a15754ee700a8e4328833278717899c96bfa5a32c4553f53e",
+      "contentHash": "c81def44d7ade4556fa5283888ad0e3dc72a5982ebd2e5e353d52221f9a035a8",
       "definitionFile": "definitions/15068.json",
       "aliases": [],
       "capabilities": {
@@ -4576,14 +4581,14 @@
     {
       "partId": "15207",
       "revision": "r1-extracted",
-      "contentHash": "b8c2589716cc118bfffd4a5f5a7f913cb611e5ab084ed1107339495c376039dd",
+      "contentHash": "c16201ce321173aea09f5a13efd92557bff5d5b673cd192b6acb9f444382687b",
       "definitionFile": "definitions/15207.json",
       "aliases": [],
       "capabilities": {
         "render": {
-          "state": "inferred",
-          "geometryKind": "parametric",
-          "note": "无 .dat 镜像；只能按 kind/size/h 参数化近似，与真实外形有差异"
+          "state": "measured",
+          "geometryKind": "ldraw-mesh",
+          "note": "catalog/ldraw 中存在对应 .dat，渲染可走官方几何"
         },
         "collide": {
           "state": "inferred",
@@ -5573,7 +5578,7 @@
     {
       "partId": "15573",
       "revision": "r1-curated",
-      "contentHash": "b612b8320b846e32d9d7c4e49ffe47d8fe12c98fc06f2c229e4858bc78e3f32d",
+      "contentHash": "31a5f554141f5ef12f20272b96d32bb3495c45dcb75820fee945a2ba565ae780",
       "definitionFile": "definitions/15573.json",
       "aliases": [],
       "capabilities": {
@@ -5943,7 +5948,7 @@
     {
       "partId": "15712",
       "revision": "r1-curated",
-      "contentHash": "ead0fe6d37cc1a6b4119e5a2de59490da3a3fd43841b01a29dde83ce97345a4e",
+      "contentHash": "8fb16cad147d6ad400d889cbb2e36f0dac307cedf341ee6732c6b0128c991382",
       "definitionFile": "definitions/15712.json",
       "aliases": [],
       "capabilities": {
@@ -7159,7 +7164,7 @@
     {
       "partId": "18654",
       "revision": "r1-curated",
-      "contentHash": "45e8bdd7ed2c2420aaac56689b94f8cda3ee6c9fe126be4bd3835b0b8fcd5bd1",
+      "contentHash": "208a23676e1e1799b145d80c9b807f2dd903ba217ac1f3323fab5678b1f8a9a1",
       "definitionFile": "definitions/18654.json",
       "aliases": [],
       "capabilities": {
@@ -7216,7 +7221,7 @@
     {
       "partId": "18674",
       "revision": "r1-curated",
-      "contentHash": "8814642f723a6c57def5a98543574d8f862c3a167465c55b7e8f4c1165c05df0",
+      "contentHash": "6ef4949a1f664b55064639bb9c953ec4ac8580e979ffbe3500e2d6d530b3cc84",
       "definitionFile": "definitions/18674.json",
       "aliases": [],
       "capabilities": {
@@ -7271,7 +7276,7 @@
     {
       "partId": "18677",
       "revision": "r1-curated",
-      "contentHash": "6c7d29bb3a63fd206a27b76c30388c7a1aeaae3582809db8d1805c1d636fe5a6",
+      "contentHash": "cff49ac13edbc2296cf7dc6b99c0e2214e288f61342b4cea81402083a8178c9c",
       "definitionFile": "definitions/18677.json",
       "aliases": [],
       "capabilities": {
@@ -7559,14 +7564,14 @@
     {
       "partId": "18892",
       "revision": "r1-extracted",
-      "contentHash": "fcc9490e77086d9018010aa0c75a8a66a2362538ea16214b9e437292ce17d6f9",
+      "contentHash": "b023f8f77293d25244777d510eb6908da0eeb92ff2d9850b31d207dc8ae33382",
       "definitionFile": "definitions/18892.json",
       "aliases": [],
       "capabilities": {
         "render": {
-          "state": "inferred",
-          "geometryKind": "parametric",
-          "note": "无 .dat 镜像；只能按 kind/size/h 参数化近似，与真实外形有差异"
+          "state": "measured",
+          "geometryKind": "ldraw-mesh",
+          "note": "catalog/ldraw 中存在对应 .dat，渲染可走官方几何"
         },
         "collide": {
           "state": "inferred",
@@ -11299,7 +11304,7 @@
     {
       "partId": "22385",
       "revision": "r1-curated",
-      "contentHash": "472a4b71036481deb46329890e3a05199ed47aed3135f1251a2432d138b7e132",
+      "contentHash": "ec31ea324930c8fc7207906e77740a27f2980d9f605b063631d9fe9024d54964",
       "definitionFile": "definitions/22385.json",
       "aliases": [],
       "capabilities": {
@@ -11661,7 +11666,7 @@
     {
       "partId": "22885",
       "revision": "r1-curated",
-      "contentHash": "ccf2674823d6e8bdb8691875b75adaccda094542976b822dfaf436455cb52e2a",
+      "contentHash": "51012edc9c17198f9683c67c1589685262458606e7870043425a41f3c03b9100",
       "definitionFile": "definitions/22885.json",
       "aliases": [],
       "capabilities": {
@@ -11748,14 +11753,14 @@
     {
       "partId": "22889",
       "revision": "r1-extracted",
-      "contentHash": "82ed2b9e896b19f9d4541bf60dafc207608fe6500de8d45820c905f04f09d609",
+      "contentHash": "977d58954e655a7371064b5a0f2b82d52055e5553fd6c636e3eab7f4325e4d0e",
       "definitionFile": "definitions/22889.json",
       "aliases": [],
       "capabilities": {
         "render": {
-          "state": "inferred",
-          "geometryKind": "parametric",
-          "note": "无 .dat 镜像；只能按 kind/size/h 参数化近似，与真实外形有差异"
+          "state": "measured",
+          "geometryKind": "ldraw-mesh",
+          "note": "catalog/ldraw 中存在对应 .dat，渲染可走官方几何"
         },
         "collide": {
           "state": "inferred",
@@ -11777,7 +11782,7 @@
     {
       "partId": "22890",
       "revision": "r1-curated",
-      "contentHash": "76e7e7ab49b25ac42a278279711c0b4430fdf04bb5b7756bb2c6384f7f2f8540",
+      "contentHash": "99a8b835f668724ed1e17621a83c0035fcea0349af3fd07e4266b9615f3d1ffd",
       "definitionFile": "definitions/22890.json",
       "aliases": [],
       "capabilities": {
@@ -12720,7 +12725,7 @@
     {
       "partId": "2357",
       "revision": "r1-curated",
-      "contentHash": "74554226ba26d237351a174ef7506a4da8e0841cfa8dedb3ec9c6cc7f188c779",
+      "contentHash": "6a30b98b9f047b8554521f4450d4722de309fda9bd607b139c4fba802a05382c",
       "definitionFile": "definitions/2357.json",
       "aliases": [],
       "capabilities": {
@@ -12743,7 +12748,7 @@
           "note": "连接器由 .dat/目录实测生成，尚未跑配对夹具，除已列入 fixture 的类型外不得宣称 verified"
         }
       },
-      "connectorCount": 5,
+      "connectorCount": 7,
       "sourceType": "curated"
     },
     {
@@ -14138,14 +14143,14 @@
     {
       "partId": "2412a",
       "revision": "r1-extracted",
-      "contentHash": "f459f47306d7f03f9166bcc881f49c18d41d97985148d0d388bd259f73200811",
+      "contentHash": "d7be0bfc0cf959a0ae9ddd51888a568b62a45a142e98df82c829617e55f8084c",
       "definitionFile": "definitions/2412a.json",
       "aliases": [],
       "capabilities": {
         "render": {
-          "state": "inferred",
-          "geometryKind": "parametric",
-          "note": "无 .dat 镜像；只能按 kind/size/h 参数化近似，与真实外形有差异"
+          "state": "measured",
+          "geometryKind": "ldraw-mesh",
+          "note": "catalog/ldraw 中存在对应 .dat，渲染可走官方几何"
         },
         "collide": {
           "state": "inferred",
@@ -14166,7 +14171,7 @@
     {
       "partId": "2412b",
       "revision": "r1-curated",
-      "contentHash": "5d1b2051c8266ab38665ae52c77dd9914f45644c2f4f3e4191c3635717183e33",
+      "contentHash": "64d09c9a2d55923fff7385101d98b5e91e36dabd373c61fd8cafb4e829f1b7f1",
       "definitionFile": "definitions/2412b.json",
       "aliases": [],
       "capabilities": {
@@ -14539,7 +14544,7 @@
     {
       "partId": "2420",
       "revision": "r1-curated",
-      "contentHash": "3e5ec46addd7135684e3efcd4ff0c990383c3b74df33e083a71869048b657814",
+      "contentHash": "2e3148ffb567dd61585ee1d5d12b9f50979222b06f8644ad9da1b0b81388d9da",
       "definitionFile": "definitions/2420.json",
       "aliases": [],
       "capabilities": {
@@ -14562,7 +14567,7 @@
           "note": "连接器由 .dat/目录实测生成，尚未跑配对夹具，除已列入 fixture 的类型外不得宣称 verified"
         }
       },
-      "connectorCount": 5,
+      "connectorCount": 7,
       "sourceType": "curated"
     },
     {
@@ -14740,7 +14745,7 @@
     {
       "partId": "24246",
       "revision": "r1-curated",
-      "contentHash": "4e7e9912ca5c6b49fe937c51061d17766c1e9b05a8ea9893d0e995236ab89970",
+      "contentHash": "b1abeeb642635337d52a139407a3c2aa79f95082b0f4bb4c19f84e742f55d8e2",
       "definitionFile": "definitions/24246.json",
       "aliases": [],
       "capabilities": {
@@ -14854,7 +14859,7 @@
     {
       "partId": "24299",
       "revision": "r1-curated",
-      "contentHash": "5db4246d72d1fd5be4e4197f467d8a2a4bf95875e0d1d047bf270a0c01080641",
+      "contentHash": "9f78e83583703a204855c66ffb66dbe3a635973b527d00a3e15e0bbaba8e6834",
       "definitionFile": "definitions/24299.json",
       "aliases": [],
       "capabilities": {
@@ -14883,7 +14888,7 @@
     {
       "partId": "2429c01",
       "revision": "r1-curated",
-      "contentHash": "c875fb352e208d02ffc29a1cb7f73cc66f98a8857146bb64b8bc1867a6f650d8",
+      "contentHash": "ded63e9f9a1270c21891d39b94e250057e130e54801326a3c681bf3f48d03597",
       "definitionFile": "definitions/2429c01.json",
       "aliases": [],
       "capabilities": {
@@ -14942,7 +14947,7 @@
     {
       "partId": "24307",
       "revision": "r1-curated",
-      "contentHash": "a7e6fd4be299a335a3bba545748238878807d6cf271ca56705b5c9863841348c",
+      "contentHash": "6248e3ef56134f3396af78564283befa43af8d393ec7f3321542473a184ef7f3",
       "definitionFile": "definitions/24307.json",
       "aliases": [],
       "capabilities": {
@@ -15029,7 +15034,7 @@
     {
       "partId": "24309",
       "revision": "r1-curated",
-      "contentHash": "88188c17b43e39763b173c6cac1fdb6998ab023ed09416222a734d8664d48b6f",
+      "contentHash": "e51c823cfcfb86f3b3903a57db5303efaff0d8d96c629baa168f2c66143dbe04",
       "definitionFile": "definitions/24309.json",
       "aliases": [],
       "capabilities": {
@@ -15057,7 +15062,7 @@
     {
       "partId": "2431",
       "revision": "r1-curated",
-      "contentHash": "8cded4b48ee23c9c9f75dad1dbf870ff7c2669e7e5fb65e93e48aac4b54961a4",
+      "contentHash": "3f852afe548283ed5ffc1720a0edaf24241c72bf8372926c535a8cf19f8f8a28",
       "definitionFile": "definitions/2431.json",
       "aliases": [],
       "capabilities": {
@@ -15113,14 +15118,14 @@
     {
       "partId": "2432",
       "revision": "r1-extracted",
-      "contentHash": "3bc67cdd012e67a3321df1161ad6b882264c9f5b20bd50ee34757be114fe63ed",
+      "contentHash": "88d395a536245069f73adf19b227b4ce16fbe77f6ca96bc97396c470c23c43d6",
       "definitionFile": "definitions/2432.json",
       "aliases": [],
       "capabilities": {
         "render": {
-          "state": "inferred",
-          "geometryKind": "parametric",
-          "note": "无 .dat 镜像；只能按 kind/size/h 参数化近似，与真实外形有差异"
+          "state": "measured",
+          "geometryKind": "ldraw-mesh",
+          "note": "catalog/ldraw 中存在对应 .dat，渲染可走官方几何"
         },
         "collide": {
           "state": "inferred",
@@ -15257,7 +15262,7 @@
     {
       "partId": "2436",
       "revision": "r1-curated",
-      "contentHash": "79bf437a72456e61d85c1af8d031f5ff228c9dec26f5420d88920a09ab9edd08",
+      "contentHash": "37e168d1fac63673191a04dbe5a130db15706100792766d706870630fde490ce",
       "definitionFile": "definitions/2436.json",
       "aliases": [],
       "capabilities": {
@@ -15572,7 +15577,7 @@
     {
       "partId": "2444",
       "revision": "r1-curated",
-      "contentHash": "704d191324717035fb1bdd341f60e9e9a93ce8cb36135b7c16114e33fcd10753",
+      "contentHash": "b664cb5ac0e3b24cadb130632ce05db8215b4c7f8c2317c64c2956112aea5399",
       "definitionFile": "definitions/2444.json",
       "aliases": [],
       "capabilities": {
@@ -15630,7 +15635,7 @@
     {
       "partId": "2445",
       "revision": "r1-curated",
-      "contentHash": "f6ac022791cce8b0ba102cee4848ce8d84e50b56734fe0309c16318e68ad22a5",
+      "contentHash": "372b45771f52664175c9acf00d2dcf9ce69289029f6585249106882e0259b5e9",
       "definitionFile": "definitions/2445.json",
       "aliases": [],
       "capabilities": {
@@ -15803,7 +15808,7 @@
     {
       "partId": "2453",
       "revision": "r1-curated",
-      "contentHash": "0529ecfb2b05c9372dd6a2f95308a10429cb4b67b0837111924d6ff90eb57ae8",
+      "contentHash": "2be1c4d98192b40ed13fd9d5adc8e23bf45a6921bfe83eb921e794b9f99efdd2",
       "definitionFile": "definitions/2453.json",
       "aliases": [],
       "capabilities": {
@@ -15890,7 +15895,7 @@
     {
       "partId": "2454",
       "revision": "r1-curated",
-      "contentHash": "bdceb334366cc19bef10afcb45abd4bedfb53498eb022ac3e67b058a5478035f",
+      "contentHash": "9f62ebecbe2b6c7ab22ba0bd964f408a21bbc0d05ab5ee7fe91934734cc11326",
       "definitionFile": "definitions/2454.json",
       "aliases": [],
       "capabilities": {
@@ -15977,7 +15982,7 @@
     {
       "partId": "2456",
       "revision": "r1-curated",
-      "contentHash": "ed1bac055968f1fece746666cedec2be309069f1819f7f6687c42a3970a19b6a",
+      "contentHash": "a7148049c1de8f1f2df454c98281ea353f93be3873dea697e45f54b4fbe09623",
       "definitionFile": "definitions/2456.json",
       "aliases": [],
       "capabilities": {
@@ -17531,7 +17536,7 @@
     {
       "partId": "25269",
       "revision": "r1-curated",
-      "contentHash": "6e9a1833305f384a14f005cf25f226378ada804d355346ae0923c073926fe99f",
+      "contentHash": "23cb0c070dc1552c99373ca1ef670f2381829f13f49be280ba4579f7ee87900c",
       "definitionFile": "definitions/25269.json",
       "aliases": [],
       "capabilities": {
@@ -17785,7 +17790,7 @@
     {
       "partId": "2540",
       "revision": "r1-curated",
-      "contentHash": "1dd168983b334ea4670dd0e0799d6b097981e6ae8aa85337f449ded19da2dcd0",
+      "contentHash": "39e89610c195b19583b5ca36e55a1bc60e84d611b9da358e4868d044013ee862",
       "definitionFile": "definitions/2540.json",
       "aliases": [],
       "capabilities": {
@@ -18751,7 +18756,7 @@
     {
       "partId": "26047",
       "revision": "r1-curated",
-      "contentHash": "e72cf8596c38312003fd9cbee8c10b9833c2d6e7856a47fa1165258452de1da5",
+      "contentHash": "88486c279e639cc269b7a6654b9140108a0a8a05fcfb1a157102a2d21b6d59cc",
       "definitionFile": "definitions/26047.json",
       "aliases": [],
       "capabilities": {
@@ -20060,7 +20065,7 @@
     {
       "partId": "2654",
       "revision": "r1-curated",
-      "contentHash": "f3d171105af38c50466f4d3edd974fabfdfaeb2aaaf3db2c92b1e5b4c7cc4b09",
+      "contentHash": "c7385735df650908256d1b4d1edc6dcd47f9f014133acf1f95c5bbfd8bfc728c",
       "definitionFile": "definitions/2654.json",
       "aliases": [],
       "capabilities": {
@@ -20408,7 +20413,7 @@
     {
       "partId": "26603",
       "revision": "r1-curated",
-      "contentHash": "b803bbc6e5298aca712b0aa06ef899594116b24fb3a1231fdc4c962934dfd3fd",
+      "contentHash": "b8958a3ce2079b2e626434b1bfa511ee0ef758d85a16f8d5b656abb95f602ca6",
       "definitionFile": "definitions/26603.json",
       "aliases": [],
       "capabilities": {
@@ -20436,7 +20441,7 @@
     {
       "partId": "26604",
       "revision": "r1-curated",
-      "contentHash": "db9c097550e552f8fb8f0a44ec8a1437849b0359ca67998a87200cea268f3848",
+      "contentHash": "155db9ced6271b40765d03c0b04e9ce433d58dfd628e5f0a3f0ff2946f9e4566",
       "definitionFile": "definitions/26604.json",
       "aliases": [],
       "capabilities": {
@@ -21638,14 +21643,14 @@
     {
       "partId": "27263",
       "revision": "r1-extracted",
-      "contentHash": "46ba76a6a1e499226c403482c5db50dc8119ad8f415560076b615cf777ee185d",
+      "contentHash": "d8b4e01255d7afba5bc5547d9e7f28ce6a5d6c125f0a0f7ce0ed8f1a0d358daa",
       "definitionFile": "definitions/27263.json",
       "aliases": [],
       "capabilities": {
         "render": {
-          "state": "inferred",
-          "geometryKind": "parametric",
-          "note": "无 .dat 镜像；只能按 kind/size/h 参数化近似，与真实外形有差异"
+          "state": "measured",
+          "geometryKind": "ldraw-mesh",
+          "note": "catalog/ldraw 中存在对应 .dat，渲染可走官方几何"
         },
         "collide": {
           "state": "inferred",
@@ -22205,7 +22210,7 @@
     {
       "partId": "2780",
       "revision": "r1-curated",
-      "contentHash": "99101de9d782f2d1d383da80483d1f1a22431865a88298c883c25b9228eb6d74",
+      "contentHash": "d9f40914a23c6fab8864e1f665fb06c805bb4160d8c221c0e0b87ccf37958ec7",
       "definitionFile": "definitions/2780.json",
       "aliases": [],
       "capabilities": {
@@ -22961,14 +22966,14 @@
     {
       "partId": "28324",
       "revision": "r1-extracted",
-      "contentHash": "d825d61262fba4cd8035b2d4bc001911c1f2efddde523b3f965532cffdbdbd78",
+      "contentHash": "90a6c359fbe29ca6e125a8619bacaed92e5303a6361190676118298fa2930eb0",
       "definitionFile": "definitions/28324.json",
       "aliases": [],
       "capabilities": {
         "render": {
-          "state": "inferred",
-          "geometryKind": "parametric",
-          "note": "无 .dat 镜像；只能按 kind/size/h 参数化近似，与真实外形有差异"
+          "state": "measured",
+          "geometryKind": "ldraw-mesh",
+          "note": "catalog/ldraw 中存在对应 .dat，渲染可走官方几何"
         },
         "collide": {
           "state": "inferred",
@@ -24001,7 +24006,7 @@
     {
       "partId": "2877",
       "revision": "r1-curated",
-      "contentHash": "4e81ce00e33655c9b02d44e05afcb3e747768672f7d3c77ddc1f57302b0b2344",
+      "contentHash": "bfb7be03bf6d2c3dfc4e073521b2737b1cec6b05299f202cb8e86212d916a890",
       "definitionFile": "definitions/2877.json",
       "aliases": [],
       "capabilities": {
@@ -24088,7 +24093,7 @@
     {
       "partId": "28802",
       "revision": "r1-curated",
-      "contentHash": "bdce603670f5fb3bf6e52bac02c7881f9f9a68818b2d4c8db19c6d63ccdd6798",
+      "contentHash": "d5de58831113d4aa05b4886d2ff84966f8e9978a63d1bbac965ad1abe1798d6d",
       "definitionFile": "definitions/28802.json",
       "aliases": [],
       "capabilities": {
@@ -24870,7 +24875,7 @@
     {
       "partId": "29119",
       "revision": "r1-curated",
-      "contentHash": "bf9b9893f5ac1fca9f5f4801aead5d05fda5b2f25e2df7a52adc44c162d1a5c9",
+      "contentHash": "772310c2e49405cb467a8e9ea173052a9bcb253e4144069dbb7d5035d24860db",
       "definitionFile": "definitions/29119.json",
       "aliases": [],
       "capabilities": {
@@ -24898,7 +24903,7 @@
     {
       "partId": "29120",
       "revision": "r1-curated",
-      "contentHash": "8ffa2d62e00054b44ea31be586cb1ec409137779db4e018e957910a405c70c39",
+      "contentHash": "055cb2a2e73485c1a376f80eea132fefc5f815930f0b424cacfefe574c8ab7b4",
       "definitionFile": "definitions/29120.json",
       "aliases": [],
       "capabilities": {
@@ -25942,7 +25947,7 @@
     {
       "partId": "3001",
       "revision": "r1-curated",
-      "contentHash": "8cd2763b1027d6154c48bdff2ffdee62bc654f95386a7d3bb51674517e5bb298",
+      "contentHash": "bedb6e8b90689aa25fddcb2ae370d5a53f2ee1cdd949556d2297c4df26457e96",
       "definitionFile": "definitions/3001.json",
       "aliases": [],
       "capabilities": {
@@ -26058,7 +26063,7 @@
     {
       "partId": "3002",
       "revision": "r1-curated",
-      "contentHash": "8663f1f96b78227c403cefbdb79f99c7ec4ce9ced4e1c2e01f724ef7dcfe32fd",
+      "contentHash": "95ccf01f58c4b3e847c91f62916c04d13bf050f3d08bd257efafd5e3475972fc",
       "definitionFile": "definitions/3002.json",
       "aliases": [],
       "capabilities": {
@@ -26289,7 +26294,7 @@
     {
       "partId": "3003",
       "revision": "r1-curated",
-      "contentHash": "79981fb4b7a60406865eb7ccfb78e7ecde95d1a07a5869c555dd253f9f8ef8f6",
+      "contentHash": "d5b5a8b8c5facf9e05d984948e84c861d86ece1055ca1cbc518aed74dd474abb",
       "definitionFile": "definitions/3003.json",
       "aliases": [],
       "capabilities": {
@@ -26464,7 +26469,7 @@
     {
       "partId": "3004",
       "revision": "r1-curated",
-      "contentHash": "c5632a4c22c99887a8be316cc956d0035d4b958aeaec62ba9ad5411d7ecb327a",
+      "contentHash": "5f35480c5a731118f8e6c70dc7b7992aded229d2fabb7a3d7193de1ae4514dcb",
       "definitionFile": "definitions/3004.json",
       "aliases": [],
       "capabilities": {
@@ -26694,7 +26699,7 @@
     {
       "partId": "3005",
       "revision": "r1-curated",
-      "contentHash": "a1767d6429b04abae0a97101abeb1665ef1ea5535f5f8507ed83813cb3e3e519",
+      "contentHash": "2953fd805b30662f9492829beaface5f386128cff3c508f4b94bcc644025144f",
       "definitionFile": "definitions/3005.json",
       "aliases": [],
       "capabilities": {
@@ -26781,7 +26786,7 @@
     {
       "partId": "3006",
       "revision": "r1-curated",
-      "contentHash": "ffe2082c95782f3358bc0e7966abcc2eb1b0150a15cda91a43d9a5a81c488a5b",
+      "contentHash": "ab6c7832b07fad49b3a667bd2198790ef10322a3fb9e6de6b658c0236f248fb7",
       "definitionFile": "definitions/3006.json",
       "aliases": [],
       "capabilities": {
@@ -26839,7 +26844,7 @@
     {
       "partId": "3007",
       "revision": "r1-curated",
-      "contentHash": "5725bb3ccc3a38b726a2e3197196248e1aa9990f64aff58f75620f195185410e",
+      "contentHash": "c7d775030563833282eca4b822ec860049744734ffe07ac04590b4247f444445",
       "definitionFile": "definitions/3007.json",
       "aliases": [],
       "capabilities": {
@@ -27102,7 +27107,7 @@
     {
       "partId": "3008",
       "revision": "r1-curated",
-      "contentHash": "fa906836fb71e62fa6678cb8fb1bb2e59508ac0a0243224412c3b44f1b22668f",
+      "contentHash": "2fdabb6fabc4f7d44717fee2f7162bd23548a014db05c68f36a14f733d29f679",
       "definitionFile": "definitions/3008.json",
       "aliases": [],
       "capabilities": {
@@ -27241,7 +27246,7 @@
     {
       "partId": "3009",
       "revision": "r1-curated",
-      "contentHash": "1691642d64cd49d0273e32a2e50ab1e1e0b6936bfba1819016335dac90b49175",
+      "contentHash": "946d47797c2c71bfacba4a502c1732dc11b5de27efaa595c5416c8ce65a148c7",
       "definitionFile": "definitions/3009.json",
       "aliases": [],
       "capabilities": {
@@ -27385,7 +27390,7 @@
     {
       "partId": "3010",
       "revision": "r1-curated",
-      "contentHash": "235e973ec37838f378434290a96b9e13734b4055ee3748cae497c92b720a520d",
+      "contentHash": "00dd089439528f9a6e01a225d714eca4cb9f1c8b28d84aa74d5a16170ca45cda",
       "definitionFile": "definitions/3010.json",
       "aliases": [],
       "capabilities": {
@@ -27841,7 +27846,7 @@
     {
       "partId": "30136",
       "revision": "r1-curated",
-      "contentHash": "b4ca2a5f1f644c7c3f5e53da6c3f26aa57c69172420cd929da9ceed79c8daee4",
+      "contentHash": "770f6290d7422adc5f57f4669d3a852003a69a2b3eb4bb7af8de0e8b68b9d9e8",
       "definitionFile": "definitions/30136.json",
       "aliases": [],
       "capabilities": {
@@ -27985,7 +27990,7 @@
     {
       "partId": "30145",
       "revision": "r1-curated",
-      "contentHash": "8b9bf0e3fb9d1ac371ddd0a172af04971728b9d04d594e130b9e9e712e429a27",
+      "contentHash": "d4ad7c48ef275eaf82192e6380a34732f1eb07ddf02ba8dc555fdef76a11ea08",
       "definitionFile": "definitions/30145.json",
       "aliases": [],
       "capabilities": {
@@ -28958,7 +28963,7 @@
     {
       "partId": "3020",
       "revision": "r1-curated",
-      "contentHash": "ac99279ef7e31b707d60c6b9a9dad11f4fd29eefb032d50bb5ab967483d6a3ae",
+      "contentHash": "5a58566174896b04aea70693fb39d4bf4d63de5412ab8464a11c9372f940e9e6",
       "definitionFile": "definitions/3020.json",
       "aliases": [],
       "capabilities": {
@@ -29101,7 +29106,7 @@
     {
       "partId": "3021",
       "revision": "r1-curated",
-      "contentHash": "5995d867fea4a8e9c76645cabc6bef0bebf530f65ae541ceb7aeb77c54db382b",
+      "contentHash": "eae913d4cb4ad15a642c76b79a858db912b0d41b2b23acc1831874dfeeda635d",
       "definitionFile": "definitions/3021.json",
       "aliases": [],
       "capabilities": {
@@ -29387,7 +29392,7 @@
     {
       "partId": "3022",
       "revision": "r1-curated",
-      "contentHash": "df25a94bd749da31995d205d6b2a920c51caea77c0aedc250f29c86f820eba3e",
+      "contentHash": "7fa456fa00f3356269afc9482e1716bc7f8eaf7eb2b76af32d0d55490c30a7ab",
       "definitionFile": "definitions/3022.json",
       "aliases": [],
       "capabilities": {
@@ -29502,7 +29507,7 @@
     {
       "partId": "3023",
       "revision": "r1-curated",
-      "contentHash": "9786c2f1d191f95d8968e175facda37dd88cc6eac43504963c9ba5bb282b92f5",
+      "contentHash": "2e55b8b918bae7abd33d5ec39d6058bae1e83ee8abd056f98d3a4e9b519e7ac1",
       "definitionFile": "definitions/3023.json",
       "aliases": [],
       "capabilities": {
@@ -29647,7 +29652,7 @@
     {
       "partId": "30237",
       "revision": "r1-curated",
-      "contentHash": "6eed0c4c0c6f5c4d7091402416886e04a0583d7602a679a3faefa8a2ed288a17",
+      "contentHash": "ace0dafa27f537156a0d74d69c0a3b8dffad13fa84ab6290bfa9d6a1deb54dbf",
       "definitionFile": "definitions/30237.json",
       "aliases": [],
       "capabilities": {
@@ -29763,14 +29768,14 @@
     {
       "partId": "3023b",
       "revision": "r1-extracted",
-      "contentHash": "64ab6ce9ea2ce2b4491294f9762eb7d498b4c51a0b4b7f7653d0d09c90f55ac2",
+      "contentHash": "bd553e79d60b0c873d708b28e21b5f9a9bbb981835a22b7b06e9c4ce9420372c",
       "definitionFile": "definitions/3023b.json",
       "aliases": [],
       "capabilities": {
         "render": {
-          "state": "inferred",
-          "geometryKind": "parametric",
-          "note": "无 .dat 镜像；只能按 kind/size/h 参数化近似，与真实外形有差异"
+          "state": "measured",
+          "geometryKind": "ldraw-mesh",
+          "note": "catalog/ldraw 中存在对应 .dat，渲染可走官方几何"
         },
         "collide": {
           "state": "inferred",
@@ -29792,7 +29797,7 @@
     {
       "partId": "3024",
       "revision": "r1-curated",
-      "contentHash": "4600927daf0bb8b6be49a73e30a9224dfcc74d12559d577f95b7c7dfb84c2259",
+      "contentHash": "c2e08b186f4041adf065b0b5bcddd832fafbbc74cf21a9ba2e8f65041a0590ea",
       "definitionFile": "definitions/3024.json",
       "aliases": [],
       "capabilities": {
@@ -30430,7 +30435,7 @@
     {
       "partId": "3028",
       "revision": "r1-curated",
-      "contentHash": "30a6978dd4ff1d85e7c05078a4d3d00308a0805d4551424b0ce6dfe80b7acf28",
+      "contentHash": "efd3b99ce66bc8049d149437528b001dc0ee8b4966db51d5043870db802e0b0d",
       "definitionFile": "definitions/3028.json",
       "aliases": [],
       "capabilities": {
@@ -30803,7 +30808,7 @@
     {
       "partId": "3030",
       "revision": "r1-curated",
-      "contentHash": "884ddb2ca90e71d5c2dc0ce224f2d6a0bfff24d0cbf247f58373e2d39fc3fba2",
+      "contentHash": "5ae40f08d0ea3a6a452d99dee5d2e5225c9b6f81d1191d6abb0c9a5541c8c4d9",
       "definitionFile": "definitions/3030.json",
       "aliases": [],
       "capabilities": {
@@ -30890,7 +30895,7 @@
     {
       "partId": "3031",
       "revision": "r1-curated",
-      "contentHash": "1938be85d348883c14b0f4e1db036d4b32b0ce80fe66dd93731a2f01fa18b748",
+      "contentHash": "93224f36a3f8a2d23f2746a888dcbf77a4897880374e25f42f7272d62ba41b7b",
       "definitionFile": "definitions/3031.json",
       "aliases": [],
       "capabilities": {
@@ -30919,7 +30924,7 @@
     {
       "partId": "3032",
       "revision": "r1-curated",
-      "contentHash": "acd96a8a151b745959ef8a4594198425593fbe864142e1e77ed15e1796e1242a",
+      "contentHash": "45b2a9a05db34741706968f49d8bdad2a705d3f92f8a9c140b6a24074979d519",
       "definitionFile": "definitions/3032.json",
       "aliases": [],
       "capabilities": {
@@ -31032,7 +31037,7 @@
     {
       "partId": "3033",
       "revision": "r1-curated",
-      "contentHash": "854a0dd5f9d2f61e4387e30f01c26271d163323cd0560596beb0306a53940221",
+      "contentHash": "9de23bd876561476eda2de5bb1a3c59893214d25a4cfb503d0b82869b3094c5b",
       "definitionFile": "definitions/3033.json",
       "aliases": [],
       "capabilities": {
@@ -31142,7 +31147,7 @@
     {
       "partId": "3034",
       "revision": "r1-curated",
-      "contentHash": "98282183edde248e1622e10372bf756e18a646a564822476c64c8928a5cd8be2",
+      "contentHash": "0d93e4138c897f18f6b12e42aaf856a69dfae2f48ba7f08f7814ca6c5819af50",
       "definitionFile": "definitions/3034.json",
       "aliases": [],
       "capabilities": {
@@ -31200,7 +31205,7 @@
     {
       "partId": "3035",
       "revision": "r1-curated",
-      "contentHash": "6efc9254bec70d199d2caf1a9f95480c92c2163a9c5d8067d8ca04afacb78c6f",
+      "contentHash": "b47219f362c0a6436b6f0136671a444fc0fd6c68c814d8db8a82c467c8a6e382",
       "definitionFile": "definitions/3035.json",
       "aliases": [],
       "capabilities": {
@@ -31489,7 +31494,7 @@
     {
       "partId": "3036",
       "revision": "r1-curated",
-      "contentHash": "7df4074048ff36eafd4c214543491ebb632df5cc5de108b43adb56d5bb723337",
+      "contentHash": "a0dcaa9b4c9a455a7e229579df44bef3dccada7dfafaf0e6b7df60811c19acbf",
       "definitionFile": "definitions/3036.json",
       "aliases": [],
       "capabilities": {
@@ -31808,7 +31813,7 @@
     {
       "partId": "3037",
       "revision": "r1-curated",
-      "contentHash": "3c5a6349e3ff1113014b06bcacb57ac9658ca08c48529c6dc4e00323052effae",
+      "contentHash": "f65a34b2666d51164fab1f6d7c92152987e9ab28b7713a633cd9fa76e13af5f0",
       "definitionFile": "definitions/3037.json",
       "aliases": [],
       "capabilities": {
@@ -31895,7 +31900,7 @@
     {
       "partId": "30374",
       "revision": "r1-curated",
-      "contentHash": "2b9210fef6432be4a08b0ad30c343237794bd80ebc6f3a2df9a4f56cd9d45664",
+      "contentHash": "a54749bc6e323223daa129d0927f79d08f739169fa18326db638e60e038c0303",
       "definitionFile": "definitions/30374.json",
       "aliases": [],
       "capabilities": {
@@ -31923,7 +31928,7 @@
     {
       "partId": "3038",
       "revision": "r1-curated",
-      "contentHash": "dbe0c6b23602cf27128487ddfda15a822b88d051d1184636d7a1f473c8cfde3d",
+      "contentHash": "a5c023665d6f3098f2c85352cbe2796fe76ac43808f69f3cee536b25a643697a",
       "definitionFile": "definitions/3038.json",
       "aliases": [],
       "capabilities": {
@@ -32239,7 +32244,7 @@
     {
       "partId": "3039",
       "revision": "r1-curated",
-      "contentHash": "4e45ad3bf33934fe5e59b503c8864b3a9c84b4ad10e290c92e2b38a93f9a7883",
+      "contentHash": "f963085b05d6f3c49f9ef39dfb4efacfb1375f8461b23bce3350b95d1a9ca356",
       "definitionFile": "definitions/3039.json",
       "aliases": [],
       "capabilities": {
@@ -32638,7 +32643,7 @@
     {
       "partId": "3040b",
       "revision": "r1-curated",
-      "contentHash": "4a7adfcbde2d480cb394055d52fafb815cc4d3d02c32ee9fa307f9740ed7d19f",
+      "contentHash": "abffcc2a9270fcf0948826ae11de0d218430cefd9460a4d387de8cd7ef6e5f6d",
       "definitionFile": "definitions/3040b.json",
       "aliases": [],
       "capabilities": {
@@ -32667,7 +32672,7 @@
     {
       "partId": "3041",
       "revision": "r1-curated",
-      "contentHash": "ec530f793767086c55ee6cd0d6098cce2264874182051ff44f80dae224167667",
+      "contentHash": "643c31edc55ed893899a85dec5eb052b6604ddc92953821b0a0fd3d4d79bacf9",
       "definitionFile": "definitions/3041.json",
       "aliases": [],
       "capabilities": {
@@ -32723,7 +32728,7 @@
     {
       "partId": "30414",
       "revision": "r1-curated",
-      "contentHash": "2aea5a93518bcb3b579dd1bcacc2ca7d676e6c818e9aa8e97226b650da73ef71",
+      "contentHash": "0a42e79c271211a19046fe047ddabfcb948367193529bd1d82b9d771d9f7a1aa",
       "definitionFile": "definitions/30414.json",
       "aliases": [],
       "capabilities": {
@@ -32780,7 +32785,7 @@
     {
       "partId": "3043",
       "revision": "r1-curated",
-      "contentHash": "fa473d8ad22bb13f0d84e71e9c51a27b07ae106d376d158f41ec53ae26b641ca",
+      "contentHash": "fcb7e14a43252cc7c04c72707d24441b01254cdcdb817b0e0d1ffd72ce7fa53d",
       "definitionFile": "definitions/3043.json",
       "aliases": [],
       "capabilities": {
@@ -34561,7 +34566,7 @@
     {
       "partId": "3062b",
       "revision": "r1-curated",
-      "contentHash": "428d7aba594cdac78c267fbfac6151309da05126b8a2cb7dfe72ae4e188bea0c",
+      "contentHash": "8a274ff2fbcc7fcd5d0dbc08686329c3806618fd3ee4018b3497fa871114ecbb",
       "definitionFile": "definitions/3062b.json",
       "aliases": [],
       "capabilities": {
@@ -35050,7 +35055,7 @@
     {
       "partId": "3065",
       "revision": "r1-curated",
-      "contentHash": "ed58ad8412ef28fbd98dfcd0a16bd0f614a9da0df3227ca529fbf41e2e8e003d",
+      "contentHash": "0733d2772906772559058274a035a9461d9c9d621e2ff02da04e407a5e252ccb",
       "definitionFile": "definitions/3065.json",
       "aliases": [],
       "capabilities": {
@@ -35277,7 +35282,7 @@
     {
       "partId": "3068b",
       "revision": "r1-curated",
-      "contentHash": "4c1a63ac192eab153f849280893ac40cb761280ea768623d9b54f29a21db7815",
+      "contentHash": "10692b9b3b534778cb5f22008e9c9e25c3ca81688a4366627076455a2e659047",
       "definitionFile": "definitions/3068b.json",
       "aliases": [],
       "capabilities": {
@@ -35361,7 +35366,7 @@
     {
       "partId": "3069b",
       "revision": "r1-curated",
-      "contentHash": "846681a9c1cd87ebd74dd0437d2d76d1580f2a273deec26c16b30f8ac70b6de4",
+      "contentHash": "575092c8fbde7eaec25ef8f91e0dc15ab66a1d87a1a8914fbefc209edb55f206",
       "definitionFile": "definitions/3069b.json",
       "aliases": [],
       "capabilities": {
@@ -35417,7 +35422,7 @@
     {
       "partId": "3070b",
       "revision": "r1-curated",
-      "contentHash": "942b94ab3e50fe5c36c2637d6238e67f736a0fcd1e6ed0812dbabc788d4258e2",
+      "contentHash": "b83545bcf32f461d8d94760707f609e4b17d1086b5293655201ed055a68411a9",
       "definitionFile": "definitions/3070b.json",
       "aliases": [],
       "capabilities": {
@@ -36277,7 +36282,7 @@
     {
       "partId": "3176",
       "revision": "r1-curated",
-      "contentHash": "3e045b6759af0ad82ed8815e26c5af1bed7fc2f32576d988d811f0a7e853331f",
+      "contentHash": "7d34ce0a5ca3c902e1401b6c22ebcb100d89f6dced249ab98ee14e09d5ad37a4",
       "definitionFile": "definitions/3176.json",
       "aliases": [],
       "capabilities": {
@@ -36768,7 +36773,7 @@
     {
       "partId": "32000",
       "revision": "r1-curated",
-      "contentHash": "a5cac9ed620c51842c5003b99201a977f8028eec3378e5e7b79a7826307d3d1e",
+      "contentHash": "3f96908402130a7af9e06c004ac93b41599a574a468b6e933585a738c446d4db",
       "definitionFile": "definitions/32000.json",
       "aliases": [],
       "capabilities": {
@@ -37447,7 +37452,7 @@
     {
       "partId": "32054",
       "revision": "r1-curated",
-      "contentHash": "c64370fd3c02320a74290798ee2bccd3cae047ecd2b9864dc097c82ab5e6f536",
+      "contentHash": "77a2ad1592953ce87fd608ee02f22c0d7477e6bdf2dfa37feb639ec263599a2b",
       "definitionFile": "definitions/32054.json",
       "aliases": [],
       "capabilities": {
@@ -37534,14 +37539,14 @@
     {
       "partId": "32059",
       "revision": "r1-extracted",
-      "contentHash": "a634a6b5e56f7043f9f9c9be7f9c56ba4c52ce302c5899c5b3da986157bea10b",
+      "contentHash": "9f393caf6687e89bffbc23f62d0a7f26224cad732a5f2a4c42705404742d4666",
       "definitionFile": "definitions/32059.json",
       "aliases": [],
       "capabilities": {
         "render": {
-          "state": "inferred",
-          "geometryKind": "parametric",
-          "note": "无 .dat 镜像；只能按 kind/size/h 参数化近似，与真实外形有差异"
+          "state": "measured",
+          "geometryKind": "ldraw-mesh",
+          "note": "catalog/ldraw 中存在对应 .dat，渲染可走官方几何"
         },
         "collide": {
           "state": "inferred",
@@ -37645,7 +37650,7 @@
     {
       "partId": "32064",
       "revision": "r1-curated",
-      "contentHash": "ce9c488adf76aadf1bcc7dcb438da139431c5c46a5dddf13d58fa6b996215f5d",
+      "contentHash": "a88d513d81559b4daa9e1f6083b83eacec1368fd8ef5054f154e1d67ef05b2b2",
       "definitionFile": "definitions/32064.json",
       "aliases": [],
       "capabilities": {
@@ -42063,7 +42068,7 @@
     {
       "partId": "32952",
       "revision": "r1-curated",
-      "contentHash": "bace75936cb6e14009a5f7ba6444169e94124ef67cb9f2df67bc8b4c23c98c6c",
+      "contentHash": "8354266ef53c3770ab39bb866690db7ac6cf62e743fb74461d76eade036db7ce",
       "definitionFile": "definitions/32952.json",
       "aliases": [],
       "capabilities": {
@@ -42092,7 +42097,7 @@
     {
       "partId": "3297",
       "revision": "r1-curated",
-      "contentHash": "ab0706e632b805df124f4c8a1b88596c801b9fd98caf3dcbf684bf0120103480",
+      "contentHash": "58794efdb230cc79b90bdc0f024c327d676ad008b552062736843b6a5542df35",
       "definitionFile": "definitions/3297.json",
       "aliases": [],
       "capabilities": {
@@ -42121,7 +42126,7 @@
     {
       "partId": "3298",
       "revision": "r1-curated",
-      "contentHash": "bbfa53e310e056d97e6b80a6968c05500161ec2f556ec6315906d50e00283b75",
+      "contentHash": "66507459c3edb06491d9425ebe4e98336490ecd72b6dc0b09e547798232779f5",
       "definitionFile": "definitions/3298.json",
       "aliases": [],
       "capabilities": {
@@ -42234,7 +42239,7 @@
     {
       "partId": "3307",
       "revision": "r1-curated",
-      "contentHash": "5eda865ebd7d41530c75ce07f277d614e35675e603b6e863fe2008becae883b8",
+      "contentHash": "bfa9fa74f8e240c26d2d1d60c491895893879c609547e077152749970bdf690d",
       "definitionFile": "definitions/3307.json",
       "aliases": [],
       "capabilities": {
@@ -43619,7 +43624,7 @@
     {
       "partId": "34103",
       "revision": "r1-curated",
-      "contentHash": "149b0e5b92ea26f0bca3e2ec52c9dd5f03b11b3cceb20cac552e62ada84d26ad",
+      "contentHash": "efbb7d74a97a3796a31e4f05b2301fd4e68f6b7d8c070c6de496394cb8fa110e",
       "definitionFile": "definitions/34103.json",
       "aliases": [],
       "capabilities": {
@@ -43872,7 +43877,7 @@
     {
       "partId": "3460",
       "revision": "r1-curated",
-      "contentHash": "3c90c98c3623d6d46e0a36df600c788c89a24a411217f4a317b7d3e753d58941",
+      "contentHash": "0128b033540a5d4e2dbfc73bec966fd5c2de70175a64dc1a12f2d099c209431a",
       "definitionFile": "definitions/3460.json",
       "aliases": [],
       "capabilities": {
@@ -45844,14 +45849,14 @@
     {
       "partId": "35480",
       "revision": "r1-extracted",
-      "contentHash": "9283d710333673a00576753b5f941c7dd8a4a37b7f4f2d28286b86f448b38f6b",
+      "contentHash": "c3dd3a20e7782893a18dd945849a5d73b984472e01ab1199057cf9b63951fdaf",
       "definitionFile": "definitions/35480.json",
       "aliases": [],
       "capabilities": {
         "render": {
-          "state": "inferred",
-          "geometryKind": "parametric",
-          "note": "无 .dat 镜像；只能按 kind/size/h 参数化近似，与真实外形有差异"
+          "state": "measured",
+          "geometryKind": "ldraw-mesh",
+          "note": "catalog/ldraw 中存在对应 .dat，渲染可走官方几何"
         },
         "collide": {
           "state": "inferred",
@@ -46780,7 +46785,7 @@
     {
       "partId": "3622",
       "revision": "r1-curated",
-      "contentHash": "160fd27a810ab9407da067c1d8ee94bd72ab82c9d12046af799a984672a490d8",
+      "contentHash": "ef3aedda333c48d3b46f1004014152db6c5f115c944e5def3c52f31e89fcd159",
       "definitionFile": "definitions/3622.json",
       "aliases": [],
       "capabilities": {
@@ -46809,7 +46814,7 @@
     {
       "partId": "3623",
       "revision": "r1-curated",
-      "contentHash": "16c6a00381d88c71892d23a9aae9d9f09b9e7656b8dcd2fc02f386da23fc4762",
+      "contentHash": "ba447a6dd9448f193bf50f6c8eaa4254e0a56428d16e5e57d7f6c8bfae33df0e",
       "definitionFile": "definitions/3623.json",
       "aliases": [],
       "capabilities": {
@@ -46838,14 +46843,14 @@
     {
       "partId": "3626b",
       "revision": "r1-extracted",
-      "contentHash": "c65ffcd203ade0397664784910f2a3d0815b3c5004412a7a9bb48f4ddfc402e7",
+      "contentHash": "e63228a272f7d4654d52461b86da2df0b62aad5797d5f077f4854cc449a47fbb",
       "definitionFile": "definitions/3626b.json",
       "aliases": [],
       "capabilities": {
         "render": {
-          "state": "inferred",
-          "geometryKind": "parametric",
-          "note": "无 .dat 镜像；只能按 kind/size/h 参数化近似，与真实外形有差异"
+          "state": "measured",
+          "geometryKind": "ldraw-mesh",
+          "note": "catalog/ldraw 中存在对应 .dat，渲染可走官方几何"
         },
         "collide": {
           "state": "inferred",
@@ -46897,7 +46902,7 @@
     {
       "partId": "3633",
       "revision": "r1-curated",
-      "contentHash": "e95c408413a6e8df38e50d8e48b627e91afa517b49dbe1754422d305494a29ca",
+      "contentHash": "6d2a7b08aac85bef817a9ea67666876bdc9755deb53791a26470fd2c57af1a50",
       "definitionFile": "definitions/3633.json",
       "aliases": [],
       "capabilities": {
@@ -47374,7 +47379,7 @@
     {
       "partId": "3659",
       "revision": "r1-curated",
-      "contentHash": "d1ac0aeb186cbd11ec2b2915dcb6d87df843faad8d95a0252a6e208414d8bbcd",
+      "contentHash": "3d97d8e2319e4b856d5bcff2a28e8513faf80258ca3f1c8484cfbbcdd1a02965",
       "definitionFile": "definitions/3659.json",
       "aliases": [],
       "capabilities": {
@@ -47403,7 +47408,7 @@
     {
       "partId": "3660",
       "revision": "r1-curated",
-      "contentHash": "f7335edbcae90100ab2a57d3c74fa2b96ded64870ce7a70abaede8aa07238360",
+      "contentHash": "80a3c0b0296b2ee52222bb330fc44ad724c8f0fe3446d7d4f95164492b08c358",
       "definitionFile": "definitions/3660.json",
       "aliases": [],
       "capabilities": {
@@ -47490,7 +47495,7 @@
     {
       "partId": "3665",
       "revision": "r1-curated",
-      "contentHash": "61e9d56afecf8fd249bab8c8a7ffa7e41cdf4bf50bde4dde35950924b17a024f",
+      "contentHash": "cb608046626df8237d3c44a5791af736491a06fa01ae8804e75c1ad98c1fcc5f",
       "definitionFile": "definitions/3665.json",
       "aliases": [],
       "capabilities": {
@@ -47577,7 +47582,7 @@
     {
       "partId": "3666",
       "revision": "r1-curated",
-      "contentHash": "7a9939c9ee7968b51d309dc904429e239e69a137a12f6633c723a96cc6140fec",
+      "contentHash": "11b75a501e2ea4c66cc8dff363b9ad228af4d9df1ffe072f52c3283a1caf4aa8",
       "definitionFile": "definitions/3666.json",
       "aliases": [],
       "capabilities": {
@@ -47806,7 +47811,7 @@
     {
       "partId": "3678b",
       "revision": "r1-curated",
-      "contentHash": "5ccc748d06e87805239ff183cbffc4cda9da8f0cf69fd375bb28fec6c0e632d9",
+      "contentHash": "664c5c72cd6e436c16ff3edff2f5524e275d2200284d28b1876236368e7834cc",
       "definitionFile": "definitions/3678b.json",
       "aliases": [],
       "capabilities": {
@@ -47892,7 +47897,7 @@
     {
       "partId": "36840",
       "revision": "r1-curated",
-      "contentHash": "7e8a124ae0ad5ee9296154dda721552c40d2f824df484249d2fb1a38fbda7346",
+      "contentHash": "73da4ce3b45e0dbb6d28ae23bd15f05fc92a30291d11438b228bed03f945ee76",
       "definitionFile": "definitions/36840.json",
       "aliases": [],
       "capabilities": {
@@ -47921,7 +47926,7 @@
     {
       "partId": "36841",
       "revision": "r1-curated",
-      "contentHash": "a8d60653dfdbd1be3381987c4ea7f74e402d9f40a34d47bd1aab6f4505f7b774",
+      "contentHash": "91f7fe9ee5ebd88aff39eae0c8a299d9d60b14b49e75f1ba204330e0af7ee9bb",
       "definitionFile": "definitions/36841.json",
       "aliases": [],
       "capabilities": {
@@ -47979,7 +47984,7 @@
     {
       "partId": "3684c",
       "revision": "r1-curated",
-      "contentHash": "34bdf085c61db78b91ee8e9f1e5b8dbeaa22630af3f91a30a3415afe57672f6c",
+      "contentHash": "e7e942d3ae44ee5b230f7a5af019e7886658e75571a749ab508b7bab8b8d3b8e",
       "definitionFile": "definitions/3684c.json",
       "aliases": [],
       "capabilities": {
@@ -48096,7 +48101,7 @@
     {
       "partId": "3700",
       "revision": "r1-curated",
-      "contentHash": "e68bf1fe7220457d1754c4871a6ef7643b0772a390b4d8a4c0a0cbc0b21d829d",
+      "contentHash": "9eb8165b4bc753d6180ff8f45ccfc61e24c988e7656421c93b63c21bc592ad98",
       "definitionFile": "definitions/3700.json",
       "aliases": [],
       "capabilities": {
@@ -48126,7 +48131,7 @@
     {
       "partId": "3701",
       "revision": "r1-curated",
-      "contentHash": "6ec37193e9dd9b78677c8bbf9a95af4276ec4b8448a8e0b8ff356ca81c5889ca",
+      "contentHash": "25545da8a6f7549724212d8064e197b228ffcafb0e1ffe0cd97db090894c749a",
       "definitionFile": "definitions/3701.json",
       "aliases": [],
       "capabilities": {
@@ -48156,7 +48161,7 @@
     {
       "partId": "3702",
       "revision": "r1-curated",
-      "contentHash": "24d6f05d95470c77723215daca5de48e0d95941384ba7995db4cf6eb3cc74769",
+      "contentHash": "b8b0a677767668c98e6d5ae911d7d9bb8b988e356d372a6eeb476380f140ad1f",
       "definitionFile": "definitions/3702.json",
       "aliases": [],
       "capabilities": {
@@ -48242,7 +48247,7 @@
     {
       "partId": "3705",
       "revision": "r1-curated",
-      "contentHash": "b0b4257358df0a73438381ea6ecdb7ca7cb41474a56ec163ddc9bcf35e86d342",
+      "contentHash": "2d7feb1d6e62ef3bf528978fe19db4f844f4764b742c83634a7b4c18bd71e99a",
       "definitionFile": "definitions/3705.json",
       "aliases": [],
       "capabilities": {
@@ -48270,7 +48275,7 @@
     {
       "partId": "3706",
       "revision": "r1-curated",
-      "contentHash": "a5c8530d0c946f7ae3a8b618b158dfb39f9027ea4cd2b3b43a53c93ed713eaf5",
+      "contentHash": "d472e77c3f6b20f48feeda40f83f1c2e966c2c4fd980170d27c6ef14489c62bf",
       "definitionFile": "definitions/3706.json",
       "aliases": [],
       "capabilities": {
@@ -48437,7 +48442,7 @@
     {
       "partId": "3710",
       "revision": "r1-curated",
-      "contentHash": "595a2f28189402b6e4be218c55a8169a500eafb8da01925e7446a50e335d02a1",
+      "contentHash": "a96d51bfe171a755de4ee48132b6c4ce9f2124d7c240a8efd23d33128dc7eeaa",
       "definitionFile": "definitions/3710.json",
       "aliases": [],
       "capabilities": {
@@ -48748,7 +48753,7 @@
     {
       "partId": "37352",
       "revision": "r1-curated",
-      "contentHash": "ac008e995446c06bc7976db2a59dce06c539b4b94c8ae485cfdcc8da524995ea",
+      "contentHash": "b005d92d11da5cfb7a252e71626d1e8b27fc1646e9f3d53976c14d25d759ecac",
       "definitionFile": "definitions/37352.json",
       "aliases": [],
       "capabilities": {
@@ -49250,7 +49255,7 @@
     {
       "partId": "3749",
       "revision": "r1-curated",
-      "contentHash": "a0d2d85a3aa6596bf0794a8ce9f10ce5df492a4e51b434fb1006b30566758459",
+      "contentHash": "2b22f9820f082e427abde8d4205f3b26c2c97a6fb0a9d27ef8ef7f41615e7265",
       "definitionFile": "definitions/3749.json",
       "aliases": [],
       "capabilities": {
@@ -49876,7 +49881,7 @@
     {
       "partId": "3794b",
       "revision": "r1-curated",
-      "contentHash": "8a9c32b720d178c9042c93c3268c6347c01cb58b7dd8ddc59587f63b05ed703a",
+      "contentHash": "524497cb103c186db77e4503ac1493c4b30e6d4b56aab1e2adbf151996bcc5ec",
       "definitionFile": "definitions/3794b.json",
       "aliases": [],
       "capabilities": {
@@ -49905,7 +49910,7 @@
     {
       "partId": "3795",
       "revision": "r1-curated",
-      "contentHash": "7949bd4ea9c7f38213648c199838d56bff461c855e6eb039b7297cebdd3054d7",
+      "contentHash": "ec2dfe2f03d72518d2502231f0b0b6f7bf33259bc10c8dde6980a84f6bdfb8b3",
       "definitionFile": "definitions/3795.json",
       "aliases": [],
       "capabilities": {
@@ -50195,7 +50200,7 @@
     {
       "partId": "3832",
       "revision": "r1-curated",
-      "contentHash": "a58f35e25063b29f6d4830c2378bb2a5ae000c63f09a2dc76df20da06c0b52d2",
+      "contentHash": "106ad92ca3669f0e4c313ba4764c9829a64c9f2be770b65a708d338a2a0fc3b9",
       "definitionFile": "definitions/3832.json",
       "aliases": [],
       "capabilities": {
@@ -50336,7 +50341,7 @@
     {
       "partId": "3839b",
       "revision": "r1-curated",
-      "contentHash": "c13c44afd02f14aabcd0707fd0f3b6a0008f9fbd7cd21c80f90906e7624f0496",
+      "contentHash": "2c5296b08e234acd4d44433c098f76e83b8242b35ff655ea7c4301731a06be2e",
       "definitionFile": "definitions/3839b.json",
       "aliases": [],
       "capabilities": {
@@ -50933,7 +50938,7 @@
     {
       "partId": "3894",
       "revision": "r1-curated",
-      "contentHash": "250088c69f982337aeba1b77065065f5947472c70180cdf893e24b3cd1670b73",
+      "contentHash": "9d35630e54f2ff1b8c7720010b89fcd7dd4e06fd148e67b87bce92f01a486d0f",
       "definitionFile": "definitions/3894.json",
       "aliases": [],
       "capabilities": {
@@ -51508,7 +51513,7 @@
     {
       "partId": "3941",
       "revision": "r1-curated",
-      "contentHash": "da9a2cb613195bfc9b79915b503c34b8c7fea3fd22a280a03c16a52e5ac3bfe9",
+      "contentHash": "c563b5c33b716b5a7c25710c5d8fad4d2588d376449261011293290dc6edae3b",
       "definitionFile": "definitions/3941.json",
       "aliases": [],
       "capabilities": {
@@ -51598,7 +51603,7 @@
     {
       "partId": "3942c",
       "revision": "r1-curated",
-      "contentHash": "0d453bf9c81c15070a36b5ae3e0c19deb9c9404a26075e97d36cc58988728395",
+      "contentHash": "044c9a44ebe0ba95d8dea791f583e83b36aa17f41bf76778c0bb4f565fb49cb3",
       "definitionFile": "definitions/3942c.json",
       "aliases": [],
       "capabilities": {
@@ -51802,7 +51807,7 @@
     {
       "partId": "3958",
       "revision": "r1-curated",
-      "contentHash": "ed2e4e6d434ac02637167c815de1090f2df8a145cf1147aa9e3f16cbdc4f24ce",
+      "contentHash": "55b742f1e773ee66f63d606d13378838aad6675ed223f8e1d0033191737824cd",
       "definitionFile": "definitions/3958.json",
       "aliases": [],
       "capabilities": {
@@ -51831,7 +51836,7 @@
     {
       "partId": "3960",
       "revision": "r1-curated",
-      "contentHash": "1e2038caf9b9477bf1c32fc844fd028fbd6f68b9240131506e8c07fe1d2b266d",
+      "contentHash": "0a87d76e345f7f670f0a2e908c0914cfda2e09a88cbf9f852e5b3f4935743471",
       "definitionFile": "definitions/3960.json",
       "aliases": [],
       "capabilities": {
@@ -52815,7 +52820,7 @@
     {
       "partId": "4032",
       "revision": "r1-curated",
-      "contentHash": "029c71a584003887ed5b28ff06e887a832f40d9ecea12359c25cf0634d90982e",
+      "contentHash": "528e5ede8952835f12f124e457907ca5b5640cfa3747194902895bc2ab6fe719",
       "definitionFile": "definitions/4032.json",
       "aliases": [],
       "capabilities": {
@@ -53497,7 +53502,7 @@
     {
       "partId": "4070",
       "revision": "r1-curated",
-      "contentHash": "a6534ca8a3ddd05cc01b39697e7cab101a2101e9967e75f8077d7252078170df",
+      "contentHash": "258e2ef72fe49e86cdc353d2cf3483b79a7a5456e78a07cf1493504c3805def4",
       "definitionFile": "definitions/4070.json",
       "aliases": [],
       "capabilities": {
@@ -53583,7 +53588,7 @@
     {
       "partId": "4073",
       "revision": "r1-curated",
-      "contentHash": "a778815e583f4ee3d4f05ce49208b1e0bf29b11d89c63b84b411d33c764c500c",
+      "contentHash": "62602c837f838ecf6a122ad6dda07ab964933c66d9428f23a15603cc284385c7",
       "definitionFile": "definitions/4073.json",
       "aliases": [],
       "capabilities": {
@@ -53670,7 +53675,7 @@
     {
       "partId": "4081b",
       "revision": "r1-curated",
-      "contentHash": "31c8accd0e75d872592c5039900101b9a551b077bf84c09cb2ee01e542611d2f",
+      "contentHash": "0568592e3769a6ac34313537fc0c6f8f6d6fa62497d2b8461e1e8c2cd1b7c07f",
       "definitionFile": "definitions/4081b.json",
       "aliases": [],
       "capabilities": {
@@ -53688,12 +53693,13 @@
           "state": "measured",
           "verifiedConnectorTypes": [
             "stud",
-            "antistud"
+            "antistud",
+            "clip"
           ],
           "note": "连接器由 .dat/目录实测生成，尚未跑配对夹具，除已列入 fixture 的类型外不得宣称 verified"
         }
       },
-      "connectorCount": 2,
+      "connectorCount": 3,
       "sourceType": "curated"
     },
     {
@@ -53875,7 +53881,7 @@
     {
       "partId": "4085d",
       "revision": "r1-curated",
-      "contentHash": "7aef2654f04b71f2eeb9b36d7ee338e2b9113281d648d923d6bc8aab54b95f8a",
+      "contentHash": "8eb95f3309e8bd897a133be58185102f1062cbf58a0ce4a714a2494b25f4ce30",
       "definitionFile": "definitions/4085d.json",
       "aliases": [],
       "capabilities": {
@@ -54669,7 +54675,7 @@
     {
       "partId": "4150",
       "revision": "r1-curated",
-      "contentHash": "98e70ef0ad51a03f7041906504704418fa5fbc73680202a177023ddf9c8e9355",
+      "contentHash": "028d80f1ebc18e8a3c13b547769ed6dc6fdb08729059399aeea9b1ffbafba000",
       "definitionFile": "definitions/4150.json",
       "aliases": [],
       "capabilities": {
@@ -54954,7 +54960,7 @@
     {
       "partId": "41539",
       "revision": "r1-curated",
-      "contentHash": "501b88a459faedbf8ab9a1f5ee284449f1a01137f3ded442e512fcc7a471bc9f",
+      "contentHash": "b0201ad9304f4182bfb73eb7aab1538afc1c3462de270234763675f092505543",
       "definitionFile": "definitions/41539.json",
       "aliases": [],
       "capabilities": {
@@ -55067,7 +55073,7 @@
     {
       "partId": "4162",
       "revision": "r1-curated",
-      "contentHash": "d15b1dc2b10d13d5ab39f9a8d1b8f92904f221302a7c1b04607307cec991ca8d",
+      "contentHash": "a2955d0f9e2068b9f41eff4c088ff979a8d855f89088265e395856daccfdcd5c",
       "definitionFile": "definitions/4162.json",
       "aliases": [],
       "capabilities": {
@@ -56126,7 +56132,7 @@
     {
       "partId": "41769",
       "revision": "r1-curated",
-      "contentHash": "4ecf3b4566a27e5684bb45506bc7cbb81012e8ef1b30639afb9c8bf0c3c917c1",
+      "contentHash": "6c830d11c5cfca157f984e464f7972dc444d300e76caff444f9e7a27ed45c6f9",
       "definitionFile": "definitions/41769.json",
       "aliases": [],
       "capabilities": {
@@ -56213,7 +56219,7 @@
     {
       "partId": "41770",
       "revision": "r1-curated",
-      "contentHash": "0a454311c7693c873c0c680c82af91d3791ac1e3bf8c8b57d1618cecbb4ba96b",
+      "contentHash": "31ddb37f094df2e0af12891571f6ab6a27402983f2a4a7f587149c82c167ca10",
       "definitionFile": "definitions/41770.json",
       "aliases": [],
       "capabilities": {
@@ -59183,7 +59189,7 @@
     {
       "partId": "4274",
       "revision": "r1-curated",
-      "contentHash": "44907fc4d84d57483f1479250c8d48588c11424a7b79edae890359a1756326d7",
+      "contentHash": "91a4983c49aec0afb1ca837e60da209b3a87cb474afed8cfe468615f00ada702",
       "definitionFile": "definitions/4274.json",
       "aliases": [],
       "capabilities": {
@@ -59503,7 +59509,7 @@
     {
       "partId": "4286",
       "revision": "r1-curated",
-      "contentHash": "ddaac1bebcbcc16a0690906ccb9445ab80a4eec11f7e2d863a845ddbe8c103ca",
+      "contentHash": "136dc76ccaa82549172f5e9fe764d0f9fa8c2831ebb052c5166ff37b27a341cd",
       "definitionFile": "definitions/4286.json",
       "aliases": [],
       "capabilities": {
@@ -60117,7 +60123,7 @@
     {
       "partId": "43093",
       "revision": "r1-curated",
-      "contentHash": "d5d13c705c6de38d21f04403bc7a1070d891c9579d28462e181bec94d6688541",
+      "contentHash": "6bc1fabdf3e1f867b39255304b76336b9fbb558583f0a365a2a76c1e320cf43f",
       "definitionFile": "definitions/43093.json",
       "aliases": [],
       "capabilities": {
@@ -60801,7 +60807,7 @@
     {
       "partId": "43719",
       "revision": "r1-curated",
-      "contentHash": "7f18950b3f55bb2c1d509804ac58adb1bd5e27380d0f2565d0ec47666482cbeb",
+      "contentHash": "d6c0dc45f9fba09115a63c8d92c190b42fe06216b45935b44de3cb69de7abd9a",
       "definitionFile": "definitions/43719.json",
       "aliases": [],
       "capabilities": {
@@ -60830,7 +60836,7 @@
     {
       "partId": "43720",
       "revision": "r1-curated",
-      "contentHash": "62d31e7c3063c6ad1597fd6e7e9ba8fd965b42025c1838d264a4830ebdcd4a33",
+      "contentHash": "add3c8768a64b5c40d98ebb002e42038973d8faea5ef40855aa059e1c1bc9c6d",
       "definitionFile": "definitions/43720.json",
       "aliases": [],
       "capabilities": {
@@ -60859,7 +60865,7 @@
     {
       "partId": "43721",
       "revision": "r1-curated",
-      "contentHash": "5d73d564cb32a6e3be20dcf526f8e52a7c79f7989e4231512c9866ca6a224ca1",
+      "contentHash": "1dac9d790d0fc9e643a8ce959e36007f48b6cf6d093d0cca0ae2943529da7422",
       "definitionFile": "definitions/43721.json",
       "aliases": [],
       "capabilities": {
@@ -60888,7 +60894,7 @@
     {
       "partId": "43722",
       "revision": "r1-curated",
-      "contentHash": "661f4ed9028b116f37364fc5f9a580fd23a5646a504b20a0addf83b072e94bff",
+      "contentHash": "339b32deeea42ef324c08f913c4546cb7e73108fbbcd09c6f0bfece4f1eab969",
       "definitionFile": "definitions/43722.json",
       "aliases": [],
       "capabilities": {
@@ -60917,14 +60923,14 @@
     {
       "partId": "43722a",
       "revision": "r1-extracted",
-      "contentHash": "e7d9708f3558d41adef25f674b2f7e2245e18d88bfa64b6b4db53063fd5706c1",
+      "contentHash": "57e6fb791551002883af646e4a3bf7977a32d786c41545d7b3c82fda9226752b",
       "definitionFile": "definitions/43722a.json",
       "aliases": [],
       "capabilities": {
         "render": {
-          "state": "inferred",
-          "geometryKind": "parametric",
-          "note": "无 .dat 镜像；只能按 kind/size/h 参数化近似，与真实外形有差异"
+          "state": "measured",
+          "geometryKind": "ldraw-mesh",
+          "note": "catalog/ldraw 中存在对应 .dat，渲染可走官方几何"
         },
         "collide": {
           "state": "inferred",
@@ -60975,7 +60981,7 @@
     {
       "partId": "43723",
       "revision": "r1-curated",
-      "contentHash": "cd4aea7c25dd9f773a395ad45c53475463633fdc35f95533b452f79a4e755a20",
+      "contentHash": "8d5416ebc148094c68142152ab5ce7fdf31a6ffb68feac21161593613f2afd4d",
       "definitionFile": "definitions/43723.json",
       "aliases": [],
       "capabilities": {
@@ -61004,14 +61010,14 @@
     {
       "partId": "43723a",
       "revision": "r1-extracted",
-      "contentHash": "16bf4c91267630c74b9e90af9d8a5e91e429a022bdc4b09d029da91abfbb6d59",
+      "contentHash": "8c9f6463f0f82c45500db99fc1582347b34eec34fdb02bcf58303374a5511ae5",
       "definitionFile": "definitions/43723a.json",
       "aliases": [],
       "capabilities": {
         "render": {
-          "state": "inferred",
-          "geometryKind": "parametric",
-          "note": "无 .dat 镜像；只能按 kind/size/h 参数化近似，与真实外形有差异"
+          "state": "measured",
+          "geometryKind": "ldraw-mesh",
+          "note": "catalog/ldraw 中存在对应 .dat，渲染可走官方几何"
         },
         "collide": {
           "state": "inferred",
@@ -61959,7 +61965,7 @@
     {
       "partId": "44301",
       "revision": "r1-curated",
-      "contentHash": "0397fbb11a380c4691867d4e5bb6fb37b9ef5ef2a9368fa1a946dc984b81bdbb",
+      "contentHash": "7a17654868ff8ecced2bb64c14f41b2c22a71855aea6ce1115c0ab2a75df59c5",
       "definitionFile": "definitions/44301.json",
       "aliases": [],
       "capabilities": {
@@ -62047,7 +62053,7 @@
     {
       "partId": "44302",
       "revision": "r1-curated",
-      "contentHash": "1a387b3c9689d427a4e616b2021ae433094344b52f0f3d0dc022dbedb63295c1",
+      "contentHash": "b891e21ddf174c0cc534687a7b46614833403ec9f7290a4ad5a30e4f865a546a",
       "definitionFile": "definitions/44302.json",
       "aliases": [],
       "capabilities": {
@@ -62844,7 +62850,7 @@
     {
       "partId": "44567",
       "revision": "r1-curated",
-      "contentHash": "aa07cce6a5732dd99fb7a45e17ac4c12255dac0aabd229c3a73511b5059c4754",
+      "contentHash": "443983f946c92a80f5e9bc81a2e87015f0b3b429648a223828a08e20a47c8ce8",
       "definitionFile": "definitions/44567.json",
       "aliases": [],
       "capabilities": {
@@ -63471,7 +63477,7 @@
     {
       "partId": "44728",
       "revision": "r1-curated",
-      "contentHash": "eacf3e93ba303ed0c1e8728e90b8698751e5bd7f674917f4c776ca0d3383e181",
+      "contentHash": "2319d0a05625690e8728c76b3f6ed63aec310fba83585a24a9aafd523601d5f2",
       "definitionFile": "definitions/44728.json",
       "aliases": [],
       "capabilities": {
@@ -63586,7 +63592,7 @@
     {
       "partId": "4477",
       "revision": "r1-curated",
-      "contentHash": "4e55633936b5cc22e096661824fbdc53506b39cfcab2767d579bf3a9d39fbaf3",
+      "contentHash": "5332602b514d3aeba0b1c48c45171a98336986c4b91cb1d7c788f312692dd515",
       "definitionFile": "definitions/4477.json",
       "aliases": [],
       "capabilities": {
@@ -65879,7 +65885,7 @@
     {
       "partId": "4589b",
       "revision": "r1-curated",
-      "contentHash": "e112edee826c537a859ec9ece2e4b65fde1e2bc344176eb992050d21dacd87d6",
+      "contentHash": "756370f8ad030cebab51e21bf33e13ac38ad65ee72daeb591293c1df2e41d670",
       "definitionFile": "definitions/4589b.json",
       "aliases": [],
       "capabilities": {
@@ -68002,7 +68008,7 @@
     {
       "partId": "4733",
       "revision": "r1-curated",
-      "contentHash": "8dcbde7e13c9e1303df79d30905cdefa4c5f37ba7aceb49eec2c2c4cf801f3e0",
+      "contentHash": "3053be62c03f1bd2811a4c9b8fd2621bab42d4dccf929b2680e46d741457f611",
       "definitionFile": "definitions/4733.json",
       "aliases": [],
       "capabilities": {
@@ -68432,7 +68438,7 @@
     {
       "partId": "4740",
       "revision": "r1-curated",
-      "contentHash": "204a15857baf36b6b7777016a89e8aeaab09503473a2d88ef3e60695a0e8ed02",
+      "contentHash": "93239d4888a92b966ef78333f349e33948410c2d33850fccc0855084dea0b771",
       "definitionFile": "definitions/4740.json",
       "aliases": [],
       "capabilities": {
@@ -68865,14 +68871,14 @@
     {
       "partId": "47456",
       "revision": "r1-extracted",
-      "contentHash": "ab4dbbdbafed4f48ef0a4a30fd9ffcdc08568dba21c45f6111274bd1ffb0094e",
+      "contentHash": "5ba33bcaca51cf103c168f7ab2fc612aea776d910e1b61be79d00b605056163c",
       "definitionFile": "definitions/47456.json",
       "aliases": [],
       "capabilities": {
         "render": {
-          "state": "inferred",
-          "geometryKind": "parametric",
-          "note": "无 .dat 镜像；只能按 kind/size/h 参数化近似，与真实外形有差异"
+          "state": "measured",
+          "geometryKind": "ldraw-mesh",
+          "note": "catalog/ldraw 中存在对应 .dat，渲染可走官方几何"
         },
         "collide": {
           "state": "inferred",
@@ -68894,7 +68900,7 @@
     {
       "partId": "47457",
       "revision": "r1-curated",
-      "contentHash": "4b5429d84b7f80ef426cdadce4a36cf0ee3a2bb21cdc96b05761f55d1a72b7a8",
+      "contentHash": "d71b076da5d9d5a4893032b033278e67c3de3571047ef994ec1452432da05d8f",
       "definitionFile": "definitions/47457.json",
       "aliases": [],
       "capabilities": {
@@ -70047,7 +70053,7 @@
     {
       "partId": "47905",
       "revision": "r1-curated",
-      "contentHash": "c6ec8bc1e260ca0cdab8d3d07850a79672336e385941e13e518f768f152591fe",
+      "contentHash": "77f32aac6ba613686010146e381a0d74e6e062880e215465664035f2cc0b8190",
       "definitionFile": "definitions/47905.json",
       "aliases": [],
       "capabilities": {
@@ -71053,7 +71059,7 @@
     {
       "partId": "48336",
       "revision": "r1-curated",
-      "contentHash": "9e5b4edf8ebe5d2235b63964a19f79e2203a3bacb07f68ebfb9fae92bf95315f",
+      "contentHash": "70b68c1fd15861fe22eb55fd03521ba6aa13cb29dfd93356afec5f953135a957",
       "definitionFile": "definitions/48336.json",
       "aliases": [],
       "capabilities": {
@@ -71597,7 +71603,7 @@
     {
       "partId": "4864b",
       "revision": "r1-curated",
-      "contentHash": "c7e29661d33d142f9d899ac9faa4e4a730b48ee4270fde0c909744176f4d52cf",
+      "contentHash": "1d113cea107799a46e7c5bcebf1b9cdf6f8fae7f296ad3794b403fc28ce2f454",
       "definitionFile": "definitions/4864b.json",
       "aliases": [],
       "capabilities": {
@@ -71653,7 +71659,7 @@
     {
       "partId": "4865b",
       "revision": "r1-curated",
-      "contentHash": "d98d13004d4c199e7ea7ef53742229221c8575e4da8f4ad03cf95cd5b03f777a",
+      "contentHash": "ae26bd31df86f8647fe439eb44e922cb6f579d0fa9a8e23eef83fcb7a533b8fd",
       "definitionFile": "definitions/4865b.json",
       "aliases": [],
       "capabilities": {
@@ -73695,7 +73701,7 @@
     {
       "partId": "50745",
       "revision": "r1-curated",
-      "contentHash": "1b4b017092042222d97a8810010738f3543e5afd088d91e9f1af0977aca1eb81",
+      "contentHash": "93e727f54fedbc3c9df61553d4938baf4723af0aaeb4efbff1188526907f32d0",
       "definitionFile": "definitions/50745.json",
       "aliases": [],
       "capabilities": {
@@ -75772,14 +75778,14 @@
     {
       "partId": "52107",
       "revision": "r1-extracted",
-      "contentHash": "e6649b32679bbaf91aa564338eaaec1749f1b4b790567efd4ff28c90362b3870",
+      "contentHash": "07bcb3e34553a4899e3dccc73bec458bd2852803ea9935183eb0a122c6c03e5d",
       "definitionFile": "definitions/52107.json",
       "aliases": [],
       "capabilities": {
         "render": {
-          "state": "inferred",
-          "geometryKind": "parametric",
-          "note": "无 .dat 镜像；只能按 kind/size/h 参数化近似，与真实外形有差异"
+          "state": "measured",
+          "geometryKind": "ldraw-mesh",
+          "note": "catalog/ldraw 中存在对应 .dat，渲染可走官方几何"
         },
         "collide": {
           "state": "inferred",
@@ -77683,7 +77689,7 @@
     {
       "partId": "54200",
       "revision": "r1-curated",
-      "contentHash": "8d3923c6a33fc9d189b7517107dcf013f977de05eaadc2094374fcd46d26dd8e",
+      "contentHash": "2f7895b417ee9efc6ddbde6bd58c86774a62338c9f8863b8abd40d609193c11b",
       "definitionFile": "definitions/54200.json",
       "aliases": [],
       "capabilities": {
@@ -77854,7 +77860,7 @@
     {
       "partId": "54383",
       "revision": "r1-curated",
-      "contentHash": "3ff94733ff10db64fbfc03fd505020b355f3a4e5cf53e7a964fcf0a61dcef6bc",
+      "contentHash": "dbbae1aafe96da0924f5616eefdbd7dc3f0986bdbb9cddae0106c4fe7d5671c6",
       "definitionFile": "definitions/54383.json",
       "aliases": [],
       "capabilities": {
@@ -77883,7 +77889,7 @@
     {
       "partId": "54384",
       "revision": "r1-curated",
-      "contentHash": "a7bf3864c78d71a273c8bd58eb3251f9ac12d69a6480f23ed8bccd6a1084c3c5",
+      "contentHash": "bde00233fa1ba49baabc67555a31b04c4857b08f07f9d4427266d403aacf7a5b",
       "definitionFile": "definitions/54384.json",
       "aliases": [],
       "capabilities": {
@@ -78394,7 +78400,7 @@
     {
       "partId": "553b",
       "revision": "r1-curated",
-      "contentHash": "e474955e51224480b4a0282ee742c15c564131ef5448e9800faac886ca210163",
+      "contentHash": "d3cb04db70db520a8606a3660715ccccb298f5461633f8f1ceae998e4d8486c7",
       "definitionFile": "definitions/553b.json",
       "aliases": [],
       "capabilities": {
@@ -80037,14 +80043,14 @@
     {
       "partId": "57783",
       "revision": "r1-extracted",
-      "contentHash": "17ae146cf159bd4993e88ff58422c470afa866487f46af3ad95a10f19cd6ff2f",
+      "contentHash": "811cfe10b7128de8dfdcd9bbf2b7a02ef5388b9cde1b441aeea50a9028a53ad4",
       "definitionFile": "definitions/57783.json",
       "aliases": [],
       "capabilities": {
         "render": {
-          "state": "inferred",
-          "geometryKind": "parametric",
-          "note": "无 .dat 镜像；只能按 kind/size/h 参数化近似，与真实外形有差异"
+          "state": "measured",
+          "geometryKind": "ldraw-mesh",
+          "note": "catalog/ldraw 中存在对应 .dat，渲染可走官方几何"
         },
         "collide": {
           "state": "inferred",
@@ -81517,14 +81523,14 @@
     {
       "partId": "59900",
       "revision": "r1-extracted",
-      "contentHash": "ffa86b53b109415ee19b860d9c01e05c9742afcb6da90392f73b653df9c598ff",
+      "contentHash": "1c32b24d37b12e30f917a06b847dfb792d03e9072ecbae3a88442f12be650d8b",
       "definitionFile": "definitions/59900.json",
       "aliases": [],
       "capabilities": {
         "render": {
-          "state": "inferred",
-          "geometryKind": "parametric",
-          "note": "无 .dat 镜像；只能按 kind/size/h 参数化近似，与真实外形有差异"
+          "state": "measured",
+          "geometryKind": "ldraw-mesh",
+          "note": "catalog/ldraw 中存在对应 .dat，渲染可走官方几何"
         },
         "collide": {
           "state": "inferred",
@@ -81775,7 +81781,7 @@
     {
       "partId": "6014",
       "revision": "r1-curated",
-      "contentHash": "a49e945163a6b71d95ec78ab4b47f297af28def833c2400b82906493a7caf9c1",
+      "contentHash": "09ab9d932390c26f02617756b1401a4dfb2c7bb462910b9e31e0cf939d401564",
       "definitionFile": "definitions/6014.json",
       "aliases": [],
       "capabilities": {
@@ -82692,7 +82698,7 @@
     {
       "partId": "60470",
       "revision": "r1-curated",
-      "contentHash": "5042c6699ad08d4f69bf86fa2fd5b25f0a8784c88d085381cce48a16d89cfb93",
+      "contentHash": "a9a3753a55f054b7fbdec7f6a7ce75b7d04cee9fab7513ccf27d0492baae3449",
       "definitionFile": "definitions/60470.json",
       "aliases": [],
       "capabilities": {
@@ -82930,7 +82936,7 @@
     {
       "partId": "60477",
       "revision": "r1-curated",
-      "contentHash": "4b33c73ddbbde2a7faa6a77e475cb211297f0941802d99edebb5bf3b724cd94d",
+      "contentHash": "5ae9ad59b603c584e2c6f8a082113bb3f76979a0f4ef278408b4140de05389af",
       "definitionFile": "definitions/60477.json",
       "aliases": [],
       "capabilities": {
@@ -82959,7 +82965,7 @@
     {
       "partId": "60478",
       "revision": "r1-curated",
-      "contentHash": "7c43f0f03f44623b390905afb002c13c3cbdd371229c4416c54574325063e4c1",
+      "contentHash": "ee7e1f6f3170429e48bc8925747eae527bc57f4f2ab4584bcc1caeff6c9f716e",
       "definitionFile": "definitions/60478.json",
       "aliases": [],
       "capabilities": {
@@ -82989,7 +82995,7 @@
     {
       "partId": "60479",
       "revision": "r1-curated",
-      "contentHash": "45a704bb817e1d61588a8d62bab4805bcea234eb32953867ca539db226394446",
+      "contentHash": "6f61b2bc4a7758346ddbffb837839ffaa96613b3d66b4dc440df9af0e78a3874",
       "definitionFile": "definitions/60479.json",
       "aliases": [],
       "capabilities": {
@@ -83047,7 +83053,7 @@
     {
       "partId": "60481",
       "revision": "r1-curated",
-      "contentHash": "1244e5142c4ff27f7b11feae66e3a37b62d9104b15178937d5542aaf73caf51e",
+      "contentHash": "5c58accaa31c688f64f712bbea7abbaa8426aa28f2554d6603fdcf3e884414b2",
       "definitionFile": "definitions/60481.json",
       "aliases": [],
       "capabilities": {
@@ -83479,7 +83485,7 @@
     {
       "partId": "60592",
       "revision": "r1-curated",
-      "contentHash": "fe7552cd693325c924b87105f2164bf55f5d1113cd4bf3ab551c2ae07ada9f05",
+      "contentHash": "f2854d7950380bb45e96f79d91cca548276fac53bf471ab09831c44791233317",
       "definitionFile": "definitions/60592.json",
       "aliases": [],
       "capabilities": {
@@ -83537,7 +83543,7 @@
     {
       "partId": "60594",
       "revision": "r1-curated",
-      "contentHash": "4a139a48b2e2e20ae0d50892d192e5a87046dcb5b472851535035b9f5ae5cda0",
+      "contentHash": "286a10fae440464cb5ecd0bf0e73c345ea91c68ff3d73b9d27f6140841fe12ab",
       "definitionFile": "definitions/60594.json",
       "aliases": [],
       "capabilities": {
@@ -83566,7 +83572,7 @@
     {
       "partId": "60596",
       "revision": "r1-curated",
-      "contentHash": "47807147d0b9ce2cf9fb0e0ef817cab02e1303908d0ce4e825632866b88e4aff",
+      "contentHash": "1147bc8bbfa667a93a29c78e352c8c78b811f0e1b4e61ee5e9fffa20d0aa749b",
       "definitionFile": "definitions/60596.json",
       "aliases": [],
       "capabilities": {
@@ -83577,8 +83583,8 @@
         },
         "collide": {
           "state": "inferred",
-          "boxCount": 1,
-          "note": "按 kind/size/h 生成的单实心盒；凹形件会高估体积（保守，不产生假阴性穿模，但可能误报）"
+          "boxCount": 7,
+          "note": "碰撞代理尚不完整：轴销座、倒角与底部内腔尚未精细分解，当前为保守包围盒近似"
         },
         "assemble": {
           "state": "measured",
@@ -83998,7 +84004,7 @@
     {
       "partId": "60623",
       "revision": "r1-curated",
-      "contentHash": "310c6d8be34bde4ad90322a8b1f5eb21ce796ac5b1204177abc91df5f934ebb5",
+      "contentHash": "0e04574887807037bb711b057e7bf96ea2da9d7b79d5b3bb52874b70baff332b",
       "definitionFile": "definitions/60623.json",
       "aliases": [],
       "capabilities": {
@@ -84008,9 +84014,9 @@
           "note": "catalog/ldraw 中存在对应 .dat，渲染可走官方几何"
         },
         "collide": {
-          "state": "verified",
-          "boxCount": 0,
-          "note": "声明不占体积（occupies:false），碰撞视为空集"
+          "state": "inferred",
+          "boxCount": 8,
+          "note": "碰撞代理尚不完整：门轴销尚未纳入；把手与面板浮雕为保守包围盒近似"
         },
         "assemble": {
           "state": "measured",
@@ -84829,7 +84835,7 @@
     {
       "partId": "60897",
       "revision": "r1-curated",
-      "contentHash": "ce991994b3c6bf1a9da8ad32fa95b2f9b8ca58c1678c4654ef18aac97d7a279c",
+      "contentHash": "bb9e64518e6431d73690c0acca995c3ee794d211387838bd2df984a893266de9",
       "definitionFile": "definitions/60897.json",
       "aliases": [],
       "capabilities": {
@@ -84888,7 +84894,7 @@
     {
       "partId": "6091",
       "revision": "r1-curated",
-      "contentHash": "34e7315b219d21846e6e489554f47881ebafbe7bedf4e3fcd1ec7c01fa0e83bf",
+      "contentHash": "03b3d71c513721dc4421f6fa004dfc1ee78cb54d68b02d893fc9da4bc79e5f6a",
       "definitionFile": "definitions/6091.json",
       "aliases": [],
       "capabilities": {
@@ -85491,7 +85497,7 @@
     {
       "partId": "6111",
       "revision": "r1-curated",
-      "contentHash": "070a3a68069c98c7016fd7f71105ba6a0162a20db53c6c522768bd40959c83e0",
+      "contentHash": "3122592cefff4bfd1117fc9bfe69e0d0727eb7107a57b7ca5ff86a78aa96a8f2",
       "definitionFile": "definitions/6111.json",
       "aliases": [],
       "capabilities": {
@@ -85520,7 +85526,7 @@
     {
       "partId": "6112",
       "revision": "r1-curated",
-      "contentHash": "83d35d5fefb050474313ed53837e164f9b7873a7cdc17ec3164e45487ea9ae88",
+      "contentHash": "079ec513a424115a9110b570fcc2ed3756395b9bc17f2de2dbc7f5cee5626ce3",
       "definitionFile": "definitions/6112.json",
       "aliases": [],
       "capabilities": {
@@ -86831,7 +86837,7 @@
     {
       "partId": "61678",
       "revision": "r1-curated",
-      "contentHash": "25f979afb22f6cf65f1bf595087a298993f1d10e0346281152a39baa9aef3e75",
+      "contentHash": "38c7d60ce43d9563da99c92da517277d8012671e0f647780ce3c4f8a264e1235",
       "definitionFile": "definitions/61678.json",
       "aliases": [],
       "capabilities": {
@@ -87087,7 +87093,7 @@
     {
       "partId": "6182",
       "revision": "r1-curated",
-      "contentHash": "005a6c3028be2e9ea32567371d0ddfd45534c18d1990fd15572b6779b83fda62",
+      "contentHash": "e19d1c09e4733db1f03ea2f7e4efa05234d2c028c27bf5b22b045e712c1dcb9f",
       "definitionFile": "definitions/6182.json",
       "aliases": [],
       "capabilities": {
@@ -89665,7 +89671,7 @@
     {
       "partId": "63864",
       "revision": "r1-curated",
-      "contentHash": "88c5e26dda1c7c0d4c854127556aa7ea730e4d8f51ff3801a911f391e12ad9de",
+      "contentHash": "dd150bb72c5f5c3a44ee0a3ec5f1d87ba3dc6aff00cc95160a7da971e26c486e",
       "definitionFile": "definitions/63864.json",
       "aliases": [],
       "capabilities": {
@@ -89693,7 +89699,7 @@
     {
       "partId": "63868",
       "revision": "r1-curated",
-      "contentHash": "0d505461e7f3e871e1dce23cde01e8eaf10e0d53de8c19f25a3eb0e78aec0ae0",
+      "contentHash": "ce469f9d5c8f2b949dae3f5597a05f3ff5f1ebddaae0669311f60470ccdacfa8",
       "definitionFile": "definitions/63868.json",
       "aliases": [],
       "capabilities": {
@@ -92068,7 +92074,7 @@
     {
       "partId": "6541",
       "revision": "r1-curated",
-      "contentHash": "e7cac9a0e40d3f63b6f71219f9a42cda0cee5f1bc3da677cc84b9a05a3c358ea",
+      "contentHash": "b8b9acbb6109f78590a573e152df99e30b1b1405964165787f9a801cf553b10e",
       "definitionFile": "definitions/6541.json",
       "aliases": [],
       "capabilities": {
@@ -92918,7 +92924,7 @@
     {
       "partId": "6558",
       "revision": "r1-curated",
-      "contentHash": "5bf1368f3f4b103f5757edb1937a459ae5ea5798d5ead6eb34b3ed87af01aa89",
+      "contentHash": "be299f4aac988e5556db3aef9ebfe040143ed7c8a2264fe84ea4afd597c81683",
       "definitionFile": "definitions/6558.json",
       "aliases": [],
       "capabilities": {
@@ -94715,7 +94721,7 @@
     {
       "partId": "6636",
       "revision": "r1-curated",
-      "contentHash": "fc21fb7b9b56cc34b90347e4570f220fc2c5cd2e6e0c8429e39e04448f8bae1b",
+      "contentHash": "83258170102922ea94b004ff195d3c3b2ece4c7f33cd88f402fd200c112ae288",
       "definitionFile": "definitions/6636.json",
       "aliases": [],
       "capabilities": {
@@ -97430,7 +97436,7 @@
     {
       "partId": "69729",
       "revision": "r1-curated",
-      "contentHash": "6bfe6cb072ddb4bf9b5f5101fdfe6a84fa04ecae42788ecf6d1247442b1e9fdc",
+      "contentHash": "d4455166c64a32b14b2f2de4042671594b77489373c49a65b9a7b06b7006950b",
       "definitionFile": "definitions/69729.json",
       "aliases": [],
       "capabilities": {
@@ -101677,14 +101683,14 @@
     {
       "partId": "73081",
       "revision": "r1-extracted",
-      "contentHash": "4af00c658908c49cf53a0a4bc6fbcafef0768261fb0223e73fa6096ee7b9f6bb",
+      "contentHash": "156300323f0ce12bdb95aabade7c0d415d68d4cc072bb9be5a2fb5376bc383ae",
       "definitionFile": "definitions/73081.json",
       "aliases": [],
       "capabilities": {
         "render": {
-          "state": "inferred",
-          "geometryKind": "parametric",
-          "note": "无 .dat 镜像；只能按 kind/size/h 参数化近似，与真实外形有差异"
+          "state": "measured",
+          "geometryKind": "ldraw-mesh",
+          "note": "catalog/ldraw 中存在对应 .dat，渲染可走官方几何"
         },
         "collide": {
           "state": "unsupported",
@@ -101912,14 +101918,14 @@
     {
       "partId": "73200",
       "revision": "r1-extracted",
-      "contentHash": "39cb0f124c2c9e09fc44ffafe8b713e67e42f60337c9cbb783a0cc898c378ee0",
+      "contentHash": "909ed7419b764f8f57d859a751492da11b8923b438bf50f63860615123a22566",
       "definitionFile": "definitions/73200.json",
       "aliases": [],
       "capabilities": {
         "render": {
-          "state": "inferred",
-          "geometryKind": "parametric",
-          "note": "无 .dat 镜像；只能按 kind/size/h 参数化近似，与真实外形有差异"
+          "state": "measured",
+          "geometryKind": "ldraw-mesh",
+          "note": "catalog/ldraw 中存在对应 .dat，渲染可走官方几何"
         },
         "collide": {
           "state": "inferred",
@@ -105384,14 +105390,14 @@
     {
       "partId": "76382",
       "revision": "r1-extracted",
-      "contentHash": "af4207e28cdac3a8703dac3871a6e277429220623aaa513f770fcd5571ac798c",
+      "contentHash": "3f4171856db60d89ed79f07618ea4cc86b94decd5e1583907e8684b0ef6c1053",
       "definitionFile": "definitions/76382.json",
       "aliases": [],
       "capabilities": {
         "render": {
-          "state": "inferred",
-          "geometryKind": "parametric",
-          "note": "无 .dat 镜像；只能按 kind/size/h 参数化近似，与真实外形有差异"
+          "state": "measured",
+          "geometryKind": "ldraw-mesh",
+          "note": "catalog/ldraw 中存在对应 .dat，渲染可走官方几何"
         },
         "collide": {
           "state": "inferred",
@@ -107356,7 +107362,7 @@
     {
       "partId": "78329",
       "revision": "r1-curated",
-      "contentHash": "33774b08c44e51adc57a524c23b36437da8a518a56fb596f3571166006af7f05",
+      "contentHash": "4b89f74be73f33e3f811127000f4b0eeca2fec3136dc928c247f865541f0d612",
       "definitionFile": "definitions/78329.json",
       "aliases": [],
       "capabilities": {
@@ -112276,7 +112282,7 @@
     {
       "partId": "85861",
       "revision": "r1-curated",
-      "contentHash": "fa1bb2d23065c7d6705766805f77b7186617f6894b07022f8ccd561377a0252b",
+      "contentHash": "22927fd12d07706687ac827b448ff366b990f2d729dc4a26d8343afa3fc9222d",
       "definitionFile": "definitions/85861.json",
       "aliases": [],
       "capabilities": {
@@ -112508,7 +112514,7 @@
     {
       "partId": "85984",
       "revision": "r1-curated",
-      "contentHash": "b80f53068f12ca844703ce12edca072a68580ae7259eb64a54eaafe078e381ff",
+      "contentHash": "2d468508995dcb19e520ce1aa4434d29875582d185bdd9450a7d84b921fbb2c1",
       "definitionFile": "definitions/85984.json",
       "aliases": [],
       "capabilities": {
@@ -112901,7 +112907,7 @@
     {
       "partId": "87079",
       "revision": "r1-curated",
-      "contentHash": "3c65a3f209ce0f370e61b8955fc0d7a282d623a5d45604daa59dba9522cc2f59",
+      "contentHash": "28e27fc047ebef41940a2d1a229173430fe5e772a2794784a22a529411920307",
       "definitionFile": "definitions/87079.json",
       "aliases": [],
       "capabilities": {
@@ -112957,7 +112963,7 @@
     {
       "partId": "87081",
       "revision": "r1-curated",
-      "contentHash": "3290f209e937a6e4fddf1b9662f7efbd02270c6532e204214f8ffbe47d52e064",
+      "contentHash": "f3c9a8904aa96b734e88df04bdcdf85fd22445946317cbdc5c9067e5d4bbc0f0",
       "definitionFile": "definitions/87081.json",
       "aliases": [],
       "capabilities": {
@@ -113071,7 +113077,7 @@
     {
       "partId": "87087",
       "revision": "r1-curated",
-      "contentHash": "b9cf8db56975efbc4e54822ec72330c944cb35fbe2c7783a8bc69dd91b5262be",
+      "contentHash": "5fc6779a81eeda072d02b78ca457b3bba4dbd3fe486d71520de9b5a25a713a8a",
       "definitionFile": "definitions/87087.json",
       "aliases": [],
       "capabilities": {
@@ -113586,7 +113592,7 @@
     {
       "partId": "87580",
       "revision": "r1-curated",
-      "contentHash": "67cc6d882eb01f70313235da6106a794be91fb0ed6e7114047bf39926d8cdbf6",
+      "contentHash": "1e6f3e8870993de2f4b88d43d6d23bfdf86cf655ac9fde51f9f34ee06868caa9",
       "definitionFile": "definitions/87580.json",
       "aliases": [],
       "capabilities": {
@@ -113673,14 +113679,14 @@
     {
       "partId": "87609",
       "revision": "r1-extracted",
-      "contentHash": "a97c61eb4705a3c02b4737f772cf02f556c4de70c2aa6d691baa791de8aa5902",
+      "contentHash": "53a2bd070e8c344aaa5f74c12b6367c7d2b5889d55d957781c3ea8ffd1a2633d",
       "definitionFile": "definitions/87609.json",
       "aliases": [],
       "capabilities": {
         "render": {
-          "state": "inferred",
-          "geometryKind": "parametric",
-          "note": "无 .dat 镜像；只能按 kind/size/h 参数化近似，与真实外形有差异"
+          "state": "measured",
+          "geometryKind": "ldraw-mesh",
+          "note": "catalog/ldraw 中存在对应 .dat，渲染可走官方几何"
         },
         "collide": {
           "state": "inferred",
@@ -114042,7 +114048,7 @@
     {
       "partId": "87697",
       "revision": "r1-curated",
-      "contentHash": "bce807925e5d59dd94b73b4bcef5b197260e1cf8c6e460b8167aaf3dd0c46eeb",
+      "contentHash": "4fb4d4f87c51097472e99b007416727aa689977fc08d180a76561e89365a6cb0",
       "definitionFile": "definitions/87697.json",
       "aliases": [],
       "capabilities": {
@@ -114455,7 +114461,7 @@
     {
       "partId": "87994",
       "revision": "r1-curated",
-      "contentHash": "d8c7e5fa875d1b936886b86b74d902be64243d2d8dafaf9cdfbbfab8581b89b1",
+      "contentHash": "2597b12cfdf19611c0b931770904b4d258df920e5ae262eaa749193c9928f207",
       "definitionFile": "definitions/87994.json",
       "aliases": [],
       "capabilities": {
@@ -118303,7 +118309,7 @@
     {
       "partId": "92946",
       "revision": "r1-curated",
-      "contentHash": "ecde1ca3278c36969bf113d0b63787bb0bf35f5c826dd91e5132502589e892ad",
+      "contentHash": "9cdc61e3f27315bb7e3d251bf4af844a2b12f477eb0499b177c69eb81bec7f86",
       "definitionFile": "definitions/92946.json",
       "aliases": [],
       "capabilities": {
@@ -118691,7 +118697,7 @@
     {
       "partId": "93273",
       "revision": "r1-curated",
-      "contentHash": "ddf13e15f1aaf65bc732492cc1379984bbfd1d6536512ed1a00a3dff7abcb7e7",
+      "contentHash": "e5b6ab1ad571d94fcc07b961fb59eb69b6b4cb625ad2f3e63f895eb42ffbaac1",
       "definitionFile": "definitions/93273.json",
       "aliases": [],
       "capabilities": {
@@ -119152,14 +119158,14 @@
     {
       "partId": "93606",
       "revision": "r1-extracted",
-      "contentHash": "6dbc0d72b22e65b516366c33d05ea1a1ec47320717f1c5f1d1e1f2647a7ea3c5",
+      "contentHash": "8fb5af36e07b56b570c79c116672182ca16b770912d2c5370b314e75a640a2cd",
       "definitionFile": "definitions/93606.json",
       "aliases": [],
       "capabilities": {
         "render": {
-          "state": "inferred",
-          "geometryKind": "parametric",
-          "note": "无 .dat 镜像；只能按 kind/size/h 参数化近似，与真实外形有差异"
+          "state": "measured",
+          "geometryKind": "ldraw-mesh",
+          "note": "catalog/ldraw 中存在对应 .dat，渲染可走官方几何"
         },
         "collide": {
           "state": "inferred",
@@ -120635,7 +120641,7 @@
     {
       "partId": "98138",
       "revision": "r1-curated",
-      "contentHash": "bee2444221d6f3981288decc3d18b7466a576ca6f87f2f7b29dbc027c94f5e1a",
+      "contentHash": "c01efb74a0201372042d6bf54f1991dd26d6aecb463114d066952ea3b07da4de",
       "definitionFile": "definitions/98138.json",
       "aliases": [],
       "capabilities": {
@@ -120750,14 +120756,14 @@
     {
       "partId": "98281",
       "revision": "r1-extracted",
-      "contentHash": "b070179041449d19724dde81951059d5b07c9f0164c7b37326c9d70dcd41a941",
+      "contentHash": "7a6946ad08d279b7620a1b08d81a4f99aa453062d4e6247922138017a9fb172c",
       "definitionFile": "definitions/98281.json",
       "aliases": [],
       "capabilities": {
         "render": {
-          "state": "inferred",
-          "geometryKind": "parametric",
-          "note": "无 .dat 镜像；只能按 kind/size/h 参数化近似，与真实外形有差异"
+          "state": "measured",
+          "geometryKind": "ldraw-mesh",
+          "note": "catalog/ldraw 中存在对应 .dat，渲染可走官方几何"
         },
         "collide": {
           "state": "inferred",
@@ -120807,7 +120813,7 @@
     {
       "partId": "98283",
       "revision": "r1-curated",
-      "contentHash": "d18ec810096147b7b58136f8caecde56e13bc743b38d4828da95bea2edb1a1ac",
+      "contentHash": "503918a3271269dcbcd1fe8643a4d18558c6ea772df6ad0845d9c8b654a210af",
       "definitionFile": "definitions/98283.json",
       "aliases": [],
       "capabilities": {
@@ -121922,7 +121928,7 @@
     {
       "partId": "99206",
       "revision": "r1-curated",
-      "contentHash": "bdc00b69fe6da70c387f7332442e87ee3e7b4635f826f82518a9e9a25baed1b3",
+      "contentHash": "20ca12fcea9a6349b48dd4f0e2a3189a50558ce1da1da251893b0d029680ad02",
       "definitionFile": "definitions/99206.json",
       "aliases": [],
       "capabilities": {
@@ -121951,7 +121957,7 @@
     {
       "partId": "99207",
       "revision": "r1-curated",
-      "contentHash": "6b8a15b4b1807d0500ba8755f4b525adc24285c14d574613078317df14380d90",
+      "contentHash": "1ac4389e8c3220a8da6ebc584a53742db06c0da5d39b274ba455248d711fe0cc",
       "definitionFile": "definitions/99207.json",
       "aliases": [],
       "capabilities": {
@@ -122208,7 +122214,7 @@
     {
       "partId": "99780",
       "revision": "r1-curated",
-      "contentHash": "f8ca69ceddc84615a9c82b5b49109bebdf9eeb627f1345e9b0123afe35754b86",
+      "contentHash": "b635124eec47b6af2e095cb95a7e76b9cc5e5f8f4a53cbbd1ebad32f81af1b8f",
       "definitionFile": "definitions/99780.json",
       "aliases": [],
       "capabilities": {
@@ -122237,7 +122243,7 @@
     {
       "partId": "99781",
       "revision": "r1-curated",
-      "contentHash": "cc2af5080da3c7cb58c7b33bb7f690a7fbcd36915aa9aef3c2e30772348f2b55",
+      "contentHash": "90d2ed4435b1876084248615c994cde8d34cfb35e27918d533450ec6e31a4537",
       "definitionFile": "definitions/99781.json",
       "aliases": [],
       "capabilities": {

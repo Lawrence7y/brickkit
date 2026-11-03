@@ -2,7 +2,7 @@
   "source": "https://library.ldraw.org/library/official",
   "license": "CC BY 2.0",
   "licenseUrl": "https://library.ldraw.org/license",
-  "fetchedAt": "2026-11-01T10:43:00.010Z",
+  "fetchedAt": "2026-11-02T12:16:33.931Z",
   "mirror": "D:\\Project\\brickkit\\catalog\\ldraw-full",
   "note": "官方零件库本地镜像（主零件 + 子零件 + 几何基元闭包）。别名仅是文件名映射，不代表零件识别确认。",
   "parts": {
@@ -28,6 +28,14 @@
       "sha256": "8e5999a1352d8204101b2311ca435f88c7d7af20fb8214fa588e9bacd3942315",
       "bytes": 347,
       "desc": "Tile  1 x  4 with Groove",
+      "name": ""
+    },
+    "2432": {
+      "officialId": "2432",
+      "file": "parts/2432.dat",
+      "sha256": "e56d1d789d7c538d9bfd95ac97be6f4274471aa1c6cc0a421af4084e3c4f2028",
+      "bytes": 2062,
+      "desc": "Tile  1 x  2 with Handle",
       "name": ""
     },
     "2436": {
@@ -710,6 +718,14 @@
       "desc": "Brick  1 x  2 with Two Studs on One Side",
       "name": ""
     },
+    "11303": {
+      "officialId": "11303",
+      "file": "parts/11303.dat",
+      "sha256": "694f738fdb2aab5c4a486ecdf13ae2971e93bf070d59fc583315db9c531b68d0",
+      "bytes": 3518,
+      "desc": "Minifig Cap with Short Arched Peak with Seams and Top Pin Hole",
+      "name": ""
+    },
     "11476": {
       "officialId": "11476",
       "file": "parts/11476.dat",
@@ -782,6 +798,14 @@
       "desc": "Slope Brick Curved  2 x  2 x  0.667",
       "name": ""
     },
+    "15207": {
+      "officialId": "15207",
+      "file": "parts/15207.dat",
+      "sha256": "f6b616618abbe121811680930f500f30d48a008e97eaeb051c183552193d7919",
+      "bytes": 1788,
+      "desc": "Panel  1 x  4 x  1 with Rounded Corners, Thin Wall",
+      "name": ""
+    },
     "15573": {
       "officialId": "15573",
       "file": "parts/15573.dat",
@@ -822,6 +846,14 @@
       "desc": "Plate  1 x  2 with Offset Peghole on Underside",
       "name": ""
     },
+    "18892": {
+      "officialId": "18892",
+      "file": "parts/18892.dat",
+      "sha256": "20e233f993a200f9109c948e3434ae752ea2cffa07fd658b87b92979a622c564",
+      "bytes": 3474,
+      "desc": "Brick  2 x  4 with  2 x  2 x  0.667 Cutout and 2 Wheel Pins",
+      "name": ""
+    },
     "22385": {
       "officialId": "22385",
       "file": "parts/22385.dat",
@@ -836,6 +868,14 @@
       "sha256": "4de53d9eda9ba6c71310fa64726e03365dcdb1ea4d727b4f56aa91f4f7856e4d",
       "bytes": 2187,
       "desc": "Brick  1 x  2 x  1.667 with Studs on 1 Side",
+      "name": ""
+    },
+    "22889": {
+      "officialId": "22889",
+      "file": "parts/22889.dat",
+      "sha256": "2f9731131ef393c99cbc3fecc3877f2bc6d394d57a9be3e428e2af1196c4d5f8",
+      "bytes": 5741,
+      "desc": "Slope Brick 45  6 x  2 Double Inverted with Open Centre",
       "name": ""
     },
     "22890": {
@@ -908,6 +948,22 @@
       "sha256": "a62afda5f29f4940e628316700c140f8f820ce89cdb1283a56b6acd7bc2a70d6",
       "bytes": 2075,
       "desc": "Brick  1 x  1 with Studs on Two Adjacent Sides",
+      "name": ""
+    },
+    "27263": {
+      "officialId": "27263",
+      "file": "parts/27263.dat",
+      "sha256": "075cf9a0339fc6546066690b062639de13d2ee13463b55e4f45834813c4c96f7",
+      "bytes": 3287,
+      "desc": "Tile  2 x  2 Corner without Corner",
+      "name": ""
+    },
+    "28324": {
+      "officialId": "28324",
+      "file": "parts/28324.dat",
+      "sha256": "182ee32cbd056c45c737213db7819d6743b561ab3bb81c0b200fb0a14a6e0d2e",
+      "bytes": 20332,
+      "desc": "Car Base  4 x 12 x  0.667 with Side Flanges",
       "name": ""
     },
     "28802": {
@@ -990,6 +1046,14 @@
       "desc": "Technic Pin Long with Stop Bush",
       "name": ""
     },
+    "32059": {
+      "officialId": "32059",
+      "file": "parts/32059.dat",
+      "sha256": "2a4ce2b1a4fd9c713410b0a1592f600cecfb51ca18727d7f88f2c2964339d95f",
+      "bytes": 6705,
+      "desc": "Plate  4 x  6 without Corners",
+      "name": ""
+    },
     "32064": {
       "officialId": "32064",
       "file": "parts/32064.dat",
@@ -1012,6 +1076,14 @@
       "sha256": "81e985e6dce3d56bec5fe2226b16139e38474f2fd1ff63ab4fa6fbdaf8b7b2f4",
       "bytes": 522,
       "desc": "Plate  1 x  3 with  2 Studs Offset",
+      "name": ""
+    },
+    "35480": {
+      "officialId": "35480",
+      "file": "parts/35480.dat",
+      "sha256": "61d6d988e6549678ec0b6343bf7554ff14781006321da10da9adbbf4e68f2613",
+      "bytes": 2309,
+      "desc": "Plate  1 x  2 with Round Ends and 2 Open Studs",
       "name": ""
     },
     "36840": {
@@ -1142,6 +1214,14 @@
       "desc": "Bracket  1 x  2 -  2 x  2 Down",
       "name": ""
     },
+    "47456": {
+      "officialId": "47456",
+      "file": "parts/47456.dat",
+      "sha256": "7b2ca54647fe9bbb9a65aa591d7a29ee88c3a1cf651fdbe97345b21694f586f5",
+      "bytes": 2753,
+      "desc": "Slope Brick Curved  2 x  3 x 0.667 with Fin and 2 Top Studs",
+      "name": ""
+    },
     "47457": {
       "officialId": "47457",
       "file": "parts/47457.dat",
@@ -1174,6 +1254,14 @@
       "desc": "Car Mudguard  4 x  2.5 x  2",
       "name": ""
     },
+    "52107": {
+      "officialId": "52107",
+      "file": "parts/52107.dat",
+      "sha256": "737d0832cdbca7968d7b178aacc82ef044bf4dbd74d06a6fa6d20db2fded37bf",
+      "bytes": 2902,
+      "desc": "Brick  1 x  2 with Studs on Sides",
+      "name": ""
+    },
     "54200": {
       "officialId": "54200",
       "file": "parts/54200.dat",
@@ -1196,6 +1284,22 @@
       "sha256": "f1721be6c504efac27bb135fe79d888d3e0c578591f1cbd0327d716c2d3aee4f",
       "bytes": 558,
       "desc": "Wing  3 x  6 Left",
+      "name": ""
+    },
+    "57783": {
+      "officialId": "57783",
+      "file": "parts/57783.dat",
+      "sha256": "9484671eecc565ff0a6f8eae242efaac92a7234b75dc529d6269170dca2d3419",
+      "bytes": 634,
+      "desc": "Windscreen  3 x  4 x  1.333",
+      "name": ""
+    },
+    "59900": {
+      "officialId": "59900",
+      "file": "parts/59900.dat",
+      "sha256": "8416701912ed13937743df8dd877a2a1254925efd4adebb77950f48c3d9d5156",
+      "bytes": 1663,
+      "desc": "Cone  1 x  1 with Stop",
       "name": ""
     },
     "60470": {
@@ -1310,6 +1414,30 @@
       "desc": "Tile  2 x  6",
       "name": ""
     },
+    "73081": {
+      "officialId": "73081",
+      "file": "parts/73081.dat",
+      "sha256": "72c3b870eeec93546fb72b990b72c0529cfc3aed51ac3b234a8563bd23c9476d",
+      "bytes": 613,
+      "desc": "~_Car Steering Stand and Wheel Black (Obsolete)",
+      "name": ""
+    },
+    "73200": {
+      "officialId": "73200",
+      "file": "parts/73200.dat",
+      "sha256": "2af56c59d7e53416b62548403ab55edf5426ef36a9554dd9c32c1ddf63fde4a7",
+      "bytes": 725,
+      "desc": "~_Minifig Hips and Legs (Complete) Yellow (Obsolete)",
+      "name": ""
+    },
+    "76382": {
+      "officialId": "76382",
+      "file": "parts/76382.dat",
+      "sha256": "c126609ddcc8cfc0923c146ced4608d9d2e5d79624293f40816230ad8d768b01",
+      "bytes": 629,
+      "desc": "Minifig Torso with Arms and Hands",
+      "name": ""
+    },
     "78329": {
       "officialId": "78329",
       "file": "parts/78329.dat",
@@ -1366,6 +1494,14 @@
       "desc": "Plate  2 x  2 with Groove with 1 Centre Stud",
       "name": ""
     },
+    "87609": {
+      "officialId": "87609",
+      "file": "parts/87609.dat",
+      "sha256": "33489f89ea264b31a89d9d92b5da815e22949339a65b08ee95d81dce02bfa781",
+      "bytes": 5147,
+      "desc": "Plate  2 x  6 x  0.667 with Four Studs On Side and Four Raised",
+      "name": ""
+    },
     "87697": {
       "officialId": "87697",
       "file": "parts/87697.dat",
@@ -1398,12 +1534,28 @@
       "desc": "Slope Brick Curved  4 x  1 Double",
       "name": ""
     },
+    "93606": {
+      "officialId": "93606",
+      "file": "parts/93606.dat",
+      "sha256": "25fbd7d1f47365270fccbe57eb7eb6f6022f6129366f3ffded6e8c0b2f56298d",
+      "bytes": 516,
+      "desc": "Slope Brick Curved  4 x  2",
+      "name": ""
+    },
     "98138": {
       "officialId": "98138",
       "file": "parts/98138.dat",
       "sha256": "1d506f39ea2bf69757206009498025381bbf28d9fa0b79385a30f4c5fa37f111",
       "bytes": 353,
       "desc": "Tile  1 x  1 Round with Groove",
+      "name": ""
+    },
+    "98281": {
+      "officialId": "98281",
+      "file": "parts/98281.dat",
+      "sha256": "960e3d8482c36ddb6fbedcc65cf342d1d54dce4085e23e2abc79495ffe805840",
+      "bytes": 3819,
+      "desc": "Wedge  6 x  4 x  0.667 Quadruple Curved",
       "name": ""
     },
     "98283": {
@@ -1588,6 +1740,46 @@
       "sha256": "a052dac6331d4e233c093b18933d0758ce70d69579d5c6a8c2cfd15a5784890d",
       "bytes": 728,
       "desc": "Panel  1 x  2 x  2 with Hollow Studs",
+      "name": ""
+    },
+    "3626b": {
+      "officialId": "3626b",
+      "file": "parts/3626b.dat",
+      "sha256": "6b9da823327978aef7c639ca16e5305e78e165536ac9de6bdece6daae60856e2",
+      "bytes": 1517,
+      "desc": "Minifig Head with Blocked Hollow Stud",
+      "name": ""
+    },
+    "3023b": {
+      "officialId": "3023b",
+      "file": "parts/3023b.dat",
+      "sha256": "42f96ca69f8a0b83a877f4e128e4143ce753d038b1074835edc5aca9a9954fc9",
+      "bytes": 820,
+      "desc": "Plate  1 x  2",
+      "name": ""
+    },
+    "2412a": {
+      "officialId": "2412a",
+      "file": "parts/2412a.dat",
+      "sha256": "386befd4b385f1c663fc345d1a16d8e05510931a4550c30841c93f43ede6cefe",
+      "bytes": 3184,
+      "desc": "Tile  1 x  2 Grille without Groove",
+      "name": ""
+    },
+    "43722a": {
+      "officialId": "43722a",
+      "file": "parts/43722a.dat",
+      "sha256": "cb9c4cfc5c9254fab8191a085ed77d170e16d6f90647bac2c36ce666c1764f59",
+      "bytes": 869,
+      "desc": "Wing  2 x  3 Right without Chamfer",
+      "name": ""
+    },
+    "43723a": {
+      "officialId": "43723a",
+      "file": "parts/43723a.dat",
+      "sha256": "27225adfc6ffa1e36ae9a1a9448fada822a6f3e43c996c5512f5b2d6be24f181",
+      "bytes": 872,
+      "desc": "Wing  2 x  3 Left without Chamfer",
       "name": ""
     }
   },
@@ -4771,6 +4963,396 @@
       "sha256": "5d4ec5972ff387fcceecf547976c288efaeccc7f5c79ed63a646dd974d88966a",
       "bytes": 3247,
       "url": "https://library.ldraw.org/library/official/parts/u9049.dat"
+    },
+    "parts/28324.dat": {
+      "sha256": "182ee32cbd056c45c737213db7819d6743b561ab3bb81c0b200fb0a14a6e0d2e",
+      "bytes": 20332,
+      "url": "https://library.ldraw.org/library/official/parts/28324.dat"
+    },
+    "parts/73200.dat": {
+      "sha256": "2af56c59d7e53416b62548403ab55edf5426ef36a9554dd9c32c1ddf63fde4a7",
+      "bytes": 725,
+      "url": "https://library.ldraw.org/library/official/parts/73200.dat"
+    },
+    "parts/76382.dat": {
+      "sha256": "c126609ddcc8cfc0923c146ced4608d9d2e5d79624293f40816230ad8d768b01",
+      "bytes": 629,
+      "url": "https://library.ldraw.org/library/official/parts/76382.dat"
+    },
+    "parts/3626b.dat": {
+      "sha256": "6b9da823327978aef7c639ca16e5305e78e165536ac9de6bdece6daae60856e2",
+      "bytes": 1517,
+      "url": "https://library.ldraw.org/library/official/parts/3626b.dat"
+    },
+    "parts/11303.dat": {
+      "sha256": "694f738fdb2aab5c4a486ecdf13ae2971e93bf070d59fc583315db9c531b68d0",
+      "bytes": 3518,
+      "url": "https://library.ldraw.org/library/official/parts/11303.dat"
+    },
+    "parts/52107.dat": {
+      "sha256": "737d0832cdbca7968d7b178aacc82ef044bf4dbd74d06a6fa6d20db2fded37bf",
+      "bytes": 2902,
+      "url": "https://library.ldraw.org/library/official/parts/52107.dat"
+    },
+    "parts/73081.dat": {
+      "sha256": "72c3b870eeec93546fb72b990b72c0529cfc3aed51ac3b234a8563bd23c9476d",
+      "bytes": 613,
+      "url": "https://library.ldraw.org/library/official/parts/73081.dat"
+    },
+    "parts/2432.dat": {
+      "sha256": "e56d1d789d7c538d9bfd95ac97be6f4274471aa1c6cc0a421af4084e3c4f2028",
+      "bytes": 2062,
+      "url": "https://library.ldraw.org/library/official/parts/2432.dat"
+    },
+    "parts/15207.dat": {
+      "sha256": "f6b616618abbe121811680930f500f30d48a008e97eaeb051c183552193d7919",
+      "bytes": 1788,
+      "url": "https://library.ldraw.org/library/official/parts/15207.dat"
+    },
+    "parts/22889.dat": {
+      "sha256": "2f9731131ef393c99cbc3fecc3877f2bc6d394d57a9be3e428e2af1196c4d5f8",
+      "bytes": 5741,
+      "url": "https://library.ldraw.org/library/official/parts/22889.dat"
+    },
+    "parts/32059.dat": {
+      "sha256": "2a4ce2b1a4fd9c713410b0a1592f600cecfb51ca18727d7f88f2c2964339d95f",
+      "bytes": 6705,
+      "url": "https://library.ldraw.org/library/official/parts/32059.dat"
+    },
+    "parts/57783.dat": {
+      "sha256": "9484671eecc565ff0a6f8eae242efaac92a7234b75dc529d6269170dca2d3419",
+      "bytes": 634,
+      "url": "https://library.ldraw.org/library/official/parts/57783.dat"
+    },
+    "parts/98281.dat": {
+      "sha256": "960e3d8482c36ddb6fbedcc65cf342d1d54dce4085e23e2abc79495ffe805840",
+      "bytes": 3819,
+      "url": "https://library.ldraw.org/library/official/parts/98281.dat"
+    },
+    "parts/93606.dat": {
+      "sha256": "25fbd7d1f47365270fccbe57eb7eb6f6022f6129366f3ffded6e8c0b2f56298d",
+      "bytes": 516,
+      "url": "https://library.ldraw.org/library/official/parts/93606.dat"
+    },
+    "parts/27263.dat": {
+      "sha256": "075cf9a0339fc6546066690b062639de13d2ee13463b55e4f45834813c4c96f7",
+      "bytes": 3287,
+      "url": "https://library.ldraw.org/library/official/parts/27263.dat"
+    },
+    "parts/35480.dat": {
+      "sha256": "61d6d988e6549678ec0b6343bf7554ff14781006321da10da9adbbf4e68f2613",
+      "bytes": 2309,
+      "url": "https://library.ldraw.org/library/official/parts/35480.dat"
+    },
+    "parts/2412a.dat": {
+      "sha256": "386befd4b385f1c663fc345d1a16d8e05510931a4550c30841c93f43ede6cefe",
+      "bytes": 3184,
+      "url": "https://library.ldraw.org/library/official/parts/2412a.dat"
+    },
+    "parts/87609.dat": {
+      "sha256": "33489f89ea264b31a89d9d92b5da815e22949339a65b08ee95d81dce02bfa781",
+      "bytes": 5147,
+      "url": "https://library.ldraw.org/library/official/parts/87609.dat"
+    },
+    "parts/47456.dat": {
+      "sha256": "7b2ca54647fe9bbb9a65aa591d7a29ee88c3a1cf651fdbe97345b21694f586f5",
+      "bytes": 2753,
+      "url": "https://library.ldraw.org/library/official/parts/47456.dat"
+    },
+    "parts/18892.dat": {
+      "sha256": "20e233f993a200f9109c948e3434ae752ea2cffa07fd658b87b92979a622c564",
+      "bytes": 3474,
+      "url": "https://library.ldraw.org/library/official/parts/18892.dat"
+    },
+    "p/stud4f1w.dat": {
+      "sha256": "659c1116ee4b8550cc1bf19bae3f2d26e51749f4d9a6bffcbd7c35c6286fbb24",
+      "bytes": 994,
+      "url": "https://library.ldraw.org/library/official/p/stud4f1w.dat"
+    },
+    "parts/3815c01.dat": {
+      "sha256": "aa9b5ceb0176693142e13ed08b58b9d760a95d8176c535359da3e819477525e9",
+      "bytes": 992,
+      "url": "https://library.ldraw.org/library/official/parts/3815c01.dat"
+    },
+    "parts/973.dat": {
+      "sha256": "bc916535c228a21d472db6868c591d8e8c7a9c6340b300aba07a7ba22f972ad9",
+      "bytes": 1214,
+      "url": "https://library.ldraw.org/library/official/parts/973.dat"
+    },
+    "parts/3818.dat": {
+      "sha256": "26c380709d59d175ef5441a3014aad60392b40f4c7c94db6651450b03b58d088",
+      "bytes": 1410,
+      "url": "https://library.ldraw.org/library/official/parts/3818.dat"
+    },
+    "parts/3819.dat": {
+      "sha256": "604c257daffba455d0a57523d7f2a36700a4ca25328714a555bf93d8f2c9b4cb",
+      "bytes": 876,
+      "url": "https://library.ldraw.org/library/official/parts/3819.dat"
+    },
+    "parts/3820.dat": {
+      "sha256": "13959ac6763f2a1b5d8b076c99e73951b6eb9586ad486e32bf772a69a726f42f",
+      "bytes": 16782,
+      "url": "https://library.ldraw.org/library/official/parts/3820.dat"
+    },
+    "parts/s/3626bs02.dat": {
+      "sha256": "3196608c3683e7d269f0f740ec1fd0c2f93c1d407067b4837e88d42b6dd6850b",
+      "bytes": 1084,
+      "url": "https://library.ldraw.org/library/official/parts/s/3626bs02.dat"
+    },
+    "p/t04o6250.dat": {
+      "sha256": "c09d0c876e3b54907f2640576924316922d686fec53bb64cf7379efa0d8e9485",
+      "bytes": 5226,
+      "url": "https://library.ldraw.org/library/official/p/t04o6250.dat"
+    },
+    "parts/s/11303s01.dat": {
+      "sha256": "51ce0d1e59d6f8556afb77f5961e41d0e5bd4e6668a0a38da4a8fa2890eb29dc",
+      "bytes": 54273,
+      "url": "https://library.ldraw.org/library/official/parts/s/11303s01.dat"
+    },
+    "parts/3829c01.dat": {
+      "sha256": "c4efe9f2b3ed960b822aaee6bea9dec4db3c7315afa3ca0d5b1496eed35433fa",
+      "bytes": 606,
+      "url": "https://library.ldraw.org/library/official/parts/3829c01.dat"
+    },
+    "p/9-16edge.dat": {
+      "sha256": "5d9e98308232980f596c14e0a6e1d9d4e97fc472a6ada152ae5f4ee6eb504868",
+      "bytes": 531,
+      "url": "https://library.ldraw.org/library/official/p/9-16edge.dat"
+    },
+    "p/stud4f2w.dat": {
+      "sha256": "14a749338c2fe2d2f228872cf8010f42a8d044b541b09ca9ee2e2eeff97c9134",
+      "bytes": 938,
+      "url": "https://library.ldraw.org/library/official/p/stud4f2w.dat"
+    },
+    "p/stud2s2.dat": {
+      "sha256": "47e7d97470e80b5f97ef78623db8fb8b03643fd2e1115c5d0b6c8b8f30ede983",
+      "bytes": 582,
+      "url": "https://library.ldraw.org/library/official/p/stud2s2.dat"
+    },
+    "p/stud2s2e.dat": {
+      "sha256": "081b02709254de058a1877984c7f888741ba319be79db085297291a88c5b5188",
+      "bytes": 532,
+      "url": "https://library.ldraw.org/library/official/p/stud2s2e.dat"
+    },
+    "p/stug-6x1.dat": {
+      "sha256": "dd1e100388d799a6a4dcecbb1e8fa53aaa2e542470d5dd8acb6446a0324e6fb4",
+      "bytes": 503,
+      "url": "https://library.ldraw.org/library/official/p/stug-6x1.dat"
+    },
+    "p/stug-4x1.dat": {
+      "sha256": "2425d69fe600eb8367ffbef363e237bf1c2a7b725a96616b6597705080f4b497",
+      "bytes": 422,
+      "url": "https://library.ldraw.org/library/official/p/stug-4x1.dat"
+    },
+    "p/stug4-3x3.dat": {
+      "sha256": "7028ea702a2cdc2be01565ac1672c9a891bc01788a52b54e98ec05c68e370f00",
+      "bytes": 641,
+      "url": "https://library.ldraw.org/library/official/p/stug4-3x3.dat"
+    },
+    "parts/s/57783s01.dat": {
+      "sha256": "f50a25ca9147bb3b5dc7c7ed85ced75a12671ca78a278c4f1708a1fa1fbfc01d",
+      "bytes": 4819,
+      "url": "https://library.ldraw.org/library/official/parts/s/57783s01.dat"
+    },
+    "parts/s/57783s02.dat": {
+      "sha256": "617a6f44cc60aaef5750729bd5a9803e0dfadb5e4dbde4e45075c157c0a68d30",
+      "bytes": 529,
+      "url": "https://library.ldraw.org/library/official/parts/s/57783s02.dat"
+    },
+    "parts/s/98281s01.dat": {
+      "sha256": "808c5cad1ef688b909e9f4e4c545fe8d59b890adbbbf8203818389ef4079bbc7",
+      "bytes": 10680,
+      "url": "https://library.ldraw.org/library/official/parts/s/98281s01.dat"
+    },
+    "p/48/1-16cyli.dat": {
+      "sha256": "b6fb5e76f958a18c4cc88866d5e6a0502b62d3abda1a72450663b82502645330",
+      "bytes": 908,
+      "url": "https://library.ldraw.org/library/official/p/48/1-16cyli.dat"
+    },
+    "p/48/1-4chrd.dat": {
+      "sha256": "a735a3d5f7652eb4c1ec7fd2fc2d6fcbb0d54cd647cb92c60e64dd3ba000b0a1",
+      "bytes": 910,
+      "url": "https://library.ldraw.org/library/official/p/48/1-4chrd.dat"
+    },
+    "parts/s/93606s01.dat": {
+      "sha256": "6250e94175e380f3b666f9a5fac3f338b9545fb29bc7ae11e30f549c22821902",
+      "bytes": 4028,
+      "url": "https://library.ldraw.org/library/official/parts/s/93606s01.dat"
+    },
+    "p/box3u10p.dat": {
+      "sha256": "a9a9edde9b651aaae34a33728d30ad606e295e0257bca896a07c1b65864370b4",
+      "bytes": 424,
+      "url": "https://library.ldraw.org/library/official/p/box3u10p.dat"
+    },
+    "parts/s/47456s01.dat": {
+      "sha256": "b6cecb095ed0a92b344f379e71029faf1c4a3556a4e94c89ec549c6a5c0d5e47",
+      "bytes": 3058,
+      "url": "https://library.ldraw.org/library/official/parts/s/47456s01.dat"
+    },
+    "parts/s/47456s03.dat": {
+      "sha256": "abf54c8266d861cd93f0c802c2e9a8085cb7b0d3befa2bd095947b3064222986",
+      "bytes": 1572,
+      "url": "https://library.ldraw.org/library/official/parts/s/47456s03.dat"
+    },
+    "p/wpin2.dat": {
+      "sha256": "1ac39e654dec6cb1ba88c6a6bec58b530b9d9492c30fd82b1e0b79fdaf3a2826",
+      "bytes": 1050,
+      "url": "https://library.ldraw.org/library/official/p/wpin2.dat"
+    },
+    "p/st4jfil4.dat": {
+      "sha256": "708f30957001d12221aa021c27ba31c4e113903f53998638e4ddefadba4581a0",
+      "bytes": 1450,
+      "url": "https://library.ldraw.org/library/official/p/st4jfil4.dat"
+    },
+    "parts/3815.dat": {
+      "sha256": "97817b8d90131f69072c3caaff606591ea96aa766f7ec8cd5b570e0bd2abca06",
+      "bytes": 1157,
+      "url": "https://library.ldraw.org/library/official/parts/3815.dat"
+    },
+    "parts/3816.dat": {
+      "sha256": "e8c09f1639b6ce3b38c975f44e71a1e3fb80fe61a37c96da63f8866eafd832bb",
+      "bytes": 1631,
+      "url": "https://library.ldraw.org/library/official/parts/3816.dat"
+    },
+    "parts/3817.dat": {
+      "sha256": "90510c11a90f6599bc14005e2a41b89cc625e71e41b5f8b54f62f44ffb9513fd",
+      "bytes": 1541,
+      "url": "https://library.ldraw.org/library/official/parts/3817.dat"
+    },
+    "parts/s/973s01.dat": {
+      "sha256": "691c745be6e434210109e13fc2877c847a90a3c1bd767a6e8b77cd5a9a67754b",
+      "bytes": 5764,
+      "url": "https://library.ldraw.org/library/official/parts/s/973s01.dat"
+    },
+    "parts/s/3818s01.dat": {
+      "sha256": "285d429460a6f43d44aadbc190a6c9f43ddb368b0459683f982c1d1d83e36093",
+      "bytes": 7354,
+      "url": "https://library.ldraw.org/library/official/parts/s/3818s01.dat"
+    },
+    "parts/s/3818s02.dat": {
+      "sha256": "19c80ec26e88a1025a1bc26025540e3188fbe79536371730cffc8e5a4d339f02",
+      "bytes": 473,
+      "url": "https://library.ldraw.org/library/official/parts/s/3818s02.dat"
+    },
+    "parts/3829a.dat": {
+      "sha256": "d55b794eaef00822478da85273c406406704767f0adc77bbd69be92f785c8e9b",
+      "bytes": 2230,
+      "url": "https://library.ldraw.org/library/official/parts/3829a.dat"
+    },
+    "parts/3828.dat": {
+      "sha256": "4414834f8bf573d4369325448a65c38332aac392bb4ab868b48f8cf74dee0e7e",
+      "bytes": 3909,
+      "url": "https://library.ldraw.org/library/official/parts/3828.dat"
+    },
+    "p/48/1-24edge.dat": {
+      "sha256": "0946112b54d72f44d95d9f48b652bec53468f05eaacb2503ca09f58bee518e04",
+      "bytes": 630,
+      "url": "https://library.ldraw.org/library/official/p/48/1-24edge.dat"
+    },
+    "p/48/1-16edge.dat": {
+      "sha256": "9b3b4df68d3c0d68fd3e5c52346871867043f67522e53aaa21991562c89bdc10",
+      "bytes": 550,
+      "url": "https://library.ldraw.org/library/official/p/48/1-16edge.dat"
+    },
+    "p/3-8cyls.dat": {
+      "sha256": "ef52179e3e48dbdb94b5b99a69839a2d0c4d9cbe110dbbad234da311060dc51d",
+      "bytes": 1326,
+      "url": "https://library.ldraw.org/library/official/p/3-8cyls.dat"
+    },
+    "parts/s/47456s02.dat": {
+      "sha256": "06a99607a2fb4b4bb7137c660309eab9f118e847878521eadb6f7ddb07f4b131",
+      "bytes": 8313,
+      "url": "https://library.ldraw.org/library/official/parts/s/47456s02.dat"
+    },
+    "p/wpin2a.dat": {
+      "sha256": "3555ddae34c3678ee4c106c268956224cfd309b771a9293e008b53cb41149b95",
+      "bytes": 1582,
+      "url": "https://library.ldraw.org/library/official/p/wpin2a.dat"
+    },
+    "parts/s/3815s01.dat": {
+      "sha256": "791653113e0304bb4e6b584d1d252d2ea5af85ea50be9c2e0afa9a07526344cb",
+      "bytes": 2705,
+      "url": "https://library.ldraw.org/library/official/parts/s/3815s01.dat"
+    },
+    "parts/s/3816s01.dat": {
+      "sha256": "49a1e4aa62d06ce6534ff65acbd47f09a74006d4d07fe0e1c855998f3683a6f9",
+      "bytes": 1739,
+      "url": "https://library.ldraw.org/library/official/parts/s/3816s01.dat"
+    },
+    "parts/s/3817s01.dat": {
+      "sha256": "1473e1a55a16c59d1e505ba35deb8a4e37c473b8b75b67fa92731d223a80051d",
+      "bytes": 1673,
+      "url": "https://library.ldraw.org/library/official/parts/s/3817s01.dat"
+    },
+    "p/knob1.dat": {
+      "sha256": "d38bdd91d9a2b3d968fba2cdb3ca10fee3fc8a3edbc3e7a9029ef878b8c34353",
+      "bytes": 6219,
+      "url": "https://library.ldraw.org/library/official/p/knob1.dat"
+    },
+    "parts/s/3818s03.dat": {
+      "sha256": "1c1380307bed04a72746be9a3484175ba64142363dad173673385173975460d8",
+      "bytes": 5819,
+      "url": "https://library.ldraw.org/library/official/parts/s/3818s03.dat"
+    },
+    "parts/s/3818s04.dat": {
+      "sha256": "282c817bc1ad56155124d2af1229ccd7246db3e6362e310b1f8adc830bf6aadf",
+      "bytes": 5537,
+      "url": "https://library.ldraw.org/library/official/parts/s/3818s04.dat"
+    },
+    "p/48/4-4ring2.dat": {
+      "sha256": "bd89c3e763a34c598455330647ae0c5c16ad4a031e1c72408be7f6eebb4133a9",
+      "bytes": 3757,
+      "url": "https://library.ldraw.org/library/official/p/48/4-4ring2.dat"
+    },
+    "p/wpin.dat": {
+      "sha256": "acdd44a3332c3e8fa0f2d046f892b9725c9bf678ffe0e6cc5284327a7012650d",
+      "bytes": 6788,
+      "url": "https://library.ldraw.org/library/official/p/wpin.dat"
+    },
+    "p/hipstud.dat": {
+      "sha256": "a956edf05ab55ec3f579f9768a6b364e7a7867b29b7f36f35bda3f41bf81c5f7",
+      "bytes": 2064,
+      "url": "https://library.ldraw.org/library/official/p/hipstud.dat"
+    },
+    "parts/s/3816s02.dat": {
+      "sha256": "5c48ee368a6862b57579c8f52704daa29e8d2051688f4e253e9bec7e95dff849",
+      "bytes": 13625,
+      "url": "https://library.ldraw.org/library/official/parts/s/3816s02.dat"
+    },
+    "p/2-4con10.dat": {
+      "sha256": "057b9f74863453363124802feb9f37e99f02d01a8dfda675ec539073bc7b2ce9",
+      "bytes": 1312,
+      "url": "https://library.ldraw.org/library/official/p/2-4con10.dat"
+    },
+    "p/2-4con4.dat": {
+      "sha256": "cb5c0bcd7006e448a2a5681bc6fbfc71e1f424b9f8de8d47b7731b32ce5090a6",
+      "bytes": 1447,
+      "url": "https://library.ldraw.org/library/official/p/2-4con4.dat"
+    },
+    "p/1-4con10.dat": {
+      "sha256": "769e66e0abea62533d437bb46f663288e75e28304709fb959eac4709174ce728",
+      "bytes": 1392,
+      "url": "https://library.ldraw.org/library/official/p/1-4con10.dat"
+    },
+    "p/1-4con4.dat": {
+      "sha256": "0be448c7c1f75c84be6cd2eb760bbaf24ab3cf072fde679a964207f11d1c6868",
+      "bytes": 1365,
+      "url": "https://library.ldraw.org/library/official/p/1-4con4.dat"
+    },
+    "p/3-8chrd.dat": {
+      "sha256": "dd829916e86c0c8e9a1d9d87d04d93d013d074402a43de210d399f9f4b9c58ce",
+      "bytes": 768,
+      "url": "https://library.ldraw.org/library/official/p/3-8chrd.dat"
+    },
+    "p/3-4ndis.dat": {
+      "sha256": "c343cdb5d839040d346818adc6aa39586338c5b0a6a9d2ab7162c60e4caba5f0",
+      "bytes": 1053,
+      "url": "https://library.ldraw.org/library/official/p/3-4ndis.dat"
+    },
+    "p/1-4ring1.dat": {
+      "sha256": "5d34b5bae7e8a8f7c7100d61e8cf2e4c2d7a4758edeee66911d968114bed9cad",
+      "bytes": 834,
+      "url": "https://library.ldraw.org/library/official/p/1-4ring1.dat"
     }
   },
   "missing": {},

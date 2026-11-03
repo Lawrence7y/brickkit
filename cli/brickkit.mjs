@@ -6,6 +6,7 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import { validate, toLDraw, ldrawExt, checkPhotos, bom, stepPlan, PHOTO_SLOTS, partBoxes, partConnectors, snapPart, findMounts, recompute, mergeCatalogParts, catalogInterfaceConflicts } from '../src/core/core.js';
 import { runDiff, calibratePhoto } from '../src/core/diff.js';
+import { doorInterfaceReport } from '../src/core/door-interface-report.mjs';
 import { checkObservations } from '../src/core/observations.js';
 import { extractPlan, checkPlan } from '../tools/extract-plan.mjs';
 import { fetchLDrawLibrary, installFullLDrawLibrary, bboxFromText, verifyPart, refCandidates, safeJoin, OFFICIAL_ALIASES } from '../src/ldraw/ldraw.js';
@@ -86,10 +87,20 @@ async function main() {
       const f = args[0] || fail('缺少模型文件'); const photos = flag('photos');
       const strictAssembly = Boolean(flag('strict-assembly'));
       const submodel = Boolean(flag('submodel'));
+      // 门销/销座接口区：默认加载 catalog/interfaces.json（存在才注入），
+      // 由 validate 把结论映射成 door-interface（error）/ door-interface-undecided（warning），
+      // 并把 collision-incomplete 里「门轴销尚未纳入」的措辞换成逐销结论。
+      const ifacePath = path.join(ROOT, 'catalog/interfaces.json');
+      let doorReport = null;
+      if (fs.existsSync(ifacePath)) {
+        const iface = readJSON(ifacePath);
+        doorReport = (model, catalog) => doorInterfaceReport(model, catalog, iface);
+      }
       const r = validate(readJSON(f), cat, {
         photos: photos ? readJSON(photos) : null,
         strictAssembly,
         submodel,
+        doorReport,
       });
       out(r); process.exit(r.ok ? 0 : 1);
     }
@@ -307,7 +318,7 @@ async function main() {
       fs.writeFileSync(path.join(dir, 'verification.json'), JSON.stringify({
         generatedAt: new Date().toISOString(),
         governedBy: { curatedParts: Object.keys(curated).length, strictAuto },
-        note: 'status 说明见 src/ldraw/ldraw.js verifyPart：height-error / side-face-mismatch / side-count-mismatch / side-faces-missing 是目录手写定义与官方几何的硬冲突（精选目录一律 ok=false）；stud-offset = 官方几何含顶部凸点 +4 LDU；protrudes/smaller = 实体超出/小于网格占位（信息性）。自动提取件的 h 由包围盒反推，默认不计硬错误。',
+        note: 'status 说明见 src/ldraw/ldraw.js verifyPart：height-error / side-face-mismatch / side-count-mismatch / side-faces-missing 是目录手写定义与官方几何的硬冲突（精选目录一律 ok=false）；stud-offset = 官方几何含顶部凸点 +4 LDU；round-profile = 圆盘件（wheel）的 h 是外径取整片数、官方 bbox 是轴向厚度，属口径差异而非写错；protrudes/smaller = 实体超出/小于网格占位（信息性）。自动提取件的 h 由包围盒反推，默认不计硬错误。',
         summary, missing, results: rows,
       }, null, 2));
       out({ ok: !summary.hardErrors.length && !missing.length, ...summary, hardErrorDetails: hardRows, missingParts: missing, report: path.join(dir, 'verification.json') });
@@ -539,7 +550,9 @@ async function main() {
             capabilities: def.capabilities,
             canonicalFrame: def.canonicalFrame,
             geometry: def.geometry,
-            collision: { state: def.collision.state, shape: def.collision.shape, boxCount: def.collision.boxes?.length ?? 0, boxes: def.collision.boxes },
+            collision: { state: def.collision.state, shape: def.collision.shape, boxCount: def.collision.boxes?.length ?? 0, boxes: def.collision.boxes,
+              ...(def.collision.complete === false ? { complete: false, limitations: def.collision.limitations } : {}),
+            },
             connectorCount: connectorCountOf(def),
             connectorTypes: connectorTypesOf(def),
             ...(expand ? { connectors: expandConnectorGroups(def) } : { groups: def.connectorGroups }),
@@ -576,7 +589,8 @@ async function main() {
           if (useFor.includes('render') && caps.render.state === 'unsupported') blockers.push('render-unsupported');
           if (useFor.includes('render') && caps.render.state === 'inferred') gaps.push('render-parametric-only');
           if (useFor.includes('collide') && caps.collide.state === 'unsupported') blockers.push('collision-unsupported');
-          if (useFor.includes('collide') && caps.collide.state === 'inferred') gaps.push('collision-single-box');
+          if (useFor.includes('collide') && def.collision.complete === false) gaps.push('collision-incomplete');
+          else if (useFor.includes('collide') && caps.collide.state === 'inferred') gaps.push('collision-single-box');
           if (useFor.includes('assemble') && caps.assemble.state === 'unsupported') blockers.push('no-connectors');
           if (useFor.includes('assemble') && caps.assemble.state === 'measured') gaps.push('connectors-unverified-by-fixture');
           const ok = blockers.length === 0;
@@ -964,6 +978,8 @@ async function booklet(model, outFile, baked) {
   const errs = []; page.on('pageerror', (e) => errs.push(e.message));
   await page.goto(url + '#view=book');
   await page.waitForFunction(() => window.__bookReady === true, null, { timeout: 300000 });
+  await page.waitForFunction(() => [...document.querySelectorAll('#pages img')].every((img) => img.complete && img.naturalWidth > 0), null, { timeout: 60000 });
+  await page.evaluate(() => document.fonts.ready);
   const n = await page.locator('#pages .page').count();
   await page.emulateMedia({ media: 'print' });
   await page.pdf({ path: outFile, printBackground: true, preferCSSPageSize: true });
