@@ -737,13 +737,15 @@ test('checkPhotos：完整机位、缺机位、skipped、可开合机位及全�
   assert.ok(warnCodes.includes('reference'));
 });
 
-test('示例模型 cottage.brick.json 与 cottage.photos.json 完整校验通过', () => {
+test('示例小屋无主体穿模错误，门/框未完成的细节碰撞必须保留告警', () => {
   const model = readJSON('examples/cottage.brick.json');
   const photos = readJSON('examples/cottage.photos.json');
   const v = validate(model, cat, { photos });
   assert.equal(v.ok, true);
   assert.equal(v.errors.length, 0);
-  assert.equal(v.warnings.length, 0);
+  assert.deepEqual(v.warnings.map((w) => [w.code, [...w.parts].sort()]), [
+    ['collision-incomplete', ['p017', 'p062']],
+  ]);
 
   const p = checkPhotos(photos, model);
   assert.equal(p.complete, true);

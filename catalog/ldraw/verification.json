@@ -1,21 +1,20 @@
 {
-  "generatedAt": "2026-11-01T07:03:47.952Z",
+  "generatedAt": "2026-11-03T12:23:07.667Z",
   "governedBy": {
-    "curatedParts": 167,
+    "curatedParts": 198,
     "strictAuto": false
   },
-  "note": "status 说明见 src/ldraw/ldraw.js verifyPart：height-error / side-face-mismatch / side-count-mismatch / side-faces-missing 是目录手写定义与官方几何的硬冲突（精选目录一律 ok=false）；stud-offset = 官方几何含顶部凸点 +4 LDU；protrudes/smaller = 实体超出/小于网格占位（信息性）。自动提取件的 h 由包围盒反推，默认不计硬错误。",
+  "note": "status 说明见 src/ldraw/ldraw.js verifyPart：height-error / side-face-mismatch / side-count-mismatch / side-faces-missing 是目录手写定义与官方几何的硬冲突（精选目录一律 ok=false）；stud-offset = 官方几何含顶部凸点 +4 LDU；round-profile = 圆盘件（wheel）的 h 是外径取整片数、官方 bbox 是轴向厚度，属口径差异而非写错；protrudes/smaller = 实体超出/小于网格占位（信息性）。自动提取件的 h 由包围盒反推，默认不计硬错误。",
   "summary": {
-    "total": 4605,
-    "verified": 4605,
+    "total": 4609,
+    "verified": 4609,
     "missing": 0,
     "byStatus": {
-      "stud-offset": 1133,
-      "protrudes": 514,
-      "height-error": 2036,
-      "match": 424,
-      "smaller": 496,
-      "side-faces-missing": 2
+      "stud-offset": 1134,
+      "protrudes": 599,
+      "height-error": 1894,
+      "match": 430,
+      "smaller": 552
     },
     "featureExplained": [
       "273",
@@ -43,6 +42,8 @@
       "2395",
       "2400",
       "2403",
+      "2422",
+      "2436",
       "2438",
       "2440",
       "2442",
@@ -139,6 +140,8 @@
       "4698",
       "4700",
       "4716",
+      "5090",
+      "5175",
       "5294",
       "5405",
       "5426",
@@ -179,12 +182,15 @@
       "6643",
       "6644",
       "6797",
+      "6970",
       "7222",
       "7229",
       "7244",
       "7307",
       "7329",
       "7335",
+      "7452",
+      "7674",
       "7768",
       "7930",
       "8181",
@@ -206,6 +212,7 @@
       "14149",
       "14417",
       "14418",
+      "14520",
       "14696",
       "14704",
       "14720",
@@ -237,6 +244,7 @@
       "22296",
       "22463",
       "22678",
+      "22890",
       "22900",
       "22961",
       "23221",
@@ -259,7 +267,9 @@
       "27328",
       "27448",
       "27940",
+      "28802",
       "30198",
+      "30209",
       "30223",
       "30263",
       "30383",
@@ -392,6 +402,7 @@
       "41679",
       "41680",
       "41681",
+      "41682",
       "41732",
       "41752",
       "41753",
@@ -403,6 +414,7 @@
       "42074",
       "42135",
       "42195",
+      "42446",
       "42529",
       "42531",
       "42545",
@@ -423,6 +435,7 @@
       "44352",
       "44353",
       "44374",
+      "44567",
       "44568",
       "44728",
       "44809",
@@ -463,6 +476,7 @@
       "50921",
       "50923",
       "51149",
+      "52038",
       "52730",
       "52731",
       "53178",
@@ -521,6 +535,7 @@
       "64393",
       "64394",
       "64451",
+      "64570",
       "64680",
       "64681",
       "64682",
@@ -529,6 +544,7 @@
       "64781",
       "64782",
       "65098",
+      "65132",
       "65133",
       "65146",
       "65304",
@@ -554,6 +570,7 @@
       "69779",
       "69819",
       "69900",
+      "69906",
       "69910",
       "69911",
       "70644",
@@ -590,6 +607,7 @@
       "73129",
       "73507",
       "73763",
+      "73825",
       "75535",
       "75544",
       "75974",
@@ -611,6 +629,7 @@
       "77107",
       "77590",
       "78442",
+      "79389",
       "79505",
       "79730",
       "79766",
@@ -666,9 +685,11 @@
       "92910",
       "92911",
       "93096",
+      "93274",
       "94925",
       "95120",
       "95229",
+      "98287",
       "98578",
       "98585",
       "98989",
@@ -723,6 +744,8 @@
       "21839-f2",
       "22020-f1",
       "22020-f2",
+      "2436a",
+      "2436b",
       "2473a",
       "2474a",
       "26436-f1",
@@ -744,6 +767,7 @@
       "2853a",
       "2853b",
       "2853c",
+      "28974a",
       "2922a",
       "2922b",
       "30191-f3",
@@ -1013,9 +1037,9 @@
     {
       "id": "36",
       "zh": "",
-      "status": "height-error",
+      "status": "protrudes",
       "flags": [
-        "height-error",
+        "round-profile",
         "protrudes",
         "smaller"
       ],
@@ -1831,9 +1855,9 @@
     {
       "id": "574",
       "zh": "",
-      "status": "height-error",
+      "status": "protrudes",
       "flags": [
-        "height-error",
+        "round-profile",
         "protrudes",
         "protrudes"
       ],
@@ -4451,9 +4475,9 @@
     {
       "id": "1872",
       "zh": "",
-      "status": "height-error",
+      "status": "smaller",
       "flags": [
-        "height-error",
+        "round-profile",
         "smaller",
         "smaller"
       ],
@@ -4946,9 +4970,9 @@
     {
       "id": "2346",
       "zh": "",
-      "status": "height-error",
+      "status": "smaller",
       "flags": [
-        "height-error",
+        "round-profile",
         "smaller",
         "smaller"
       ],
@@ -5576,9 +5600,9 @@
       "status": "height-error",
       "flags": [
         "height-error",
-        "protrudes",
-        "side-faces-missing"
+        "protrudes"
       ],
+      "featureExplained": true,
       "expected": {
         "x": 40,
         "y": 8,
@@ -5589,15 +5613,7 @@
         "y": 88,
         "z": 52
       },
-      "ok": true,
-      "sideStuds": {
-        "flag": "side-faces-missing",
-        "declaredFaces": [],
-        "measuredFaces": [
-          "+z"
-        ],
-        "measuredCount": 1
-      }
+      "ok": true
     },
     {
       "id": "2423",
@@ -5722,6 +5738,7 @@
     {
       "id": "2432",
       "zh": "",
+      "officialDesc": "Tile  1 x  2 with Handle",
       "status": "match",
       "flags": [],
       "expected": {
@@ -5794,6 +5811,30 @@
         "x": 63.9,
         "y": 99,
         "z": 64.1
+      },
+      "ok": true
+    },
+    {
+      "id": "2436",
+      "zh": "下挂支架 1×2 - 1×4（深3片）",
+      "officialDesc": "~Moved to 2436a",
+      "status": "height-error",
+      "flags": [
+        "height-error",
+        "protrudes",
+        "protrudes"
+      ],
+      "handWritten": true,
+      "featureExplained": true,
+      "expected": {
+        "x": 40,
+        "y": 8,
+        "z": 20
+      },
+      "measured": {
+        "x": 80,
+        "y": 24,
+        "z": 28
       },
       "ok": true
     },
@@ -8052,9 +8093,9 @@
     {
       "id": "2695",
       "zh": "",
-      "status": "height-error",
+      "status": "smaller",
       "flags": [
-        "height-error",
+        "round-profile",
         "smaller",
         "smaller"
       ],
@@ -8073,9 +8114,9 @@
     {
       "id": "2696",
       "zh": "",
-      "status": "height-error",
+      "status": "protrudes",
       "flags": [
-        "height-error",
+        "round-profile",
         "protrudes",
         "smaller"
       ],
@@ -8385,11 +8426,13 @@
     },
     {
       "id": "2780",
-      "zh": "",
+      "zh": "科技短插销 2L（标准黑销）",
+      "officialDesc": "Technic Pin with Friction and Slots",
       "status": "smaller",
       "flags": [
         "smaller"
       ],
+      "handWritten": true,
       "expected": {
         "x": 40,
         "y": 16,
@@ -8426,9 +8469,9 @@
     {
       "id": "2807",
       "zh": "",
-      "status": "height-error",
+      "status": "protrudes",
       "flags": [
-        "height-error",
+        "round-profile",
         "protrudes",
         "smaller"
       ],
@@ -8807,9 +8850,9 @@
     {
       "id": "2857",
       "zh": "",
-      "status": "height-error",
+      "status": "protrudes",
       "flags": [
-        "height-error",
+        "round-profile",
         "protrudes",
         "smaller"
       ],
@@ -9108,9 +9151,9 @@
     {
       "id": "2903",
       "zh": "",
-      "status": "height-error",
+      "status": "smaller",
       "flags": [
-        "height-error",
+        "round-profile",
         "smaller",
         "smaller"
       ],
@@ -9713,9 +9756,9 @@
     {
       "id": "2995",
       "zh": "",
-      "status": "height-error",
+      "status": "smaller",
       "flags": [
-        "height-error",
+        "round-profile",
         "smaller"
       ],
       "expected": {
@@ -9733,9 +9776,9 @@
     {
       "id": "2996",
       "zh": "",
-      "status": "height-error",
+      "status": "protrudes",
       "flags": [
-        "height-error",
+        "round-profile",
         "protrudes",
         "smaller"
       ],
@@ -9754,9 +9797,9 @@
     {
       "id": "2997",
       "zh": "",
-      "status": "height-error",
+      "status": "protrudes",
       "flags": [
-        "height-error",
+        "round-profile",
         "protrudes",
         "protrudes"
       ],
@@ -12072,9 +12115,9 @@
     {
       "id": "3483",
       "zh": "",
-      "status": "height-error",
+      "status": "protrudes",
       "flags": [
-        "height-error",
+        "round-profile",
         "protrudes",
         "smaller"
       ],
@@ -12794,9 +12837,9 @@
     {
       "id": "3634",
       "zh": "",
-      "status": "height-error",
+      "status": "protrudes",
       "flags": [
-        "height-error",
+        "round-profile",
         "protrudes",
         "protrudes"
       ],
@@ -12853,9 +12896,9 @@
     {
       "id": "3641",
       "zh": "",
-      "status": "height-error",
+      "status": "smaller",
       "flags": [
-        "height-error",
+        "round-profile",
         "smaller",
         "smaller"
       ],
@@ -13309,11 +13352,13 @@
     },
     {
       "id": "3702",
-      "zh": "",
+      "zh": "科技孔砖 1×8",
+      "officialDesc": "Technic Brick  1 x  8 with Holes",
       "status": "stud-offset",
       "flags": [
         "stud-offset"
       ],
+      "handWritten": true,
       "expected": {
         "x": 160,
         "y": 24,
@@ -13369,13 +13414,15 @@
     },
     {
       "id": "3705",
-      "zh": "",
+      "zh": "科技十字轴 4L",
+      "officialDesc": "Technic Axle  4",
       "status": "height-error",
       "flags": [
         "height-error",
         "smaller",
         "smaller"
       ],
+      "handWritten": true,
       "featureExplained": true,
       "expected": {
         "x": 80,
@@ -13391,13 +13438,15 @@
     },
     {
       "id": "3706",
-      "zh": "",
+      "zh": "科技十字轴 6L",
+      "officialDesc": "Technic Axle  6",
       "status": "height-error",
       "flags": [
         "height-error",
         "smaller",
         "smaller"
       ],
+      "handWritten": true,
       "featureExplained": true,
       "expected": {
         "x": 120,
@@ -13664,9 +13713,9 @@
     {
       "id": "3740",
       "zh": "",
-      "status": "height-error",
+      "status": "protrudes",
       "flags": [
-        "height-error",
+        "round-profile",
         "protrudes"
       ],
       "expected": {
@@ -13724,14 +13773,15 @@
     },
     {
       "id": "3749",
-      "zh": "",
-      "status": "protrudes",
+      "zh": "科技轴销连接件 2L",
+      "officialDesc": "Technic Axle Pin",
+      "status": "smaller",
       "flags": [
-        "protrudes",
         "smaller"
       ],
+      "handWritten": true,
       "expected": {
-        "x": 20,
+        "x": 40,
         "y": 16,
         "z": 20
       },
@@ -14611,10 +14661,9 @@
     {
       "id": "3956",
       "zh": "",
-      "status": "side-faces-missing",
+      "status": "protrudes",
       "flags": [
-        "protrudes",
-        "side-faces-missing"
+        "protrudes"
       ],
       "expected": {
         "x": 40,
@@ -14626,15 +14675,7 @@
         "y": 48,
         "z": 52
       },
-      "ok": true,
-      "sideStuds": {
-        "flag": "side-faces-missing",
-        "declaredFaces": [],
-        "measuredFaces": [
-          "+z"
-        ],
-        "measuredCount": 1
-      }
+      "ok": true
     },
     {
       "id": "3958",
@@ -15141,9 +15182,9 @@
     {
       "id": "4084",
       "zh": "",
-      "status": "height-error",
+      "status": "smaller",
       "flags": [
-        "height-error",
+        "round-profile",
         "smaller"
       ],
       "expected": {
@@ -16080,9 +16121,9 @@
     {
       "id": "4266",
       "zh": "",
-      "status": "height-error",
+      "status": "smaller",
       "flags": [
-        "height-error",
+        "round-profile",
         "smaller",
         "smaller"
       ],
@@ -16622,9 +16663,9 @@
     {
       "id": "4455",
       "zh": "",
-      "status": "height-error",
+      "status": "protrudes",
       "flags": [
-        "height-error",
+        "round-profile",
         "smaller",
         "protrudes"
       ],
@@ -17326,10 +17367,8 @@
     {
       "id": "4585",
       "zh": "",
-      "status": "side-faces-missing",
-      "flags": [
-        "side-faces-missing"
-      ],
+      "status": "match",
+      "flags": [],
       "expected": {
         "x": 20,
         "y": 48,
@@ -17340,15 +17379,7 @@
         "y": 48,
         "z": 40
       },
-      "ok": true,
-      "sideStuds": {
-        "flag": "side-faces-missing",
-        "declaredFaces": [],
-        "measuredFaces": [
-          "+z"
-        ],
-        "measuredCount": 1
-      }
+      "ok": true
     },
     {
       "id": "4586",
@@ -17750,9 +17781,9 @@
     {
       "id": "4624",
       "zh": "",
-      "status": "height-error",
+      "status": "smaller",
       "flags": [
-        "height-error",
+        "round-profile",
         "smaller"
       ],
       "expected": {
@@ -18772,9 +18803,9 @@
       "status": "height-error",
       "flags": [
         "height-error",
-        "protrudes",
-        "side-faces-missing"
+        "protrudes"
       ],
+      "featureExplained": true,
       "expected": {
         "x": 120,
         "y": 8,
@@ -18785,15 +18816,7 @@
         "y": 40,
         "z": 28
       },
-      "ok": true,
-      "sideStuds": {
-        "flag": "side-faces-missing",
-        "declaredFaces": [],
-        "measuredFaces": [
-          "+z"
-        ],
-        "measuredCount": 1
-      }
+      "ok": true
     },
     {
       "id": "5091",
@@ -19029,9 +19052,9 @@
       "status": "height-error",
       "flags": [
         "height-error",
-        "protrudes",
-        "side-faces-missing"
+        "protrudes"
       ],
+      "featureExplained": true,
       "expected": {
         "x": 80,
         "y": 8,
@@ -19042,15 +19065,7 @@
         "y": 24,
         "z": 48
       },
-      "ok": true,
-      "sideStuds": {
-        "flag": "side-faces-missing",
-        "declaredFaces": [],
-        "measuredFaces": [
-          "+z"
-        ],
-        "measuredCount": 1
-      }
+      "ok": true
     },
     {
       "id": "5241",
@@ -19285,9 +19300,9 @@
     {
       "id": "5428",
       "zh": "",
-      "status": "height-error",
+      "status": "protrudes",
       "flags": [
-        "height-error",
+        "round-profile",
         "protrudes",
         "protrudes"
       ],
@@ -19420,9 +19435,9 @@
     {
       "id": "5650",
       "zh": "",
-      "status": "height-error",
+      "status": "smaller",
       "flags": [
-        "height-error",
+        "round-profile",
         "smaller",
         "smaller"
       ],
@@ -19978,11 +19993,34 @@
       "ok": true
     },
     {
+      "id": "6014",
+      "zh": "小轮毂 11×8",
+      "officialDesc": "~Moved to 6014a",
+      "status": "protrudes",
+      "flags": [
+        "round-profile",
+        "protrudes",
+        "protrudes"
+      ],
+      "handWritten": true,
+      "expected": {
+        "x": 20,
+        "y": 24,
+        "z": 20
+      },
+      "measured": {
+        "x": 26,
+        "y": 26,
+        "z": 28
+      },
+      "ok": true
+    },
+    {
       "id": "6015",
       "zh": "",
-      "status": "height-error",
+      "status": "protrudes",
       "flags": [
-        "height-error",
+        "round-profile",
         "smaller",
         "protrudes"
       ],
@@ -22421,11 +22459,13 @@
     },
     {
       "id": "6558",
-      "zh": "",
+      "zh": "科技长插销 3L（带摩擦纹）",
+      "officialDesc": "Technic Pin Long with Friction and Slot",
       "status": "smaller",
       "flags": [
         "smaller"
       ],
+      "handWritten": true,
       "expected": {
         "x": 60,
         "y": 16,
@@ -22624,9 +22664,9 @@
     {
       "id": "6578",
       "zh": "",
-      "status": "height-error",
+      "status": "smaller",
       "flags": [
-        "height-error",
+        "round-profile",
         "smaller",
         "smaller"
       ],
@@ -22645,9 +22685,9 @@
     {
       "id": "6579",
       "zh": "",
-      "status": "height-error",
+      "status": "protrudes",
       "flags": [
-        "height-error",
+        "round-profile",
         "protrudes",
         "protrudes"
       ],
@@ -22666,9 +22706,9 @@
     {
       "id": "6581",
       "zh": "",
-      "status": "height-error",
+      "status": "protrudes",
       "flags": [
-        "height-error",
+        "round-profile",
         "protrudes",
         "smaller"
       ],
@@ -22687,9 +22727,9 @@
     {
       "id": "6582",
       "zh": "",
-      "status": "height-error",
+      "status": "smaller",
       "flags": [
-        "height-error",
+        "round-profile",
         "smaller",
         "smaller"
       ],
@@ -22842,9 +22882,9 @@
     {
       "id": "6594",
       "zh": "",
-      "status": "height-error",
+      "status": "protrudes",
       "flags": [
-        "height-error",
+        "round-profile",
         "protrudes",
         "smaller"
       ],
@@ -22884,9 +22924,9 @@
     {
       "id": "6596",
       "zh": "",
-      "status": "height-error",
+      "status": "protrudes",
       "flags": [
-        "height-error",
+        "round-profile",
         "protrudes",
         "smaller"
       ],
@@ -23629,9 +23669,9 @@
       "flags": [
         "height-error",
         "protrudes",
-        "protrudes",
-        "side-faces-missing"
+        "protrudes"
       ],
+      "featureExplained": true,
       "expected": {
         "x": 40,
         "y": 8,
@@ -23642,15 +23682,7 @@
         "y": 44,
         "z": 28
       },
-      "ok": true,
-      "sideStuds": {
-        "flag": "side-faces-missing",
-        "declaredFaces": [],
-        "measuredFaces": [
-          "+z"
-        ],
-        "measuredCount": 1
-      }
+      "ok": true
     },
     {
       "id": "7037",
@@ -23674,9 +23706,9 @@
     {
       "id": "7039",
       "zh": "",
-      "status": "height-error",
+      "status": "protrudes",
       "flags": [
-        "height-error",
+        "round-profile",
         "protrudes",
         "protrudes"
       ],
@@ -24152,9 +24184,9 @@
       "flags": [
         "height-error",
         "protrudes",
-        "protrudes",
-        "side-faces-missing"
+        "protrudes"
       ],
+      "featureExplained": true,
       "expected": {
         "x": 40,
         "y": 8,
@@ -24165,15 +24197,7 @@
         "y": 40,
         "z": 28
       },
-      "ok": true,
-      "sideStuds": {
-        "flag": "side-faces-missing",
-        "declaredFaces": [],
-        "measuredFaces": [
-          "+z"
-        ],
-        "measuredCount": 1
-      }
+      "ok": true
     },
     {
       "id": "7508",
@@ -24368,9 +24392,9 @@
       "status": "height-error",
       "flags": [
         "height-error",
-        "protrudes",
-        "side-faces-missing"
+        "protrudes"
       ],
+      "featureExplained": true,
       "expected": {
         "x": 40,
         "y": 8,
@@ -24381,15 +24405,7 @@
         "y": 40,
         "z": 28
       },
-      "ok": true,
-      "sideStuds": {
-        "flag": "side-faces-missing",
-        "declaredFaces": [],
-        "measuredFaces": [
-          "+z"
-        ],
-        "measuredCount": 1
-      }
+      "ok": true
     },
     {
       "id": "7688",
@@ -24790,9 +24806,9 @@
     {
       "id": "7877",
       "zh": "",
-      "status": "height-error",
+      "status": "smaller",
       "flags": [
-        "height-error",
+        "round-profile",
         "smaller"
       ],
       "expected": {
@@ -25676,13 +25692,15 @@
     },
     {
       "id": "11208",
-      "zh": "",
-      "status": "height-error",
+      "zh": "六幅螺栓轮辋 14×9.9",
+      "officialDesc": "Wheel Rim 10 x 14 with Fake Bolts and  6 Spokes",
+      "status": "protrudes",
       "flags": [
-        "height-error",
+        "round-profile",
         "smaller",
         "protrudes"
       ],
+      "handWritten": true,
       "expected": {
         "x": 40,
         "y": 40,
@@ -25697,13 +25715,15 @@
     },
     {
       "id": "11209",
-      "zh": "",
-      "status": "height-error",
+      "zh": "低断面赛车轮胎 14×4",
+      "officialDesc": "Tyre 10/ 32 x 14",
+      "status": "protrudes",
       "flags": [
-        "height-error",
+        "round-profile",
         "smaller",
         "protrudes"
       ],
+      "handWritten": true,
       "expected": {
         "x": 60,
         "y": 56,
@@ -26075,6 +26095,7 @@
     {
       "id": "11303",
       "zh": "",
+      "officialDesc": "Minifig Cap with Short Arched Peak with Seams and Top Pin Hole",
       "status": "height-error",
       "flags": [
         "height-error",
@@ -27070,9 +27091,9 @@
     {
       "id": "13971",
       "zh": "",
-      "status": "height-error",
+      "status": "protrudes",
       "flags": [
-        "height-error",
+        "round-profile",
         "protrudes"
       ],
       "expected": {
@@ -27298,9 +27319,9 @@
       "flags": [
         "height-error",
         "protrudes",
-        "protrudes",
-        "side-faces-missing"
+        "protrudes"
       ],
+      "featureExplained": true,
       "expected": {
         "x": 40,
         "y": 8,
@@ -27311,15 +27332,7 @@
         "y": 44,
         "z": 24
       },
-      "ok": true,
-      "sideStuds": {
-        "flag": "side-faces-missing",
-        "declaredFaces": [],
-        "measuredFaces": [
-          "+z"
-        ],
-        "measuredCount": 1
-      }
+      "ok": true
     },
     {
       "id": "14682",
@@ -27364,17 +27377,19 @@
     },
     {
       "id": "14704",
-      "zh": "",
+      "zh": "中心球窝板 1×2",
+      "officialDesc": "Plate  1 x  2 with Socket Joint-8 with Friction Centre",
       "status": "height-error",
       "flags": [
         "height-error",
-        "smaller"
+        "protrudes"
       ],
+      "handWritten": true,
       "featureExplained": true,
       "expected": {
         "x": 40,
         "y": 8,
-        "z": 40
+        "z": 20
       },
       "measured": {
         "x": 40,
@@ -27548,9 +27563,11 @@
     },
     {
       "id": "14769",
-      "zh": "",
+      "zh": "圆形光面板 2×2（中心底孔）",
+      "officialDesc": "Tile  2 x  2 Round with Round Underside Stud",
       "status": "match",
       "flags": [],
+      "handWritten": true,
       "expected": {
         "x": 40,
         "y": 8,
@@ -27566,9 +27583,9 @@
     {
       "id": "15038",
       "zh": "",
-      "status": "height-error",
+      "status": "protrudes",
       "flags": [
-        "height-error",
+        "round-profile",
         "protrudes"
       ],
       "expected": {
@@ -27790,6 +27807,7 @@
     {
       "id": "15207",
       "zh": "",
+      "officialDesc": "Panel  1 x  4 x  1 with Rounded Corners, Thin Wall",
       "status": "match",
       "flags": [],
       "expected": {
@@ -28101,9 +28119,9 @@
     {
       "id": "15413",
       "zh": "",
-      "status": "height-error",
+      "status": "protrudes",
       "flags": [
-        "height-error",
+        "round-profile",
         "protrudes",
         "smaller"
       ],
@@ -29008,9 +29026,9 @@
     {
       "id": "18450",
       "zh": "",
-      "status": "height-error",
+      "status": "protrudes",
       "flags": [
-        "height-error",
+        "round-profile",
         "protrudes",
         "smaller"
       ],
@@ -29267,13 +29285,15 @@
     },
     {
       "id": "18654",
-      "zh": "",
+      "zh": "科技插销管 1L",
+      "officialDesc": "Technic Beam  1",
       "status": "height-error",
       "flags": [
         "height-error",
         "smaller",
         "smaller"
       ],
+      "handWritten": true,
       "featureExplained": true,
       "expected": {
         "x": 20,
@@ -29488,6 +29508,7 @@
     {
       "id": "18892",
       "zh": "",
+      "officialDesc": "Brick  2 x  4 with  2 x  2 x  0.667 Cutout and 2 Wheel Pins",
       "status": "protrudes",
       "flags": [
         "stud-offset",
@@ -30088,9 +30109,9 @@
     {
       "id": "18976",
       "zh": "",
-      "status": "height-error",
+      "status": "protrudes",
       "flags": [
-        "height-error",
+        "round-profile",
         "protrudes",
         "smaller"
       ],
@@ -30109,9 +30130,9 @@
     {
       "id": "18977",
       "zh": "",
-      "status": "height-error",
+      "status": "protrudes",
       "flags": [
-        "height-error",
+        "round-profile",
         "protrudes"
       ],
       "expected": {
@@ -31361,6 +31382,7 @@
     {
       "id": "22889",
       "zh": "",
+      "officialDesc": "Slope Brick 45  6 x  2 Double Inverted with Open Centre",
       "status": "stud-offset",
       "flags": [
         "stud-offset"
@@ -31379,15 +31401,20 @@
     },
     {
       "id": "22890",
-      "zh": "",
-      "status": "smaller",
+      "zh": "端头球头板 1×2",
+      "officialDesc": "Plate  1 x  2 with Ball Joint-8 on End",
+      "status": "height-error",
       "flags": [
+        "height-error",
+        "protrudes",
         "smaller"
       ],
+      "handWritten": true,
+      "featureExplained": true,
       "expected": {
-        "x": 60,
-        "y": 16,
-        "z": 20
+        "x": 20,
+        "y": 8,
+        "z": 40
       },
       "measured": {
         "x": 58,
@@ -31649,9 +31676,9 @@
     {
       "id": "23799",
       "zh": "",
-      "status": "height-error",
+      "status": "protrudes",
       "flags": [
-        "height-error",
+        "round-profile",
         "protrudes",
         "smaller"
       ],
@@ -31670,9 +31697,9 @@
     {
       "id": "23800",
       "zh": "",
-      "status": "height-error",
+      "status": "protrudes",
       "flags": [
-        "height-error",
+        "round-profile",
         "smaller",
         "protrudes"
       ],
@@ -32266,9 +32293,11 @@
     },
     {
       "id": "24246",
-      "zh": "",
+      "zh": "半圆形光面板 1×1",
+      "officialDesc": "Tile  1 x  1 with Rounded End",
       "status": "match",
       "flags": [],
+      "handWritten": true,
       "expected": {
         "x": 20,
         "y": 8,
@@ -32346,9 +32375,11 @@
     },
     {
       "id": "24309",
-      "zh": "",
+      "zh": "弧面斜面砖 2×3（高3片）",
+      "officialDesc": "Slope Brick Curved  3 x  2",
       "status": "match",
       "flags": [],
+      "handWritten": true,
       "expected": {
         "x": 40,
         "y": 24,
@@ -32737,9 +32768,11 @@
     },
     {
       "id": "25269",
-      "zh": "",
+      "zh": "圆角光面板 1×1（1/4圆）",
+      "officialDesc": "Tile  1 x  1 Corner Round",
       "status": "match",
       "flags": [],
+      "handWritten": true,
       "expected": {
         "x": 20,
         "y": 8,
@@ -33334,6 +33367,7 @@
     {
       "id": "27263",
       "zh": "",
+      "officialDesc": "Tile  2 x  2 Corner without Corner",
       "status": "match",
       "flags": [],
       "expected": {
@@ -33618,6 +33652,7 @@
     {
       "id": "28324",
       "zh": "",
+      "officialDesc": "Car Base  4 x 12 x  0.667 with Side Flanges",
       "status": "match",
       "flags": [],
       "expected": {
@@ -33840,14 +33875,16 @@
     },
     {
       "id": "28802",
-      "zh": "",
+      "zh": "圆角下挂支架 1×2 - 1×4（深3片）",
+      "officialDesc": "Bracket  1 x  2 -  1 x  4 with Rounded Bottom Corners",
       "status": "height-error",
       "flags": [
         "height-error",
         "protrudes",
-        "protrudes",
-        "side-faces-missing"
+        "protrudes"
       ],
+      "handWritten": true,
+      "featureExplained": true,
       "expected": {
         "x": 40,
         "y": 8,
@@ -33858,15 +33895,7 @@
         "y": 24,
         "z": 28
       },
-      "ok": true,
-      "sideStuds": {
-        "flag": "side-faces-missing",
-        "declaredFaces": [],
-        "measuredFaces": [
-          "+z"
-        ],
-        "measuredCount": 1
-      }
+      "ok": true
     },
     {
       "id": "28870",
@@ -34050,11 +34079,13 @@
     },
     {
       "id": "29119",
-      "zh": "",
+      "zh": "右切角弧面斜坡 1×2（高2片）",
+      "officialDesc": "Slope Brick Curved  2 x  1 with Cutout Right",
       "status": "smaller",
       "flags": [
         "smaller"
       ],
+      "handWritten": true,
       "expected": {
         "x": 20,
         "y": 16,
@@ -34069,11 +34100,13 @@
     },
     {
       "id": "29120",
-      "zh": "",
+      "zh": "左切角弧面斜坡 1×2（高2片）",
+      "officialDesc": "Slope Brick Curved  2 x  1 with Cutout Left",
       "status": "smaller",
       "flags": [
         "smaller"
       ],
+      "handWritten": true,
       "expected": {
         "x": 20,
         "y": 16,
@@ -35699,9 +35732,9 @@
     {
       "id": "30190",
       "zh": "",
-      "status": "height-error",
+      "status": "protrudes",
       "flags": [
-        "height-error",
+        "round-profile",
         "protrudes"
       ],
       "expected": {
@@ -35838,9 +35871,9 @@
       "flags": [
         "height-error",
         "protrudes",
-        "protrudes",
-        "side-faces-missing"
+        "protrudes"
       ],
+      "featureExplained": true,
       "expected": {
         "x": 40,
         "y": 8,
@@ -35851,15 +35884,7 @@
         "y": 80,
         "z": 44
       },
-      "ok": true,
-      "sideStuds": {
-        "flag": "side-faces-missing",
-        "declaredFaces": [],
-        "measuredFaces": [
-          "-z"
-        ],
-        "measuredCount": 1
-      }
+      "ok": true
     },
     {
       "id": "30210",
@@ -36544,9 +36569,9 @@
     {
       "id": "30285",
       "zh": "",
-      "status": "height-error",
+      "status": "protrudes",
       "flags": [
-        "height-error",
+        "round-profile",
         "protrudes",
         "smaller"
       ],
@@ -37255,9 +37280,9 @@
     {
       "id": "30391",
       "zh": "",
-      "status": "height-error",
+      "status": "smaller",
       "flags": [
-        "height-error",
+        "round-profile",
         "smaller",
         "smaller"
       ],
@@ -38560,9 +38585,9 @@
     {
       "id": "30648",
       "zh": "",
-      "status": "height-error",
+      "status": "smaller",
       "flags": [
-        "height-error",
+        "round-profile",
         "smaller"
       ],
       "expected": {
@@ -38636,9 +38661,9 @@
     {
       "id": "30699",
       "zh": "",
-      "status": "height-error",
+      "status": "protrudes",
       "flags": [
-        "height-error",
+        "round-profile",
         "protrudes",
         "smaller"
       ],
@@ -38696,9 +38721,9 @@
     {
       "id": "30838",
       "zh": "",
-      "status": "height-error",
+      "status": "protrudes",
       "flags": [
-        "height-error",
+        "round-profile",
         "protrudes",
         "smaller"
       ],
@@ -38856,9 +38881,9 @@
     {
       "id": "32003",
       "zh": "",
-      "status": "height-error",
+      "status": "smaller",
       "flags": [
-        "height-error",
+        "round-profile",
         "smaller"
       ],
       "expected": {
@@ -39084,9 +39109,9 @@
     {
       "id": "32019",
       "zh": "",
-      "status": "height-error",
+      "status": "smaller",
       "flags": [
-        "height-error",
+        "round-profile",
         "smaller",
         "smaller"
       ],
@@ -39105,9 +39130,9 @@
     {
       "id": "32020",
       "zh": "",
-      "status": "height-error",
+      "status": "protrudes",
       "flags": [
-        "height-error",
+        "round-profile",
         "smaller",
         "protrudes"
       ],
@@ -39245,16 +39270,17 @@
     },
     {
       "id": "32054",
-      "zh": "",
+      "zh": "带止动环科技长插销 3L",
+      "officialDesc": "Technic Pin Long with Stop Bush",
       "status": "height-error",
       "flags": [
         "height-error",
-        "protrudes",
         "smaller"
       ],
+      "handWritten": true,
       "featureExplained": true,
       "expected": {
-        "x": 20,
+        "x": 60,
         "y": 16,
         "z": 20
       },
@@ -39311,6 +39337,7 @@
     {
       "id": "32059",
       "zh": "",
+      "officialDesc": "Plate  4 x  6 without Corners",
       "status": "stud-offset",
       "flags": [
         "stud-offset"
@@ -39385,6 +39412,27 @@
         "x": 18,
         "y": 10,
         "z": 118
+      },
+      "ok": true
+    },
+    {
+      "id": "32064",
+      "zh": "科技十字轴孔砖 1×2",
+      "officialDesc": "~Moved to 32064a",
+      "status": "stud-offset",
+      "flags": [
+        "stud-offset"
+      ],
+      "handWritten": true,
+      "expected": {
+        "x": 40,
+        "y": 24,
+        "z": 20
+      },
+      "measured": {
+        "x": 40,
+        "y": 28,
+        "z": 20
       },
       "ok": true
     },
@@ -39498,9 +39546,9 @@
     {
       "id": "32076",
       "zh": "",
-      "status": "height-error",
+      "status": "smaller",
       "flags": [
-        "height-error",
+        "round-profile",
         "smaller",
         "smaller"
       ],
@@ -39519,9 +39567,9 @@
     {
       "id": "32077",
       "zh": "",
-      "status": "height-error",
+      "status": "protrudes",
       "flags": [
-        "height-error",
+        "round-profile",
         "protrudes",
         "smaller"
       ],
@@ -39540,9 +39588,9 @@
     {
       "id": "32078",
       "zh": "",
-      "status": "height-error",
+      "status": "smaller",
       "flags": [
-        "height-error",
+        "round-profile",
         "smaller",
         "smaller"
       ],
@@ -40043,9 +40091,9 @@
     {
       "id": "32180",
       "zh": "",
-      "status": "height-error",
+      "status": "smaller",
       "flags": [
-        "height-error",
+        "round-profile",
         "smaller"
       ],
       "expected": {
@@ -40274,9 +40322,9 @@
     {
       "id": "32196",
       "zh": "",
-      "status": "height-error",
+      "status": "protrudes",
       "flags": [
-        "height-error",
+        "round-profile",
         "protrudes"
       ],
       "expected": {
@@ -40294,9 +40342,9 @@
     {
       "id": "32197",
       "zh": "",
-      "status": "height-error",
+      "status": "smaller",
       "flags": [
-        "height-error",
+        "round-profile",
         "smaller",
         "smaller"
       ],
@@ -40721,9 +40769,9 @@
     {
       "id": "32296",
       "zh": "",
-      "status": "height-error",
+      "status": "protrudes",
       "flags": [
-        "height-error",
+        "round-profile",
         "protrudes",
         "protrudes"
       ],
@@ -40742,9 +40790,9 @@
     {
       "id": "32298",
       "zh": "",
-      "status": "height-error",
+      "status": "protrudes",
       "flags": [
-        "height-error",
+        "round-profile",
         "protrudes",
         "smaller"
       ],
@@ -41709,12 +41757,14 @@
     },
     {
       "id": "32952",
-      "zh": "",
+      "zh": "单面双侧凸点高砖 1×1×1 2/3（高5片）",
+      "officialDesc": "Brick  1 x  1 x  1.667 with Studs on 1 Side",
       "status": "protrudes",
       "flags": [
         "stud-offset",
         "protrudes"
       ],
+      "handWritten": true,
       "expected": {
         "x": 20,
         "y": 40,
@@ -42150,9 +42200,9 @@
     {
       "id": "34337",
       "zh": "",
-      "status": "height-error",
+      "status": "smaller",
       "flags": [
-        "height-error",
+        "round-profile",
         "smaller"
       ],
       "expected": {
@@ -42975,6 +43025,7 @@
     {
       "id": "35480",
       "zh": "",
+      "officialDesc": "Plate  1 x  2 with Round Ends and 2 Open Studs",
       "status": "stud-offset",
       "flags": [
         "stud-offset"
@@ -43051,9 +43102,9 @@
     {
       "id": "35578",
       "zh": "",
-      "status": "height-error",
+      "status": "protrudes",
       "flags": [
-        "height-error",
+        "round-profile",
         "protrudes",
         "smaller"
       ],
@@ -43379,9 +43430,11 @@
     },
     {
       "id": "37352",
-      "zh": "",
+      "zh": "弧顶砖 1×2×1（高3片）",
+      "officialDesc": "Brick  1 x  2 with Curved Top",
       "status": "match",
       "flags": [],
+      "handWritten": true,
       "expected": {
         "x": 40,
         "y": 24,
@@ -43397,9 +43450,9 @@
     {
       "id": "37383",
       "zh": "",
-      "status": "height-error",
+      "status": "protrudes",
       "flags": [
-        "height-error",
+        "round-profile",
         "protrudes",
         "smaller"
       ],
@@ -45003,9 +45056,9 @@
       "zh": "",
       "status": "height-error",
       "flags": [
-        "height-error",
-        "side-faces-missing"
+        "height-error"
       ],
+      "featureExplained": true,
       "expected": {
         "x": 40,
         "y": 32,
@@ -45016,15 +45069,7 @@
         "y": 28,
         "z": 40
       },
-      "ok": true,
-      "sideStuds": {
-        "flag": "side-faces-missing",
-        "declaredFaces": [],
-        "measuredFaces": [
-          "+z"
-        ],
-        "measuredCount": 1
-      }
+      "ok": true
     },
     {
       "id": "41732",
@@ -45634,9 +45679,9 @@
     {
       "id": "41896",
       "zh": "",
-      "status": "height-error",
+      "status": "protrudes",
       "flags": [
-        "height-error",
+        "round-profile",
         "protrudes",
         "protrudes"
       ],
@@ -45655,9 +45700,9 @@
     {
       "id": "41897",
       "zh": "",
-      "status": "height-error",
+      "status": "smaller",
       "flags": [
-        "height-error",
+        "round-profile",
         "smaller"
       ],
       "expected": {
@@ -46014,9 +46059,9 @@
       "status": "height-error",
       "flags": [
         "height-error",
-        "protrudes",
-        "side-faces-missing"
+        "protrudes"
       ],
+      "featureExplained": true,
       "expected": {
         "x": 20,
         "y": 24,
@@ -46027,15 +46072,7 @@
         "y": 27,
         "z": 27
       },
-      "ok": true,
-      "sideStuds": {
-        "flag": "side-faces-missing",
-        "declaredFaces": [],
-        "measuredFaces": [
-          "+z"
-        ],
-        "measuredCount": 1
-      }
+      "ok": true
     },
     {
       "id": "42448",
@@ -46283,9 +46320,9 @@
     {
       "id": "42610",
       "zh": "",
-      "status": "height-error",
+      "status": "protrudes",
       "flags": [
-        "height-error",
+        "round-profile",
         "protrudes"
       ],
       "expected": {
@@ -46325,9 +46362,9 @@
     {
       "id": "42716",
       "zh": "",
-      "status": "height-error",
+      "status": "smaller",
       "flags": [
-        "height-error",
+        "round-profile",
         "smaller",
         "smaller"
       ],
@@ -46656,14 +46693,15 @@
     },
     {
       "id": "43093",
-      "zh": "",
-      "status": "protrudes",
+      "zh": "科技轴销连接件 2L（摩擦纹）",
+      "officialDesc": "Technic Axle Pin with Friction",
+      "status": "smaller",
       "flags": [
-        "protrudes",
         "smaller"
       ],
+      "handWritten": true,
       "expected": {
-        "x": 20,
+        "x": 40,
         "y": 16,
         "z": 20
       },
@@ -46913,11 +46951,13 @@
     },
     {
       "id": "43719",
-      "zh": "",
+      "zh": "缺角机翼板 4×4",
+      "officialDesc": "Wing  4 x  4 with  2 x  2 Cutout",
       "status": "stud-offset",
       "flags": [
         "stud-offset"
       ],
+      "handWritten": true,
       "expected": {
         "x": 80,
         "y": 8,
@@ -46932,11 +46972,13 @@
     },
     {
       "id": "43720",
-      "zh": "",
+      "zh": "右斜坡楔形砖 2×4（高3片）",
+      "officialDesc": "Wedge  4 x  2 Sloped Right",
       "status": "stud-offset",
       "flags": [
         "stud-offset"
       ],
+      "handWritten": true,
       "expected": {
         "x": 40,
         "y": 24,
@@ -46951,11 +46993,13 @@
     },
     {
       "id": "43721",
-      "zh": "",
+      "zh": "左斜坡楔形砖 2×4（高3片）",
+      "officialDesc": "Wedge  4 x  2 Sloped Left",
       "status": "stud-offset",
       "flags": [
         "stud-offset"
       ],
+      "handWritten": true,
       "expected": {
         "x": 40,
         "y": 24,
@@ -47434,9 +47478,9 @@
     {
       "id": "44292",
       "zh": "",
-      "status": "height-error",
+      "status": "smaller",
       "flags": [
-        "height-error",
+        "round-profile",
         "smaller",
         "smaller"
       ],
@@ -47564,9 +47608,9 @@
     {
       "id": "44308",
       "zh": "",
-      "status": "height-error",
+      "status": "protrudes",
       "flags": [
-        "height-error",
+        "round-profile",
         "protrudes",
         "smaller"
       ],
@@ -47585,9 +47629,9 @@
     {
       "id": "44309",
       "zh": "",
-      "status": "height-error",
+      "status": "protrudes",
       "flags": [
-        "height-error",
+        "round-profile",
         "protrudes",
         "smaller"
       ],
@@ -47861,6 +47905,29 @@
       "ok": true
     },
     {
+      "id": "44567",
+      "zh": "侧向垂直合页板 1×2",
+      "officialDesc": "~Moved to 44567a",
+      "status": "height-error",
+      "flags": [
+        "height-error",
+        "protrudes"
+      ],
+      "handWritten": true,
+      "featureExplained": true,
+      "expected": {
+        "x": 40,
+        "y": 8,
+        "z": 20
+      },
+      "measured": {
+        "x": 40,
+        "y": 13.4,
+        "z": 35.4
+      },
+      "ok": true
+    },
+    {
       "id": "44568",
       "zh": "",
       "status": "height-error",
@@ -48079,9 +48146,9 @@
     {
       "id": "44771",
       "zh": "",
-      "status": "height-error",
+      "status": "protrudes",
       "flags": [
-        "height-error",
+        "round-profile",
         "smaller",
         "protrudes"
       ],
@@ -48100,9 +48167,9 @@
     {
       "id": "44772",
       "zh": "",
-      "status": "height-error",
+      "status": "protrudes",
       "flags": [
-        "height-error",
+        "round-profile",
         "protrudes"
       ],
       "expected": {
@@ -48179,9 +48246,9 @@
     {
       "id": "44799",
       "zh": "",
-      "status": "height-error",
+      "status": "smaller",
       "flags": [
-        "height-error",
+        "round-profile",
         "smaller",
         "smaller"
       ],
@@ -48777,9 +48844,9 @@
     {
       "id": "45982",
       "zh": "",
-      "status": "height-error",
+      "status": "protrudes",
       "flags": [
-        "height-error",
+        "round-profile",
         "protrudes",
         "smaller"
       ],
@@ -48900,9 +48967,9 @@
     {
       "id": "46335",
       "zh": "",
-      "status": "height-error",
+      "status": "protrudes",
       "flags": [
-        "height-error",
+        "round-profile",
         "smaller",
         "protrudes"
       ],
@@ -49631,6 +49698,7 @@
     {
       "id": "47456",
       "zh": "",
+      "officialDesc": "Slope Brick Curved  2 x  3 x 0.667 with Fin and 2 Top Studs",
       "status": "smaller",
       "flags": [
         "stud-offset",
@@ -51215,9 +51283,9 @@
     {
       "id": "49294",
       "zh": "",
-      "status": "height-error",
+      "status": "protrudes",
       "flags": [
-        "height-error",
+        "round-profile",
         "protrudes"
       ],
       "expected": {
@@ -51844,7 +51912,8 @@
     },
     {
       "id": "50745",
-      "zh": "",
+      "zh": "汽车轮拱 4×2.5×2",
+      "officialDesc": "Car Mudguard  4 x  2.5 x  2",
       "status": "protrudes",
       "flags": [
         "protrudes"
@@ -51963,9 +52032,9 @@
     {
       "id": "50861",
       "zh": "",
-      "status": "height-error",
+      "status": "smaller",
       "flags": [
-        "height-error",
+        "round-profile",
         "smaller",
         "smaller"
       ],
@@ -52169,9 +52238,9 @@
     {
       "id": "50944",
       "zh": "",
-      "status": "height-error",
+      "status": "protrudes",
       "flags": [
-        "height-error",
+        "round-profile",
         "protrudes",
         "smaller"
       ],
@@ -52285,9 +52354,9 @@
     {
       "id": "50951",
       "zh": "",
-      "status": "height-error",
+      "status": "smaller",
       "flags": [
-        "height-error",
+        "round-profile",
         "smaller",
         "smaller"
       ],
@@ -52563,9 +52632,9 @@
     {
       "id": "51377",
       "zh": "",
-      "status": "height-error",
+      "status": "protrudes",
       "flags": [
-        "height-error",
+        "round-profile",
         "protrudes",
         "smaller"
       ],
@@ -52584,9 +52653,9 @@
     {
       "id": "51378",
       "zh": "",
-      "status": "height-error",
+      "status": "protrudes",
       "flags": [
-        "height-error",
+        "round-profile",
         "protrudes",
         "smaller"
       ],
@@ -52798,9 +52867,9 @@
       "flags": [
         "height-error",
         "protrudes",
-        "protrudes",
-        "side-faces-missing"
+        "protrudes"
       ],
+      "featureExplained": true,
       "expected": {
         "x": 40,
         "y": 8,
@@ -52811,15 +52880,7 @@
         "y": 44,
         "z": 24
       },
-      "ok": true,
-      "sideStuds": {
-        "flag": "side-faces-missing",
-        "declaredFaces": [],
-        "measuredFaces": [
-          "+z"
-        ],
-        "measuredCount": 1
-      }
+      "ok": true
     },
     {
       "id": "52040",
@@ -52862,6 +52923,7 @@
     {
       "id": "52107",
       "zh": "",
+      "officialDesc": "Brick  1 x  2 with Studs on Sides",
       "status": "protrudes",
       "flags": [
         "stud-offset",
@@ -53103,9 +53165,9 @@
     {
       "id": "52985",
       "zh": "",
-      "status": "height-error",
+      "status": "protrudes",
       "flags": [
-        "height-error",
+        "round-profile",
         "smaller",
         "protrudes"
       ],
@@ -53649,9 +53711,9 @@
     {
       "id": "54087",
       "zh": "",
-      "status": "height-error",
+      "status": "smaller",
       "flags": [
-        "height-error",
+        "round-profile",
         "smaller",
         "smaller"
       ],
@@ -53846,9 +53908,9 @@
     {
       "id": "54120",
       "zh": "",
-      "status": "height-error",
+      "status": "smaller",
       "flags": [
-        "height-error",
+        "round-profile",
         "smaller",
         "smaller"
       ],
@@ -54513,9 +54575,9 @@
     {
       "id": "55976",
       "zh": "",
-      "status": "height-error",
+      "status": "protrudes",
       "flags": [
-        "height-error",
+        "round-profile",
         "protrudes",
         "protrudes"
       ],
@@ -54534,9 +54596,9 @@
     {
       "id": "55978",
       "zh": "",
-      "status": "height-error",
+      "status": "smaller",
       "flags": [
-        "height-error",
+        "round-profile",
         "smaller",
         "smaller"
       ],
@@ -54555,9 +54617,9 @@
     {
       "id": "55981",
       "zh": "",
-      "status": "height-error",
+      "status": "protrudes",
       "flags": [
-        "height-error",
+        "round-profile",
         "protrudes"
       ],
       "expected": {
@@ -54575,9 +54637,9 @@
     {
       "id": "55982",
       "zh": "",
-      "status": "height-error",
+      "status": "protrudes",
       "flags": [
-        "height-error",
+        "round-profile",
         "protrudes",
         "smaller"
       ],
@@ -54615,9 +54677,9 @@
     {
       "id": "56145",
       "zh": "",
-      "status": "height-error",
+      "status": "smaller",
       "flags": [
-        "height-error",
+        "round-profile",
         "smaller",
         "smaller"
       ],
@@ -54655,9 +54717,9 @@
     {
       "id": "56890",
       "zh": "",
-      "status": "height-error",
+      "status": "protrudes",
       "flags": [
-        "height-error",
+        "round-profile",
         "protrudes"
       ],
       "expected": {
@@ -54675,9 +54737,9 @@
     {
       "id": "56891",
       "zh": "",
-      "status": "height-error",
+      "status": "protrudes",
       "flags": [
-        "height-error",
+        "round-profile",
         "smaller",
         "protrudes"
       ],
@@ -54696,9 +54758,9 @@
     {
       "id": "56897",
       "zh": "",
-      "status": "height-error",
+      "status": "protrudes",
       "flags": [
-        "height-error",
+        "round-profile",
         "smaller",
         "protrudes"
       ],
@@ -54717,9 +54779,9 @@
     {
       "id": "56898",
       "zh": "",
-      "status": "height-error",
+      "status": "protrudes",
       "flags": [
-        "height-error",
+        "round-profile",
         "protrudes",
         "smaller"
       ],
@@ -54738,9 +54800,9 @@
     {
       "id": "56902",
       "zh": "",
-      "status": "height-error",
+      "status": "protrudes",
       "flags": [
-        "height-error",
+        "round-profile",
         "protrudes"
       ],
       "expected": {
@@ -54758,9 +54820,9 @@
     {
       "id": "56903",
       "zh": "",
-      "status": "height-error",
+      "status": "protrudes",
       "flags": [
-        "height-error",
+        "round-profile",
         "protrudes"
       ],
       "expected": {
@@ -54778,9 +54840,9 @@
     {
       "id": "56904",
       "zh": "",
-      "status": "height-error",
+      "status": "smaller",
       "flags": [
-        "height-error",
+        "round-profile",
         "smaller",
         "smaller"
       ],
@@ -54799,9 +54861,9 @@
     {
       "id": "56907",
       "zh": "",
-      "status": "height-error",
+      "status": "protrudes",
       "flags": [
-        "height-error",
+        "round-profile",
         "protrudes",
         "protrudes"
       ],
@@ -54820,9 +54882,9 @@
     {
       "id": "56908",
       "zh": "",
-      "status": "height-error",
+      "status": "protrudes",
       "flags": [
-        "height-error",
+        "round-profile",
         "protrudes",
         "protrudes"
       ],
@@ -55137,6 +55199,7 @@
     {
       "id": "57783",
       "zh": "",
+      "officialDesc": "Windscreen  3 x  4 x  1.333",
       "status": "stud-offset",
       "flags": [
         "stud-offset"
@@ -55372,9 +55435,9 @@
     {
       "id": "58090",
       "zh": "",
-      "status": "height-error",
+      "status": "smaller",
       "flags": [
-        "height-error",
+        "round-profile",
         "smaller",
         "smaller"
       ],
@@ -55748,9 +55811,9 @@
     {
       "id": "59895",
       "zh": "",
-      "status": "height-error",
+      "status": "smaller",
       "flags": [
-        "height-error",
+        "round-profile",
         "smaller",
         "smaller"
       ],
@@ -55769,6 +55832,7 @@
     {
       "id": "59900",
       "zh": "",
+      "officialDesc": "Cone  1 x  1 with Stop",
       "status": "stud-offset",
       "flags": [
         "stud-offset"
@@ -55865,9 +55929,9 @@
     {
       "id": "60208",
       "zh": "",
-      "status": "height-error",
+      "status": "smaller",
       "flags": [
-        "height-error",
+        "round-profile",
         "smaller",
         "smaller"
       ],
@@ -56081,7 +56145,8 @@
     },
     {
       "id": "60477",
-      "zh": "",
+      "zh": "斜面砖 18° 4×1",
+      "officialDesc": "Slope Brick 18  4 x  1",
       "status": "stud-offset",
       "flags": [
         "stud-offset"
@@ -56641,12 +56706,14 @@
     },
     {
       "id": "60897",
-      "zh": "",
+      "zh": "竖直厚夹口板 1×1",
+      "officialDesc": "Plate  1 x  1 with Clip Vertical (Thick C-Clip)",
       "status": "protrudes",
       "flags": [
         "stud-offset",
         "protrudes"
       ],
+      "handWritten": true,
       "expected": {
         "x": 20,
         "y": 8,
@@ -56926,9 +56993,9 @@
     {
       "id": "61254",
       "zh": "",
-      "status": "height-error",
+      "status": "smaller",
       "flags": [
-        "height-error",
+        "round-profile",
         "smaller",
         "smaller"
       ],
@@ -57047,9 +57114,9 @@
     {
       "id": "61480",
       "zh": "",
-      "status": "height-error",
+      "status": "protrudes",
       "flags": [
-        "height-error",
+        "round-profile",
         "smaller",
         "protrudes"
       ],
@@ -57068,9 +57135,9 @@
     {
       "id": "61481",
       "zh": "",
-      "status": "height-error",
+      "status": "protrudes",
       "flags": [
-        "height-error",
+        "round-profile",
         "protrudes",
         "protrudes"
       ],
@@ -58381,9 +58448,9 @@
       "status": "height-error",
       "flags": [
         "height-error",
-        "protrudes",
-        "side-faces-missing"
+        "protrudes"
       ],
+      "featureExplained": true,
       "expected": {
         "x": 120,
         "y": 8,
@@ -58394,15 +58461,7 @@
         "y": 20,
         "z": 48
       },
-      "ok": true,
-      "sideStuds": {
-        "flag": "side-faces-missing",
-        "declaredFaces": [],
-        "measuredFaces": [
-          "+z"
-        ],
-        "measuredCount": 1
-      }
+      "ok": true
     },
     {
       "id": "64645",
@@ -58985,9 +59044,9 @@
       "flags": [
         "height-error",
         "protrudes",
-        "protrudes",
-        "side-faces-missing"
+        "protrudes"
       ],
+      "featureExplained": true,
       "expected": {
         "x": 40,
         "y": 8,
@@ -58998,15 +59057,7 @@
         "y": 128,
         "z": 104
       },
-      "ok": true,
-      "sideStuds": {
-        "flag": "side-faces-missing",
-        "declaredFaces": [],
-        "measuredFaces": [
-          "-z"
-        ],
-        "measuredCount": 1
-      }
+      "ok": true
     },
     {
       "id": "65133",
@@ -59906,9 +59957,9 @@
     {
       "id": "66155",
       "zh": "",
-      "status": "height-error",
+      "status": "smaller",
       "flags": [
-        "height-error",
+        "round-profile",
         "smaller"
       ],
       "expected": {
@@ -59965,9 +60016,9 @@
     {
       "id": "66727",
       "zh": "",
-      "status": "height-error",
+      "status": "protrudes",
       "flags": [
-        "height-error",
+        "round-profile",
         "protrudes",
         "smaller"
       ],
@@ -60308,9 +60359,9 @@
     {
       "id": "67140",
       "zh": "",
-      "status": "height-error",
+      "status": "smaller",
       "flags": [
-        "height-error",
+        "round-profile",
         "smaller",
         "smaller"
       ],
@@ -60924,9 +60975,9 @@
     {
       "id": "68577",
       "zh": "",
-      "status": "height-error",
+      "status": "protrudes",
       "flags": [
-        "height-error",
+        "round-profile",
         "protrudes",
         "smaller"
       ],
@@ -61248,9 +61299,9 @@
       "status": "height-error",
       "flags": [
         "height-error",
-        "protrudes",
-        "side-faces-missing"
+        "protrudes"
       ],
+      "featureExplained": true,
       "expected": {
         "x": 40,
         "y": 8,
@@ -61261,22 +61312,14 @@
         "y": 44,
         "z": 68
       },
-      "ok": true,
-      "sideStuds": {
-        "flag": "side-faces-missing",
-        "declaredFaces": [],
-        "measuredFaces": [
-          "+z"
-        ],
-        "measuredCount": 1
-      }
+      "ok": true
     },
     {
       "id": "69909",
       "zh": "",
-      "status": "height-error",
+      "status": "protrudes",
       "flags": [
-        "height-error",
+        "round-profile",
         "protrudes",
         "smaller"
       ],
@@ -61337,9 +61380,9 @@
     {
       "id": "69912",
       "zh": "",
-      "status": "height-error",
+      "status": "protrudes",
       "flags": [
-        "height-error",
+        "round-profile",
         "protrudes",
         "protrudes"
       ],
@@ -61693,9 +61736,9 @@
     {
       "id": "70490",
       "zh": "",
-      "status": "height-error",
+      "status": "protrudes",
       "flags": [
-        "height-error",
+        "round-profile",
         "protrudes",
         "smaller"
       ],
@@ -62327,9 +62370,9 @@
     {
       "id": "71721",
       "zh": "",
-      "status": "height-error",
+      "status": "protrudes",
       "flags": [
-        "height-error",
+        "round-profile",
         "smaller",
         "protrudes"
       ],
@@ -62348,9 +62391,9 @@
     {
       "id": "71722",
       "zh": "",
-      "status": "height-error",
+      "status": "protrudes",
       "flags": [
-        "height-error",
+        "round-profile",
         "protrudes",
         "smaller"
       ],
@@ -63132,6 +63175,7 @@
     {
       "id": "73081",
       "zh": "",
+      "officialDesc": "~_Car Steering Stand and Wheel Black (Obsolete)",
       "status": "height-error",
       "flags": [
         "height-error"
@@ -63245,6 +63289,7 @@
     {
       "id": "73200",
       "zh": "",
+      "officialDesc": "~_Minifig Hips and Legs (Complete) Yellow (Obsolete)",
       "status": "height-error",
       "flags": [
         "height-error",
@@ -63324,9 +63369,9 @@
     {
       "id": "73389",
       "zh": "",
-      "status": "height-error",
+      "status": "protrudes",
       "flags": [
-        "height-error",
+        "round-profile",
         "protrudes",
         "protrudes"
       ],
@@ -63345,9 +63390,9 @@
     {
       "id": "73398",
       "zh": "",
-      "status": "height-error",
+      "status": "protrudes",
       "flags": [
-        "height-error",
+        "round-profile",
         "protrudes",
         "protrudes"
       ],
@@ -63565,9 +63610,9 @@
       "status": "height-error",
       "flags": [
         "height-error",
-        "protrudes",
-        "side-faces-missing"
+        "protrudes"
       ],
+      "featureExplained": true,
       "expected": {
         "x": 20,
         "y": 8,
@@ -63578,15 +63623,7 @@
         "y": 40,
         "z": 28
       },
-      "ok": true,
-      "sideStuds": {
-        "flag": "side-faces-missing",
-        "declaredFaces": [],
-        "measuredFaces": [
-          "+z"
-        ],
-        "measuredCount": 1
-      }
+      "ok": true
     },
     {
       "id": "73828",
@@ -63941,9 +63978,9 @@
     {
       "id": "74967",
       "zh": "",
-      "status": "height-error",
+      "status": "match",
       "flags": [
-        "height-error"
+        "round-profile"
       ],
       "expected": {
         "x": 20,
@@ -64656,6 +64693,7 @@
     {
       "id": "76382",
       "zh": "",
+      "officialDesc": "Minifig Torso with Arms and Hands",
       "status": "height-error",
       "flags": [
         "height-error",
@@ -65571,9 +65609,9 @@
       "status": "height-error",
       "flags": [
         "height-error",
-        "protrudes",
-        "side-faces-missing"
+        "protrudes"
       ],
+      "featureExplained": true,
       "expected": {
         "x": 20,
         "y": 8,
@@ -65584,15 +65622,7 @@
         "y": 44,
         "z": 28
       },
-      "ok": true,
-      "sideStuds": {
-        "flag": "side-faces-missing",
-        "declaredFaces": [],
-        "measuredFaces": [
-          "+z"
-        ],
-        "measuredCount": 1
-      }
+      "ok": true
     },
     {
       "id": "79393",
@@ -66196,9 +66226,9 @@
     {
       "id": "80279",
       "zh": "",
-      "status": "height-error",
+      "status": "smaller",
       "flags": [
-        "height-error",
+        "round-profile",
         "smaller"
       ],
       "expected": {
@@ -67411,9 +67441,9 @@
     {
       "id": "86652",
       "zh": "",
-      "status": "height-error",
+      "status": "protrudes",
       "flags": [
-        "height-error",
+        "round-profile",
         "smaller",
         "protrudes"
       ],
@@ -67973,6 +68003,7 @@
     {
       "id": "87609",
       "zh": "",
+      "officialDesc": "Plate  2 x  6 x  0.667 with Four Studs On Side and Four Raised",
       "status": "protrudes",
       "flags": [
         "stud-offset",
@@ -68227,13 +68258,15 @@
     },
     {
       "id": "87697",
-      "zh": "",
-      "status": "height-error",
+      "zh": "宽轮胎 21×12",
+      "officialDesc": "Tyre 12/ 40 x 11 Wide with Centre Band",
+      "status": "protrudes",
       "flags": [
-        "height-error",
+        "round-profile",
         "smaller",
         "protrudes"
       ],
+      "handWritten": true,
       "expected": {
         "x": 60,
         "y": 48,
@@ -68689,9 +68722,9 @@
     {
       "id": "88516",
       "zh": "",
-      "status": "height-error",
+      "status": "smaller",
       "flags": [
-        "height-error",
+        "round-profile",
         "smaller",
         "smaller"
       ],
@@ -68850,9 +68883,9 @@
     {
       "id": "89201",
       "zh": "",
-      "status": "height-error",
+      "status": "smaller",
       "flags": [
-        "height-error",
+        "round-profile",
         "smaller"
       ],
       "expected": {
@@ -70285,9 +70318,9 @@
     {
       "id": "92402",
       "zh": "",
-      "status": "height-error",
+      "status": "smaller",
       "flags": [
-        "height-error",
+        "round-profile",
         "smaller",
         "smaller"
       ],
@@ -70921,9 +70954,9 @@
     {
       "id": "92912",
       "zh": "",
-      "status": "height-error",
+      "status": "smaller",
       "flags": [
-        "height-error",
+        "round-profile",
         "smaller",
         "smaller"
       ],
@@ -71204,9 +71237,9 @@
       "flags": [
         "height-error",
         "protrudes",
-        "protrudes",
-        "side-faces-missing"
+        "protrudes"
       ],
+      "featureExplained": true,
       "expected": {
         "x": 40,
         "y": 8,
@@ -71217,15 +71250,7 @@
         "y": 44,
         "z": 28
       },
-      "ok": true,
-      "sideStuds": {
-        "flag": "side-faces-missing",
-        "declaredFaces": [],
-        "measuredFaces": [
-          "+z"
-        ],
-        "measuredCount": 1
-      }
+      "ok": true
     },
     {
       "id": "93348",
@@ -71382,9 +71407,9 @@
     {
       "id": "93593",
       "zh": "",
-      "status": "height-error",
+      "status": "protrudes",
       "flags": [
-        "height-error",
+        "round-profile",
         "protrudes",
         "smaller"
       ],
@@ -71403,9 +71428,9 @@
     {
       "id": "93594",
       "zh": "",
-      "status": "height-error",
+      "status": "protrudes",
       "flags": [
-        "height-error",
+        "round-profile",
         "protrudes",
         "smaller"
       ],
@@ -71424,9 +71449,9 @@
     {
       "id": "93595",
       "zh": "",
-      "status": "height-error",
+      "status": "protrudes",
       "flags": [
-        "height-error",
+        "round-profile",
         "protrudes",
         "smaller"
       ],
@@ -71500,6 +71525,7 @@
     {
       "id": "93606",
       "zh": "",
+      "officialDesc": "Slope Brick Curved  4 x  2",
       "status": "match",
       "flags": [],
       "expected": {
@@ -72364,6 +72390,7 @@
     {
       "id": "98281",
       "zh": "",
+      "officialDesc": "Wedge  6 x  4 x  0.667 Quadruple Curved",
       "status": "stud-offset",
       "flags": [
         "stud-offset"
@@ -72484,9 +72511,9 @@
       "status": "height-error",
       "flags": [
         "height-error",
-        "protrudes",
-        "side-faces-missing"
+        "protrudes"
       ],
+      "featureExplained": true,
       "expected": {
         "x": 80,
         "y": 8,
@@ -72497,15 +72524,7 @@
         "y": 72,
         "z": 64
       },
-      "ok": true,
-      "sideStuds": {
-        "flag": "side-faces-missing",
-        "declaredFaces": [],
-        "measuredFaces": [
-          "+z"
-        ],
-        "measuredCount": 1
-      }
+      "ok": true
     },
     {
       "id": "98302",
@@ -73991,9 +74010,9 @@
     {
       "id": "18978a",
       "zh": "",
-      "status": "height-error",
+      "status": "smaller",
       "flags": [
-        "height-error",
+        "round-profile",
         "smaller",
         "smaller"
       ],
@@ -74012,9 +74031,9 @@
     {
       "id": "18978b",
       "zh": "",
-      "status": "height-error",
+      "status": "smaller",
       "flags": [
-        "height-error",
+        "round-profile",
         "smaller",
         "smaller"
       ],
@@ -74033,9 +74052,9 @@
     {
       "id": "18979a",
       "zh": "",
-      "status": "height-error",
+      "status": "smaller",
       "flags": [
-        "height-error",
+        "round-profile",
         "smaller",
         "smaller"
       ],
@@ -74054,9 +74073,9 @@
     {
       "id": "18979b",
       "zh": "",
-      "status": "height-error",
+      "status": "smaller",
       "flags": [
-        "height-error",
+        "round-profile",
         "smaller",
         "smaller"
       ],
@@ -75014,6 +75033,7 @@
     {
       "id": "2412a",
       "zh": "",
+      "officialDesc": "Tile  1 x  2 Grille without Groove",
       "status": "match",
       "flags": [],
       "expected": {
@@ -75088,9 +75108,9 @@
     {
       "id": "24308a",
       "zh": "",
-      "status": "height-error",
+      "status": "smaller",
       "flags": [
-        "height-error",
+        "round-profile",
         "smaller",
         "smaller"
       ],
@@ -75109,9 +75129,9 @@
     {
       "id": "24308b",
       "zh": "",
-      "status": "height-error",
+      "status": "smaller",
       "flags": [
-        "height-error",
+        "round-profile",
         "smaller",
         "smaller"
       ],
@@ -75134,9 +75154,9 @@
       "flags": [
         "height-error",
         "protrudes",
-        "protrudes",
-        "side-faces-missing"
+        "protrudes"
       ],
+      "featureExplained": true,
       "expected": {
         "x": 40,
         "y": 8,
@@ -75147,15 +75167,7 @@
         "y": 24,
         "z": 28
       },
-      "ok": true,
-      "sideStuds": {
-        "flag": "side-faces-missing",
-        "declaredFaces": [],
-        "measuredFaces": [
-          "+z"
-        ],
-        "measuredCount": 1
-      }
+      "ok": true
     },
     {
       "id": "2436b",
@@ -75164,9 +75176,9 @@
       "flags": [
         "height-error",
         "protrudes",
-        "protrudes",
-        "side-faces-missing"
+        "protrudes"
       ],
+      "featureExplained": true,
       "expected": {
         "x": 40,
         "y": 8,
@@ -75177,15 +75189,7 @@
         "y": 24,
         "z": 28
       },
-      "ok": true,
-      "sideStuds": {
-        "flag": "side-faces-missing",
-        "declaredFaces": [],
-        "measuredFaces": [
-          "+z"
-        ],
-        "measuredCount": 1
-      }
+      "ok": true
     },
     {
       "id": "2453a",
@@ -76487,9 +76491,9 @@
       "status": "height-error",
       "flags": [
         "height-error",
-        "protrudes",
-        "side-faces-missing"
+        "protrudes"
       ],
+      "featureExplained": true,
       "expected": {
         "x": 20,
         "y": 24,
@@ -76500,22 +76504,14 @@
         "y": 27,
         "z": 28
       },
-      "ok": true,
-      "sideStuds": {
-        "flag": "side-faces-missing",
-        "declaredFaces": [],
-        "measuredFaces": [
-          "+z"
-        ],
-        "measuredCount": 1
-      }
+      "ok": true
     },
     {
       "id": "29117a",
       "zh": "",
-      "status": "height-error",
+      "status": "smaller",
       "flags": [
-        "height-error",
+        "round-profile",
         "smaller",
         "smaller"
       ],
@@ -76534,9 +76530,9 @@
     {
       "id": "29117b",
       "zh": "",
-      "status": "height-error",
+      "status": "smaller",
       "flags": [
-        "height-error",
+        "round-profile",
         "smaller",
         "smaller"
       ],
@@ -76635,9 +76631,9 @@
     {
       "id": "30027a",
       "zh": "",
-      "status": "height-error",
+      "status": "match",
       "flags": [
-        "height-error"
+        "round-profile"
       ],
       "expected": {
         "x": 20,
@@ -76654,9 +76650,9 @@
     {
       "id": "30027b",
       "zh": "",
-      "status": "height-error",
+      "status": "match",
       "flags": [
-        "height-error"
+        "round-profile"
       ],
       "expected": {
         "x": 20,
@@ -76673,9 +76669,9 @@
     {
       "id": "30027c",
       "zh": "",
-      "status": "height-error",
+      "status": "match",
       "flags": [
-        "height-error"
+        "round-profile"
       ],
       "expected": {
         "x": 20,
@@ -76692,9 +76688,9 @@
     {
       "id": "30027d",
       "zh": "",
-      "status": "height-error",
+      "status": "match",
       "flags": [
-        "height-error"
+        "round-profile"
       ],
       "expected": {
         "x": 20,
@@ -76711,9 +76707,9 @@
     {
       "id": "30028b",
       "zh": "",
-      "status": "height-error",
+      "status": "smaller",
       "flags": [
-        "height-error",
+        "round-profile",
         "smaller"
       ],
       "expected": {
@@ -76926,6 +76922,7 @@
     {
       "id": "3023b",
       "zh": "",
+      "officialDesc": "Plate  1 x  2",
       "status": "stud-offset",
       "flags": [
         "stud-offset"
@@ -78072,9 +78069,9 @@
     {
       "id": "32004a",
       "zh": "",
-      "status": "height-error",
+      "status": "protrudes",
       "flags": [
-        "height-error",
+        "round-profile",
         "protrudes",
         "protrudes"
       ],
@@ -78093,9 +78090,9 @@
     {
       "id": "32004b",
       "zh": "",
-      "status": "height-error",
+      "status": "protrudes",
       "flags": [
-        "height-error",
+        "round-profile",
         "protrudes",
         "protrudes"
       ],
@@ -79057,6 +79054,7 @@
     {
       "id": "3626b",
       "zh": "",
+      "officialDesc": "Minifig Head with Blocked Hollow Stud",
       "status": "protrudes",
       "flags": [
         "stud-offset",
@@ -81273,6 +81271,7 @@
     {
       "id": "43722a",
       "zh": "",
+      "officialDesc": "Wing  2 x  3 Right without Chamfer",
       "status": "stud-offset",
       "flags": [
         "stud-offset"
@@ -81312,6 +81311,7 @@
     {
       "id": "43723a",
       "zh": "",
+      "officialDesc": "Wing  2 x  3 Left without Chamfer",
       "status": "stud-offset",
       "flags": [
         "stud-offset"
@@ -81813,9 +81813,9 @@
     {
       "id": "451b",
       "zh": "",
-      "status": "height-error",
+      "status": "smaller",
       "flags": [
-        "height-error",
+        "round-profile",
         "smaller",
         "smaller"
       ],
@@ -83025,9 +83025,9 @@
     {
       "id": "6014a",
       "zh": "",
-      "status": "height-error",
+      "status": "protrudes",
       "flags": [
-        "height-error",
+        "round-profile",
         "protrudes",
         "protrudes"
       ],
@@ -83046,9 +83046,9 @@
     {
       "id": "6014b",
       "zh": "",
-      "status": "height-error",
+      "status": "protrudes",
       "flags": [
-        "height-error",
+        "round-profile",
         "protrudes",
         "protrudes"
       ],
@@ -84777,9 +84777,9 @@
     {
       "id": "72210a",
       "zh": "",
-      "status": "height-error",
+      "status": "protrudes",
       "flags": [
-        "height-error",
+        "round-profile",
         "protrudes",
         "smaller"
       ],
@@ -84798,9 +84798,9 @@
     {
       "id": "72210b",
       "zh": "",
-      "status": "height-error",
+      "status": "protrudes",
       "flags": [
-        "height-error",
+        "round-profile",
         "protrudes",
         "smaller"
       ],
@@ -90508,9 +90508,9 @@
     {
       "id": "u9081c01",
       "zh": "",
-      "status": "height-error",
+      "status": "smaller",
       "flags": [
-        "height-error",
+        "round-profile",
         "smaller",
         "smaller"
       ],
@@ -92561,10 +92561,10 @@
     },
     {
       "id": "4589b",
-      "officialId": "4589",
+      "officialId": "59900",
       "alias": true,
       "zh": "圆锥 1×1（高3片）",
-      "officialDesc": "Cone  1 x  1",
+      "officialDesc": "Cone  1 x  1 with Stop",
       "status": "stud-offset",
       "flags": [
         "stud-offset"
@@ -92629,10 +92629,10 @@
     },
     {
       "id": "4085d",
-      "officialId": "4085b",
+      "officialId": "60897",
       "alias": true,
       "zh": "带竖直夹板 1×1",
-      "officialDesc": "Plate  1 x  1 with Clip Vertical (Thin U-Clip)",
+      "officialDesc": "Plate  1 x  1 with Clip Vertical (Thick C-Clip)",
       "status": "protrudes",
       "flags": [
         "stud-offset",

@@ -256,6 +256,14 @@ export function mergeCatalogParts(ext = {}, curated = {}, opts = {}) {
         m[f + 'Frame'] = connFrameTag;   // 'rotated' 的连接器生成前需要换轴
       }
     }
+    // 门接口特征（interfaces / interfaceEvidence）**不从扩展目录静默继承**：
+    //   · 它们描述的是「销/孔」这类必须逐件核对的接口，坐标落在精选目录框架里；
+    //   · 扩展目录的同名字段若被丢弃，绝不能让下游把「没有接口」当成「没有过盈，直接通过」。
+    // 因此显式留痕：只在扩展目录有、精选目录没有时打标，运行期据此报 undecided。
+    // （外部评审 gpt-6.1-sol 2026-11-02 的 C③：合并时静默覆盖/丢失 interfaces 是假绿通道。）
+    if (c.interfaces === undefined && e.interfaces !== undefined) {
+      m.interfacesDroppedFromMeasured = true;
+    }
     out[id] = m;
   }
   return out;
@@ -270,6 +278,13 @@ export function catalogInterfaceConflicts(ext = {}, curated = {}) {
   for (const id of Object.keys(curated)) {
     const e = ext[id], c = curated[id];
     if (!e || !c) continue;
+    // 接口特征：扩展目录有、精选目录没有 → 必须出现在冲突账里，不能静默消失
+    if (c.interfaces === undefined && e.interfaces !== undefined) {
+      const n = Array.isArray(e.interfaces) ? e.interfaces.length : 1;
+      rows.push({ id, field: 'interfaces', kind: 'dropped-from-measured', detail: '实测 ' + n + ' 条接口特征未进入精选目录（运行期按 undecided 处理，不得回退为通过）' });
+    } else if (Array.isArray(c.interfaces) && Array.isArray(e.interfaces) && JSON.stringify(c.interfaces) !== JSON.stringify(e.interfaces)) {
+      rows.push({ id, field: 'interfaces', kind: 'value-conflict', detail: '精选目录 ' + c.interfaces.length + ' 条 vs 实测 ' + e.interfaces.length + ' 条' });
+    }
     for (const f of MEASURED_CONNECTOR_FIELDS) {
       const measured = Array.isArray(e[f]) && e[f].length ? e[f] : null;
       if (!measured) continue;
@@ -1108,19 +1123,28 @@ export function partConnectors(p, def) {
   // 精选 size=[1,2] 的端头在 z 方向，故 (x,z) → (-z,x) 使 x=1.5 落到 z=1.5。
   const FRAME_KEYS = ['sideStudsFrame', 'barsFrame', 'pinsFrame', 'clipsFrame', 'holesFrame', 'axleHolesFrame'];
   const connRotated = FRAME_KEYS.some((k) => def[k] === 'rotated');
-  const connUntrusted = FRAME_KEYS.some((k) => def[k] === 'mismatch');
+  // 逐字段可信度：'mismatch' 只否定**那个字段**来自扩展目录的实测坐标，不能连坐整件。
+  //
+  // 反例 4081b：精选 size [1,1]、扩展 [1,2] → 合并时只给 sideStudsFrame 打了 'mismatch'
+  // （扩展的 2 个侧凸点确实没可信基准，丢掉是对的）。但旧实现把它算成整件的 connUntrusted，
+  // 于是精选目录**自己手写的** clips（[[0,0.4,1,"+z"]]，与扩展目录无关）也被一起挡掉，
+  // 引擎输出 0 个夹口 —— 一个字段的坐标系分歧，吞掉了另一个字段的确定数据。
+  //
+  // 现在的口径：字段的 *Frame 是 'mismatch' 才跳过该字段；没有 *Frame 标记的字段
+  // （即精选目录自有数据）照常生成。
+  const fieldTrusted = (f) => def[f + 'Frame'] !== 'mismatch';
   const L = (x, y, z) => (connRotated ? [-z, y, x] : [x, y, z]);
   const LV = (v) => (connRotated ? [-v[2], v[1], v[0]] : v);
   const LA = (ax) => (connRotated ? ({ x: 'z', z: 'x' })[ax] || ax : ax);
 
-  if (Array.isArray(def.sideStuds) && !connUntrusted) {
+  if (Array.isArray(def.sideStuds) && fieldTrusted('sideStuds')) {
     for (const [lx0, ly, lz0, face] of def.sideStuds) {
       const [lx, , lz] = L(lx0, ly, lz0);
       const v = LV(LOCAL_DIR[face] || LOCAL_DIR['+z']);
       studs.push({ index: studs.length, kind: 'side', pos: localToWorld(p, def, lx, ly, lz), dir: localDirToWorld(v[0], v[1], v[2], rot, up), label: `extside@${lx},${ly},${lz}` });
     }
   }
-  if (Array.isArray(def.bars) && !connUntrusted) {
+  if (Array.isArray(def.bars) && fieldTrusted('bars')) {
     for (const [lx0, ly, lz0, ax0, span] of def.bars) {
       const [lx, , lz] = L(lx0, ly, lz0);
       const a = LOCAL_AXIS[LA(ax0)] || LOCAL_AXIS.x;
@@ -1130,7 +1154,7 @@ export function partConnectors(p, def) {
       studs.push(s);
     }
   }
-  if (Array.isArray(def.pins) && !connUntrusted) {
+  if (Array.isArray(def.pins) && fieldTrusted('pins')) {
     for (const [lx0, ly, lz0, ax0] of def.pins) {
       const [lx, , lz] = L(lx0, ly, lz0);
       const a = LOCAL_AXIS[LA(ax0)] || LOCAL_AXIS.x;
@@ -1150,7 +1174,7 @@ export function partConnectors(p, def) {
   //   替换"知道位置但坐标系不对的把柄"，比不生成更糟（外观像能装、一装就错）。
   //   所以：mismatch 时明确跳过合成，宁可这件报"装不上"。
   const hasMeasuredBars = Array.isArray(def.bars) && def.bars.length > 0;
-  if (def.kind === 'barplate' && !hasMeasuredBars && !connUntrusted) {
+  if (def.kind === 'barplate' && !hasMeasuredBars && fieldTrusted('bars')) {
     const dir = localDirToWorld(0, 0, 1, rot, up);
     const axis = axisOf(localDirToWorld(1, 0, 0, rot, up));
     for (let i = 0; i < sx; i++) {
@@ -1213,8 +1237,8 @@ export function partConnectors(p, def) {
   }
 
   // 5b. ext/auto 条目实测夹口（clip 族图元）与销孔/轴孔受体（P1：对齐精选 clip 范式的新受体类型）
-  //     坐标换算（L/LV/LA、connRotated/connUntrusted）已在第 2b 段按同一份 *Frame 判据定义。
-  if (Array.isArray(def.clips) && !connUntrusted) {
+  //     坐标换算（L/LV/LA、connRotated、逐字段 fieldTrusted）已在第 2b 段按同一份 *Frame 判据定义。
+  if (Array.isArray(def.clips) && fieldTrusted('clips')) {
     for (const [lx0, ly, lz0, face, explicitAxis] of def.clips) {
       const [lx, , lz] = L(lx0, ly, lz0);
       const v = LV(LOCAL_DIR[face] || LOCAL_DIR['+z']);
@@ -1228,7 +1252,7 @@ export function partConnectors(p, def) {
   //   · 数字  = 精选目录里「这件有几个孔」（如 3700 holes: 1），只是数量声明。
   //     数量声明不足以定位，故不凭它编造坐标；若同条目带 *Measured，则用实测坐标。
   const holeList = Array.isArray(def.holes) ? def.holes : (Array.isArray(def.holesMeasured) ? def.holesMeasured : null);
-  if (holeList && !connUntrusted) {
+  if (holeList && fieldTrusted('holes')) {
     for (const [lx0, ly, lz0, ax0] of holeList) {
       const [lx, , lz] = L(lx0, ly, lz0);
       const a = LOCAL_AXIS[LA(ax0)] || LOCAL_AXIS.z;
@@ -1237,7 +1261,7 @@ export function partConnectors(p, def) {
     }
   }
   const axleHoleList = Array.isArray(def.axleHoles) ? def.axleHoles : (Array.isArray(def.axleHolesMeasured) ? def.axleHolesMeasured : null);
-  if (axleHoleList && !connUntrusted) {
+  if (axleHoleList && fieldTrusted('axleHoles')) {
     for (const [lx0, ly, lz0, ax0] of axleHoleList) {
       const [lx, , lz] = L(lx0, ly, lz0);
       const a = LOCAL_AXIS[LA(ax0)] || LOCAL_AXIS.z;
@@ -1374,12 +1398,31 @@ export function rimTyreMatches(rim, rimDef, tyre, tyreDef) {
   return true;
 }
 
-/** 门扇 ↔ 门框同位铰接判据：朝向与底面中心重合且尺寸匹配 */
+/**
+ * 门扇 ↔ 门框同位铰接判据：朝向一致、底面中心重合、**且尺寸/高度匹配**。
+ *
+ * 【2026-11-01 连接层修复 C1】旧实现只比中心（注释写着「尺寸匹配」但代码里没有任何尺寸比较），
+ * 于是 4×1×18 的门可以「装进」4×1×9 的门框：门高出 9 片、玻璃与门板全在框外，validate 却 0E/0W。
+ * 目录里 door 35 种、doorframe 236 种，中心一旦重合就能互配，这条漏洞等于让门的铰接判据失效。
+ *
+ * 现在补两条硬约束（都只在成对时才生效，不改变非门件的行为）：
+ *   ① 高度必须一致（±0.5 片容差，覆盖 1/2 片级别的目录噪声）；
+ *   ② 门的占格不得超出门框（允许 rot 后转置：门与框 rot 相同，取两者各自 rotatedSize 的较小包含关系）。
+ */
 export function doorHingeMatches(a, defA, b, defB) {
   if (!defA || !defB) return false;
   const isPair = (defA.kind === 'door' && defB.kind === 'doorframe') || (defA.kind === 'doorframe' && defB.kind === 'door');
   if (!isPair) return false;
   if ((a.up || '+y') !== (b.up || '+y') || (a.rot || 0) !== (b.rot || 0)) return false;
+  const doorDef = defA.kind === 'door' ? defA : defB, frameDef = defA.kind === 'doorframe' ? defA : defB;
+  const doorPart = defA.kind === 'door' ? a : b, framePart = defA.kind === 'doorframe' ? a : b;
+  if (typeof doorDef.h === 'number' && typeof frameDef.h === 'number' && Number.isFinite(doorDef.h) && Number.isFinite(frameDef.h)
+    && Math.abs(doorDef.h - frameDef.h) > 0.5) return false;
+  const ds = rotatedSize(doorDef, doorPart.rot || 0), fs = rotatedSize(frameDef, framePart.rot || 0);
+  if (Array.isArray(ds) && Array.isArray(fs) && ds.length >= 2 && fs.length >= 2) {
+    const fits = (ds[0] <= fs[0] + 1e-6 && ds[1] <= fs[1] + 1e-6) || (ds[0] <= fs[1] + 1e-6 && ds[1] <= fs[0] + 1e-6);
+    if (!fits) return false;
+  }
   const ca = partCenter(a, defA), cb = partCenter(b, defB);
   return Math.abs(ca[0] - cb[0]) <= 0.08 && Math.abs(ca[1] - cb[1]) <= 0.20 && Math.abs(ca[2] - cb[2]) <= 0.08;
 }
@@ -1954,6 +1997,74 @@ export function validate(model, cat, opts = {}) {
     try { boxesMap.set(p.id, partBoxes(p, def)); }
     catch (e) { E('part-schema', `${p.id}：${e.message}`, [p.id]); boxesMap.set(p.id, []); }
   }
+  // —— 门销/销座接口区（**注入式**，core 不读文件、不 import 报告层，避免循环依赖）——
+  //
+  // 调用方（CLI / 测试）通过 opts.doorReport 传入已认证的接口证据判定函数；core 只把结论
+  // 映射成 error / warning。三类结论的映射按规范 v2 第四节：
+  //   · volume    → error（配对错误、超限、实体侵入）
+  //   · undecided → warning，且文案必须写明「不得视为通过」
+  //   · empty     → 不报（销孔这一段已按接口区判过）
+  let doorFindings = [];
+  if (typeof opts.doorReport === 'function') {
+    try {
+      doorFindings = opts.doorReport(model, cat) || [];
+    } catch (err) {
+      W('door-interface-failed', `门接口判定未能完成（${err && err.message ? err.message : String(err)}）：销/孔这一段仍属未验证，不得视为通过`);
+      doorFindings = [];
+    }
+  }
+  const ifaceCovered = new Set();
+  for (const f of doorFindings) {
+    if (f.state === 'empty' || f.state === 'volume') { if (f.doorId) ifaceCovered.add(f.doorId); if (f.frameId) ifaceCovered.add(f.frameId); }
+  }
+
+  // 销/孔被接口区覆盖后，目录里的「门轴销尚未纳入」「轴销座、」这类措辞就不再成立。
+  // 这里按**结论**重写该条备注（不动 catalog/parts.json——改它会让全库 assetHash 失效，
+  // 这是 2026-11-03 实测过的：AS-03/AS-04 会立刻报 asset-lock-hash-mismatch）。
+  //
+  // 只删「销/孔未纳入」这一类子句，其余局限（把手/面板浮雕、倒角/底部内腔…）原样保留，
+  // 避免把未覆盖项一起抹掉。
+  const stripPinClause = (text) => String(text)
+    .replace(/门轴销尚未纳入；?/g, '')
+    .replace(/轴销座、/g, '')
+    .replace(/^；|；$/g, '')
+    .trim();
+
+  const incompleteCollision = good.filter(({ def }) => def.boxesIncomplete === true);
+  if (incompleteCollision.length) {
+    const ids = incompleteCollision.map(({ p }) => p.id);
+    const details = [...new Set(incompleteCollision.map(({ p, def }) => {
+      const base = def.boxesLimitations || '碰撞代理尚未完整覆盖实体';
+      if (!ifaceCovered.has(p.id)) return base;
+      const mine = doorFindings.filter((f) => f.doorId === p.id || f.frameId === p.id);
+      const isDoor = mine.some((f) => f.doorId === p.id);
+      const verdict = (f) => (f.state === 'empty' ? '残余空' : f.state === 'volume' ? '判为穿透' : '未判定');
+      const detail = mine
+        .map((f) => `第${Number.isInteger(f.pinIndex) ? f.pinIndex + 1 : '?'}处${verdict(f)}${f.radial !== undefined ? `（径向 ${f.radial} 格）` : ''}`)
+        .join('、');
+      const rest = stripPinClause(base) || '（目录未列其余局限）';
+      const who = isDoor ? '本门销' : `与 ${[...new Set(mine.map((f) => f.doorId).filter(Boolean))].join('/')} 配对的销座`;
+      return `销/孔已按接口区判定：${who} ${detail}；其余局限仍有效（${rest}）`;
+    }))];
+    W('collision-incomplete', `${ids.length} 个零件的碰撞校验尚不完整（${ids.slice(0, 8).join(', ')}）：${details.join('；')}。未报穿模不代表完整实体或开合净空已验收。`, ids);
+  }
+
+  // 门接口结论本身也要落进 validate（注入 doorReport 时才出现）：
+  //   volume    → error，逐门/框/销指出；
+  //   undecided → warning，文案写明「不得视为通过」（证据不足不是通过）。
+  if (doorFindings.length) {
+    const volume = doorFindings.filter((f) => f.state === 'volume');
+    for (const f of volume) {
+      const where = `${f.doorId || '(门)'}↔${f.frameId || '(框)'} 第 ${Number.isInteger(f.pinIndex) ? f.pinIndex + 1 : '?'} 处销`;
+      const why = f.reason ? `${f.reason}${f.radial !== undefined ? `（径向偏差 ${f.radial} 格）` : ''}` : (f.witness?.kind || '实体侵入');
+      E('door-interface', `${where}：接口区残余非空——${why}`, [f.doorId, f.frameId].filter(Boolean));
+    }
+    const undecided = doorFindings.filter((f) => f.state === 'undecided');
+    if (undecided.length) {
+      const list = undecided.slice(0, 4).map((f) => `${f.doorId || '(门)'}↔${f.frameId || '(框)'}（${f.reason || '未判定'}）`);
+      W('door-interface-undecided', `${undecided.length} 处门销接口证据不足、未判定：${list.join('、')}${undecided.length > 4 ? ' 等' : ''}。**未判定不得视为通过**。`, [...new Set(undecided.flatMap((f) => [f.doorId, f.frameId]).filter(Boolean))]);
+    }
+  }
   // CP-02：连接器表提前构建（两个 O(n²) 循环共用）；每件按自身连接器外悬算外扩 AABB，
   // 用栅格裁剪出「可能穿模/可能连接」的候选对。near[i] 升序 → 幸存 (i,j) 遍历顺序与
   // 朴素双重循环一致，错误与连接的落盘顺序不变（行为保持，见 tools/perf-cp02.mjs 指纹对账）。
@@ -1987,12 +2098,51 @@ export function validate(model, cat, opts = {}) {
   }
 
   // 凸点连接图（标准 +y 网格凸点 + 3D 物理连接器匹配 + mount 显式挂载）
+  // 网格凸点登记：**优先使用连接器实测的顶凸点世界层**。
+  // 【2026-11-01 连接层修复 C7】旧实现固定用 topLayer(p,def) = at[1] + def.h 当凸点层，
+  // 但 4609 件里有 399 件的实测顶凸点层 ≠ 目录 h（扩充目录的 h 是包围盒反推的）。
+  // 网格判据与 3D 判据又是**取并集**（任一条给边就算连上），于是「零件悬在凸点上方 3 片」
+  // 也能命中网格键，被判为已连接、已支撑——页面里它明明白白浮着。
+  // 现在：有实测 +y 整层凸点的件按实测层登记；只有完全没有实测凸点的件才回退 at+h（旧行为不变）。
   const studs = new Map();               // "x,z,layer" -> [partId]
-  for (const { p, def } of good) if ((!p.up || p.up === '+y') && p.at.every(Number.isInteger) && !p.snot) for (const f of footprint(p, def)) if (f.stud) {
-    const k = `${f.x},${f.z},${topLayer(p, def)}`; (studs.get(k) || studs.set(k, []).get(k)).push(p.id);
+  const pushStud = (x, z, layer, id) => { const k = `${x},${z},${layer}`; (studs.get(k) || studs.set(k, []).get(k)).push(id); };
+  const measuredStudCells = new Map();   // id -> Set("x,z,worldY")
+  for (const { p } of good) {
+    const conn = connMap.get(p.id);
+    const cells = new Set();
+    for (const s of conn?.studs || []) {
+      if (s.dir && s.dir !== '+y') continue;                    // 只登记朝上的凸点
+      const y = Math.round(s.pos[1] * 1000) / 1000;
+      if (Math.abs(y - Math.round(y)) > 1e-6) continue;          // 非整层（内腔凸点/颈柱）不参与整格网格
+      cells.add(`${Math.round(s.pos[0] - 0.5)},${Math.round(s.pos[2] - 0.5)},${y}`);
+    }
+    if (cells.size) measuredStudCells.set(p.id, cells);
+  }
+  for (const { p, def } of good) {
+    if (p.up && p.up !== '+y') continue;
+    if (!p.at.every(Number.isInteger) || p.snot) continue;
+    const measured = measuredStudCells.get(p.id);
+    if (measured) { for (const c of measured) { const [x, z, y] = c.split(','); pushStud(x, z, y, p.id); } continue; }
+    for (const f of footprint(p, def)) if (f.stud) pushStud(f.x, f.z, topLayer(p, def), p.id);
   }
   const adj = new Map(good.map(({ p }) => [p.id, new Set()]));
   const link = (a, b) => { if (adj.has(a) && adj.has(b)) { adj.get(a).add(b); adj.get(b).add(a); } };
+  // 刚性邻接：只保留**锁定相对位姿**的连接。
+  //
+  // 为什么需要和 adj 分开：adj 是「扣合图」，里面既有锁死的（凸点↔底孔、mount），也有**转动副**
+  // （bar↔clip、pin↔hole、pin↔axle、轮胎↔轮毂、门扇↔门框铰接）。转动副上的两件可以相对转动，
+  // 它们不是同一个刚体。mechanisms[].groups 声明的是「哪几件属于同一个刚体」，所以必须基于刚性边
+  // 求分量——否则「靠销孔相连的两片同轴铰链叶」会被强行并成一个分量，合法结构反而被判错。
+  const rigidAdj = new Map(good.map(({ p }) => [p.id, new Set()]));
+  const rigidLink = (a, b) => { if (rigidAdj.has(a) && rigidAdj.has(b)) { rigidAdj.get(a).add(b); rigidAdj.get(b).add(a); } };
+  // 纯卡扣（凸点 ↔ 底孔）才算锁死；其余连接器种类一律按可动处理
+  const rigidPair = (a, defA, b, defB) => {
+    const ca = connMap.get(a.id), cb = connMap.get(b.id);
+    if (!ca || !cb) return false;
+    const studKinds = new Set(['top', 'side']);
+    const one = (x, y) => x.studs.some((s) => studKinds.has(s.kind) && y.receptors.some((r) => r.kind === 'antistud' && connectorPairMatches(s, r)));
+    return one(ca, cb) || one(cb, ca);
+  };
   const antiCellKeys = new Map();
   for (const { p } of good) {
     const keys = new Set();
@@ -2008,7 +2158,7 @@ export function validate(model, cat, opts = {}) {
     const layerKey = Math.round(p.at[1] * 1000) / 1000;
     for (const f of footprint(p, def)) {
       if (!anti.has(`${f.x},${f.z},${layerKey}`)) continue;   // 该格底面没有真实底孔 → 不得加边
-      for (const id of studs.get(`${f.x},${f.z},${p.at[1]}`) || []) if (id !== p.id) link(p.id, id);
+      for (const id of studs.get(`${f.x},${f.z},${p.at[1]}`) || []) if (id !== p.id) { link(p.id, id); rigidLink(p.id, id); }
     }
   }
   // 3D 连接器自动物理匹配（凸点对底孔、把柄对夹子、销对销孔）——connMap 已在上方构建
@@ -2019,9 +2169,45 @@ export function validate(model, cat, opts = {}) {
       if (adj.get(a.p.id).has(b.p.id)) continue;
       if (partsConnected(a.p, a.def, b.p, b.def, connMap.get(a.p.id), connMap.get(b.p.id))) {
         link(a.p.id, b.p.id);
+        if (rigidPair(a.p, a.def, b.p, b.def)) rigidLink(a.p.id, b.p.id);
       }
     }
   }
+  // —— 模块级子组件（modules[].subassembly）的真实连接校验 ——
+  // 【2026-11-01 连接层修复 C4】旧实现只校验「声明存在 + attach 顺序」：part 级 subassembly 有完整
+  // 几何校验（subassembly-anchor / subassembly-disconnected），但 modules[].subassembly
+  // （cottage roof、mecha head 这种「先拼好再整体装上」）一条几何校验都没有。于是：
+  //   · 屋顶整体偏出墙体 → 只被 floating 兜住（attach 本身一条不报）；
+  //   · 子组件若落在最底层 → 连 floating 都没有，3 个连通分量照样 ok:true；
+  //   · 子组件内部裂成两块 → 图纸「先拼好」这个前提直接不成立，仍然全绿。
+  // 现在补三条：①组内必须是单一刚体；②组外必须有 ≥1 条真实连接边；③该边的外侧零件必须在装配步之前就位。
+  for (const sub of plan.subs.values()) {
+    const inside = new Set();
+    for (const { p } of good) if (plan.partSub.get(p.id) === sub.id) inside.add(p.id);
+    if (!inside.size) continue;
+    const tag = sub.label || sub.id;
+    // ① 组内单一刚体
+    const first = inside.values().next().value;
+    const comp = new Set([first]); const q = [first];
+    while (q.length) { const cur = q.pop(); for (const nb of adj.get(cur) || []) if (inside.has(nb) && !comp.has(nb)) { comp.add(nb); q.push(nb); } }
+    const loose = [...inside].filter((id) => !comp.has(id));
+    if (loose.length) {
+      W('sub-not-rigid', `子组件 ${sub.id}（${tag}）：${loose.length} 个零件与组内其余零件没有真实扣合（${loose.slice(0, 6).join(', ')}）——「先拼好再整体装上」不成立`, loose);
+    }
+    // ②③ 跨边界真实连接 + 装配时序
+    const cross = [];
+    for (const id of inside) for (const nb of adj.get(id) || []) if (!inside.has(nb)) cross.push([id, nb]);
+    if (!cross.length) {
+      E('sub-attach-disconnected', `子组件 ${sub.id}（${tag}）：与主体之间没有任何真实连接（凸点/夹口/销/铰接一条都没有）——第 ${sub.attachStep} 步装不上`, [...inside]);
+      continue;
+    }
+    const early = cross.filter(([, outside]) => (byId.get(outside)?.step ?? Infinity) < sub.attachStep);
+    if (!early.length) {
+      const outsideIds = [...new Set(cross.map(([, o]) => o))];
+      E('sub-attach-order', `子组件 ${sub.id}（${tag}）：仅有的 ${cross.length} 条连接都挂在第 ${sub.attachStep} 步之后才放的零件上（${outsideIds.slice(0, 6).join(', ')}）——装配时无处可扣`, outsideIds);
+    }
+  }
+
   /**
    * 非法连接（cavity-friction 等）：显式声明「这两件在实物上确实靠空腔摩擦/夹持连在一起，
    * 但目录里不存在对应的连接器类型」。
@@ -2233,6 +2419,25 @@ export function validate(model, cat, opts = {}) {
     }
   }
   // 可开合设计
+  // parts 在**刚性图**上的连通分量：mechanisms[].groups 的声明必须与它逐组相等（见下）。
+  //
+  // 注意用 rigidAdj 而不是 adj：转动副（bar↔clip、pin↔hole、门铰、轮胎↔轮毂）上的两件可以相对
+  // 转动，不是同一个刚体；用扣合图求分量会把「靠销孔相连的两片同轴铰链叶」并成一个分量，
+  // 于是一个**合法**的「两组各自转动」结构会被误判成错。刚性图只保留凸点↔底孔这类锁死关系。
+  const movingComponents = (ids) => {
+    const set = new Set(ids), seen = new Set(), comps = [];
+    for (const id of ids) {
+      if (seen.has(id)) continue;
+      const comp = [id]; seen.add(id);
+      const q = [id];
+      while (q.length) {
+        const cur = q.pop();
+        for (const n of rigidAdj.get(cur) || []) if (set.has(n) && !seen.has(n)) { seen.add(n); comp.push(n); q.push(n); }
+      }
+      comps.push(comp);
+    }
+    return comps;
+  };
   const mechIds = new Set();
   for (const m of model.mechanisms || []) {
     const tag = m.id || '(无 id)';
@@ -2242,6 +2447,54 @@ export function validate(model, cat, opts = {}) {
     const missing = (m.parts || []).filter((id) => !byId.has(id));
     if (!m.parts || !m.parts.length) E('mech-parts', `${tag}：parts 不能为空`);
     if (missing.length) E('mech-parts', `${tag}：引用了不存在的零件 ${missing.join(', ')}`);
+    // groups：显式声明「同一转轴上多片独立刚体同步运动」（左右双翼各一套合页，中间隔着机身）。
+    // 不写 groups 时维持老口径「一个 mechanism = 一个刚体」；写了就必须把拓扑写全：
+    // 每组非空、每件都有归属、同一件不得跨组。缺一条都会让「哪几件是一个刚体」重新变成猜测。
+    if (m.groups !== undefined) {
+      const gs = m.groups;
+      if (!Array.isArray(gs) || !gs.length) {
+        E('mech-groups', `${tag}：groups 必须是非空数组（每一项是一个零件 id 数组）`, m.parts || []);
+      } else {
+        const seen = new Map();
+        let bad = false;
+        gs.forEach((g, gi) => {
+          if (!Array.isArray(g) || !g.length || !g.every((x) => typeof x === 'string')) {
+            E('mech-groups', `${tag}：groups[${gi}] 必须是非空的零件 id 数组`, m.parts || []);
+            bad = true;
+            return;
+          }
+          for (const id of g) {
+            if (!(m.parts || []).includes(id)) {
+              E('mech-groups', `${tag}：groups[${gi}] 里的 ${id} 不在 parts 里`, [id]);
+              bad = true;
+            } else if (seen.has(id)) {
+              E('mech-groups', `${tag}：${id} 同时出现在 groups[${seen.get(id)}] 与 groups[${gi}]`, [id]);
+              bad = true;
+            } else seen.set(id, gi);
+          }
+        });
+        const ungrouped = (m.parts || []).filter((id) => !seen.has(id));
+        if (ungrouped.length) {
+          E('mech-groups', `${tag}：groups 必须覆盖 parts 全集，未归组：${ungrouped.join(', ')}`, ungrouped);
+        }
+        // groups 是对**可计算事实**的声明：parts 在扣合图上的连通分量。声明必须与事实逐组相等，
+        // 而不是「随便怎么切都行」——
+        //   · 把本来连成一个刚体的零件拆成两组（多为「想显得能独立运动」）是假声明；
+        //   · 反过来把两个互不相连的刚体并成一组同样是假声明。
+        // 两种都在这里报 error，而不是留到几何检查里靠别的错误码间接暴露。
+        if (!bad && !ungrouped.length && !missing.length) {
+          const comps = movingComponents((m.parts || []).filter((id) => byId.has(id) && boxesMap.has(id)));
+          const key = (ids) => ids.slice().sort().join('+');
+          const declared = new Set(gs.map((g) => key(g)));
+          const actual = new Set(comps.map(key));
+          const onlyDeclared = [...declared].filter((k) => !actual.has(k));
+          const onlyActual = [...actual].filter((k) => !declared.has(k));
+          if (onlyDeclared.length || onlyActual.length) {
+            E('mech-groups', `${tag}：groups 必须恰好等于 parts 的连通分量——声明里有而实际没有的分量：${onlyDeclared.join(' / ') || '（无）'}；实际有而声明里没有的分量：${onlyActual.join(' / ') || '（无）'}`, m.parts || []);
+          }
+        }
+      }
+    }
     const vec = (v) => Array.isArray(v) && v.length === 3 && v.every((n) => typeof n === 'number');
     if (m.type === 'hinge' && (!vec(m.pivot) || !vec(m.axis) || !Array.isArray(m.range))) E('mech-hinge', `${tag}：合页需要 pivot、axis、range`);
     if (m.type === 'slide' && (!vec(m.axis) || !Array.isArray(m.range))) E('mech-slide', `${tag}：滑动需要 axis、range`);
@@ -2263,6 +2516,12 @@ export function validate(model, cat, opts = {}) {
   if ((model.mechanisms || []).length) {
     const defOf = (p) => cat.parts[p.part];
     const connOf = (id) => connMap.get(id);
+    // 结构合法的 groups（结构错误已在字段检查里报过，这里只决定走哪条几何路径）
+    const validGroups = (m) => {
+      if (!Array.isArray(m.groups) || !m.groups.length) return null;
+      const ok = m.groups.every((g) => Array.isArray(g) && g.length && g.every((x) => typeof x === 'string'));
+      return ok ? m.groups : null;
+    };
     for (const m of model.mechanisms || []) {
       const tag = m.id || '(无 id)';
       const mine = (m.parts || []).filter((id) => byId.has(id) && boxesMap.has(id));
@@ -2270,6 +2529,68 @@ export function validate(model, cat, opts = {}) {
       const movingSet = new Set(mine);
       const movingParts = mine.map((id) => byId.get(id));
       const fixedParts = good.filter(({ p }) => !movingSet.has(p.id)).map(({ p }) => p);
+
+      // ② 运动件必须是刚体。
+      //
+      //     缺省口径（没有 groups）：整个 parts 必须连通——一个 mechanism 就是一个刚体。
+      //     这条老口径原样保留（见下面 ②'），没写 groups 的模型行为与过去完全一致。
+      //
+      //     显式 groups 口径：允许「同一转轴上多片独立刚体同步运动」（左右双翼各一套合页，
+      //     中间隔着机身、彼此不连，但共用一条转轴线）。字段校验已要求 groups **恰好等于**
+      //     parts 的连通分量，因此「每组是否连通」在那里就已经判定；下面这段是第二道网：
+      //       · 每组仍各自做一次连通性检查（分量计算若被后续改动破坏，这里会兜住）；
+      //       · 每组必须各自找到落在声明轴上的真实铰接，否则报 mech-axis（那一组在绕空气转）。
+      //     所以 groups 不是放宽判据：它把「哪几件属于哪个刚体」从隐式推断改成显式声明，
+      //     声明错的组用同一批错误码失败（见 test/mech-groups.test.mjs 的负例）。
+      //
+      //     分组是**显式声明**，所以对 removable / slide 同样要检查连通性：把一堆互不相连的
+      //     零件声明成「一起取下」与「一起滑动」，和声明成「绕同一轴转」一样不成立。
+      //     （没有 groups 时，这两类保持历史行为：不做连通性检查。）
+      const groupSets = validGroups(m);
+      if (groupSets) {
+        const hingeAxisDeclared = m.type === 'hinge' && vec3(m.pivot) && vec3(m.axis) && m.axis.some((v) => Math.abs(v) > 1e-9);
+        groupSets.forEach((ids, gi) => {
+          const gset = new Set(ids);
+          const inner = new Set([ids[0]]);
+          const q = [ids[0]];
+          while (q.length) {
+            const cur = q.pop();
+            for (const n of rigidAdj.get(cur) || []) if (gset.has(n) && !inner.has(n)) { inner.add(n); q.push(n); }
+          }
+          const loose = ids.filter((id) => !inner.has(id));
+          if (loose.length) {
+            W('mech-rigid', `${tag}：groups[${gi}] 内 ${loose.join(', ')} 与该组主体不连通，却会被同一次开合一起带走`, ids);
+          }
+          if (!hingeAxisDeclared) return;
+          const gm = ids.map((id) => byId.get(id)).filter(Boolean);
+          const own = mechCandidates(gm, fixedParts, defOf, connOf)
+            .map((c) => ({ c, e: matchMechAxis(m.pivot, m.axis, c) }))
+            .filter(({ e }) => e.parallel && e.dist <= MECH_AXIS_TOL);
+          if (!own.length) {
+            E('mech-axis', `${tag}：groups[${gi}]（${ids.join(', ')}）没有落在声明转轴上的真实铰接——这一组只是被滑块带着绕空气转`, ids);
+          }
+        });
+      }
+
+      // ①'' 运动件不得仍被刚性扣合锁在静件上。
+      //
+      // 外部评审（gpt-6.1-sol, 2026-11-02）指出的漏洞：零件若一边被凸点↔底孔死死扣在静件上、
+      // 一边又声明成合页动件，要打开它就得先把扣合拔开——那不是铰接，是「拆」。旧实现只找轴类
+      // 接口，对这种「刚性锁死 + 又有铰轴」的组合毫无察觉。removable 有释放语义，所以只查
+      // hinge / slide。
+      if (m.type === 'hinge' || m.type === 'slide') {
+        const locked = [];
+        for (const id of mine) {
+          const a = byId.get(id);
+          for (const { p: other } of good) {
+            if (movingSet.has(other.id)) continue;
+            if (rigidPair(a, defOf(a), other, defOf(other))) locked.push(`${id}↔${other.id}`);
+          }
+        }
+        if (locked.length) {
+          E('mech-locked', `${tag}：${locked.length} 处刚性扣合仍把运动件固定在静件上——${locked.slice(0, 4).join('、')}；打开前必须先拔开这些扣合，不能当成合页`, m.parts || []);
+        }
+      }
 
       if (m.type === 'hinge' && vec3(m.pivot) && vec3(m.axis) && m.axis.some((v) => Math.abs(v) > 1e-9)) {
         // ① 声明的转轴必须与某个真实铰接轴线重合（否则查看器只是在绕空气旋转）
@@ -2283,8 +2604,24 @@ export function validate(model, cat, opts = {}) {
             : '这些零件之间没有任何真实铰接连接器（bar↔clip / pin↔hole / pin↔axle）';
           E('mech-axis', `${tag}：转轴没有落在真实铰接上——${hint}`, m.parts || []);
         }
-        // ② 运动件必须是刚体：组内应连通，且只通过铰接轴与箱体相连
-        if (movingParts.length > 1) {
+        // ①' 所有跨动静边界的**轴类接口**都必须与声明轴兼容——只命中一个不够。
+        //
+        // 外部评审指出：旧口径「存在一个候选落在声明轴上」就放行。若动件同时被两个不共轴的转动副
+        // 约束，另一个副在运动时会被扯断——只查「有一个对上」会放过物理上不可能的组合。这里要求
+        // 每一条跨边界轴类接口都平行且落在声明轴线上；目录自带 hinge 基准不算配对证据，不参与。
+        const connectorCands = cands.filter((c) => c.source === 'connector');
+        const offAxis = connectorCands
+          .map((c) => ({ c, e: matchMechAxis(m.pivot, m.axis, c) }))
+          .filter(({ e }) => !(e.parallel && e.dist <= MECH_AXIS_TOL));
+        if (connectorCands.length && offAxis.length) {
+          const detail = offAxis.slice(0, 3)
+            .map(({ c, e }) => `${c.moving}↔${c.fixed}（${c.kinds}，偏 ${e.dist.toFixed(2)} 格${e.parallel ? '' : ' 且不平行'}）`)
+            .join('；');
+          E('mech-axis', `${tag}：${offAxis.length} 处轴类接口不在声明转轴上——${detail}${offAxis.length > 3 ? ' 等' : ''}。多个轴承必须共轴，只命中一个不足以证明能转`, m.parts || []);
+        }
+
+        // ②' 缺省口径（没有 groups）：整个 parts 必须连通。有 groups 时连通性已按组判（见上）。
+        if (!groupSets && movingParts.length > 1) {
           const inner = new Set();
           const q = [movingParts[0].id]; inner.add(movingParts[0].id);
           while (q.length) {
@@ -2342,13 +2679,9 @@ export function validate(model, cat, opts = {}) {
         }
       }
       const isAxlePair = (a, b) => axlePairs.has(`${a}|${b}`) || axlePairs.has(`${b}|${a}`);
-      // 【2026-11-01 回滚】这里曾加过「门 ↔ 它自己的门框」的扫掠豁免，
-      // 用来让 60623 在开门扫掠时限不被自己的框判碰撞。
-      // 但第三次独立审查指出：那条豁免的前提是「门能装进框」，而实现方式是**把门框内壁
-      // 从真实的 3.40 格改宽到 3.55 格** —— 那是为了通过而伪造装配关系。
-      // 因此门/框目录改动与这条豁免一起回滚；60623 恢复 occupies:false（碰撞透明），
-      // 缺陷如实登记在 catalog/parts.json 的 note 与 out/r2-lead-20261031/C2-60623-door-frame-defect.md。
-      // 根治需要 OBB 扫掠或按特征拆盒（门板/轴销分开），未做。
+      // 门板与门框按特征拆盒后也走同一条扫掠路径，不给整件门框豁免。
+      // 凹槽侧（局部 -z）与另一侧的竖框开口不同，不能按单一开口宽度修改目录或挪门。
+      // 当前代理未覆盖的轴销细节通过 collision-incomplete 公开，不宣称完整净空已验收。
       if (movingItems.length && staticItems.length) {
         const hits = sweepCollision(m, movingItems, staticItems, isAxlePair);
         if (hits.length) {
@@ -2398,10 +2731,12 @@ export function validate(model, cat, opts = {}) {
   }
 
   const isStrictAssembly = opts.strictAssembly === true || model.meta?.strictAssembly === true;
+  const isAccessoryPart = (p, def) =>
+    p.accessory === true || partModule(p) === 'accessories' || partModule(p) === 'minifig'
+    || Boolean(def?.minifig) || def?.kind === 'minifig';   // 人仔件相对载具/建筑永远是配件（2026-11-01 修复 C3 豁免口径）
+  const allowScattered = opts.allowScattered === true || model.meta?.allowScattered === true;
   if (isStrictAssembly && good.length > 1) {
     const mainCompSet = new Set(largestComp);
-    const isAccessoryPart = (p, def) =>
-      p.accessory === true || partModule(p) === 'accessories' || partModule(p) === 'minifig' || Boolean(def?.minifig);
     const scatteredBody = good
       .filter(({ p, def }) => !mainCompSet.has(p.id) && !isAccessoryPart(p, def))
       .map(({ p }) => p.id);
@@ -2413,6 +2748,21 @@ export function validate(model, cat, opts = {}) {
         `主干最大连通分量占比仅 ${(largestRatio * 100).toFixed(1)}%（共 ${components.length} 个连通块），发现 ${targetParts.length} 个未装上主体的散落零件（严禁摆地摊充数）：${targetParts.slice(0, 12).join(', ')}${targetParts.length > 12 ? ' …' : ''}`,
         targetParts
       );
+    }
+  }
+
+  // 【2026-11-01 连接层修复 C3】默认也要说话：多连通块不再静默。
+  // 旧行为只有 meta.submodel / strictAssembly 才看分量数；默认模式下
+  // 「车 + 4 个没插进去的轮子 + 摆地上的人仔」可以 0E/0W 通过（60239.fixed 就是这样）。
+  // 现在默认出一条 warning（列出没连到主体的零件），显式声明即可豁免：
+  //   meta.allowScattered: true            —— 整个模型允许散件（场景/道具模型）
+  //   parts[].accessory: true              —— 单个零件是配件（人仔/路锥等）
+  // --strict-assembly 仍然升级为 error(scattered-parts-tray)，严格用法行为不变。
+  if (!isStrictAssembly && !allowScattered && good.length > 1 && components.length > 1) {
+    const mainCompSet = new Set(largestComp);
+    const loose = good.filter(({ p, def }) => !mainCompSet.has(p.id) && !isAccessoryPart(p, def)).map(({ p }) => p.id);
+    if (loose.length) {
+      W('scattered-parts', `模型不是单一连通刚体：${components.length} 个连通块，最大块占比 ${(largestRatio * 100).toFixed(1)}%，${loose.length} 个零件没连到主体（${loose.slice(0, 12).join(', ')}${loose.length > 12 ? ' …' : ''}）——确认是道具/配件时用 parts[].accessory 或 meta.allowScattered 显式声明`, loose);
     }
   }
 
@@ -2438,13 +2788,44 @@ export function bom(model, cat, filter = () => true) {
 
 // ---------------------------------------------------------------- LDraw 导出
 const fmt = (v) => { const n = Math.round(v * 1000) / 1000; return Object.is(n, -0) ? '0' : String(n); };
+
+/**
+ * LDraw 导出的旋转矩阵（3×3，row-major，9 个数）。
+ *
+ * 【2026-11-02 修复】旧实现只按 `rot` 绕竖直轴转、完全忽略 `up`：侧装件在查看器里是竖着的，
+ * 导出成 .ldr/.mpd 后在 Studio / LeoCAD 里却平躺（docs/审计-5c1c2b9.md P2 已登记，但当时的
+ * 修法没有回到当前树）。旧矩阵在 rot=90/270 时还是查看器的转置。
+ *
+ * 现在不再手写三角函数：直接复用引擎自己的 `rotateLocalVec` —— 它是 validate / 碰撞 / 连接
+ * 判定共用的「本地向量 → 世界向量」映射，因此导出姿态与校验、查看器三者同源。
+ *
+ * 坐标系换算：查看器世界 y 朝上、z 朝前；LDraw y 朝下、z 朝后。加载器（src/ldraw/loader.mjs）
+ * 把 LDraw 点映射为 local = (x/20, -y/20, -z/20) + origin，即乘 S=diag(1,-1,-1)。
+ * 要让导出满足 local = R·localGeom，行内矩阵必须是 M = S·R·S（左 S 换进 LDraw 轴，
+ * 右 S 抵消 R 的输入侧），等价于把 R 的第 2、3 行与第 2、3 列同时取负。
+ */
+function ldrawRotation(p) {
+  const up = p.up || '+y', rot = p.rot || 0;
+  const R = [0, 1, 2].map((c) => {          // 列 c = 本地基向量 e_c 经 up/rot 后的世界像
+    const e = [0, 0, 0]; e[c] = 1;
+    return rotateLocalVec(e[0], e[1], e[2], rot, up);
+  });
+  return [0, 1, 2].map((r) => [0, 1, 2].map((c) => {
+    const sr = r === 0 ? 1 : -1, sc = c === 0 ? 1 : -1;
+    return sr * R[c][r] * sc;
+  }));
+}
 export function ldrawLine(p, def) {
-  const rot = p.rot || 0, c = partCenter(p, def), o = def.ldrawOrigin || [0, def.h, 0];
-  const [ox, oz] = rotXZ(o[0], o[2], rot);
-  const gx = c[0] + ox, gy = c[1] + o[1], gz = c[2] + oz;
-  const t = (rot * Math.PI) / 180, co = Math.round(Math.cos(t)), s = Math.round(Math.sin(t));
-  const M = [co, 0, -s, 0, 1, 0, s, 0, co];             // 本格式 → LDraw：绕 X 轴转 180°（y 朝下、z 朝后）
-  return `1 ${p.color} ${fmt(gx * 20)} ${fmt(-gy * 8)} ${fmt(-gz * 20)} ${M.map(fmt).join(' ')} ${p.part}.dat`;
+  const rot = p.rot || 0, up = p.up || '+y';
+  // 位置沿用既有口径（gy = partCenter.y + ldrawOrigin.y = 几何底面 + 零件高，对应 .dat 原点）。
+  // 2026-11-02 的修正是：ldrawOrigin 的三维偏移必须**随 up/rot 一起旋转**，
+  // 否则侧装件会把「高度」原样加到世界 y 上，整体偏离接口。
+  const c = partCenter(p, def);
+  const o = def.ldrawOrigin || [0, def.h, 0];
+  const [ox, oy, oz] = rotateLocalVec(o[0], o[1] * PLATE, o[2], rot, up);
+  const gx = c[0] + ox, gy = c[1] + oy / PLATE, gz = c[2] + oz;
+  const M = ldrawRotation(p);
+  return `1 ${p.color} ${fmt(gx * 20)} ${fmt(-gy * 8)} ${fmt(-gz * 20)} ${M.flat().map(fmt).join(' ')} ${p.part}.dat`;
 }
 /** 有子组件时导出 MPD（主模型 + 每个子组件一个子文件），LPub3D / Studio 可直接按子组件生成说明书 */
 export const ldrawExt = (model) => (stepPlan(model).subs.size ? '.mpd' : '.ldr');

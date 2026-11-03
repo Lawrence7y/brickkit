@@ -33,7 +33,7 @@
     "brickkit": "cli/brickkit.mjs"
   },
   "engines": {
-    "node": ">=18"
+    "node": ">=22.13.0"
   },
   "devDependencies": {
     "esbuild": "^0.25.0",

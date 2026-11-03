@@ -105,6 +105,9 @@ export function readRawCatalog(root, opts = {}) {
       curated: { file: 'catalog/parts.json', sha256: normSha(curatedBuf), bytes: curatedBuf.length },
       extracted: extBuf ? { file: 'catalog/parts-ldraw.json', sha256: normSha(extBuf), bytes: extBuf.length } : null,
       colors: { file: 'catalog/colors.json', sha256: normSha(fs.readFileSync(colorsPath)), bytes: fs.statSync(colorsPath).size },
+      ...(fs.existsSync(path.join(root, 'catalog/ldraw/manifest.json')) ? {
+        geometry: { file: 'catalog/ldraw/manifest.json', sha256: normSha(fs.readFileSync(path.join(root, 'catalog/ldraw/manifest.json'))), bytes: fs.statSync(path.join(root, 'catalog/ldraw/manifest.json')).size },
+      } : {}),
     },
     catalogMeta: { format: curated.format, version: curated.version, units: curated.units },
   };
@@ -136,9 +139,11 @@ export function deriveCapabilities(def, ctx = {}) {
     collide = { state: 'unsupported', boxCount: 0, note: 'bracket 缺 vH/dir，partBoxes 会拒绝生成包围盒' };
   } else if (Array.isArray(def.boxes) && def.boxes.length) {
     collide = {
-      state: def.boxesSource === 'measured' ? 'measured' : 'inferred',
+      state: !def.boxesIncomplete && def.boxesSource === 'measured' ? 'measured' : 'inferred',
       boxCount: def.boxes.length,
-      note: `多盒分解（boxesSource=${def.boxesSource || '未标注'}）；空腔留空由 validate 的 3D 盒检查负责`,
+      note: def.boxesIncomplete
+        ? `碰撞代理尚不完整：${def.boxesLimitations || '存在未覆盖实体特征'}`
+        : `多盒分解（boxesSource=${def.boxesSource || '未标注'}）；空腔留空由 validate 的 3D 盒检查负责`,
     };
   } else if (def.needsManualBoxes) {
     collide = { state: 'unsupported', boxCount: 0, note: `需手工多盒分解：${def.needsManualBoxesReason || '未给原因'}` };
@@ -290,10 +295,11 @@ export function buildDefinition(partId, def, opts = {}) {
       shape: boxesLdu.length ? 'boxes' : 'none',
       state: capabilities.collide.state,
       boxes: boxesLdu,
+      ...(def.boxesIncomplete ? { complete: false, limitations: def.boxesLimitations || '存在未覆盖实体特征' } : {}),
       ...(def.boxesCoverage !== undefined ? { coverage: def.boxesCoverage } : {}),
       ...(def.occupies === false ? { occupiesVolume: false } : {}),
       evidence: {
-        grade: def.boxesSource === 'measured' ? 'measured' : 'inferred',
+        grade: !def.boxesIncomplete && def.boxesSource === 'measured' ? 'measured' : 'inferred',
         method: Array.isArray(def.boxes) ? `目录 boxes 多盒分解（${def.boxesSource || '未标注'}）` : '按 kind/size/h 单盒推导',
         recordedAt: opts.recordedAt || new Date().toISOString(),
         recordedBy: 'assets-v1/build-definition',

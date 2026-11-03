@@ -4,7 +4,9 @@
   "meta": {
     "name": "LEGO 60239 警察巡逻车（重建版）",
     "front": "-x",
-    "source": "official-manual-pages-60239"
+    "source": "official-manual-pages-60239",
+
+    "note": "人仔4件与路锥4件按 examples/60239/60239.acceptance.json 冻结名单标为 accessory（83 主体 + 8 配件）；4 个轮子仍未与车体连接（见 out/model-fix/REPORT-60239.md）"
   },
   "parts": [
     {
@@ -270,6 +272,8 @@
     },
     {
       "id": "p014",
+
+      "accessory": true,
       "part": "73200",
       "color": 272,
       "at": [
@@ -287,6 +291,8 @@
     },
     {
       "id": "p015",
+
+      "accessory": true,
       "part": "76382",
       "color": 212,
       "up": "+y",
@@ -306,6 +312,8 @@
     },
     {
       "id": "p016",
+
+      "accessory": true,
       "part": "3626b",
       "color": 14,
       "up": "+y",
@@ -325,6 +333,8 @@
     },
     {
       "id": "p017",
+
+      "accessory": true,
       "part": "11303",
       "color": 272,
       "up": "+y",
@@ -344,6 +354,8 @@
     },
     {
       "id": "p018",
+
+      "accessory": true,
       "part": "4740",
       "color": 72,
       "at": [
@@ -361,6 +373,8 @@
     },
     {
       "id": "p019",
+
+      "accessory": true,
       "part": "59900",
       "color": 25,
       "up": "+y",
@@ -381,6 +395,8 @@
     },
     {
       "id": "p020",
+
+      "accessory": true,
       "part": "4740",
       "color": 72,
       "at": [
@@ -398,6 +414,8 @@
     },
     {
       "id": "p021",
+
+      "accessory": true,
       "part": "59900",
       "color": 25,
       "up": "+y",

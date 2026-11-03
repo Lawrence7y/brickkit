@@ -43,15 +43,17 @@ BrickKit 定义了一套数据格式（`brickbuild` 0.2）、照片拍摄规范�
 
 ## 快速开始
 
-需要 Node.js 18+。
+需要 Node.js 22.13+（当前锁定的 PDF 依赖要求；本轮验证使用 22.22.2）。
 
 ```bash
-npm install                      # three、esbuild、playwright
+npm ci                           # 按 package-lock.json 安装依赖
 node build.mjs                   # 打包 dist/viewer.html
 open dist/viewer.html            # 直接双击也可以；内嵌示例模型“林间小屋”
 ```
 
 `dist/viewer.html` 是完全自包含的单文件，可以直接发给别人或放到任何静态网站上。地址加 `#view=book` 直接打开拼装图纸。
+
+四个审阅示例（小屋、灯笼 v9、机甲、60239.fixed）的真实几何依赖随 `catalog/ldraw/` 子集分发，可用 `node tools/ensure-example-geometry.mjs` 检查，无需本机整库。补齐子集后应重建资产索引；几何清单现在也参与索引过期检查。
 
 命令行（需要 Chromium 的命令会自动查找系统 Chromium，或设置 `CHROMIUM_PATH`；也可以运行 `npx playwright install chromium`）：
 
@@ -69,7 +71,7 @@ node cli/brickkit.mjs render   examples/cottage.brick.json -o out/explode.png --
 
 | 命令 | 作用 |
 |---|---|
-| `validate <model> [--photos photos.json]` | 校验模型，输出 `errors / warnings / info / stats` |
+| `validate <model> [--photos photos.json]` | 校验模型，输出 `errors / warnings / info / stats`。存在 `catalog/interfaces.json` 时还会按接口区判门销/销座（`door-interface` / `door-interface-undecided`），并把 `collision-incomplete` 里「门轴销尚未纳入」换成逐销结论 |
 | `check-photos <photos.json> [--model m] [--dir 照片目录]` | 检查照片是否齐全、分辨率是否达标 |
 | `photo-plan [--model m]` | 生成需要用户拍的照片清单 |
 | `plan <model>` | 步骤计划：每一步的零件数、子组件、装配步 |

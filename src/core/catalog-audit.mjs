@@ -135,7 +135,15 @@ export async function auditCatalog({ cat, readLib, renderFn = null, sample = 100
       const [sx, sz] = def.size;
       if (Array.isArray(def.antistudCells)) {
         const n = def.antistudCells.length;
-        const expect = (def.kind === 'islope' ? def.antistudCells.filter(([, k]) => k === 0).length : n) + (def.antistudCenter ? 1 : 0);
+        // 期望值 = 实测格数（逐格 1:1）+ antistudCenter 的中心孔。
+        //
+        // 旧实现给 islope 额外加了「只数 k===0 的格」：那是把**引擎的兜底路径**误当成通用口径——
+        // 引擎只在「没有实测 antistudCells」时才让 islope 跳过 k>0 的默认满格（core.js 的
+        // `if (def.kind === 'islope' && !antiCells && c.k > 0) continue`）；一旦条目带了实测
+        // antistudCells，引擎就按实测逐格输出，不再按 kind 过滤。
+        // 于是 8 件 islope（3747a/4089/32802/67440/70681/4287b/4287c…）的格子明明都输出了，
+        // 却被这条错误的期望值判成「多输出」——数字对不上是判据算错，不是引擎错。
+        const expect = n + (def.antistudCenter ? 1 : 0);
         const emitted = conn.receptors.filter((r) => r.kind === 'antistud').length;
         if (emitted !== expect) connIssues.push(`antistudCells ${n} 格（+center ${def.antistudCenter ? 1 : 0}）引擎输出 ${emitted} 个底孔`);
         if (n === sx * sz && def.antistudSource !== 'measured') {

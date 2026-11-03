@@ -82,14 +82,22 @@ test('add 参数防错：on/at 互斥、缺失 at、未知编号、未知颜色�
   assert.throws(() => b.add('3024', 4, { on: 'nope' }), /父零件 nope 不存在/);
 });
 
-test('validate() 零错误零警告，assert() 通过', () => {
+test('validate()：零错误；两簇结构只出 scattered-parts 警告（2026-11-01 默认门禁），allowScattered 后零警告', () => {
   const b = buildTower();
   b.setModule('p003', 'tower');
   b.setModule('p004', 'tower');
   const res = b.validate();
   assert.equal(res.ok, true);
   assert.deepEqual(res.errors, []);
-  assert.deepEqual(res.warnings, []);
+  // buildTower 本来就是两簇：主塔 p001..p005 + 87087 SNOT 演示簇 p006..p010，中间没有任何扣合。
+  // 2026-11-01 起默认要对「多连通块」说话（旧实现完全静默，见 test/connection-layer-fixes.test.mjs C3）。
+  assert.deepEqual(res.warnings.map((w) => w.code), ['scattered-parts']);
+  assert.deepEqual(res.warnings[0].parts.slice().sort(), ['p006', 'p007', 'p008', 'p009', 'p010']);
+  assert.equal(res.stats.connectedComponents, 2);
+  // 显式声明「这是两簇演示」后必须回到零警告（豁免通道可用）
+  const allowed = b.validate({ allowScattered: true });
+  assert.equal(allowed.ok, true);
+  assert.deepEqual(allowed.warnings, []);
   const res2 = b.assert();
   assert.equal(res2.ok, true);
 });

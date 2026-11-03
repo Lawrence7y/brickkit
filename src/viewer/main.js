@@ -5,7 +5,7 @@ import { HorizontalBlurShader } from 'three/examples/jsm/shaders/HorizontalBlurS
 import { VerticalBlurShader } from 'three/examples/jsm/shaders/VerticalBlurShader.js';
 import demoModel from '../../examples/cottage.brick.json';
 import { validate, bom, toLDraw, ldrawExt, stepPlan, partModule, moduleChain, PLATE } from '../core/core.js';
-import { cat, colorOf, luminance, partGeometry, baseMatrix, mechMatrix, mechRange, esc, num } from './geom.js';
+import { cat, colorOf, luminance, partGeometry, baseMatrix, composePartMatrix, mechRange, esc, num, modelLoadProblem } from './geom.js';
 import { ldrawLocalGeometry } from './ldraw-geom.js';
 import { Booklet } from './booklet.js';
 
@@ -104,13 +104,13 @@ const S = { ndc: { upper: 1, lower: -1 }, userMoved: false, model: null, plan: n
   center: new V3(), size: new V3(), layerGap: 1, hasModules: false, fitKey: 'main', shadowFrames: 0, dirty: true, mode: '3d', book: null, bookDirty: true,
   geomStat: { ldraw: 0, fallback: 0, fallbackKeys: new Set() } };
 /** LDraw 烘焙几何优先；缺失/解析失败显式回退参数化并计数（不得静默为空） */
-function geomFor(p) {
+function geomFor(p, stat = S.geomStat) {
   if (GEOM_ON && LDRAW) {
     const key = `${p.part}|${p.color}`;
     const baked = LDRAW.data[key];
     const g = baked && ldrawLocalGeometry(key, baked, p.color);
-    if (g) { S.geomStat.ldraw++; return g; }
-    S.geomStat.fallback++; S.geomStat.fallbackKeys.add(key);
+    if (g) { stat.ldraw++; return g; }
+    stat.fallback++; stat.fallbackKeys.add(key);
     console.warn(`[geom] LDraw 几何不可用，回退参数化：${key}`);
   }
   return partGeometry(p.part);
@@ -120,48 +120,70 @@ const lastIdx = () => S.steps.length - 1;
 const ease = (t) => 1 - Math.pow(1 - t, 3);
 const kick = () => { S.shadowFrames = Math.max(S.shadowFrames, 3); S.dirty = true; };
 
-function loadModel(model, { keepCamera = false } = {}) {
-  for (const o of S.objs) root.remove(o.group);
-  S.model = model; S.objs = []; S.byId.clear(); S.sel = null; S.hiModule = null; selBox.visible = false; $('#infocard').hidden = true;
-  S.geomStat = { ldraw: 0, fallback: 0, fallbackKeys: new Set() };
-  S.report = validate(model, cat);
-  S.plan = stepPlan(model);
-  S.steps = S.plan.steps.length ? S.plan.steps : [{ n: 1, title: '', parts: [], attach: null, sub: null }];
-  const idx = new Map(S.steps.map((s, i) => [s.n, i]));
-  S.attachIdx = new Map([...S.plan.subs.values()].map((s) => [s.id, idx.get(s.attachStep)]));
+/**
+ * 第一阶段：只**准备**一个模型的场景数据，不触碰当前场景。
+ *
+ * 这样导入失败时（未知零件之外的结构问题、几何生成异常）当前模型与场景原样保留；
+ * 只有 prepare 全部成功，才由 commitModel 一次性替换。
+ * @returns {{ok: true, prepared: object} | {ok: false, code: string, message: string}}
+ */
+function prepareModel(model) {
+  const stat = { ldraw: 0, fallback: 0, fallbackKeys: new Set() };
+  const report = validate(model, cat);
+  const plan = stepPlan(model);
+  const steps = plan.steps.length ? plan.steps : [{ n: 1, title: '', parts: [], attach: null, sub: null }];
+  const idx = new Map(steps.map((s, i) => [s.n, i]));
+  const attachIdx = new Map([...plan.subs.values()].map((s) => [s.id, idx.get(s.attachStep)]));
   const bb = new THREE.Box3(), tmp = new THREE.Box3();
-  for (const p of model.parts || []) {
-    const def = cat.parts[p.part]; if (!def || !Array.isArray(p.at) || p.at.length !== 3) continue;
-    const g = geomFor(p), m = mats(p.color);
-    const group = new THREE.Group(); group.matrixAutoUpdate = false;
-    const mesh = new THREE.Mesh(g.main, m.solid); mesh.userData.id = p.id;
-    const edges = new THREE.LineSegments(g.edges, m.edge);
-    group.add(mesh, edges);
-    const meshes = [mesh];
-    if (g.glass) { const gm = new THREE.Mesh(g.glass, glassMat); gm.userData.id = p.id; group.add(gm); meshes.push(gm); }
-    const base = baseMatrix(p, def);
-    const extras = (g.extras || []).map((ex) => ({ mesh: new THREE.Mesh(ex.geo, mats(ex.code).solid), code: ex.code }));
-    for (const e of extras) { e.mesh.userData.id = p.id; group.add(e.mesh); meshes.push(e.mesh); }
-    const o = { p, def, group, mesh, edges, meshes, extras, base, localBox: g.main.boundingBox, rank: idx.get(p.step) ?? 0, sub: S.plan.partSub.get(p.id) || null, module: partModule(p),
-      layer: p.at[1], layerRank: 0, mechs: [], drop: 1, dropH: 2.6, staged: false, off: new V3(), offTarget: new V3(), modOff: new V3(), stageOff: new V3() };
-    bb.union(tmp.copy(o.localBox).applyMatrix4(base));
-    S.objs.push(o); S.byId.set(p.id, o); root.add(group);
+  const objs = [], byId = new Map(), groups = [];
+  try {
+    for (const p of model.parts || []) {
+      const def = cat.parts[p.part]; if (!def || !Array.isArray(p.at) || p.at.length !== 3) continue;
+      const g = geomFor(p, stat), m = mats(p.color);
+      const group = new THREE.Group(); group.matrixAutoUpdate = false;
+      const mesh = new THREE.Mesh(g.main, m.solid); mesh.userData.id = p.id;
+      const edges = new THREE.LineSegments(g.edges, m.edge);
+      group.add(mesh, edges);
+      const meshes = [mesh];
+      if (g.glass) { const gm = new THREE.Mesh(g.glass, glassMat); gm.userData.id = p.id; group.add(gm); meshes.push(gm); }
+      const base = baseMatrix(p, def);
+      const extras = (g.extras || []).map((ex) => ({ mesh: new THREE.Mesh(ex.geo, mats(ex.code).solid), code: ex.code }));
+      for (const e of extras) { e.mesh.userData.id = p.id; group.add(e.mesh); meshes.push(e.mesh); }
+      const o = { p, def, group, mesh, edges, meshes, extras, base, localBox: g.bbox || g.main.boundingBox, rank: idx.get(p.step) ?? 0, sub: plan.partSub.get(p.id) || null, module: partModule(p),
+        layer: p.at[1], layerRank: 0, mechs: [], drop: 1, dropH: 2.6, staged: false, off: new V3(), offTarget: new V3(), modOff: new V3(), stageOff: new V3() };
+      bb.union(tmp.copy(o.localBox).applyMatrix4(base));
+      objs.push(o); byId.set(p.id, o); groups.push(group);
+    }
+  } catch (err) {
+    return { ok: false, code: 'scene-build', message: `生成场景失败：${err.message}` };
   }
   if (bb.isEmpty()) bb.set(new V3(0, 0, 0), new V3(1, 1, 1));
-  bb.getCenter(S.center); bb.getSize(S.size);
-  root.position.set(-S.center.x, 0, -S.center.z);
+  const center = bb.getCenter(new V3()), size = bb.getSize(new V3());
   const subMin = new Map();
-  for (const o of S.objs) if (o.sub) subMin.set(o.sub, Math.min(subMin.get(o.sub) ?? Infinity, o.layer));
-  for (const o of S.objs) if (o.sub) o.stageOff.set(0, -subMin.get(o.sub) * PLATE, 0);   // 子组件在装上之前放在地面上拼
-  const layers = [...new Set(S.objs.map((o) => o.layer))].sort((a, b) => a - b);
-  for (const o of S.objs) o.layerRank = layers.indexOf(o.layer);
-  S.layerGap = Math.max(0.6, (S.size.y * 1.1) / Math.max(1, layers.length - 1));
-  computeModuleOffsets();
-  S.mechs = (model.mechanisms || []).filter((m) => m.parts && m.parts.length).map((m) => {
+  for (const o of objs) if (o.sub) subMin.set(o.sub, Math.min(subMin.get(o.sub) ?? Infinity, o.layer));
+  for (const o of objs) if (o.sub) o.stageOff.set(0, -subMin.get(o.sub) * PLATE, 0);   // 子组件在装上之前放在地面上拼
+  const layers = [...new Set(objs.map((o) => o.layer))].sort((a, b) => a - b);
+  for (const o of objs) o.layerRank = layers.indexOf(o.layer);
+  const layerGap = Math.max(0.6, (size.y * 1.1) / Math.max(1, layers.length - 1));
+  const ctx = { plan, objs, center, size };
+  const hasModules = computeModuleOffsets(ctx);
+  const mechs = (model.mechanisms || []).filter((m) => m.parts && m.parts.length).map((m) => {
     const [lo, hi] = mechRange(m), v = m.default ?? lo, mm = { m, lo, hi, cur: v, target: v };
-    for (const id of m.parts) S.byId.get(id)?.mechs.push(mm);
+    for (const id of m.parts) byId.get(id)?.mechs.push(mm);
     return mm;
   });
+  return { ok: true, prepared: { model, report, plan, steps, attachIdx, objs, byId, groups, center, size, layerGap, hasModules, mechs, geomStat: stat } };
+}
+
+/** 第二阶段：用 prepare 的结果替换场景（失败路径不会走到这里） */
+function commitModel(prepared, { keepCamera = false } = {}) {
+  for (const o of S.objs) root.remove(o.group);
+  const { model, report, plan, steps, attachIdx, objs, byId, groups, center, size, layerGap, hasModules, mechs, geomStat } = prepared;
+  S.model = model; S.report = report; S.plan = plan; S.steps = steps; S.attachIdx = attachIdx;
+  S.objs = objs; S.byId = byId; S.center.copy(center); S.size.copy(size); S.layerGap = layerGap; S.hasModules = hasModules; S.mechs = mechs; S.geomStat = geomStat;
+  S.sel = null; S.hiModule = null; selBox.visible = false; $('#infocard').hidden = true;
+  root.position.set(-S.center.x, 0, -S.center.z);
+  for (const g of groups) root.add(g);
   const r = Math.max(S.size.x, S.size.z);
   shadow.fit(r * 3 + 8, r * 3 + 8, Math.max(2, S.size.y * 0.8));
   if (!S.hasModules && S.emode === 'module') S.emode = 'layer';
@@ -174,22 +196,59 @@ function loadModel(model, { keepCamera = false } = {}) {
   window.__geomStat = { geom: GEOM_ON ? 'ldraw' : 'param', ldraw: S.geomStat.ldraw, fallback: S.geomStat.fallback, fallbackKeys: [...S.geomStat.fallbackKeys], notes: LDRAW?.notes || [], noDat: LDRAW?.noDat || [] };
 }
 
-function computeModuleOffsets() {   // 每个模块的爆炸位移：用 modules[].explode，没写的自动按高度排开；子模块叠加父模块的位移
-  const mods = S.plan.mods, own = new Map(), stat = new Map();
-  for (const o of S.objs) if (o.module) {
+/**
+ * 载入模型：先做可加载性检查，再 prepare，最后 commit。
+ * `strict: true` 用于文件导入——结构不合法时**不替换**当前模型，返回 false 并给出原因；
+ * 启动时的内嵌模型走同一检查，失败则显示致命提示（不做静默兜底）。
+ */
+function loadModel(model, { keepCamera = false, strict = false } = {}) {
+  const problem = modelLoadProblem(model);
+  if (!problem.ok) {
+    if (strict) return { ok: false, reason: `${problem.message}（${problem.code}）` };
+    showFatal(`内嵌模型无法加载：${problem.message}（${problem.code}）`);
+    return { ok: false, reason: problem.message };
+  }
+  const built = prepareModel(model);
+  if (!built.ok) {
+    if (strict) return { ok: false, reason: `${built.message}（${built.code}）` };
+    showFatal(`内嵌模型无法加载：${built.message}`);
+    return { ok: false, reason: built.message };
+  }
+  commitModel(built.prepared, { keepCamera });
+  return { ok: true };
+}
+
+/** 致命错误：只改状态条，不触碰任何场景对象 */
+function showFatal(message) {
+  console.error('[brickkit]', message);
+  const name = $('#m-name'), meta = $('#m-meta');
+  if (name) name.textContent = '模型无法加载';
+  if (meta) meta.textContent = message;
+  toast(message, true);
+}
+
+/** 每个模块的爆炸位移：用 modules[].explode，没写的自动按高度排开；子模块叠加父模块的位移。
+ *  传 ctx 时在**准备阶段**运行（不读全局状态），返回 hasModules；省略 ctx 时用于重新计算当前场景。 */
+function computeModuleOffsets(ctx) {
+  const plan = ctx ? ctx.plan : S.plan, objs = ctx ? ctx.objs : S.objs;
+  const center = ctx ? ctx.center : S.center, size = ctx ? ctx.size : S.size;
+  const mods = plan.mods, own = new Map(), stat = new Map();
+  for (const o of objs) if (o.module) {
     const s = stat.get(o.module) || { min: Infinity, x: 0, z: 0, n: 0 }, e = o.base.elements;
     s.min = Math.min(s.min, o.layer); s.x += e[12]; s.z += e[14]; s.n++; stat.set(o.module, s);
   }
   const ids = [...new Set([...mods.keys(), ...stat.keys()])];
   const auto = ids.filter((id) => !mods.get(id)?.explode && !mods.get(id)?.parent).sort((a, b) => (stat.get(a)?.min ?? 0) - (stat.get(b)?.min ?? 0));
-  const gap = Math.max(1.5, S.size.y * 0.45);
-  auto.forEach((id, i) => { const s = stat.get(id); own.set(id, new V3(s ? (s.x / s.n - S.center.x) * 0.35 : 0, i * gap, s ? (s.z / s.n - S.center.z) * 0.35 : 0)); });
+  const gap = Math.max(1.5, size.y * 0.45);
+  auto.forEach((id, i) => { const s = stat.get(id); own.set(id, new V3(s ? (s.x / s.n - center.x) * 0.35 : 0, i * gap, s ? (s.z / s.n - center.z) * 0.35 : 0)); });
   for (const [id, m] of mods) if (Array.isArray(m.explode)) own.set(id, new V3(m.explode[0], m.explode[1] * PLATE, m.explode[2]));
-  for (const o of S.objs) {
+  for (const o of objs) {
     o.modOff.set(0, 0, 0);
     if (o.module) for (const k of moduleChain(mods, o.module)) if (own.has(k)) o.modOff.add(own.get(k));
   }
-  S.hasModules = stat.size > 0;
+  const hasModules = stat.size > 0;
+  if (!ctx) S.hasModules = hasModules;
+  return hasModules;
 }
 function moduleTree() {
   const mods = S.plan.mods, ids = [...new Set([...mods.keys(), ...S.objs.map((o) => o.module).filter(Boolean)])], out = [];
@@ -199,15 +258,8 @@ function moduleTree() {
 }
 
 // ------------------------------------------------------------------ 姿态与相机
-const _M = new THREE.Matrix4(), _T = new THREE.Matrix4(), _MM = new THREE.Matrix4(), _v = new V3();
-function compose(o, out, target, staged = o.staged) {
-  out.copy(o.base);
-  for (const mm of o.mechs) out.premultiply(mechMatrix(mm.m, target ? mm.target : mm.cur, _MM));
-  _v.copy(target ? o.offTarget : o.off);
-  if (staged) _v.add(o.stageOff);
-  if (!target) _v.y += (1 - ease(o.drop)) * o.dropH;
-  return out.premultiply(_T.makeTranslation(_v.x, _v.y, _v.z));
-}
+const _M = new THREE.Matrix4();
+const compose = composePartMatrix;
 function contextFit() {   // 当前“场景”（主体或某个子组件）在目标姿态下的范围，步骤之间保持稳定
   const st = curStep(), set = st.sub ? S.objs.filter((o) => o.sub === st.sub) : S.objs;
   const box = new THREE.Box3(), tmp = new THREE.Box3();
@@ -248,6 +300,7 @@ const refit = () => (S.userMoved ? fitCurrent() : setView(...VIEW, 1, true));
 // ------------------------------------------------------------------ 爆炸 / 每帧
 function computeExplodeTargets(snap) {
   const f = S.explode.target;
+  $('#explode-note').hidden = f === 0 || !S.mechs.length;
   for (const o of S.objs) {
     if (S.emode === 'layer') o.offTarget.set(0, f * S.layerGap * o.layerRank, 0);
     else o.offTarget.copy(o.modOff).multiplyScalar(f);
@@ -416,7 +469,8 @@ async function buildBooklet() {
   status.textContent = '正在生成图纸…';
   try {
     if (!S.book) S.book = new Booklet();
-    S.book.load(S.model, S.plan);
+    const bookStat = { ldraw: 0, fallback: 0, fallbackKeys: new Set() };
+    S.book.load(S.model, S.plan, { report: S.report, geometryFor: (part, color) => geomFor({ part, color }, bookStat) });
     let count = 0;
     await S.book.build({ fade: $('#book-fade').checked }, (html, i, total) => {
       if (job !== bookJob) return false;
@@ -492,7 +546,15 @@ function wire() {
   });
 }
 function readFile(f) {
-  f.text().then((t) => { try { loadModel(JSON.parse(t)); toast(`已打开 ${f.name}`); } catch (err) { toast(`无法读取：${err.message}`, true); } });
+  f.text().then((t) => {
+    let model;
+    try { model = JSON.parse(t); } catch (err) { toast(`无法读取：${err.message}`, true); return; }
+    // 结构不合法 → 拒绝替换，保留当前模型与场景；物理错误（重叠/悬空）不在此拦截，
+    // 由 validate 面板展示（数据不可加载 ≠ 模型有物理问题）。
+    const res = loadModel(model, { strict: true });
+    if (res.ok) toast(`已打开 ${f.name}`);
+    else toast(`未打开 ${f.name}：${res.reason}`, true);
+  }).catch((err) => toast(`无法读取：${err.message}`, true));
 }
 function download(name, text, type) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); }
 function toast(msg, bad) { const t = $('#toast'); t.textContent = msg; t.className = bad ? 'show bad' : 'show'; clearTimeout(t._h); t._h = setTimeout(() => (t.className = ''), 2600); }
