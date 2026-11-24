@@ -9,7 +9,8 @@ import { mergeCatalogParts } from '../src/core/core.js';
 
 const names = ['cottage', 'lantern.reconstructed.v9', 'mecha', '60239.fixed'];
 const models = names.map((name) => ({ name, model: JSON.parse(fs.readFileSync(`examples/${name}.brick.json`)) }));
-const dir = path.resolve('catalog/ldraw'), manifestFile = path.join(dir, 'manifest.json');
+const dir = path.resolve('catalog/ldraw'), fullDir = path.resolve('catalog/ldraw-full'), manifestFile = path.join(dir, 'manifest.json');
+const roots = [dir, ...(fs.existsSync(fullDir) ? [fullDir] : [])];
 const pos = process.argv.indexOf('--mirror');
 if (pos >= 0) {
   const mirror = process.argv[pos + 1];
@@ -36,7 +37,7 @@ const curated = JSON.parse(fs.readFileSync('catalog/parts.json'));
 const ext = JSON.parse(fs.readFileSync('catalog/parts-ldraw.json'));
 const cat = { ...curated, colors: JSON.parse(fs.readFileSync('catalog/colors.json')).colors, parts: mergeCatalogParts(ext.parts, curated.parts) };
 const reports = models.map(({ name, model }) => {
-  const g = buildModelGeometries(model, cat, { roots: [dir] });
+  const g = buildModelGeometries(model, cat, { roots });
   const incomplete = Object.entries(g.data).filter(([, p]) => ['missingFiles','cycles','tooDeep','malformed'].some((k) => p.stats[k]));
   return { name, partColorPairs: g.parts, noDat: g.noDat, incomplete: incomplete.map(([key]) => key), notes: g.notes };
 });

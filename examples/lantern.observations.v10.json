@@ -1,0 +1,237 @@
+{
+  "format": "brickbuild-observations",
+  "version": "1.3",
+  "model": "lantern",
+  "reviewedAt": "2026-11-05",
+  "basedOn": "无（换员防锚定重建，不继承 v9 结论）",
+  "note": "v10 换员防锚定重建观察清单（第五轮：P7 接缝咬合改造后重新核定 BOM）。v9 定案已被像素对账证伪，本版全部推翻重写：①端盖不是 3958 薄 6×6 板，而是阶梯形厚砖十字——外侧窄层(1×3 砖穿芯 1 格)、内侧宽层(1×4 砖或 1×3 砖)向外挑出成外耳；②四向为 4 条 1 格宽单臂，靠 45° 对角双轴镜像（x=z 与 x+z=9）在 4×4 偶数列中心上取得对称：-x 臂 z=4 / -z 臂 x=4 / +x 臂 z=5 / +z 臂 x=5，体素检验 symDiag1=0.995、symDiag2=0.995、hasHorizontalAsymmetry=false；③每向 1 根 1×1 圆砖立柱共 4 根（每根 7 节 = 21 片），落在臂端内收 1 格处（[1,4]/[4,1]/[8,5]/[5,8]）；④轴向 21 片精确对齐：深蓝托座 2 + 绿圆板 1 + 5 节 3941(15) + 绿圆板 1 + 深蓝托座 2 = 21 片，与立柱齐平，无隐藏圆砖；⑤底端盖最底面为薄荷绿薄板十字，臂比砖臂短一格使臂端露出粉砖底面；⑥P7 咬合改造：端盖各层用 b.interlockedCross 的 penetrate + cap 交错咬合（外臂多 1 格穿进 4×4 核内横跨核边，上层 2×4 大砖整层压住下层穿芯臂端头），顶面与深蓝托座改用整块 4×4 板消缝。全机 88 件。",
+  "evidenceLevels": {
+    "proven": "新实拍正交/平视照片直接证实",
+    "geometryIndependent": "LDraw 权威尺寸与 5:2 模数定律自洽",
+    "uncertain": "表面包封或内部接口无法直视，保留结构存疑"
+  },
+  "inventory": [
+    {
+      "part": "3001",
+      "name": "Brick 2 x 4",
+      "color": 31,
+      "colorName": "Lavender",
+      "min": 4,
+      "max": 4,
+      "note": "顶端盖外侧窄砖层（y=31）中心两块 2×4 —— interlockedCross cap 层的中心压缝大砖，整层压住下层四条穿芯臂伸进核内的端头；底端盖 y=4 宽层维持 3622 外耳臂，不再用 3001 作中心平台"
+    },
+    {
+      "part": "3622",
+      "name": "Brick 1 x 3",
+      "color": 31,
+      "colorName": "Lavender",
+      "min": 10,
+      "max": 10,
+      "note": "底端盖 y=1 窄层的 4 条穿芯臂（外端 x=9/z=9，内端插到 x=6/z=6 横跨核边）＋底端盖 y=4 宽层的 4 条外耳臂（外端 x=10/z=10）＋顶端盖 y=28 核内补缝 2 条 1×3（横跨 z=4→7 与 z=5→7）"
+    },
+    {
+      "part": "3004",
+      "name": "Brick 1 x 2",
+      "color": 31,
+      "colorName": "Lavender",
+      "min": 6,
+      "max": 6,
+      "note": "顶端盖 y=31 外侧窄层的 4 条单臂（外端 x=9/z=9）＋顶端盖 y=28 核内补缝 2 条 1×2（x=3 与 z=5 的零散角格）"
+    },
+    {
+      "part": "3010",
+      "name": "Brick 1 x 4",
+      "color": 31,
+      "colorName": "Lavender",
+      "min": 4,
+      "max": 4,
+      "note": "顶端盖 y=28 内侧宽层的 4 条穿芯臂：armLength=3 + 穿芯 1 格 = 4 格长，从 x=10 穿到 x=6（横跨核边 x=7），外端与 v10 的 3622 逐格一致"
+    },
+    {
+      "part": "3003",
+      "name": "Brick 2 x 2",
+      "color": 31,
+      "colorName": "Lavender",
+      "min": 2,
+      "max": 2,
+      "note": "端盖 4×4 核内补缝件：底端盖 y=1 与顶端盖 y=28 各 1 块（核内 16 格扣掉 4 个穿芯格位后的 12 格异形区域覆盖）"
+    },
+    {
+      "part": "3005",
+      "name": "Brick 1 x 1",
+      "color": 31,
+      "colorName": "Lavender",
+      "min": 6,
+      "max": 6,
+      "note": "端盖 4×4 核内补缝件：底端盖 y=1 三块（四角零散格）＋顶端盖 y=28 三块；均为穿芯改造成本，实物上是把核内剩余格位填满的小砖"
+    },
+    {
+      "part": "3022",
+      "name": "Plate 2 x 2",
+      "color": 272,
+      "colorName": "Dark Blue",
+      "min": 3,
+      "max": 3,
+      "note": "深蓝托座中央方板：下端 y=7 一块（上面压整块 4×4 板）＋上端 y=26/27 两块（上方只有 2×2 绿圆板可承，只保留方板）"
+    },
+    {
+      "part": "3023",
+      "name": "Plate 1 x 2",
+      "color": 272,
+      "colorName": "Dark Blue",
+      "min": 4,
+      "max": 4,
+      "note": "深蓝托座四向跨接缝绑层：只有下端 y=7 一层 × 4 向 = 4 块（落在下层砖面上，有实体支撑）；上端托座不再放绑层"
+    },
+    {
+      "part": "3024",
+      "name": "Plate 1 x 1",
+      "color": 272,
+      "colorName": "Dark Blue",
+      "min": 4,
+      "max": 4,
+      "note": "深蓝托座 y=8 的四角 1×1 板：配合整块 4×4 板把托座外轮廓补回 x/z ∈ [2,8) 的四角外挑（与 v10 逐格一致）"
+    },
+    {
+      "part": "3031",
+      "name": "Plate 4 x 4",
+      "color": 272,
+      "colorName": "Dark Blue",
+      "min": 1,
+      "max": 1,
+      "note": "深蓝托座 y=8 整块 4×4 板：一次压住 y=7 层「2×2 中央 + 四向绑层」的全部内缝，替代 v10 的 2×2 + 绑层二层"
+    },
+    {
+      "part": "3031",
+      "name": "Plate 4 x 4",
+      "color": 31,
+      "colorName": "Lavender",
+      "min": 1,
+      "max": 1,
+      "note": "棚顶 y=34 盖板：一块整板替代 v10 的两块 3020 并排，消除 z=5 处那条 4 格长板缝"
+    },
+    {
+      "part": "3020",
+      "name": "Plate 2 x 4",
+      "color": 378,
+      "colorName": "Sand Green",
+      "min": 2,
+      "max": 2,
+      "note": "底端盖最底面薄荷绿薄板十字的中央 4×4（两块 2×4）"
+    },
+    {
+      "part": "3023",
+      "name": "Plate 1 x 2",
+      "color": 378,
+      "colorName": "Sand Green",
+      "min": 4,
+      "max": 4,
+      "note": "底面薄板十字的 4 条单臂；比砖臂短一格，臂端露出粉色砖底面"
+    },
+    {
+      "part": "3021",
+      "name": "Plate 2 x 3",
+      "color": 31,
+      "colorName": "Lavender",
+      "min": 2,
+      "max": 2,
+      "note": "棚顶中央两块 2×3 淡紫板，rot:0（3 宽 2 深）沿 z 并排铺成 4×3 淡紫区；中间 x=5 接缝被下方 y=34 的 4×4 整板跨过"
+    },
+    {
+      "part": "3062b",
+      "name": "Brick, Round 1 x 1",
+      "color": 29,
+      "colorName": "Bright Pink",
+      "min": 28,
+      "max": 28,
+      "note": "外圈立柱 4 根（每向 1 根），每根 7 节 = 21 片（4 × 7 = 28）；落在臂端内收 1 格处"
+    },
+    {
+      "part": "4032",
+      "name": "Plate Round 2 x 2",
+      "color": 10,
+      "colorName": "Bright Green",
+      "min": 2,
+      "max": 2,
+      "note": "芯柱通道两端的绿色圆板（下端 y=9、上端 y=25）"
+    },
+    {
+      "part": "3941",
+      "name": "Brick Round 2 x 2",
+      "color": 4,
+      "colorName": "Red",
+      "min": 3,
+      "max": 3,
+      "note": "中央芯柱红节（第 1/3/5 节）"
+    },
+    {
+      "part": "3941",
+      "name": "Brick Round 2 x 2",
+      "color": 29,
+      "colorName": "Bright Pink",
+      "min": 2,
+      "max": 2,
+      "note": "中央芯柱粉节（第 2/4 节）"
+    }
+  ],
+  "decisions": [
+    {
+      "id": "D1-diagonal-symmetry",
+      "topic": "4 条单臂 + 4 立柱的对角双轴对称",
+      "status": "proven",
+      "resolution": "四向只放 1 格宽单臂，靠 45° 对角双轴镜像取得对称：-x 臂 z=4（立柱 [1,4]）、-z 臂 x=4（[4,1]）、+x 臂 z=5（[8,5]）、+z 臂 x=5（[5,8]）。关于 x=z 两两镜像、关于 x+z=9 两两镜像。体素检验 symDiag1=0.995、symDiag2=0.995、bestMirrorSym=0.995、hasHorizontalAsymmetry=false、isPinwheelOffset=false。",
+      "evidence": [
+        "lantern_gt_side_flat_1",
+        "lantern_gt_side_flat_2"
+      ]
+    },
+    {
+      "id": "D2-axis-21plates",
+      "topic": "轴向 21 片精确对齐",
+      "status": "proven",
+      "resolution": "通道自下而上：深蓝托座 2 片 + 下端绿圆板 1 片 + 5 节 3941（15 片）+ 上端绿圆板 1 片 + 深蓝托座 2 片 = 21 片，与外圈 7 节立柱（7×3=21 片）逐片齐平，无隐藏圆砖。",
+      "evidence": [
+        "lantern_gt_side_flat_1"
+      ]
+    },
+    {
+      "id": "D3-cap-stepped",
+      "topic": "端盖阶梯形厚砖十字与穿芯咬合",
+      "status": "proven",
+      "resolution": "每端两层砖：外侧窄层与内侧宽层，宽层多挑 1 格形成外耳，侧视呈「端盖外耳比柱阵更宽」的工字阶梯剪影。外轮廓与 v10 逐格一致：底端外耳到 x=10/z=10、窄层到 x=9/z=9；顶端宽层到 x=10/z=10、窄层到 x=9/z=9。P7 改造只改内部咬合方式：penetrate 层外臂各多 1 格穿进 4×4 核内横跨核边（x=3/x=7/z=3/z=7），cap 层中心 2×4 大砖整层压住下层穿芯臂端头，因此每条端盖接缝两侧都有实体砖横跨。",
+      "evidence": [
+        "lantern_gt_side_flat_1",
+        "lantern_gt_side_flat_2"
+      ]
+    },
+    {
+      "id": "D4-blue-seat",
+      "topic": "端盖内侧深蓝托座",
+      "status": "proven",
+      "resolution": "每端内侧夹深蓝(272) 板托座共 2 片高。下端 y=7 保留「中央 2×2 + 四向 1×2 跨接缝绑层」，y=8 换成整块 4×4 板 + 四角 1×1 板——整板一次压住 y=7 层的全部内缝，四角 1×1 板把托座外轮廓补回 x/z ∈ [2,8) 的四角外挑（与 v10 逐格一致）。上端 y=26/27 只保留中央 2×2 方板：上方只有 2×2 绿圆板可承，绑层会悬空。",
+      "evidence": [
+        "lantern_gt_side_flat_1"
+      ]
+    },
+    {
+      "id": "D5-camera-45",
+      "topic": "侧视机位与正交图 45° 构图",
+      "status": "proven",
+      "resolution": "灯笼平放桌面时由相邻两臂同时着地，侧视机位约 45° 方位角（两图相差 90° 转台）；顶/底正交图的十字呈 45° 对角线构图。模型零件全部 0°/90° 正交拼插，无斜装件。",
+      "evidence": [
+        "lantern_gt_side_flat_1",
+        "lantern_gt_side_flat_2"
+      ]
+    },
+    {
+      "id": "D6-base-green-underplate",
+      "topic": "底面绿件位置",
+      "status": "proven",
+      "resolution": "薄荷绿是端盖最底面的一层薄板十字，不是砖层本体：底视整面呈绿，侧视只露极薄一道边沿；薄板臂比砖臂短一格，臂端露出粉色砖底面。",
+      "evidence": [
+        "lantern_gt_side_flat_1",
+        "lantern_gt_side_flat_2"
+      ]
+    }
+  ]
+}

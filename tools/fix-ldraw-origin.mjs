@@ -62,12 +62,13 @@ for (const [label, file] of [['ext', ext], ['curated', cur]]) {
     stats.scanned++;
     // 目标原点是「片」的 1/4 粒度；取整避免浮点噪声进入目录
     const want = Math.round((-y.min / PLATE) * 4) / 4;
-    const have = Array.isArray(def.ldrawOrigin) ? def.ldrawOrigin[1] : def.h;
+    const prev = Array.isArray(def.ldrawOrigin) ? def.ldrawOrigin : [0, def.h, 0];
+    const have = prev[1];
     if (!Number.isFinite(want)) { stats.noFace++; continue; }
     if (Math.abs(want - have) < 0.25) continue;
     stats.changed++;
     changes.push({ src: label, id, from: have, to: want, geomSpan: Math.round((y.max - y.min) * 100) / 100, h: def.h });
-    if (WRITE) def.ldrawOrigin = [0, want, 0];
+    if (WRITE) def.ldrawOrigin = [prev[0] || 0, want, prev[2] || 0];
   }
 }
 

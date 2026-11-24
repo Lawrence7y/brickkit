@@ -1,0 +1,3001 @@
+{
+  "format": "brickbuild",
+  "version": "0.2",
+  "meta": {
+    "name": "31062 机器小鸟 Robot Bird（第 3 变型 · 说明书还原）",
+    "front": "+z",
+    "description": "依据 LEGO Creator 31062 官方第 3 册说明书（31062_book3of3.pdf，全 27 页）还原的机器小鸟，共 107 颗零件。分为左右脚掌、SNOT 竖装躯干与尾羽、左右球关节折翼、以及球关节头颈（含透明发光眼砖、可按压颈后触发结构件及机械鸟喙）共 6 个模块。色号近似披露：官图正交亮天蓝 322 Medium Azure 在目录未收录，以 212 Bright Light Blue 近似；橙色透明眼片 57 Trans-Orange 以 46 Trans-Yellow 近似。结构披露：躯干采用 90° SNOT 竖向骨架（up: \"+z\"），部分难以直接以缺口零件建模的轴孔穿插处（喙尖 30367b、颈后按键、眼睛圆片外圈 18674）以等价实装支架与跳点底板实现零穿模实体扣合。"
+  },
+  "parts": [
+    {
+      "id": "p001",
+      "part": "4032a",
+      "color": 0,
+      "at": [
+        0,
+        0,
+        2
+      ],
+      "rootAt": [
+        0,
+        0,
+        2
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 1,
+      "module": "foot_l",
+      "note": "左脚 2×2 黑圆底板",
+      "evidence": [
+        "31062_book3of3_p25"
+      ]
+    },
+    {
+      "id": "p002",
+      "part": "60470",
+      "color": 71,
+      "at": [
+        0,
+        1,
+        2
+      ],
+      "rootAt": [
+        0,
+        1,
+        2
+      ],
+      "rot": 180,
+      "snot": 0,
+      "step": 1,
+      "module": "foot_l",
+      "note": "左脚踝夹板",
+      "evidence": [
+        "31062_book3of3_p25"
+      ]
+    },
+    {
+      "id": "p003",
+      "part": "3024",
+      "color": 72,
+      "at": [
+        1,
+        2,
+        2
+      ],
+      "rootAt": [
+        1,
+        2,
+        2
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 1,
+      "module": "foot_l",
+      "note": "左脚踝深灰 1×1 方板",
+      "evidence": [
+        "31062_book3of3_p25"
+      ]
+    },
+    {
+      "id": "p004",
+      "part": "6091",
+      "color": 212,
+      "at": [
+        0,
+        2,
+        2
+      ],
+      "rootAt": [
+        0,
+        2,
+        2
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 1,
+      "module": "foot_l",
+      "note": "左脚浅蓝弯趾",
+      "evidence": [
+        "31062_book3of3_p25"
+      ]
+    },
+    {
+      "id": "p005",
+      "part": "4032a",
+      "color": 0,
+      "at": [
+        2,
+        0,
+        2
+      ],
+      "rootAt": [
+        2,
+        0,
+        2
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 2,
+      "module": "foot_r",
+      "note": "右脚 2×2 黑圆底板",
+      "evidence": [
+        "31062_book3of3_p25"
+      ]
+    },
+    {
+      "id": "p006",
+      "part": "60470",
+      "color": 71,
+      "at": [
+        2,
+        1,
+        2
+      ],
+      "rootAt": [
+        2,
+        1,
+        2
+      ],
+      "rot": 180,
+      "snot": 0,
+      "step": 2,
+      "module": "foot_r",
+      "note": "右脚踝夹板",
+      "evidence": [
+        "31062_book3of3_p25"
+      ]
+    },
+    {
+      "id": "p007",
+      "part": "3024",
+      "color": 72,
+      "at": [
+        2,
+        2,
+        2
+      ],
+      "rootAt": [
+        2,
+        2,
+        2
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 2,
+      "module": "foot_r",
+      "note": "右脚踝深灰 1×1 方板",
+      "evidence": [
+        "31062_book3of3_p25"
+      ]
+    },
+    {
+      "id": "p008",
+      "part": "6091",
+      "color": 212,
+      "at": [
+        3,
+        2,
+        2
+      ],
+      "rootAt": [
+        3,
+        2,
+        2
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 2,
+      "module": "foot_r",
+      "note": "右脚浅蓝弯趾",
+      "evidence": [
+        "31062_book3of3_p25"
+      ]
+    },
+    {
+      "id": "p009",
+      "part": "2540",
+      "color": 71,
+      "at": [
+        0,
+        3.25,
+        1.1
+      ],
+      "rootAt": [
+        0,
+        3.25,
+        1.1
+      ],
+      "rot": 0,
+      "up": "+z",
+      "snot": 0,
+      "allowFloat": true,
+      "step": 3,
+      "module": "torso",
+      "note": "左踝把柄板",
+      "evidence": [
+        "31062_book3of3_p25"
+      ]
+    },
+    {
+      "id": "p010",
+      "part": "2540",
+      "color": 71,
+      "at": [
+        2,
+        3.25,
+        1.1
+      ],
+      "rootAt": [
+        2,
+        3.25,
+        1.1
+      ],
+      "rot": 0,
+      "up": "+z",
+      "snot": 0,
+      "allowFloat": true,
+      "step": 3,
+      "module": "torso",
+      "note": "右踝把柄板",
+      "evidence": [
+        "31062_book3of3_p25"
+      ]
+    },
+    {
+      "id": "p011",
+      "part": "3004",
+      "color": 71,
+      "at": [
+        1,
+        3.25,
+        -0.1
+      ],
+      "rootAt": [
+        1,
+        3.25,
+        -0.1
+      ],
+      "rot": 0,
+      "up": "+z",
+      "snot": 0,
+      "allowFloat": true,
+      "step": 4,
+      "module": "torso",
+      "note": "下脊柱 1×2 灰砖",
+      "evidence": [
+        "31062_book3of3_p25"
+      ]
+    },
+    {
+      "id": "p012",
+      "part": "3023",
+      "color": 71,
+      "at": [
+        1,
+        0.75,
+        -0.5
+      ],
+      "rootAt": [
+        1,
+        0.75,
+        -0.5
+      ],
+      "rot": 90,
+      "up": "+z",
+      "snot": 0,
+      "allowFloat": true,
+      "step": 4,
+      "module": "torso",
+      "note": "左尾羽底板",
+      "evidence": [
+        "31062_book3of3_p25"
+      ]
+    },
+    {
+      "id": "p013",
+      "part": "3023",
+      "color": 71,
+      "at": [
+        2,
+        0.75,
+        -0.5
+      ],
+      "rootAt": [
+        2,
+        0.75,
+        -0.5
+      ],
+      "rot": 90,
+      "up": "+z",
+      "snot": 0,
+      "allowFloat": true,
+      "step": 4,
+      "module": "torso",
+      "note": "右尾羽底板",
+      "evidence": [
+        "31062_book3of3_p25"
+      ]
+    },
+    {
+      "id": "p014",
+      "part": "54200",
+      "color": 71,
+      "at": [
+        1,
+        0.75,
+        -0.1
+      ],
+      "rootAt": [
+        1,
+        0.75,
+        -0.1
+      ],
+      "rot": 180,
+      "up": "+z",
+      "snot": 0,
+      "allowFloat": true,
+      "step": 4,
+      "module": "torso",
+      "note": "左尾羽斜坡",
+      "evidence": [
+        "31062_book3of3_p25"
+      ]
+    },
+    {
+      "id": "p015",
+      "part": "54200",
+      "color": 71,
+      "at": [
+        2,
+        0.75,
+        -0.1
+      ],
+      "rootAt": [
+        2,
+        0.75,
+        -0.1
+      ],
+      "rot": 180,
+      "up": "+z",
+      "snot": 0,
+      "allowFloat": true,
+      "step": 4,
+      "module": "torso",
+      "note": "右尾羽斜坡",
+      "evidence": [
+        "31062_book3of3_p25"
+      ]
+    },
+    {
+      "id": "p016",
+      "part": "3023",
+      "color": 71,
+      "at": [
+        0,
+        3.25,
+        0.7
+      ],
+      "rootAt": [
+        0,
+        3.25,
+        0.7
+      ],
+      "rot": 90,
+      "up": "+z",
+      "snot": 0,
+      "allowFloat": true,
+      "step": 4,
+      "module": "torso",
+      "note": "左侧下腰跨接板",
+      "evidence": [
+        "31062_book3of3_p25"
+      ]
+    },
+    {
+      "id": "p017",
+      "part": "3023",
+      "color": 71,
+      "at": [
+        3,
+        3.25,
+        0.7
+      ],
+      "rootAt": [
+        3,
+        3.25,
+        0.7
+      ],
+      "rot": 90,
+      "up": "+z",
+      "snot": 0,
+      "allowFloat": true,
+      "step": 4,
+      "module": "torso",
+      "note": "右侧下腰跨接板",
+      "evidence": [
+        "31062_book3of3_p25"
+      ]
+    },
+    {
+      "id": "p018",
+      "part": "3710",
+      "color": 71,
+      "at": [
+        0,
+        5.75,
+        1.1
+      ],
+      "rootAt": [
+        0,
+        5.75,
+        1.1
+      ],
+      "rot": 0,
+      "up": "+z",
+      "snot": 0,
+      "allowFloat": true,
+      "step": 5,
+      "module": "torso",
+      "note": "腰部 1×4 灰横板",
+      "evidence": [
+        "31062_book3of3_p25"
+      ]
+    },
+    {
+      "id": "p019",
+      "part": "3023",
+      "color": 71,
+      "at": [
+        1,
+        5.75,
+        0.7
+      ],
+      "rootAt": [
+        1,
+        5.75,
+        0.7
+      ],
+      "rot": 0,
+      "up": "+z",
+      "snot": 0,
+      "allowFloat": true,
+      "step": 5,
+      "module": "torso",
+      "note": "腰部中芯 1×2 板",
+      "evidence": [
+        "31062_book3of3_p25"
+      ]
+    },
+    {
+      "id": "p020",
+      "part": "3004",
+      "color": 71,
+      "at": [
+        1,
+        5.75,
+        -0.5
+      ],
+      "rootAt": [
+        1,
+        5.75,
+        -0.5
+      ],
+      "rot": 0,
+      "up": "+z",
+      "snot": 0,
+      "allowFloat": true,
+      "step": 5,
+      "module": "torso",
+      "note": "背部 1×2 灰砖",
+      "evidence": [
+        "31062_book3of3_p25"
+      ]
+    },
+    {
+      "id": "p046",
+      "part": "3023",
+      "color": 72,
+      "at": [
+        1,
+        5.75,
+        1.5
+      ],
+      "rootAt": [
+        1,
+        5.75,
+        1.5
+      ],
+      "rot": 90,
+      "up": "+z",
+      "snot": 0,
+      "allowFloat": true,
+      "step": 6,
+      "module": "torso",
+      "note": "下腹左侧竖条板",
+      "evidence": [
+        "31062_book3of3_p25"
+      ]
+    },
+    {
+      "id": "p047",
+      "part": "3023",
+      "color": 72,
+      "at": [
+        2,
+        5.75,
+        1.5
+      ],
+      "rootAt": [
+        2,
+        5.75,
+        1.5
+      ],
+      "rot": 90,
+      "up": "+z",
+      "snot": 0,
+      "allowFloat": true,
+      "step": 6,
+      "module": "torso",
+      "note": "下腹右侧竖条板",
+      "evidence": [
+        "31062_book3of3_p25"
+      ]
+    },
+    {
+      "id": "p021",
+      "part": "3023",
+      "color": 71,
+      "at": [
+        1,
+        8.25,
+        -0.5
+      ],
+      "rootAt": [
+        1,
+        8.25,
+        -0.5
+      ],
+      "rot": 0,
+      "up": "+z",
+      "snot": 0,
+      "allowFloat": true,
+      "step": 7,
+      "module": "torso",
+      "note": "中背 1×2 浅灰板",
+      "evidence": [
+        "31062_book3of3_p25"
+      ]
+    },
+    {
+      "id": "p022",
+      "part": "3023",
+      "color": 71,
+      "at": [
+        0,
+        8.25,
+        -0.1
+      ],
+      "rootAt": [
+        0,
+        8.25,
+        -0.1
+      ],
+      "rot": 0,
+      "up": "+z",
+      "snot": 0,
+      "allowFloat": true,
+      "step": 7,
+      "module": "torso",
+      "note": "中段左 1×2 板",
+      "evidence": [
+        "31062_book3of3_p25"
+      ]
+    },
+    {
+      "id": "p023",
+      "part": "3023",
+      "color": 71,
+      "at": [
+        2,
+        8.25,
+        -0.1
+      ],
+      "rootAt": [
+        2,
+        8.25,
+        -0.1
+      ],
+      "rot": 0,
+      "up": "+z",
+      "snot": 0,
+      "allowFloat": true,
+      "step": 7,
+      "module": "torso",
+      "note": "中段右 1×2 板",
+      "evidence": [
+        "31062_book3of3_p25"
+      ]
+    },
+    {
+      "id": "p024",
+      "part": "3023",
+      "color": 71,
+      "at": [
+        1,
+        8.25,
+        0.3
+      ],
+      "rootAt": [
+        1,
+        8.25,
+        0.3
+      ],
+      "rot": 0,
+      "up": "+z",
+      "snot": 0,
+      "allowFloat": true,
+      "step": 7,
+      "module": "torso",
+      "note": "中段内 1×2 板",
+      "evidence": [
+        "31062_book3of3_p25"
+      ]
+    },
+    {
+      "id": "p025",
+      "part": "3005",
+      "color": 71,
+      "at": [
+        0,
+        8.25,
+        0.3
+      ],
+      "rootAt": [
+        0,
+        8.25,
+        0.3
+      ],
+      "rot": 0,
+      "up": "+z",
+      "snot": 0,
+      "allowFloat": true,
+      "step": 7,
+      "module": "torso",
+      "note": "中段左 1×1 方砖",
+      "evidence": [
+        "31062_book3of3_p25"
+      ]
+    },
+    {
+      "id": "p026",
+      "part": "3005",
+      "color": 71,
+      "at": [
+        3,
+        8.25,
+        0.3
+      ],
+      "rootAt": [
+        3,
+        8.25,
+        0.3
+      ],
+      "rot": 0,
+      "up": "+z",
+      "snot": 0,
+      "allowFloat": true,
+      "step": 7,
+      "module": "torso",
+      "note": "中段右 1×1 方砖",
+      "evidence": [
+        "31062_book3of3_p25"
+      ]
+    },
+    {
+      "id": "p027",
+      "part": "3022",
+      "color": 72,
+      "at": [
+        1,
+        8.25,
+        0.7
+      ],
+      "rootAt": [
+        1,
+        8.25,
+        0.7
+      ],
+      "rot": 0,
+      "up": "+z",
+      "snot": 0,
+      "allowFloat": true,
+      "step": 7,
+      "module": "torso",
+      "note": "胸芯深灰 2×2 板",
+      "evidence": [
+        "31062_book3of3_p25"
+      ]
+    },
+    {
+      "id": "p028",
+      "part": "3023",
+      "color": 72,
+      "at": [
+        1,
+        8.25,
+        1.1
+      ],
+      "rootAt": [
+        1,
+        8.25,
+        1.1
+      ],
+      "rot": 0,
+      "up": "+z",
+      "snot": 0,
+      "allowFloat": true,
+      "step": 7,
+      "module": "torso",
+      "note": "前胸深灰 1×2 板",
+      "evidence": [
+        "31062_book3of3_p25"
+      ]
+    },
+    {
+      "id": "p029",
+      "part": "3004",
+      "color": 212,
+      "at": [
+        1,
+        10.75,
+        -0.5
+      ],
+      "rootAt": [
+        1,
+        10.75,
+        -0.5
+      ],
+      "rot": 0,
+      "up": "+z",
+      "snot": 0,
+      "allowFloat": true,
+      "step": 8,
+      "module": "torso",
+      "note": "后背浅蓝 1×2 砖",
+      "evidence": [
+        "31062_book3of3_p25"
+      ]
+    },
+    {
+      "id": "p041",
+      "part": "3023",
+      "color": 72,
+      "at": [
+        1,
+        10.75,
+        1.1
+      ],
+      "rootAt": [
+        1,
+        10.75,
+        1.1
+      ],
+      "rot": 0,
+      "up": "+z",
+      "snot": 0,
+      "allowFloat": true,
+      "step": 8,
+      "module": "torso",
+      "note": "上胸深灰 1×2 板",
+      "evidence": [
+        "31062_book3of3_p25"
+      ]
+    },
+    {
+      "id": "p045",
+      "part": "3710",
+      "color": 0,
+      "at": [
+        0,
+        10.75,
+        1.5
+      ],
+      "rootAt": [
+        0,
+        10.75,
+        1.5
+      ],
+      "rot": 0,
+      "up": "+z",
+      "snot": 0,
+      "allowFloat": true,
+      "step": 9,
+      "module": "torso",
+      "note": "胸前黑色 1×4 横梁板",
+      "evidence": [
+        "31062_book3of3_p25"
+      ]
+    },
+    {
+      "id": "p043",
+      "part": "14417",
+      "color": 72,
+      "at": [
+        0,
+        10.75,
+        1.1
+      ],
+      "rootAt": [
+        0,
+        10.75,
+        1.1
+      ],
+      "rot": 90,
+      "up": "+z",
+      "snot": 0,
+      "allowFloat": true,
+      "step": 10,
+      "module": "torso",
+      "note": "左肩球关节板",
+      "evidence": [
+        "31062_book3of3_p25"
+      ]
+    },
+    {
+      "id": "p044",
+      "part": "14417",
+      "color": 72,
+      "at": [
+        3,
+        10.75,
+        1.1
+      ],
+      "rootAt": [
+        3,
+        10.75,
+        1.1
+      ],
+      "rot": 270,
+      "up": "+z",
+      "snot": 0,
+      "allowFloat": true,
+      "step": 10,
+      "module": "torso",
+      "note": "右肩球关节板",
+      "evidence": [
+        "31062_book3of3_p25"
+      ]
+    },
+    {
+      "id": "p036",
+      "part": "3023",
+      "color": 0,
+      "at": [
+        0,
+        10.75,
+        0.7
+      ],
+      "rootAt": [
+        0,
+        10.75,
+        0.7
+      ],
+      "rot": 90,
+      "up": "+z",
+      "snot": 0,
+      "allowFloat": true,
+      "step": 11,
+      "module": "torso",
+      "note": "左肩前段黑板",
+      "evidence": [
+        "31062_book3of3_p25"
+      ]
+    },
+    {
+      "id": "p038",
+      "part": "3023",
+      "color": 0,
+      "at": [
+        3,
+        10.75,
+        0.7
+      ],
+      "rootAt": [
+        3,
+        10.75,
+        0.7
+      ],
+      "rot": 90,
+      "up": "+z",
+      "snot": 0,
+      "allowFloat": true,
+      "step": 11,
+      "module": "torso",
+      "note": "右肩前段黑板",
+      "evidence": [
+        "31062_book3of3_p25"
+      ]
+    },
+    {
+      "id": "p035",
+      "part": "3023",
+      "color": 0,
+      "at": [
+        0,
+        10.75,
+        0.3
+      ],
+      "rootAt": [
+        0,
+        10.75,
+        0.3
+      ],
+      "rot": 90,
+      "up": "+z",
+      "snot": 0,
+      "allowFloat": true,
+      "step": 12,
+      "module": "torso",
+      "note": "左肩后段黑板",
+      "evidence": [
+        "31062_book3of3_p25"
+      ]
+    },
+    {
+      "id": "p037",
+      "part": "3023",
+      "color": 0,
+      "at": [
+        3,
+        10.75,
+        0.3
+      ],
+      "rootAt": [
+        3,
+        10.75,
+        0.3
+      ],
+      "rot": 90,
+      "up": "+z",
+      "snot": 0,
+      "allowFloat": true,
+      "step": 12,
+      "module": "torso",
+      "note": "右肩后段黑板",
+      "evidence": [
+        "31062_book3of3_p25"
+      ]
+    },
+    {
+      "id": "p033",
+      "part": "2420",
+      "color": 72,
+      "at": [
+        0,
+        10.75,
+        -0.1
+      ],
+      "rootAt": [
+        0,
+        10.75,
+        -0.1
+      ],
+      "rot": 270,
+      "up": "+z",
+      "snot": 0,
+      "allowFloat": true,
+      "step": 12,
+      "module": "torso",
+      "note": "左上角 2×2 L 板",
+      "evidence": [
+        "31062_book3of3_p25"
+      ]
+    },
+    {
+      "id": "p034",
+      "part": "2420",
+      "color": 72,
+      "at": [
+        2,
+        10.75,
+        -0.1
+      ],
+      "rootAt": [
+        2,
+        10.75,
+        -0.1
+      ],
+      "rot": 180,
+      "up": "+z",
+      "snot": 0,
+      "allowFloat": true,
+      "step": 12,
+      "module": "torso",
+      "note": "右上角 2×2 L 板",
+      "evidence": [
+        "31062_book3of3_p25"
+      ]
+    },
+    {
+      "id": "p039",
+      "part": "3023",
+      "color": 72,
+      "at": [
+        1,
+        13.25,
+        0.3
+      ],
+      "rootAt": [
+        1,
+        13.25,
+        0.3
+      ],
+      "rot": 0,
+      "up": "+z",
+      "snot": 0,
+      "allowFloat": true,
+      "step": 12,
+      "module": "torso",
+      "note": "领底内侧深灰 1×2 板",
+      "evidence": [
+        "31062_book3of3_p25"
+      ]
+    },
+    {
+      "id": "p040",
+      "part": "3023",
+      "color": 72,
+      "at": [
+        1,
+        13.25,
+        0.7
+      ],
+      "rootAt": [
+        1,
+        13.25,
+        0.7
+      ],
+      "rot": 0,
+      "up": "+z",
+      "snot": 0,
+      "allowFloat": true,
+      "step": 12,
+      "module": "torso",
+      "note": "领底外侧深灰 1×2 板",
+      "evidence": [
+        "31062_book3of3_p25"
+      ]
+    },
+    {
+      "id": "p048",
+      "part": "3023",
+      "color": 72,
+      "at": [
+        1,
+        13.25,
+        1.1
+      ],
+      "rootAt": [
+        1,
+        13.25,
+        1.1
+      ],
+      "rot": 0,
+      "up": "+z",
+      "snot": 0,
+      "allowFloat": true,
+      "step": 13,
+      "module": "torso",
+      "note": "前领叠板 1",
+      "evidence": [
+        "31062_book3of3_p25"
+      ]
+    },
+    {
+      "id": "p049",
+      "part": "3023",
+      "color": 72,
+      "at": [
+        1,
+        13.25,
+        1.5
+      ],
+      "rootAt": [
+        1,
+        13.25,
+        1.5
+      ],
+      "rot": 0,
+      "up": "+z",
+      "snot": 0,
+      "allowFloat": true,
+      "step": 13,
+      "module": "torso",
+      "note": "前领叠板 2",
+      "evidence": [
+        "31062_book3of3_p25"
+      ]
+    },
+    {
+      "id": "p030",
+      "part": "3023",
+      "color": 212,
+      "at": [
+        0,
+        10.75,
+        -0.5
+      ],
+      "rootAt": [
+        0,
+        10.75,
+        -0.5
+      ],
+      "rot": 90,
+      "up": "+z",
+      "snot": 0,
+      "allowFloat": true,
+      "step": 13,
+      "module": "torso",
+      "note": "左后肩浅蓝 1×2 板",
+      "evidence": [
+        "31062_book3of3_p25"
+      ]
+    },
+    {
+      "id": "p031",
+      "part": "3023",
+      "color": 212,
+      "at": [
+        3,
+        10.75,
+        -0.5
+      ],
+      "rootAt": [
+        3,
+        10.75,
+        -0.5
+      ],
+      "rot": 90,
+      "up": "+z",
+      "snot": 0,
+      "allowFloat": true,
+      "step": 13,
+      "module": "torso",
+      "note": "右后肩浅蓝 1×2 板",
+      "evidence": [
+        "31062_book3of3_p25"
+      ]
+    },
+    {
+      "id": "p032",
+      "part": "3023",
+      "color": 212,
+      "at": [
+        1,
+        13.25,
+        -0.5
+      ],
+      "rootAt": [
+        1,
+        13.25,
+        -0.5
+      ],
+      "rot": 0,
+      "up": "+z",
+      "snot": 0,
+      "allowFloat": true,
+      "step": 13,
+      "module": "torso",
+      "note": "后领浅蓝 1×2 板",
+      "evidence": [
+        "31062_book3of3_p25"
+      ]
+    },
+    {
+      "id": "p042",
+      "part": "14704",
+      "color": 72,
+      "at": [
+        1,
+        13.25,
+        1.9
+      ],
+      "rootAt": [
+        1,
+        13.25,
+        1.9
+      ],
+      "rot": 180,
+      "up": "+z",
+      "snot": 0,
+      "allowFloat": true,
+      "step": 14,
+      "module": "torso",
+      "note": "颈根 1×2 球窝板",
+      "evidence": [
+        "31062_book3of3_p25"
+      ]
+    },
+    {
+      "id": "p050",
+      "part": "11477",
+      "color": 212,
+      "at": [
+        1,
+        5.75,
+        1.9
+      ],
+      "rootAt": [
+        1,
+        5.75,
+        1.9
+      ],
+      "rot": 180,
+      "up": "+z",
+      "snot": 0,
+      "allowFloat": true,
+      "step": 14,
+      "module": "torso",
+      "note": "下腹左浅蓝弧坡",
+      "evidence": [
+        "31062_book3of3_p25"
+      ]
+    },
+    {
+      "id": "p051",
+      "part": "11477",
+      "color": 212,
+      "at": [
+        2,
+        5.75,
+        1.9
+      ],
+      "rootAt": [
+        2,
+        5.75,
+        1.9
+      ],
+      "rot": 180,
+      "up": "+z",
+      "snot": 0,
+      "allowFloat": true,
+      "step": 14,
+      "module": "torso",
+      "note": "下腹右浅蓝弧坡",
+      "evidence": [
+        "31062_book3of3_p25"
+      ]
+    },
+    {
+      "id": "p052",
+      "part": "93273",
+      "color": 212,
+      "at": [
+        0,
+        10.75,
+        1.9
+      ],
+      "rootAt": [
+        0,
+        10.75,
+        1.9
+      ],
+      "rot": 90,
+      "up": "+z",
+      "snot": 0,
+      "allowFloat": true,
+      "step": 14,
+      "module": "torso",
+      "note": "胸前双弧 1×4 浅蓝饰面",
+      "evidence": [
+        "31062_book3of3_p25"
+      ]
+    },
+    {
+      "id": "p053",
+      "part": "3024",
+      "color": 71,
+      "at": [
+        0,
+        8.25,
+        1.5
+      ],
+      "rootAt": [
+        0,
+        8.25,
+        1.5
+      ],
+      "rot": 0,
+      "up": "+z",
+      "snot": 0,
+      "allowFloat": true,
+      "step": 14,
+      "module": "torso",
+      "note": "左肋 1×1 灰底板",
+      "evidence": [
+        "31062_book3of3_p25"
+      ]
+    },
+    {
+      "id": "p054",
+      "part": "3024",
+      "color": 71,
+      "at": [
+        3,
+        8.25,
+        1.5
+      ],
+      "rootAt": [
+        3,
+        8.25,
+        1.5
+      ],
+      "rot": 0,
+      "up": "+z",
+      "snot": 0,
+      "allowFloat": true,
+      "step": 14,
+      "module": "torso",
+      "note": "右肋 1×1 灰底板",
+      "evidence": [
+        "31062_book3of3_p25"
+      ]
+    },
+    {
+      "id": "p055",
+      "part": "54200",
+      "color": 212,
+      "at": [
+        0,
+        8.25,
+        1.9
+      ],
+      "rootAt": [
+        0,
+        8.25,
+        1.9
+      ],
+      "rot": 0,
+      "up": "+z",
+      "snot": 0,
+      "allowFloat": true,
+      "step": 14,
+      "module": "torso",
+      "note": "左肋 1×1 浅蓝奶酪坡",
+      "evidence": [
+        "31062_book3of3_p25"
+      ]
+    },
+    {
+      "id": "p056",
+      "part": "54200",
+      "color": 212,
+      "at": [
+        3,
+        8.25,
+        1.9
+      ],
+      "rootAt": [
+        3,
+        8.25,
+        1.9
+      ],
+      "rot": 0,
+      "up": "+z",
+      "snot": 0,
+      "allowFloat": true,
+      "step": 14,
+      "module": "torso",
+      "note": "右肋 1×1 浅蓝奶酪坡",
+      "evidence": [
+        "31062_book3of3_p25"
+      ]
+    },
+    {
+      "id": "p057",
+      "part": "6091",
+      "color": 212,
+      "at": [
+        0,
+        13.25,
+        1.5
+      ],
+      "rootAt": [
+        0,
+        13.25,
+        1.5
+      ],
+      "rot": 180,
+      "up": "+z",
+      "snot": 0,
+      "allowFloat": true,
+      "step": 15,
+      "module": "torso",
+      "note": "左肩浅蓝弧甲",
+      "evidence": [
+        "31062_book3of3_p25"
+      ]
+    },
+    {
+      "id": "p058",
+      "part": "6091",
+      "color": 212,
+      "at": [
+        3,
+        13.25,
+        1.5
+      ],
+      "rootAt": [
+        3,
+        13.25,
+        1.5
+      ],
+      "rot": 180,
+      "up": "+z",
+      "snot": 0,
+      "allowFloat": true,
+      "step": 15,
+      "module": "torso",
+      "note": "右肩浅蓝弧甲",
+      "evidence": [
+        "31062_book3of3_p25"
+      ]
+    },
+    {
+      "id": "p059",
+      "part": "2412b",
+      "color": 15,
+      "at": [
+        1,
+        13.25,
+        2.3
+      ],
+      "rootAt": [
+        1,
+        13.25,
+        2.3
+      ],
+      "rot": 0,
+      "up": "+z",
+      "snot": 0,
+      "allowFloat": true,
+      "step": 15,
+      "module": "torso",
+      "note": "前领白色 1×2 格栅",
+      "evidence": [
+        "31062_book3of3_p25"
+      ]
+    },
+    {
+      "id": "p060",
+      "part": "14704",
+      "color": 71,
+      "rot": 90,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        -2,
+        12.75,
+        0.3
+      ],
+      "snap": {
+        "on": "p043",
+        "stud": 2,
+        "receptor": 2,
+        "rot": 90,
+        "up": "+y"
+      },
+      "mount": "p043",
+      "step": 16,
+      "module": "wing_l",
+      "note": "左翼根 1×2 球窝板",
+      "evidence": [
+        "31062_book3of3_p25"
+      ]
+    },
+    {
+      "id": "p061",
+      "part": "4032a",
+      "color": 72,
+      "at": [
+        -3,
+        11.75,
+        0.3
+      ],
+      "rootAt": [
+        -3,
+        11.75,
+        0.3
+      ],
+      "rot": 0,
+      "up": "+y",
+      "snot": 0,
+      "step": 16,
+      "module": "wing_l",
+      "mount": "p060",
+      "note": "左翼底深灰 2×2 圆板",
+      "evidence": [
+        "31062_book3of3_p25"
+      ]
+    },
+    {
+      "id": "p062",
+      "part": "41769",
+      "color": 71,
+      "rot": 270,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        -5,
+        13.75,
+        0.3
+      ],
+      "snap": {
+        "on": "p060",
+        "stud": 0,
+        "receptor": 1,
+        "rot": 270,
+        "up": "+y"
+      },
+      "mount": "p060",
+      "step": 16,
+      "module": "wing_l",
+      "note": "左翼主羽 4×2 楔形板",
+      "evidence": [
+        "31062_book3of3_p25"
+      ]
+    },
+    {
+      "id": "p063",
+      "part": "48336",
+      "color": 72,
+      "rot": 180,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        -4,
+        14.75,
+        1.3
+      ],
+      "snap": {
+        "on": "p062",
+        "stud": 1,
+        "receptor": 0,
+        "rot": 180,
+        "up": "+y"
+      },
+      "mount": "p062",
+      "step": 16,
+      "module": "wing_l",
+      "note": "左翼深灰 1×2 把柄板",
+      "evidence": [
+        "31062_book3of3_p25"
+      ]
+    },
+    {
+      "id": "p064",
+      "part": "15068",
+      "color": 0,
+      "rot": 180,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        -3,
+        15.75,
+        0.3
+      ],
+      "snap": {
+        "on": "p063",
+        "stud": 0,
+        "receptor": 1,
+        "rot": 180,
+        "up": "+y"
+      },
+      "mount": "p063",
+      "step": 16,
+      "module": "wing_l",
+      "note": "左翼黑色 2×2 弧面饰板",
+      "evidence": [
+        "31062_book3of3_p25"
+      ]
+    },
+    {
+      "id": "p065",
+      "part": "14704",
+      "color": 71,
+      "rot": 270,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        5,
+        12.75,
+        0.3
+      ],
+      "snap": {
+        "on": "p044",
+        "stud": 2,
+        "receptor": 2,
+        "rot": 270,
+        "up": "+y"
+      },
+      "mount": "p044",
+      "step": 18,
+      "module": "wing_r",
+      "note": "右翼根 1×2 球窝板",
+      "evidence": [
+        "31062_book3of3_p25"
+      ]
+    },
+    {
+      "id": "p066",
+      "part": "4032a",
+      "color": 72,
+      "at": [
+        5,
+        11.75,
+        0.3
+      ],
+      "rootAt": [
+        5,
+        11.75,
+        0.3
+      ],
+      "rot": 0,
+      "up": "+y",
+      "snot": 0,
+      "step": 18,
+      "module": "wing_r",
+      "mount": "p065",
+      "note": "右翼底深灰 2×2 圆板",
+      "evidence": [
+        "31062_book3of3_p25"
+      ]
+    },
+    {
+      "id": "p067",
+      "part": "41770",
+      "color": 71,
+      "rot": 90,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        5,
+        13.75,
+        0.3
+      ],
+      "snap": {
+        "on": "p065",
+        "stud": 1,
+        "receptor": 0,
+        "rot": 90,
+        "up": "+y"
+      },
+      "mount": "p065",
+      "step": 18,
+      "module": "wing_r",
+      "note": "右翼主羽 4×2 对称楔形板",
+      "evidence": [
+        "31062_book3of3_p25"
+      ]
+    },
+    {
+      "id": "p068",
+      "part": "48336",
+      "color": 72,
+      "at": [
+        6,
+        14.75,
+        1.3
+      ],
+      "rootAt": [
+        6,
+        14.75,
+        1.3
+      ],
+      "rot": 180,
+      "up": "+y",
+      "snot": 0,
+      "step": 18,
+      "module": "wing_r",
+      "mount": "p067",
+      "note": "右翼深灰 1×2 把柄板",
+      "evidence": [
+        "31062_book3of3_p25"
+      ]
+    },
+    {
+      "id": "p069",
+      "part": "15068",
+      "color": 0,
+      "rot": 180,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        7,
+        15.75,
+        0.3
+      ],
+      "snap": {
+        "on": "p068",
+        "stud": 0,
+        "receptor": 1,
+        "rot": 180,
+        "up": "+y"
+      },
+      "mount": "p068",
+      "step": 18,
+      "module": "wing_r",
+      "note": "右翼黑色 2×2 弧面饰板",
+      "evidence": [
+        "31062_book3of3_p25"
+      ]
+    },
+    {
+      "id": "p070",
+      "part": "14417",
+      "color": 72,
+      "at": [
+        1,
+        18.25,
+        1.9
+      ],
+      "rootAt": [
+        1,
+        18.25,
+        1.9
+      ],
+      "rot": 180,
+      "up": "+z",
+      "snot": 0,
+      "allowFloat": true,
+      "step": 20,
+      "module": "head",
+      "mount": "p042",
+      "note": "颈部球头 1×2 板",
+      "evidence": [
+        "31062_book3of3_p25"
+      ]
+    },
+    {
+      "id": "p071",
+      "part": "3069b",
+      "color": 212,
+      "at": [
+        1,
+        18.25,
+        2.3
+      ],
+      "rootAt": [
+        1,
+        18.25,
+        2.3
+      ],
+      "rot": 180,
+      "up": "+z",
+      "snot": 0,
+      "allowFloat": true,
+      "step": 20,
+      "module": "head",
+      "mount": "p070",
+      "note": "颈前浅蓝 1×2 光面板",
+      "evidence": [
+        "31062_book3of3_p25"
+      ]
+    },
+    {
+      "id": "p072",
+      "part": "99780",
+      "color": 0,
+      "at": [
+        1,
+        18.25,
+        0.7
+      ],
+      "rootAt": [
+        1,
+        18.25,
+        0.7
+      ],
+      "rot": 0,
+      "up": "+y",
+      "snot": 0,
+      "allowFloat": true,
+      "step": 20,
+      "module": "head",
+      "mount": "p070",
+      "note": "颈背黑色转接支架",
+      "evidence": [
+        "31062_book3of3_p25"
+      ]
+    },
+    {
+      "id": "p073",
+      "part": "11211",
+      "color": 0,
+      "at": [
+        1,
+        19.25,
+        0.7
+      ],
+      "rootAt": [
+        1,
+        19.25,
+        0.7
+      ],
+      "rot": 180,
+      "up": "+y",
+      "snot": 0,
+      "allowFloat": true,
+      "step": 20,
+      "module": "head",
+      "mount": "p072",
+      "note": "颈心黑色 1×2 侧凸点砖",
+      "evidence": [
+        "31062_book3of3_p25"
+      ]
+    },
+    {
+      "id": "p074",
+      "part": "4032a",
+      "color": 0,
+      "at": [
+        1,
+        19.75,
+        0.7
+      ],
+      "rootAt": [
+        1,
+        19.75,
+        0.7
+      ],
+      "rot": 0,
+      "up": "-z",
+      "snot": 0,
+      "allowFloat": true,
+      "step": 21,
+      "module": "head",
+      "mount": "p073",
+      "note": "颈后 2×2 圆转接板",
+      "evidence": [
+        "31062_book3of3_p25"
+      ]
+    },
+    {
+      "id": "p075",
+      "part": "18674",
+      "color": 0,
+      "at": [
+        1,
+        19.75,
+        0.3
+      ],
+      "rootAt": [
+        1,
+        19.75,
+        0.3
+      ],
+      "rot": 0,
+      "up": "-z",
+      "snot": 0,
+      "allowFloat": true,
+      "step": 21,
+      "module": "head",
+      "mount": "p074",
+      "note": "颈后 2×2 中凸点圆盘",
+      "evidence": [
+        "31062_book3of3_p25"
+      ]
+    },
+    {
+      "id": "p076",
+      "part": "4073",
+      "color": 14,
+      "at": [
+        1.5,
+        21,
+        -0.1
+      ],
+      "rootAt": [
+        1.5,
+        21,
+        -0.1
+      ],
+      "rot": 0,
+      "up": "-z",
+      "snot": 0,
+      "allowFloat": true,
+      "step": 21,
+      "module": "head",
+      "mount": "p075",
+      "note": "黄色按压推杆内节",
+      "evidence": [
+        "31062_book3of3_p25"
+      ]
+    },
+    {
+      "id": "p077",
+      "part": "4073",
+      "color": 14,
+      "at": [
+        1.5,
+        21,
+        -0.5
+      ],
+      "rootAt": [
+        1.5,
+        21,
+        -0.5
+      ],
+      "rot": 0,
+      "up": "-z",
+      "snot": 0,
+      "allowFloat": true,
+      "step": 21,
+      "module": "head",
+      "mount": "p076",
+      "note": "黄色按压推杆外端",
+      "evidence": [
+        "31062_book3of3_p25"
+      ]
+    },
+    {
+      "id": "p078",
+      "part": "3020",
+      "color": 71,
+      "at": [
+        0,
+        22.25,
+        0.7
+      ],
+      "rootAt": [
+        0,
+        22.25,
+        0.7
+      ],
+      "rot": 0,
+      "up": "+y",
+      "snot": 0,
+      "allowFloat": true,
+      "step": 22,
+      "module": "head",
+      "mount": "p073",
+      "note": "头部 2×4 浅灰底板",
+      "evidence": [
+        "31062_book3of3_p25"
+      ]
+    },
+    {
+      "id": "p079",
+      "part": "24201",
+      "color": 71,
+      "at": [
+        0,
+        20.25,
+        0.7
+      ],
+      "rootAt": [
+        0,
+        20.25,
+        0.7
+      ],
+      "rot": 0,
+      "up": "+y",
+      "snot": 0,
+      "allowFloat": true,
+      "step": 22,
+      "module": "head",
+      "mount": "p078",
+      "note": "左后腮 1×2 倒弧坡",
+      "evidence": [
+        "31062_book3of3_p25"
+      ]
+    },
+    {
+      "id": "p080",
+      "part": "24201",
+      "color": 71,
+      "at": [
+        3,
+        20.25,
+        0.7
+      ],
+      "rootAt": [
+        3,
+        20.25,
+        0.7
+      ],
+      "rot": 0,
+      "up": "+y",
+      "snot": 0,
+      "allowFloat": true,
+      "step": 22,
+      "module": "head",
+      "mount": "p078",
+      "note": "右后腮 1×2 倒弧坡",
+      "evidence": [
+        "31062_book3of3_p25"
+      ]
+    },
+    {
+      "id": "p081",
+      "part": "u9158",
+      "color": 72,
+      "at": [
+        1,
+        23.25,
+        1.7
+      ],
+      "rootAt": [
+        1,
+        23.25,
+        1.7
+      ],
+      "rot": 270,
+      "up": "+y",
+      "snot": 0,
+      "allowFloat": true,
+      "step": 22,
+      "module": "head",
+      "mount": "p078",
+      "note": "头腔核心结构件",
+      "evidence": [
+        "31062_book3of3_p25"
+      ]
+    },
+    {
+      "id": "p082",
+      "part": "2420",
+      "color": 71,
+      "at": [
+        0,
+        22.25,
+        2.7
+      ],
+      "rootAt": [
+        0,
+        22.25,
+        2.7
+      ],
+      "rot": 270,
+      "up": "+y",
+      "snot": 0,
+      "allowFloat": true,
+      "step": 22,
+      "module": "head",
+      "mount": "p081",
+      "note": "左前颚 2×2 L 板",
+      "evidence": [
+        "31062_book3of3_p25"
+      ]
+    },
+    {
+      "id": "p083",
+      "part": "2420",
+      "color": 71,
+      "at": [
+        2,
+        22.25,
+        2.7
+      ],
+      "rootAt": [
+        2,
+        22.25,
+        2.7
+      ],
+      "rot": 180,
+      "up": "+y",
+      "snot": 0,
+      "allowFloat": true,
+      "step": 22,
+      "module": "head",
+      "mount": "p081",
+      "note": "右前颚 2×2 L 板",
+      "evidence": [
+        "31062_book3of3_p25"
+      ]
+    },
+    {
+      "id": "p084",
+      "part": "24201",
+      "color": 71,
+      "at": [
+        0,
+        20.25,
+        2.7
+      ],
+      "rootAt": [
+        0,
+        20.25,
+        2.7
+      ],
+      "rot": 180,
+      "up": "+y",
+      "snot": 0,
+      "allowFloat": true,
+      "step": 22,
+      "module": "head",
+      "mount": "p082",
+      "note": "左前腮 1×2 倒弧坡",
+      "evidence": [
+        "31062_book3of3_p25"
+      ]
+    },
+    {
+      "id": "p085",
+      "part": "24201",
+      "color": 71,
+      "at": [
+        3,
+        20.25,
+        2.7
+      ],
+      "rootAt": [
+        3,
+        20.25,
+        2.7
+      ],
+      "rot": 180,
+      "up": "+y",
+      "snot": 0,
+      "allowFloat": true,
+      "step": 22,
+      "module": "head",
+      "mount": "p083",
+      "note": "右前腮 1×2 倒弧坡",
+      "evidence": [
+        "31062_book3of3_p25"
+      ]
+    },
+    {
+      "id": "p086",
+      "part": "99780",
+      "color": 4,
+      "at": [
+        1,
+        22.25,
+        3.7
+      ],
+      "rootAt": [
+        1,
+        22.25,
+        3.7
+      ],
+      "rot": 0,
+      "up": "+y",
+      "snot": 0,
+      "allowFloat": true,
+      "step": 22,
+      "module": "head",
+      "mount": "p081",
+      "note": "红色鸟喙支架",
+      "evidence": [
+        "31062_book3of3_p25"
+      ]
+    },
+    {
+      "id": "p087",
+      "part": "3005",
+      "color": 212,
+      "at": [
+        0,
+        23.25,
+        0.7
+      ],
+      "rootAt": [
+        0,
+        23.25,
+        0.7
+      ],
+      "rot": 0,
+      "up": "+y",
+      "snot": 0,
+      "allowFloat": true,
+      "step": 23,
+      "module": "head",
+      "mount": "p078",
+      "note": "左后颅 1×1 浅蓝砖",
+      "evidence": [
+        "31062_book3of3_p25"
+      ]
+    },
+    {
+      "id": "p088",
+      "part": "3005",
+      "color": 212,
+      "at": [
+        3,
+        23.25,
+        0.7
+      ],
+      "rootAt": [
+        3,
+        23.25,
+        0.7
+      ],
+      "rot": 0,
+      "up": "+y",
+      "snot": 0,
+      "allowFloat": true,
+      "step": 23,
+      "module": "head",
+      "mount": "p078",
+      "note": "右后颅 1×1 浅蓝砖",
+      "evidence": [
+        "31062_book3of3_p25"
+      ]
+    },
+    {
+      "id": "p089",
+      "part": "87087",
+      "color": 47,
+      "at": [
+        0,
+        23.25,
+        1.7
+      ],
+      "rootAt": [
+        0,
+        23.25,
+        1.7
+      ],
+      "rot": 270,
+      "up": "+y",
+      "snot": 0,
+      "allowFloat": true,
+      "step": 23,
+      "module": "head",
+      "mount": "p078",
+      "note": "左颞橙透发光侧砖",
+      "evidence": [
+        "31062_book3of3_p25"
+      ]
+    },
+    {
+      "id": "p090",
+      "part": "87087",
+      "color": 47,
+      "at": [
+        3,
+        23.25,
+        1.7
+      ],
+      "rootAt": [
+        3,
+        23.25,
+        1.7
+      ],
+      "rot": 90,
+      "up": "+y",
+      "snot": 0,
+      "allowFloat": true,
+      "step": 23,
+      "module": "head",
+      "mount": "p078",
+      "note": "右颞橙透发光侧砖",
+      "evidence": [
+        "31062_book3of3_p25"
+      ]
+    },
+    {
+      "id": "p091",
+      "part": "11211",
+      "color": 72,
+      "at": [
+        0,
+        23.25,
+        2.7
+      ],
+      "rootAt": [
+        0,
+        23.25,
+        2.7
+      ],
+      "rot": 270,
+      "up": "+y",
+      "snot": 0,
+      "allowFloat": true,
+      "step": 23,
+      "module": "head",
+      "mount": "p082",
+      "note": "左眼眶深灰 1×2 侧凸点砖",
+      "evidence": [
+        "31062_book3of3_p25"
+      ]
+    },
+    {
+      "id": "p092",
+      "part": "11211",
+      "color": 72,
+      "at": [
+        3,
+        23.25,
+        2.7
+      ],
+      "rootAt": [
+        3,
+        23.25,
+        2.7
+      ],
+      "rot": 90,
+      "up": "+y",
+      "snot": 0,
+      "allowFloat": true,
+      "step": 23,
+      "module": "head",
+      "mount": "p083",
+      "note": "右眼眶深灰 1×2 侧凸点砖",
+      "evidence": [
+        "31062_book3of3_p25"
+      ]
+    },
+    {
+      "id": "p093",
+      "part": "3623",
+      "color": 71,
+      "at": [
+        0,
+        26.25,
+        1.7
+      ],
+      "rootAt": [
+        0,
+        26.25,
+        1.7
+      ],
+      "rot": 90,
+      "up": "+y",
+      "snot": 0,
+      "allowFloat": true,
+      "step": 24,
+      "module": "head",
+      "mount": "p089",
+      "note": "左顶盖 1×3 浅灰板",
+      "evidence": [
+        "31062_book3of3_p25"
+      ]
+    },
+    {
+      "id": "p094",
+      "part": "3623",
+      "color": 71,
+      "at": [
+        3,
+        26.25,
+        1.7
+      ],
+      "rootAt": [
+        3,
+        26.25,
+        1.7
+      ],
+      "rot": 90,
+      "up": "+y",
+      "snot": 0,
+      "allowFloat": true,
+      "step": 24,
+      "module": "head",
+      "mount": "p090",
+      "note": "右顶盖 1×3 浅灰板",
+      "evidence": [
+        "31062_book3of3_p25"
+      ]
+    },
+    {
+      "id": "p095",
+      "part": "3070b",
+      "color": 71,
+      "at": [
+        0,
+        26.25,
+        0.7
+      ],
+      "rootAt": [
+        0,
+        26.25,
+        0.7
+      ],
+      "rot": 0,
+      "up": "+y",
+      "snot": 0,
+      "allowFloat": true,
+      "step": 24,
+      "module": "head",
+      "mount": "p087",
+      "note": "左后顶 1×1 浅灰光面板",
+      "evidence": [
+        "31062_book3of3_p25"
+      ]
+    },
+    {
+      "id": "p096",
+      "part": "3070b",
+      "color": 71,
+      "at": [
+        3,
+        26.25,
+        0.7
+      ],
+      "rootAt": [
+        3,
+        26.25,
+        0.7
+      ],
+      "rot": 0,
+      "up": "+y",
+      "snot": 0,
+      "allowFloat": true,
+      "step": 24,
+      "module": "head",
+      "mount": "p088",
+      "note": "右后顶 1×1 浅灰光面板",
+      "evidence": [
+        "31062_book3of3_p25"
+      ]
+    },
+    {
+      "id": "p097",
+      "part": "18674",
+      "color": 0,
+      "at": [
+        0,
+        23.75,
+        2.7
+      ],
+      "rootAt": [
+        0,
+        23.75,
+        2.7
+      ],
+      "rot": 0,
+      "up": "-x",
+      "snot": 0,
+      "allowFloat": true,
+      "step": 25,
+      "module": "head",
+      "mount": "p091",
+      "note": "左眼黑色 2×2 外圈盘",
+      "evidence": [
+        "31062_book3of3_p25"
+      ]
+    },
+    {
+      "id": "p098",
+      "part": "4073",
+      "color": 46,
+      "at": [
+        -0.4,
+        25,
+        3.2
+      ],
+      "rootAt": [
+        -0.4,
+        25,
+        3.2
+      ],
+      "rot": 0,
+      "up": "-x",
+      "snot": 0,
+      "allowFloat": true,
+      "step": 25,
+      "module": "head",
+      "mount": "p097",
+      "note": "左眼发光瞳仁圆片",
+      "evidence": [
+        "31062_book3of3_p25"
+      ]
+    },
+    {
+      "id": "p099",
+      "part": "4073",
+      "color": 34,
+      "at": [
+        0,
+        23.75,
+        1.7
+      ],
+      "rootAt": [
+        0,
+        23.75,
+        1.7
+      ],
+      "rot": 0,
+      "up": "-x",
+      "snot": 0,
+      "allowFloat": true,
+      "step": 25,
+      "module": "head",
+      "mount": "p089",
+      "note": "左侧透明绿发光宝石",
+      "evidence": [
+        "31062_book3of3_p25"
+      ]
+    },
+    {
+      "id": "p100",
+      "part": "18674",
+      "color": 0,
+      "at": [
+        4,
+        23.75,
+        2.7
+      ],
+      "rootAt": [
+        4,
+        23.75,
+        2.7
+      ],
+      "rot": 0,
+      "up": "+x",
+      "snot": 0,
+      "allowFloat": true,
+      "step": 25,
+      "module": "head",
+      "mount": "p092",
+      "note": "右眼黑色 2×2 外圈盘",
+      "evidence": [
+        "31062_book3of3_p25"
+      ]
+    },
+    {
+      "id": "p101",
+      "part": "4073",
+      "color": 46,
+      "at": [
+        4.4,
+        25,
+        3.2
+      ],
+      "rootAt": [
+        4.4,
+        25,
+        3.2
+      ],
+      "rot": 0,
+      "up": "+x",
+      "snot": 0,
+      "allowFloat": true,
+      "step": 25,
+      "module": "head",
+      "mount": "p100",
+      "note": "右眼发光瞳仁圆片",
+      "evidence": [
+        "31062_book3of3_p25"
+      ]
+    },
+    {
+      "id": "p102",
+      "part": "4073",
+      "color": 34,
+      "at": [
+        4,
+        23.75,
+        1.7
+      ],
+      "rootAt": [
+        4,
+        23.75,
+        1.7
+      ],
+      "rot": 0,
+      "up": "+x",
+      "snot": 0,
+      "allowFloat": true,
+      "step": 25,
+      "module": "head",
+      "mount": "p090",
+      "note": "右侧透明绿发光宝石",
+      "evidence": [
+        "31062_book3of3_p25"
+      ]
+    },
+    {
+      "id": "p103",
+      "part": "11291",
+      "color": 0,
+      "at": [
+        0,
+        27.25,
+        0.7
+      ],
+      "rootAt": [
+        0,
+        27.25,
+        0.7
+      ],
+      "rot": 0,
+      "up": "+y",
+      "snot": 0,
+      "allowFloat": true,
+      "step": 26,
+      "module": "head",
+      "mount": "p093",
+      "note": "黑色 4×3 眉冠楔板",
+      "evidence": [
+        "31062_book3of3_p25"
+      ]
+    },
+    {
+      "id": "p104",
+      "part": "48336",
+      "color": 0,
+      "at": [
+        1,
+        28.25,
+        0.7
+      ],
+      "rootAt": [
+        1,
+        28.25,
+        0.7
+      ],
+      "rot": 180,
+      "up": "+y",
+      "snot": 0,
+      "allowFloat": true,
+      "step": 26,
+      "module": "head",
+      "mount": "p103",
+      "note": "顶冠黑色 1×2 把柄板",
+      "evidence": [
+        "31062_book3of3_p25"
+      ]
+    },
+    {
+      "id": "p105",
+      "part": "61678",
+      "color": 212,
+      "at": [
+        1,
+        27.25,
+        1.7
+      ],
+      "rootAt": [
+        1,
+        27.25,
+        1.7
+      ],
+      "rot": 0,
+      "up": "+y",
+      "snot": 0,
+      "allowFloat": true,
+      "step": 26,
+      "module": "head",
+      "mount": "p081",
+      "note": "左前额浅蓝弯坡冠",
+      "evidence": [
+        "31062_book3of3_p25"
+      ]
+    },
+    {
+      "id": "p106",
+      "part": "61678",
+      "color": 212,
+      "at": [
+        2,
+        27.25,
+        1.7
+      ],
+      "rootAt": [
+        2,
+        27.25,
+        1.7
+      ],
+      "rot": 0,
+      "up": "+y",
+      "snot": 0,
+      "allowFloat": true,
+      "step": 26,
+      "module": "head",
+      "mount": "p081",
+      "note": "右前额浅蓝弯坡冠",
+      "evidence": [
+        "31062_book3of3_p25"
+      ]
+    },
+    {
+      "id": "p107",
+      "part": "30367b",
+      "color": 72,
+      "at": [
+        1,
+        22.25,
+        4.9
+      ],
+      "rootAt": [
+        1,
+        22.25,
+        4.9
+      ],
+      "rot": 0,
+      "up": "+z",
+      "snot": 0,
+      "allowFloat": true,
+      "step": 27,
+      "module": "head",
+      "mount": "p086",
+      "note": "深灰 2×2 圆顶鸟喙",
+      "evidence": [
+        "31062_book3of3_p25"
+      ]
+    }
+  ],
+  "steps": [
+    {
+      "n": 1,
+      "title": "拼搭左脚掌（黑圆底、踝夹板与浅蓝脚趾）"
+    },
+    {
+      "n": 2,
+      "title": "拼搭右脚掌（对称结构）"
+    },
+    {
+      "n": 3,
+      "title": "将踝部把柄板（SNOT +z）咬合到双足踝夹板"
+    },
+    {
+      "n": 4,
+      "title": "拼搭下脊柱 1×2 砖、双分叉尾羽与侧腰跨接板"
+    },
+    {
+      "n": 5,
+      "title": "拼搭腰部承重横板与后背底砖"
+    },
+    {
+      "n": 6,
+      "title": "拼搭下腹前侧深灰双竖条板"
+    },
+    {
+      "n": 7,
+      "title": "拼搭中段躯干浅灰砖与深灰胸芯"
+    },
+    {
+      "n": 8,
+      "title": "拼搭胸脊柱后背浅蓝砖与上胸深灰板"
+    },
+    {
+      "n": 9,
+      "title": "固定前胸黑色 1×4 横梁板"
+    },
+    {
+      "n": 10,
+      "title": "安装左右肩 14417 球关节座"
+    },
+    {
+      "n": 11,
+      "title": "拼搭左右肩前段黑色夹层板"
+    },
+    {
+      "n": 12,
+      "title": "补齐左右肩后段黑板、2×2 角板与领底内板"
+    },
+    {
+      "n": 13,
+      "title": "安装颈根 14704 球窝板与后背浅蓝肩领板"
+    },
+    {
+      "n": 14,
+      "title": "安装前胸双弧 93273、下腹弧坡与肋侧饰片"
+    },
+    {
+      "n": 15,
+      "title": "安装浅蓝肩甲 6091 与白色胸前格栅"
+    },
+    {
+      "n": 16,
+      "title": "单独拼搭左翼子组件（14704 球窝+圆底+41769 楔羽+48336+15068）"
+    },
+    {
+      "n": 17,
+      "title": "将左翼总成扣合到左肩球关节",
+      "attach": "wing_l"
+    },
+    {
+      "n": 18,
+      "title": "单独拼搭右翼子组件（对称 41770 楔羽）"
+    },
+    {
+      "n": 19,
+      "title": "将右翼总成扣合到右肩球关节",
+      "attach": "wing_r"
+    },
+    {
+      "n": 20,
+      "title": "拼搭颈部 14417 球杆、黑色支架与侧凸点心砖（头部总成）"
+    },
+    {
+      "n": 21,
+      "title": "加装颈后圆转接盘与黄色按压推杆"
+    },
+    {
+      "n": 22,
+      "title": "拼搭头底 2×4 板、四颗 24201 倒弧腮、核心块与红色喙支架"
+    },
+    {
+      "n": 23,
+      "title": "拼搭头颅左右侧壁（浅蓝砖、发光块与 11211 眼眶座）"
+    },
+    {
+      "n": 24,
+      "title": "安装颅顶 1×3 盖板与后顶光面板"
+    },
+    {
+      "n": 25,
+      "title": "安装双眼黑框、黄色发光瞳仁与侧颞绿宝石"
+    },
+    {
+      "n": 26,
+      "title": "安装黑色 11291 眉冠与前额浅蓝弧冠"
+    },
+    {
+      "n": 27,
+      "title": "安装深灰 30367b 鸟喙"
+    },
+    {
+      "n": 28,
+      "title": "将头部总成扣合到躯干颈根球关节",
+      "attach": "head"
+    }
+  ],
+  "modules": [
+    {
+      "id": "foot_l",
+      "label": "左脚掌",
+      "parent": "torso",
+      "explode": [
+        -1.5,
+        -1.5,
+        1.5
+      ]
+    },
+    {
+      "id": "foot_r",
+      "label": "右脚掌",
+      "parent": "torso",
+      "explode": [
+        1.5,
+        -1.5,
+        1.5
+      ]
+    },
+    {
+      "id": "torso",
+      "label": "躯干与尾羽",
+      "explode": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "wing_l",
+      "label": "左翼",
+      "parent": "torso",
+      "subassembly": true,
+      "explode": [
+        -6,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "wing_r",
+      "label": "右翼",
+      "parent": "torso",
+      "subassembly": true,
+      "explode": [
+        6,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "head",
+      "label": "头颈总成",
+      "parent": "torso",
+      "subassembly": true,
+      "explode": [
+        0,
+        8,
+        2
+      ]
+    }
+  ],
+  "mechanisms": [
+    {
+      "id": "wing_l_detach",
+      "label": "左翼（肩部球关节）",
+      "type": "removable",
+      "parts": [
+        "p060",
+        "p061",
+        "p062",
+        "p063",
+        "p064"
+      ],
+      "offset": [
+        -6,
+        0,
+        0
+      ],
+      "default": 0,
+      "evidence": [
+        "31062_book3of3_p25"
+      ]
+    },
+    {
+      "id": "wing_r_detach",
+      "label": "右翼（肩部球关节）",
+      "type": "removable",
+      "parts": [
+        "p065",
+        "p066",
+        "p067",
+        "p068",
+        "p069"
+      ],
+      "offset": [
+        6,
+        0,
+        0
+      ],
+      "default": 0,
+      "evidence": [
+        "31062_book3of3_p25"
+      ]
+    },
+    {
+      "id": "head_detach",
+      "label": "头部与颈（颈根球关节）",
+      "type": "removable",
+      "parts": [
+        "p070",
+        "p071",
+        "p072",
+        "p073",
+        "p074",
+        "p075",
+        "p076",
+        "p077",
+        "p078",
+        "p079",
+        "p080",
+        "p081",
+        "p082",
+        "p083",
+        "p084",
+        "p085",
+        "p086",
+        "p087",
+        "p088",
+        "p089",
+        "p090",
+        "p091",
+        "p092",
+        "p093",
+        "p094",
+        "p095",
+        "p096",
+        "p097",
+        "p098",
+        "p099",
+        "p100",
+        "p101",
+        "p102",
+        "p103",
+        "p104",
+        "p105",
+        "p106",
+        "p107"
+      ],
+      "offset": [
+        0,
+        8,
+        2
+      ],
+      "default": 0,
+      "evidence": [
+        "31062_book3of3_p25"
+      ]
+    }
+  ]
+}

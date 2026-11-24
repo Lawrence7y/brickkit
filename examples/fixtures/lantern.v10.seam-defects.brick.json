@@ -1,0 +1,2101 @@
+{
+  "format": "brickbuild",
+  "version": "0.2",
+  "meta": {
+    "name": "灯笼 v10 接缝缺陷负样本（P7 修复前的 81 件版本）",
+    "createdAt": "2026-11-05",
+    "front": "+z",
+    "photoSet": "lantern.photos.gt.json",
+    "observations": "lantern.observations.v10.json",
+    "buildScript": "scripts/gen-lantern-v10.mjs",
+    "verificationPriority": "零件位置/几何 >> 颜色",
+    "description": "固定负样本：顶盖 y=28..34 的四条外臂与中心 4×4 核在 x=7/x=3/z=3/z=7 面上没有任何跨缝件，只能绕 21 片高立柱远端连通。用于 seam-disconnected / vertical-through-seam / cantilever-single-stud 的稳定回归断言。**不要修复此文件**——它存在的意义就是保持缺陷。",
+    "fixtureOf": "examples/lantern.reconstructed.v10.brick.json"
+  },
+  "parts": [
+    {
+      "id": "p001",
+      "part": "3020",
+      "color": 378,
+      "at": [
+        3,
+        0,
+        3
+      ],
+      "rootAt": [
+        3,
+        0,
+        3
+      ],
+      "snot": 0,
+      "step": 1,
+      "module": "base",
+      "note": "底面薄板 2×4（-z 半）",
+      "status": "confirmed",
+      "evidence": [
+        "lantern_gt_side_flat_1",
+        "lantern_gt_side_flat_2"
+      ]
+    },
+    {
+      "id": "p002",
+      "part": "3020",
+      "color": 378,
+      "at": [
+        3,
+        0,
+        5
+      ],
+      "rootAt": [
+        3,
+        0,
+        5
+      ],
+      "snot": 0,
+      "step": 1,
+      "module": "base",
+      "note": "底面薄板 2×4（+z 半）",
+      "status": "confirmed",
+      "evidence": [
+        "lantern_gt_side_flat_1",
+        "lantern_gt_side_flat_2"
+      ]
+    },
+    {
+      "id": "p003",
+      "part": "3023",
+      "color": 378,
+      "at": [
+        7,
+        0,
+        5
+      ],
+      "rootAt": [
+        7,
+        0,
+        5
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 1,
+      "module": "base",
+      "note": "底面薄板 1×2 单臂（臂端留粉砖底面）（+x 对角对称）",
+      "status": "confirmed",
+      "evidence": [
+        "lantern_gt_side_flat_1",
+        "lantern_gt_side_flat_2"
+      ]
+    },
+    {
+      "id": "p004",
+      "part": "3023",
+      "color": 378,
+      "at": [
+        1,
+        0,
+        4
+      ],
+      "rootAt": [
+        1,
+        0,
+        4
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 1,
+      "module": "base",
+      "note": "底面薄板 1×2 单臂（臂端留粉砖底面）（-x 对角对称）",
+      "status": "confirmed",
+      "evidence": [
+        "lantern_gt_side_flat_1",
+        "lantern_gt_side_flat_2"
+      ]
+    },
+    {
+      "id": "p005",
+      "part": "3023",
+      "color": 378,
+      "at": [
+        5,
+        0,
+        7
+      ],
+      "rootAt": [
+        5,
+        0,
+        7
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 1,
+      "module": "base",
+      "note": "底面薄板 1×2 单臂（臂端留粉砖底面）（+z 对角对称）",
+      "status": "confirmed",
+      "evidence": [
+        "lantern_gt_side_flat_1",
+        "lantern_gt_side_flat_2"
+      ]
+    },
+    {
+      "id": "p006",
+      "part": "3023",
+      "color": 378,
+      "at": [
+        4,
+        0,
+        1
+      ],
+      "rootAt": [
+        4,
+        0,
+        1
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 1,
+      "module": "base",
+      "note": "底面薄板 1×2 单臂（臂端留粉砖底面）（-z 对角对称）",
+      "status": "confirmed",
+      "evidence": [
+        "lantern_gt_side_flat_1",
+        "lantern_gt_side_flat_2"
+      ]
+    },
+    {
+      "id": "p007",
+      "part": "3001",
+      "color": 31,
+      "at": [
+        3,
+        1,
+        3
+      ],
+      "rootAt": [
+        3,
+        1,
+        3
+      ],
+      "snot": 0,
+      "step": 2,
+      "module": "base",
+      "note": "base 中央平台 2×4（-z 半）",
+      "status": "confirmed",
+      "evidence": [
+        "lantern_gt_side_flat_1",
+        "lantern_gt_side_flat_2"
+      ]
+    },
+    {
+      "id": "p008",
+      "part": "3001",
+      "color": 31,
+      "at": [
+        3,
+        1,
+        5
+      ],
+      "rootAt": [
+        3,
+        1,
+        5
+      ],
+      "snot": 0,
+      "step": 2,
+      "module": "base",
+      "note": "base 中央平台 2×4（+z 半）",
+      "status": "confirmed",
+      "evidence": [
+        "lantern_gt_side_flat_1",
+        "lantern_gt_side_flat_2"
+      ]
+    },
+    {
+      "id": "p009",
+      "part": "3004",
+      "color": 31,
+      "at": [
+        7,
+        1,
+        5
+      ],
+      "rootAt": [
+        7,
+        1,
+        5
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 2,
+      "module": "base",
+      "note": "base 1×2 砖（外侧窄层）（+x 对角对称）",
+      "status": "confirmed",
+      "evidence": [
+        "lantern_gt_side_flat_1",
+        "lantern_gt_side_flat_2"
+      ]
+    },
+    {
+      "id": "p010",
+      "part": "3004",
+      "color": 31,
+      "at": [
+        1,
+        1,
+        4
+      ],
+      "rootAt": [
+        1,
+        1,
+        4
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 2,
+      "module": "base",
+      "note": "base 1×2 砖（外侧窄层）（-x 对角对称）",
+      "status": "confirmed",
+      "evidence": [
+        "lantern_gt_side_flat_1",
+        "lantern_gt_side_flat_2"
+      ]
+    },
+    {
+      "id": "p011",
+      "part": "3004",
+      "color": 31,
+      "at": [
+        5,
+        1,
+        7
+      ],
+      "rootAt": [
+        5,
+        1,
+        7
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 2,
+      "module": "base",
+      "note": "base 1×2 砖（外侧窄层）（+z 对角对称）",
+      "status": "confirmed",
+      "evidence": [
+        "lantern_gt_side_flat_1",
+        "lantern_gt_side_flat_2"
+      ]
+    },
+    {
+      "id": "p012",
+      "part": "3004",
+      "color": 31,
+      "at": [
+        4,
+        1,
+        1
+      ],
+      "rootAt": [
+        4,
+        1,
+        1
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 2,
+      "module": "base",
+      "note": "base 1×2 砖（外侧窄层）（-z 对角对称）",
+      "status": "confirmed",
+      "evidence": [
+        "lantern_gt_side_flat_1",
+        "lantern_gt_side_flat_2"
+      ]
+    },
+    {
+      "id": "p013",
+      "part": "3001",
+      "color": 31,
+      "at": [
+        3,
+        4,
+        3
+      ],
+      "rootAt": [
+        3,
+        4,
+        3
+      ],
+      "snot": 0,
+      "step": 3,
+      "module": "base",
+      "note": "base 中央平台 2×4（-z 半）",
+      "status": "confirmed",
+      "evidence": [
+        "lantern_gt_side_flat_1",
+        "lantern_gt_side_flat_2"
+      ]
+    },
+    {
+      "id": "p014",
+      "part": "3001",
+      "color": 31,
+      "at": [
+        3,
+        4,
+        5
+      ],
+      "rootAt": [
+        3,
+        4,
+        5
+      ],
+      "snot": 0,
+      "step": 3,
+      "module": "base",
+      "note": "base 中央平台 2×4（+z 半）",
+      "status": "confirmed",
+      "evidence": [
+        "lantern_gt_side_flat_1",
+        "lantern_gt_side_flat_2"
+      ]
+    },
+    {
+      "id": "p015",
+      "part": "3622",
+      "color": 31,
+      "at": [
+        7,
+        4,
+        5
+      ],
+      "rootAt": [
+        7,
+        4,
+        5
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 3,
+      "module": "base",
+      "note": "base 1×3 砖（内侧宽层 → 外耳）（+x 对角对称）",
+      "status": "confirmed",
+      "evidence": [
+        "lantern_gt_side_flat_1",
+        "lantern_gt_side_flat_2"
+      ]
+    },
+    {
+      "id": "p016",
+      "part": "3622",
+      "color": 31,
+      "at": [
+        0,
+        4,
+        4
+      ],
+      "rootAt": [
+        0,
+        4,
+        4
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 3,
+      "module": "base",
+      "note": "base 1×3 砖（内侧宽层 → 外耳）（-x 对角对称）",
+      "status": "confirmed",
+      "evidence": [
+        "lantern_gt_side_flat_1",
+        "lantern_gt_side_flat_2"
+      ]
+    },
+    {
+      "id": "p017",
+      "part": "3622",
+      "color": 31,
+      "at": [
+        5,
+        4,
+        7
+      ],
+      "rootAt": [
+        5,
+        4,
+        7
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 3,
+      "module": "base",
+      "note": "base 1×3 砖（内侧宽层 → 外耳）（+z 对角对称）",
+      "status": "confirmed",
+      "evidence": [
+        "lantern_gt_side_flat_1",
+        "lantern_gt_side_flat_2"
+      ]
+    },
+    {
+      "id": "p018",
+      "part": "3622",
+      "color": 31,
+      "at": [
+        4,
+        4,
+        0
+      ],
+      "rootAt": [
+        4,
+        4,
+        0
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 3,
+      "module": "base",
+      "note": "base 1×3 砖（内侧宽层 → 外耳）（-z 对角对称）",
+      "status": "confirmed",
+      "evidence": [
+        "lantern_gt_side_flat_1",
+        "lantern_gt_side_flat_2"
+      ]
+    },
+    {
+      "id": "p019",
+      "part": "3022",
+      "color": 272,
+      "at": [
+        4,
+        7,
+        4
+      ],
+      "rootAt": [
+        4,
+        7,
+        4
+      ],
+      "snot": 0,
+      "step": 4,
+      "module": "base",
+      "note": "base 深蓝托座：中央方板 2×2（镜像自重合）",
+      "status": "confirmed",
+      "evidence": [
+        "lantern_gt_side_flat_1",
+        "lantern_gt_side_flat_2"
+      ]
+    },
+    {
+      "id": "p020",
+      "part": "3023",
+      "color": 272,
+      "at": [
+        6,
+        7,
+        5
+      ],
+      "rootAt": [
+        6,
+        7,
+        5
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 4,
+      "module": "base",
+      "note": "base 深蓝托座：跨接缝绑层 1×2（+x 对角对称）",
+      "status": "confirmed",
+      "evidence": [
+        "lantern_gt_side_flat_1",
+        "lantern_gt_side_flat_2"
+      ]
+    },
+    {
+      "id": "p021",
+      "part": "3023",
+      "color": 272,
+      "at": [
+        2,
+        7,
+        4
+      ],
+      "rootAt": [
+        2,
+        7,
+        4
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 4,
+      "module": "base",
+      "note": "base 深蓝托座：跨接缝绑层 1×2（-x 对角对称）",
+      "status": "confirmed",
+      "evidence": [
+        "lantern_gt_side_flat_1",
+        "lantern_gt_side_flat_2"
+      ]
+    },
+    {
+      "id": "p022",
+      "part": "3023",
+      "color": 272,
+      "at": [
+        5,
+        7,
+        6
+      ],
+      "rootAt": [
+        5,
+        7,
+        6
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 4,
+      "module": "base",
+      "note": "base 深蓝托座：跨接缝绑层 1×2（+z 对角对称）",
+      "status": "confirmed",
+      "evidence": [
+        "lantern_gt_side_flat_1",
+        "lantern_gt_side_flat_2"
+      ]
+    },
+    {
+      "id": "p023",
+      "part": "3023",
+      "color": 272,
+      "at": [
+        4,
+        7,
+        2
+      ],
+      "rootAt": [
+        4,
+        7,
+        2
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 4,
+      "module": "base",
+      "note": "base 深蓝托座：跨接缝绑层 1×2（-z 对角对称）",
+      "status": "confirmed",
+      "evidence": [
+        "lantern_gt_side_flat_1",
+        "lantern_gt_side_flat_2"
+      ]
+    },
+    {
+      "id": "p024",
+      "part": "3022",
+      "color": 272,
+      "at": [
+        4,
+        8,
+        4
+      ],
+      "rootAt": [
+        4,
+        8,
+        4
+      ],
+      "snot": 0,
+      "step": 6,
+      "module": "base",
+      "note": "base 深蓝托座：中央方板 2×2（镜像自重合）",
+      "status": "confirmed",
+      "evidence": [
+        "lantern_gt_side_flat_1",
+        "lantern_gt_side_flat_2"
+      ]
+    },
+    {
+      "id": "p025",
+      "part": "3023",
+      "color": 272,
+      "at": [
+        6,
+        8,
+        5
+      ],
+      "rootAt": [
+        6,
+        8,
+        5
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 6,
+      "module": "base",
+      "note": "base 深蓝托座：跨接缝绑层 1×2（+x 对角对称）",
+      "status": "confirmed",
+      "evidence": [
+        "lantern_gt_side_flat_1",
+        "lantern_gt_side_flat_2"
+      ]
+    },
+    {
+      "id": "p026",
+      "part": "3023",
+      "color": 272,
+      "at": [
+        2,
+        8,
+        4
+      ],
+      "rootAt": [
+        2,
+        8,
+        4
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 6,
+      "module": "base",
+      "note": "base 深蓝托座：跨接缝绑层 1×2（-x 对角对称）",
+      "status": "confirmed",
+      "evidence": [
+        "lantern_gt_side_flat_1",
+        "lantern_gt_side_flat_2"
+      ]
+    },
+    {
+      "id": "p027",
+      "part": "3023",
+      "color": 272,
+      "at": [
+        5,
+        8,
+        6
+      ],
+      "rootAt": [
+        5,
+        8,
+        6
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 6,
+      "module": "base",
+      "note": "base 深蓝托座：跨接缝绑层 1×2（+z 对角对称）",
+      "status": "confirmed",
+      "evidence": [
+        "lantern_gt_side_flat_1",
+        "lantern_gt_side_flat_2"
+      ]
+    },
+    {
+      "id": "p028",
+      "part": "3023",
+      "color": 272,
+      "at": [
+        4,
+        8,
+        2
+      ],
+      "rootAt": [
+        4,
+        8,
+        2
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 6,
+      "module": "base",
+      "note": "base 深蓝托座：跨接缝绑层 1×2（-z 对角对称）",
+      "status": "confirmed",
+      "evidence": [
+        "lantern_gt_side_flat_1",
+        "lantern_gt_side_flat_2"
+      ]
+    },
+    {
+      "id": "p029",
+      "part": "4032",
+      "color": 10,
+      "at": [
+        4,
+        9,
+        4
+      ],
+      "rootAt": [
+        4,
+        9,
+        4
+      ],
+      "snot": 0,
+      "step": 8,
+      "module": "core",
+      "note": "下端绿色圆板 2×2",
+      "status": "confirmed",
+      "evidence": [
+        "lantern_gt_side_flat_1",
+        "lantern_gt_side_flat_2"
+      ]
+    },
+    {
+      "id": "p030",
+      "part": "3941",
+      "color": 4,
+      "at": [
+        4,
+        10,
+        4
+      ],
+      "rootAt": [
+        4,
+        10,
+        4
+      ],
+      "snot": 0,
+      "step": 9,
+      "module": "core",
+      "note": "芯柱第 1/5 节（2×2 圆砖）",
+      "status": "confirmed",
+      "evidence": [
+        "lantern_gt_side_flat_1",
+        "lantern_gt_side_flat_2"
+      ]
+    },
+    {
+      "id": "p031",
+      "part": "3941",
+      "color": 29,
+      "at": [
+        4,
+        13,
+        4
+      ],
+      "rootAt": [
+        4,
+        13,
+        4
+      ],
+      "snot": 0,
+      "step": 10,
+      "module": "core",
+      "note": "芯柱第 2/5 节（2×2 圆砖）",
+      "status": "confirmed",
+      "evidence": [
+        "lantern_gt_side_flat_1",
+        "lantern_gt_side_flat_2"
+      ]
+    },
+    {
+      "id": "p032",
+      "part": "3941",
+      "color": 4,
+      "at": [
+        4,
+        16,
+        4
+      ],
+      "rootAt": [
+        4,
+        16,
+        4
+      ],
+      "snot": 0,
+      "step": 11,
+      "module": "core",
+      "note": "芯柱第 3/5 节（2×2 圆砖）",
+      "status": "confirmed",
+      "evidence": [
+        "lantern_gt_side_flat_1",
+        "lantern_gt_side_flat_2"
+      ]
+    },
+    {
+      "id": "p033",
+      "part": "3941",
+      "color": 29,
+      "at": [
+        4,
+        19,
+        4
+      ],
+      "rootAt": [
+        4,
+        19,
+        4
+      ],
+      "snot": 0,
+      "step": 12,
+      "module": "core",
+      "note": "芯柱第 4/5 节（2×2 圆砖）",
+      "status": "confirmed",
+      "evidence": [
+        "lantern_gt_side_flat_1",
+        "lantern_gt_side_flat_2"
+      ]
+    },
+    {
+      "id": "p034",
+      "part": "3941",
+      "color": 4,
+      "at": [
+        4,
+        22,
+        4
+      ],
+      "rootAt": [
+        4,
+        22,
+        4
+      ],
+      "snot": 0,
+      "step": 13,
+      "module": "core",
+      "note": "芯柱第 5/5 节（2×2 圆砖）",
+      "status": "confirmed",
+      "evidence": [
+        "lantern_gt_side_flat_1",
+        "lantern_gt_side_flat_2"
+      ]
+    },
+    {
+      "id": "p035",
+      "part": "4032",
+      "color": 10,
+      "at": [
+        4,
+        25,
+        4
+      ],
+      "rootAt": [
+        4,
+        25,
+        4
+      ],
+      "snot": 0,
+      "step": 14,
+      "module": "core",
+      "note": "上端绿色圆板 2×2",
+      "status": "confirmed",
+      "evidence": [
+        "lantern_gt_side_flat_1",
+        "lantern_gt_side_flat_2"
+      ]
+    },
+    {
+      "id": "p036",
+      "part": "3022",
+      "color": 272,
+      "at": [
+        4,
+        26,
+        4
+      ],
+      "rootAt": [
+        4,
+        26,
+        4
+      ],
+      "snot": 0,
+      "step": 15,
+      "module": "cap",
+      "note": "cap 深蓝托座：中央方板 2×2（镜像自重合）",
+      "status": "confirmed",
+      "evidence": [
+        "lantern_gt_side_flat_1",
+        "lantern_gt_side_flat_2"
+      ]
+    },
+    {
+      "id": "p037",
+      "part": "3022",
+      "color": 272,
+      "at": [
+        4,
+        27,
+        4
+      ],
+      "rootAt": [
+        4,
+        27,
+        4
+      ],
+      "snot": 0,
+      "step": 16,
+      "module": "cap",
+      "note": "cap 深蓝托座：中央方板 2×2（镜像自重合）",
+      "status": "confirmed",
+      "evidence": [
+        "lantern_gt_side_flat_1",
+        "lantern_gt_side_flat_2"
+      ]
+    },
+    {
+      "id": "p038",
+      "part": "3062b",
+      "color": 29,
+      "at": [
+        8,
+        7,
+        5
+      ],
+      "rootAt": [
+        8,
+        7,
+        5
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 5,
+      "module": "columns",
+      "note": "立柱第 1/7 节 1×1 圆砖（+x 对角对称）",
+      "status": "confirmed",
+      "evidence": [
+        "lantern_gt_side_flat_1",
+        "lantern_gt_side_flat_2"
+      ]
+    },
+    {
+      "id": "p039",
+      "part": "3062b",
+      "color": 29,
+      "at": [
+        1,
+        7,
+        4
+      ],
+      "rootAt": [
+        1,
+        7,
+        4
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 5,
+      "module": "columns",
+      "note": "立柱第 1/7 节 1×1 圆砖（-x 对角对称）",
+      "status": "confirmed",
+      "evidence": [
+        "lantern_gt_side_flat_1",
+        "lantern_gt_side_flat_2"
+      ]
+    },
+    {
+      "id": "p040",
+      "part": "3062b",
+      "color": 29,
+      "at": [
+        5,
+        7,
+        8
+      ],
+      "rootAt": [
+        5,
+        7,
+        8
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 5,
+      "module": "columns",
+      "note": "立柱第 1/7 节 1×1 圆砖（+z 对角对称）",
+      "status": "confirmed",
+      "evidence": [
+        "lantern_gt_side_flat_1",
+        "lantern_gt_side_flat_2"
+      ]
+    },
+    {
+      "id": "p041",
+      "part": "3062b",
+      "color": 29,
+      "at": [
+        4,
+        7,
+        1
+      ],
+      "rootAt": [
+        4,
+        7,
+        1
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 5,
+      "module": "columns",
+      "note": "立柱第 1/7 节 1×1 圆砖（-z 对角对称）",
+      "status": "confirmed",
+      "evidence": [
+        "lantern_gt_side_flat_1",
+        "lantern_gt_side_flat_2"
+      ]
+    },
+    {
+      "id": "p042",
+      "part": "3062b",
+      "color": 29,
+      "at": [
+        8,
+        10,
+        5
+      ],
+      "rootAt": [
+        8,
+        10,
+        5
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 7,
+      "module": "columns",
+      "note": "立柱第 2/7 节 1×1 圆砖（+x 对角对称）",
+      "status": "confirmed",
+      "evidence": [
+        "lantern_gt_side_flat_1",
+        "lantern_gt_side_flat_2"
+      ]
+    },
+    {
+      "id": "p043",
+      "part": "3062b",
+      "color": 29,
+      "at": [
+        1,
+        10,
+        4
+      ],
+      "rootAt": [
+        1,
+        10,
+        4
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 7,
+      "module": "columns",
+      "note": "立柱第 2/7 节 1×1 圆砖（-x 对角对称）",
+      "status": "confirmed",
+      "evidence": [
+        "lantern_gt_side_flat_1",
+        "lantern_gt_side_flat_2"
+      ]
+    },
+    {
+      "id": "p044",
+      "part": "3062b",
+      "color": 29,
+      "at": [
+        5,
+        10,
+        8
+      ],
+      "rootAt": [
+        5,
+        10,
+        8
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 7,
+      "module": "columns",
+      "note": "立柱第 2/7 节 1×1 圆砖（+z 对角对称）",
+      "status": "confirmed",
+      "evidence": [
+        "lantern_gt_side_flat_1",
+        "lantern_gt_side_flat_2"
+      ]
+    },
+    {
+      "id": "p045",
+      "part": "3062b",
+      "color": 29,
+      "at": [
+        4,
+        10,
+        1
+      ],
+      "rootAt": [
+        4,
+        10,
+        1
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 7,
+      "module": "columns",
+      "note": "立柱第 2/7 节 1×1 圆砖（-z 对角对称）",
+      "status": "confirmed",
+      "evidence": [
+        "lantern_gt_side_flat_1",
+        "lantern_gt_side_flat_2"
+      ]
+    },
+    {
+      "id": "p046",
+      "part": "3062b",
+      "color": 29,
+      "at": [
+        8,
+        13,
+        5
+      ],
+      "rootAt": [
+        8,
+        13,
+        5
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 8,
+      "module": "columns",
+      "note": "立柱第 3/7 节 1×1 圆砖（+x 对角对称）",
+      "status": "confirmed",
+      "evidence": [
+        "lantern_gt_side_flat_1",
+        "lantern_gt_side_flat_2"
+      ]
+    },
+    {
+      "id": "p047",
+      "part": "3062b",
+      "color": 29,
+      "at": [
+        1,
+        13,
+        4
+      ],
+      "rootAt": [
+        1,
+        13,
+        4
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 8,
+      "module": "columns",
+      "note": "立柱第 3/7 节 1×1 圆砖（-x 对角对称）",
+      "status": "confirmed",
+      "evidence": [
+        "lantern_gt_side_flat_1",
+        "lantern_gt_side_flat_2"
+      ]
+    },
+    {
+      "id": "p048",
+      "part": "3062b",
+      "color": 29,
+      "at": [
+        5,
+        13,
+        8
+      ],
+      "rootAt": [
+        5,
+        13,
+        8
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 8,
+      "module": "columns",
+      "note": "立柱第 3/7 节 1×1 圆砖（+z 对角对称）",
+      "status": "confirmed",
+      "evidence": [
+        "lantern_gt_side_flat_1",
+        "lantern_gt_side_flat_2"
+      ]
+    },
+    {
+      "id": "p049",
+      "part": "3062b",
+      "color": 29,
+      "at": [
+        4,
+        13,
+        1
+      ],
+      "rootAt": [
+        4,
+        13,
+        1
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 8,
+      "module": "columns",
+      "note": "立柱第 3/7 节 1×1 圆砖（-z 对角对称）",
+      "status": "confirmed",
+      "evidence": [
+        "lantern_gt_side_flat_1",
+        "lantern_gt_side_flat_2"
+      ]
+    },
+    {
+      "id": "p050",
+      "part": "3062b",
+      "color": 29,
+      "at": [
+        8,
+        16,
+        5
+      ],
+      "rootAt": [
+        8,
+        16,
+        5
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 9,
+      "module": "columns",
+      "note": "立柱第 4/7 节 1×1 圆砖（+x 对角对称）",
+      "status": "confirmed",
+      "evidence": [
+        "lantern_gt_side_flat_1",
+        "lantern_gt_side_flat_2"
+      ]
+    },
+    {
+      "id": "p051",
+      "part": "3062b",
+      "color": 29,
+      "at": [
+        1,
+        16,
+        4
+      ],
+      "rootAt": [
+        1,
+        16,
+        4
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 9,
+      "module": "columns",
+      "note": "立柱第 4/7 节 1×1 圆砖（-x 对角对称）",
+      "status": "confirmed",
+      "evidence": [
+        "lantern_gt_side_flat_1",
+        "lantern_gt_side_flat_2"
+      ]
+    },
+    {
+      "id": "p052",
+      "part": "3062b",
+      "color": 29,
+      "at": [
+        5,
+        16,
+        8
+      ],
+      "rootAt": [
+        5,
+        16,
+        8
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 9,
+      "module": "columns",
+      "note": "立柱第 4/7 节 1×1 圆砖（+z 对角对称）",
+      "status": "confirmed",
+      "evidence": [
+        "lantern_gt_side_flat_1",
+        "lantern_gt_side_flat_2"
+      ]
+    },
+    {
+      "id": "p053",
+      "part": "3062b",
+      "color": 29,
+      "at": [
+        4,
+        16,
+        1
+      ],
+      "rootAt": [
+        4,
+        16,
+        1
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 9,
+      "module": "columns",
+      "note": "立柱第 4/7 节 1×1 圆砖（-z 对角对称）",
+      "status": "confirmed",
+      "evidence": [
+        "lantern_gt_side_flat_1",
+        "lantern_gt_side_flat_2"
+      ]
+    },
+    {
+      "id": "p054",
+      "part": "3062b",
+      "color": 29,
+      "at": [
+        8,
+        19,
+        5
+      ],
+      "rootAt": [
+        8,
+        19,
+        5
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 10,
+      "module": "columns",
+      "note": "立柱第 5/7 节 1×1 圆砖（+x 对角对称）",
+      "status": "confirmed",
+      "evidence": [
+        "lantern_gt_side_flat_1",
+        "lantern_gt_side_flat_2"
+      ]
+    },
+    {
+      "id": "p055",
+      "part": "3062b",
+      "color": 29,
+      "at": [
+        1,
+        19,
+        4
+      ],
+      "rootAt": [
+        1,
+        19,
+        4
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 10,
+      "module": "columns",
+      "note": "立柱第 5/7 节 1×1 圆砖（-x 对角对称）",
+      "status": "confirmed",
+      "evidence": [
+        "lantern_gt_side_flat_1",
+        "lantern_gt_side_flat_2"
+      ]
+    },
+    {
+      "id": "p056",
+      "part": "3062b",
+      "color": 29,
+      "at": [
+        5,
+        19,
+        8
+      ],
+      "rootAt": [
+        5,
+        19,
+        8
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 10,
+      "module": "columns",
+      "note": "立柱第 5/7 节 1×1 圆砖（+z 对角对称）",
+      "status": "confirmed",
+      "evidence": [
+        "lantern_gt_side_flat_1",
+        "lantern_gt_side_flat_2"
+      ]
+    },
+    {
+      "id": "p057",
+      "part": "3062b",
+      "color": 29,
+      "at": [
+        4,
+        19,
+        1
+      ],
+      "rootAt": [
+        4,
+        19,
+        1
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 10,
+      "module": "columns",
+      "note": "立柱第 5/7 节 1×1 圆砖（-z 对角对称）",
+      "status": "confirmed",
+      "evidence": [
+        "lantern_gt_side_flat_1",
+        "lantern_gt_side_flat_2"
+      ]
+    },
+    {
+      "id": "p058",
+      "part": "3062b",
+      "color": 29,
+      "at": [
+        8,
+        22,
+        5
+      ],
+      "rootAt": [
+        8,
+        22,
+        5
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 11,
+      "module": "columns",
+      "note": "立柱第 6/7 节 1×1 圆砖（+x 对角对称）",
+      "status": "confirmed",
+      "evidence": [
+        "lantern_gt_side_flat_1",
+        "lantern_gt_side_flat_2"
+      ]
+    },
+    {
+      "id": "p059",
+      "part": "3062b",
+      "color": 29,
+      "at": [
+        1,
+        22,
+        4
+      ],
+      "rootAt": [
+        1,
+        22,
+        4
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 11,
+      "module": "columns",
+      "note": "立柱第 6/7 节 1×1 圆砖（-x 对角对称）",
+      "status": "confirmed",
+      "evidence": [
+        "lantern_gt_side_flat_1",
+        "lantern_gt_side_flat_2"
+      ]
+    },
+    {
+      "id": "p060",
+      "part": "3062b",
+      "color": 29,
+      "at": [
+        5,
+        22,
+        8
+      ],
+      "rootAt": [
+        5,
+        22,
+        8
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 11,
+      "module": "columns",
+      "note": "立柱第 6/7 节 1×1 圆砖（+z 对角对称）",
+      "status": "confirmed",
+      "evidence": [
+        "lantern_gt_side_flat_1",
+        "lantern_gt_side_flat_2"
+      ]
+    },
+    {
+      "id": "p061",
+      "part": "3062b",
+      "color": 29,
+      "at": [
+        4,
+        22,
+        1
+      ],
+      "rootAt": [
+        4,
+        22,
+        1
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 11,
+      "module": "columns",
+      "note": "立柱第 6/7 节 1×1 圆砖（-z 对角对称）",
+      "status": "confirmed",
+      "evidence": [
+        "lantern_gt_side_flat_1",
+        "lantern_gt_side_flat_2"
+      ]
+    },
+    {
+      "id": "p062",
+      "part": "3062b",
+      "color": 29,
+      "at": [
+        8,
+        25,
+        5
+      ],
+      "rootAt": [
+        8,
+        25,
+        5
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 12,
+      "module": "columns",
+      "note": "立柱第 7/7 节 1×1 圆砖（+x 对角对称）",
+      "status": "confirmed",
+      "evidence": [
+        "lantern_gt_side_flat_1",
+        "lantern_gt_side_flat_2"
+      ]
+    },
+    {
+      "id": "p063",
+      "part": "3062b",
+      "color": 29,
+      "at": [
+        1,
+        25,
+        4
+      ],
+      "rootAt": [
+        1,
+        25,
+        4
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 12,
+      "module": "columns",
+      "note": "立柱第 7/7 节 1×1 圆砖（-x 对角对称）",
+      "status": "confirmed",
+      "evidence": [
+        "lantern_gt_side_flat_1",
+        "lantern_gt_side_flat_2"
+      ]
+    },
+    {
+      "id": "p064",
+      "part": "3062b",
+      "color": 29,
+      "at": [
+        5,
+        25,
+        8
+      ],
+      "rootAt": [
+        5,
+        25,
+        8
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 12,
+      "module": "columns",
+      "note": "立柱第 7/7 节 1×1 圆砖（+z 对角对称）",
+      "status": "confirmed",
+      "evidence": [
+        "lantern_gt_side_flat_1",
+        "lantern_gt_side_flat_2"
+      ]
+    },
+    {
+      "id": "p065",
+      "part": "3062b",
+      "color": 29,
+      "at": [
+        4,
+        25,
+        1
+      ],
+      "rootAt": [
+        4,
+        25,
+        1
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 12,
+      "module": "columns",
+      "note": "立柱第 7/7 节 1×1 圆砖（-z 对角对称）",
+      "status": "confirmed",
+      "evidence": [
+        "lantern_gt_side_flat_1",
+        "lantern_gt_side_flat_2"
+      ]
+    },
+    {
+      "id": "p066",
+      "part": "3001",
+      "color": 31,
+      "at": [
+        3,
+        28,
+        3
+      ],
+      "rootAt": [
+        3,
+        28,
+        3
+      ],
+      "snot": 0,
+      "step": 17,
+      "module": "canopy",
+      "note": "canopy 中央平台 2×4（-z 半）",
+      "status": "confirmed",
+      "evidence": [
+        "lantern_gt_side_flat_1",
+        "lantern_gt_side_flat_2"
+      ]
+    },
+    {
+      "id": "p067",
+      "part": "3001",
+      "color": 31,
+      "at": [
+        3,
+        28,
+        5
+      ],
+      "rootAt": [
+        3,
+        28,
+        5
+      ],
+      "snot": 0,
+      "step": 17,
+      "module": "canopy",
+      "note": "canopy 中央平台 2×4（+z 半）",
+      "status": "confirmed",
+      "evidence": [
+        "lantern_gt_side_flat_1",
+        "lantern_gt_side_flat_2"
+      ]
+    },
+    {
+      "id": "p068",
+      "part": "3622",
+      "color": 31,
+      "at": [
+        7,
+        28,
+        5
+      ],
+      "rootAt": [
+        7,
+        28,
+        5
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 13,
+      "module": "canopy",
+      "note": "canopy 1×3 砖（内侧宽层 → 外耳）（+x 对角对称）",
+      "status": "confirmed",
+      "evidence": [
+        "lantern_gt_side_flat_1",
+        "lantern_gt_side_flat_2"
+      ]
+    },
+    {
+      "id": "p069",
+      "part": "3622",
+      "color": 31,
+      "at": [
+        0,
+        28,
+        4
+      ],
+      "rootAt": [
+        0,
+        28,
+        4
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 13,
+      "module": "canopy",
+      "note": "canopy 1×3 砖（内侧宽层 → 外耳）（-x 对角对称）",
+      "status": "confirmed",
+      "evidence": [
+        "lantern_gt_side_flat_1",
+        "lantern_gt_side_flat_2"
+      ]
+    },
+    {
+      "id": "p070",
+      "part": "3622",
+      "color": 31,
+      "at": [
+        5,
+        28,
+        7
+      ],
+      "rootAt": [
+        5,
+        28,
+        7
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 13,
+      "module": "canopy",
+      "note": "canopy 1×3 砖（内侧宽层 → 外耳）（+z 对角对称）",
+      "status": "confirmed",
+      "evidence": [
+        "lantern_gt_side_flat_1",
+        "lantern_gt_side_flat_2"
+      ]
+    },
+    {
+      "id": "p071",
+      "part": "3622",
+      "color": 31,
+      "at": [
+        4,
+        28,
+        0
+      ],
+      "rootAt": [
+        4,
+        28,
+        0
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 13,
+      "module": "canopy",
+      "note": "canopy 1×3 砖（内侧宽层 → 外耳）（-z 对角对称）",
+      "status": "confirmed",
+      "evidence": [
+        "lantern_gt_side_flat_1",
+        "lantern_gt_side_flat_2"
+      ]
+    },
+    {
+      "id": "p072",
+      "part": "3001",
+      "color": 31,
+      "at": [
+        3,
+        31,
+        3
+      ],
+      "rootAt": [
+        3,
+        31,
+        3
+      ],
+      "snot": 0,
+      "step": 18,
+      "module": "canopy",
+      "note": "canopy 中央平台 2×4（-z 半）",
+      "status": "confirmed",
+      "evidence": [
+        "lantern_gt_side_flat_1",
+        "lantern_gt_side_flat_2"
+      ]
+    },
+    {
+      "id": "p073",
+      "part": "3001",
+      "color": 31,
+      "at": [
+        3,
+        31,
+        5
+      ],
+      "rootAt": [
+        3,
+        31,
+        5
+      ],
+      "snot": 0,
+      "step": 18,
+      "module": "canopy",
+      "note": "canopy 中央平台 2×4（+z 半）",
+      "status": "confirmed",
+      "evidence": [
+        "lantern_gt_side_flat_1",
+        "lantern_gt_side_flat_2"
+      ]
+    },
+    {
+      "id": "p074",
+      "part": "3004",
+      "color": 31,
+      "at": [
+        7,
+        31,
+        5
+      ],
+      "rootAt": [
+        7,
+        31,
+        5
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 14,
+      "module": "canopy",
+      "note": "canopy 1×2 砖（外侧窄层）（+x 对角对称）",
+      "status": "confirmed",
+      "evidence": [
+        "lantern_gt_side_flat_1",
+        "lantern_gt_side_flat_2"
+      ]
+    },
+    {
+      "id": "p075",
+      "part": "3004",
+      "color": 31,
+      "at": [
+        1,
+        31,
+        4
+      ],
+      "rootAt": [
+        1,
+        31,
+        4
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 14,
+      "module": "canopy",
+      "note": "canopy 1×2 砖（外侧窄层）（-x 对角对称）",
+      "status": "confirmed",
+      "evidence": [
+        "lantern_gt_side_flat_1",
+        "lantern_gt_side_flat_2"
+      ]
+    },
+    {
+      "id": "p076",
+      "part": "3004",
+      "color": 31,
+      "at": [
+        5,
+        31,
+        7
+      ],
+      "rootAt": [
+        5,
+        31,
+        7
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 14,
+      "module": "canopy",
+      "note": "canopy 1×2 砖（外侧窄层）（+z 对角对称）",
+      "status": "confirmed",
+      "evidence": [
+        "lantern_gt_side_flat_1",
+        "lantern_gt_side_flat_2"
+      ]
+    },
+    {
+      "id": "p077",
+      "part": "3004",
+      "color": 31,
+      "at": [
+        4,
+        31,
+        1
+      ],
+      "rootAt": [
+        4,
+        31,
+        1
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 14,
+      "module": "canopy",
+      "note": "canopy 1×2 砖（外侧窄层）（-z 对角对称）",
+      "status": "confirmed",
+      "evidence": [
+        "lantern_gt_side_flat_1",
+        "lantern_gt_side_flat_2"
+      ]
+    },
+    {
+      "id": "p078",
+      "part": "3020",
+      "color": 31,
+      "at": [
+        3,
+        34,
+        3
+      ],
+      "rootAt": [
+        3,
+        34,
+        3
+      ],
+      "snot": 0,
+      "step": 19,
+      "module": "canopy",
+      "note": "顶部中央盖板 2×4（-z 半）",
+      "status": "confirmed",
+      "evidence": [
+        "lantern_gt_side_flat_1",
+        "lantern_gt_side_flat_2"
+      ]
+    },
+    {
+      "id": "p079",
+      "part": "3020",
+      "color": 31,
+      "at": [
+        3,
+        34,
+        5
+      ],
+      "rootAt": [
+        3,
+        34,
+        5
+      ],
+      "snot": 0,
+      "step": 19,
+      "module": "canopy",
+      "note": "顶部中央盖板 2×4（+z 半）",
+      "status": "confirmed",
+      "evidence": [
+        "lantern_gt_side_flat_1",
+        "lantern_gt_side_flat_2"
+      ]
+    },
+    {
+      "id": "p080",
+      "part": "3021",
+      "color": 31,
+      "at": [
+        3,
+        35,
+        3
+      ],
+      "rootAt": [
+        3,
+        35,
+        3
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 20,
+      "module": "canopy",
+      "note": "淡紫 2×3 板（西北侧，旋转 90° → 2 宽 3 深）",
+      "status": "confirmed",
+      "evidence": [
+        "lantern_gt_side_flat_1",
+        "lantern_gt_side_flat_2"
+      ]
+    },
+    {
+      "id": "p081",
+      "part": "3021",
+      "color": 31,
+      "at": [
+        5,
+        35,
+        3
+      ],
+      "rootAt": [
+        5,
+        35,
+        3
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 20,
+      "module": "canopy",
+      "note": "淡紫 2×3 板（东北侧，关于 x=z 与前者镜像）",
+      "status": "confirmed",
+      "evidence": [
+        "lantern_gt_side_flat_1",
+        "lantern_gt_side_flat_2"
+      ]
+    }
+  ],
+  "steps": [
+    {
+      "n": 1,
+      "title": "y 0 片 · 6 件"
+    },
+    {
+      "n": 2,
+      "title": "y 1 片 · 6 件"
+    },
+    {
+      "n": 3,
+      "title": "y 4 片 · 6 件"
+    },
+    {
+      "n": 4,
+      "title": "y 7 片 · 5 件"
+    },
+    {
+      "n": 5,
+      "title": "y 7 片 · 4 件"
+    },
+    {
+      "n": 6,
+      "title": "y 8 片 · 5 件"
+    },
+    {
+      "n": 7,
+      "title": "y 10 片 · 4 件"
+    },
+    {
+      "n": 8,
+      "title": "y 9–13 片 · 5 件"
+    },
+    {
+      "n": 9,
+      "title": "y 10–16 片 · 5 件"
+    },
+    {
+      "n": 10,
+      "title": "y 13–19 片 · 5 件"
+    },
+    {
+      "n": 11,
+      "title": "y 16–22 片 · 5 件"
+    },
+    {
+      "n": 12,
+      "title": "y 19–25 片 · 5 件"
+    },
+    {
+      "n": 13,
+      "title": "y 22–28 片 · 5 件"
+    },
+    {
+      "n": 14,
+      "title": "y 25–31 片 · 5 件"
+    },
+    {
+      "n": 15,
+      "title": "y 26 片 · 1 件"
+    },
+    {
+      "n": 16,
+      "title": "y 27 片 · 1 件"
+    },
+    {
+      "n": 17,
+      "title": "y 28 片 · 2 件"
+    },
+    {
+      "n": 18,
+      "title": "y 31 片 · 2 件"
+    },
+    {
+      "n": 19,
+      "title": "y 34 片 · 2 件"
+    },
+    {
+      "n": 20,
+      "title": "y 35 片 · 2 件"
+    }
+  ]
+}

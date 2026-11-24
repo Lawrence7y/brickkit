@@ -1,0 +1,2167 @@
+{
+  "format": "brickbuild",
+  "version": "0.2",
+  "meta": {
+    "name": "四翼重装侦察机甲塔 armor_detach 拔出碰撞负样本（P9 冻结）",
+    "author": "Lawrence7y",
+    "createdAt": "2026-10-24",
+    "front": "+z",
+    "description": "固定负样本：P9 修复前的 armor_detach 状态（parts 漏列扣在 p40 上的 p90/p90b/p91，offset 为斜向 [6,0,6]）。validate --motion-audit 必然报 1 条 mech-collision，涉及 9 对碰撞——p40×p59 / p40×p90 / p40×p90b / p40×p91 / p79×p15 / p79×p58 / p79×p59 / p52×p59 / p80×p59。用于 physics-audit 的稳定回归断言。**不要修复此文件**——它存在的意义就是保持缺陷。",
+    "photoSet": "mecha.reference.photos.json",
+    "note": "核心 6 处侧凸点砖经实拍照片与堆叠高度对账确认实物为 22885（1×2×1⅔、单面双排4凸点），原记为 11211 系零件认错 证据照片统一指向 mecha.reference.photos.json（17 张，带 SHA-256），旧 mecha.photos.json 含重复机位与不存在的 media_* 引用，不再作为证据源。",
+    "fixtureOf": "examples/mecha.brick.json"
+  },
+  "modules": [
+    {
+      "id": "legs",
+      "label": "双足合页起落架与夹持式裙甲",
+      "explode": [
+        0,
+        -10,
+        0
+      ],
+      "note": "前后 2×4 双足底座（30414 侧凸点砖挂黑白 2×2 护盾）、红黄灰/绿蓝黄脚踝合页、内侧 4 块 2×2 黑竖板夹持件及横向 2×6 前后裙甲板"
+    },
+    {
+      "id": "core",
+      "label": "中央 SNOT 核心骨架",
+      "explode": [
+        0,
+        0,
+        0
+      ],
+      "note": "由 22885 单面四凸点侧装砖、3176 带圆孔半圆耳板与外挑 48336 合页把柄板组成的中央 SNOT 核心立柱；零件身份与实物对账仍以验收记录为准"
+    },
+    {
+      "id": "front_armor",
+      "label": "正面胸甲与蓝光能量柱",
+      "parent": "core",
+      "explode": [
+        0,
+        0,
+        7
+      ],
+      "note": "正面 (+z) 白色 2×4 横板、99780 倒支架转接 15573 中心单凸点跳线板与竖立的竖纹圆砖蓝光柱"
+    },
+    {
+      "id": "back_armor",
+      "label": "背面胸甲与红光能量柱",
+      "parent": "core",
+      "explode": [
+        0,
+        0,
+        -7
+      ],
+      "note": "背面 (-z) 红棕 2×4 横板、99780 倒支架转接 15573 中心单凸点跳线板与竖立的黑色竖纹圆砖红光柱"
+    },
+    {
+      "id": "right_armor",
+      "label": "左侧双层黑护板与黄光能量柱",
+      "parent": "core",
+      "explode": [
+        -7,
+        0,
+        0
+      ],
+      "note": "正面视角左侧 (-x) 蓝/黄 1×4 夹层板紧贴核心、外层黑色 2×4 竖甲、顶部 15573 中心跳线板锁紧外挑把柄板并竖立浅灰竖纹黄光方灯柱"
+    },
+    {
+      "id": "left_armor",
+      "label": "右侧双层深红护板与红光能量柱",
+      "parent": "core",
+      "explode": [
+        7,
+        0,
+        0
+      ],
+      "note": "正面视角右侧 (+x) 白/红 1×4 夹层板紧贴核心、外层深红 2×4 竖甲、顶部 15573 中心跳线板锁紧外挑把柄板并竖立黑色竖纹红光方灯柱"
+    },
+    {
+      "id": "wings",
+      "label": "四片底孔反扣水平外掠合页翼",
+      "parent": "core",
+      "explode": [
+        0,
+        7,
+        0
+      ],
+      "note": "前侧两片黄色、后侧红与深红 2×4 楔形翼板，背面底孔反扣 63868 端头单水平夹板，夹口向上与核心 48336 把柄圆杆同轴咬合"
+    },
+    {
+      "id": "head",
+      "label": "顶部双斜肩与四色雷达塔",
+      "subassembly": true,
+      "explode": [
+        0,
+        16,
+        0
+      ],
+      "note": "底部 2 片高 99206 侧凸点增高板与 3 片高黑斜肩凑足 5 片（2 格）SNOT 黄金比例，正面扣绿斜砖与黄条、背面扣黄斜砖与黄条，顶部深蓝灰 2×2 圆砖配 4 颗透明圆片"
+    }
+  ],
+  "steps": [
+    {
+      "n": 1,
+      "title": "双足底板（前黄后白）",
+      "note": "铺设前足黄色 2×4 底板与后足白色 2×4 底板"
+    },
+    {
+      "n": 2,
+      "title": "双足 30414 侧凸点承重砖与前后 2×2 护盾",
+      "note": "安装深蓝灰 1×4 基础砖与 30414 侧凸点砖，在前足侧凸点上扣黑色 2×2 光面板、后足侧凸点上扣白色 2×2 光面板"
+    },
+    {
+      "n": 3,
+      "title": "双足彩色合页关节（前红黄灰 / 后绿蓝黄）",
+      "note": "前足安装 1×2 红砖+黄把柄板+灰双水平夹板（同轴咬合），后足安装 1×2 绿砖+蓝把柄板+黄双水平夹板"
+    },
+    {
+      "n": 4,
+      "title": "下部核心柱、内侧 4 块 2×2 黑夹持竖板与 2×6 裙甲",
+      "note": "立起下部 11211 核心砖，前后先扣合 4 块黑色 2×2 竖向夹持板锁紧核心，外侧再扣合前白后黑 2×6 横向裙甲与上下对齐的四角饰片"
+    },
+    {
+      "n": 5,
+      "title": "中段 2×4 黑承重板与四向 SNOT 核心立柱",
+      "note": "铺设 2×4 黑色承重板，在其上方四向围合立起 4 颗 11211 侧凸点核心砖"
+    },
+    {
+      "n": 6,
+      "title": "上段 2×2 承重顶板与四翼外挑把柄挂架",
+      "note": "中央安装 3022 深灰 2×2 顶板，左右两侧向外挑出安装 4 颗 48336 带侧把柄板"
+    },
+    {
+      "n": 7,
+      "title": "正背 2×4 胸甲、15573 跳线板与 4070 车灯砖能量柱",
+      "note": "正背面扣 2×4 胸甲板，在其下排中央扣合 15573 中心跳线板与 4070 内缩车灯砖（利用 4-LDU 内缩面将侧凸点精确定位至第 16 层整数片高），上方竖立竖纹圆砖与透明圆片"
+    },
+    {
+      "n": 8,
+      "title": "左右双层夹心装甲与肩部跳线板能量柱",
+      "note": "先在左右核心侧凸点紧贴扣上蓝/黄、白/红 1×4 夹层板，外层扣黑/深红 2×4 主护板，顶部用 15573 中心跳线板锁住外挑把柄板并竖立左右能量柱"
+    },
+    {
+      "n": 9,
+      "title": "安装四片底孔反扣水平外掠机翼",
+      "note": "在 4 片 2×4 楔形机翼背面内侧底孔反扣 63868 端头单水平夹板，使夹口向上与核心 48336 把柄圆杆同轴咬合，正面 4 颗凸点完全裸露"
+    },
+    {
+      "n": 10,
+      "title": "子组件：99206 凑高底座、左右黑斜肩与前绿后黄斜甲",
+      "note": "用 2 片高的 99206 侧凸点增高板与 3 片高的黑色 45° 斜肩凑成 5 片（2 格）黄金高度，前侧凸点扣绿斜砖与黄条、后侧凸点扣黄斜砖与黄条"
+    },
+    {
+      "n": 11,
+      "title": "子组件：中央 2×2 圆砖与四色透明雷达片",
+      "note": "安装深蓝灰 2×2 圆砖，顶面按实物方位扣上 1 蓝、2 红、1 黄透明圆片"
+    },
+    {
+      "n": 12,
+      "title": "装上顶部双斜肩与四色雷达塔",
+      "attach": "head",
+      "note": "将拼好的顶部雷达塔子组件整体扣合到核心立柱顶端"
+    }
+  ],
+  "parts": [
+    {
+      "id": "p01",
+      "part": "3020",
+      "color": 14,
+      "at": [
+        -1,
+        0,
+        1
+      ],
+      "rot": 0,
+      "step": 1,
+      "module": "legs",
+      "status": "confirmed",
+      "confidence": 0.99,
+      "evidence": [
+        "ref_1792833393279",
+        "ref_1792833393126",
+        "ref_1792834080053"
+      ]
+    },
+    {
+      "id": "p02",
+      "part": "3020",
+      "color": 15,
+      "at": [
+        -1,
+        0,
+        -1
+      ],
+      "rot": 0,
+      "step": 1,
+      "module": "legs",
+      "status": "confirmed",
+      "confidence": 0.99,
+      "evidence": [
+        "ref_1792833393211",
+        "ref_1792833393126",
+        "ref_1792834080053"
+      ]
+    },
+    {
+      "id": "p03a",
+      "part": "3010",
+      "color": 72,
+      "at": [
+        -1,
+        1,
+        1
+      ],
+      "rot": 0,
+      "step": 2,
+      "module": "legs",
+      "status": "confirmed",
+      "confidence": 0.99,
+      "evidence": [
+        "ref_1792833393092",
+        "ref_1792834080053"
+      ]
+    },
+    {
+      "id": "p03",
+      "part": "30414",
+      "color": 72,
+      "at": [
+        -1,
+        1,
+        2
+      ],
+      "rot": 0,
+      "step": 2,
+      "module": "legs",
+      "status": "confirmed",
+      "confidence": 0.99,
+      "evidence": [
+        "ref_1792833393279",
+        "ref_1792833393092",
+        "ref_1792834080053"
+      ]
+    },
+    {
+      "id": "p04a",
+      "part": "3010",
+      "color": 72,
+      "at": [
+        -1,
+        1,
+        0
+      ],
+      "rot": 0,
+      "step": 2,
+      "module": "legs",
+      "status": "confirmed",
+      "confidence": 0.99,
+      "evidence": [
+        "ref_1792833393092",
+        "ref_1792834080053"
+      ]
+    },
+    {
+      "id": "p04",
+      "part": "30414",
+      "color": 72,
+      "at": [
+        -1,
+        1,
+        -1
+      ],
+      "rot": 180,
+      "step": 2,
+      "module": "legs",
+      "status": "confirmed",
+      "confidence": 0.99,
+      "evidence": [
+        "ref_1792833393211",
+        "ref_1792833393092",
+        "ref_1792834080053"
+      ]
+    },
+    {
+      "id": "p05",
+      "part": "3068b",
+      "color": 0,
+      "at": [
+        0,
+        1.5,
+        3
+      ],
+      "rot": 0,
+      "up": "+z",
+      "snot": 0,
+      "step": 2,
+      "module": "legs",
+      "mount": "p03",
+      "status": "confirmed",
+      "confidence": 0.99,
+      "evidence": [
+        "ref_1792833393279"
+      ]
+    },
+    {
+      "id": "p06",
+      "part": "3068b",
+      "color": 15,
+      "at": [
+        0,
+        1.5,
+        -1
+      ],
+      "rot": 0,
+      "up": "-z",
+      "snot": 0,
+      "step": 2,
+      "module": "legs",
+      "mount": "p04",
+      "status": "confirmed",
+      "confidence": 0.99,
+      "evidence": [
+        "ref_1792833393211"
+      ]
+    },
+    {
+      "id": "p07",
+      "part": "3004",
+      "color": 4,
+      "at": [
+        0,
+        4,
+        1
+      ],
+      "rot": 0,
+      "step": 3,
+      "module": "legs",
+      "status": "confirmed",
+      "confidence": 0.99,
+      "evidence": [
+        "ref_1792833393279",
+        "ref_1792834080053"
+      ]
+    },
+    {
+      "id": "p08",
+      "part": "3004",
+      "color": 2,
+      "at": [
+        0,
+        4,
+        0
+      ],
+      "rot": 0,
+      "step": 3,
+      "module": "legs",
+      "status": "confirmed",
+      "confidence": 0.99,
+      "evidence": [
+        "ref_1792833393211",
+        "ref_1792834080053"
+      ]
+    },
+    {
+      "id": "p09",
+      "part": "48336",
+      "color": 14,
+      "at": [
+        0,
+        7,
+        1
+      ],
+      "rot": 0,
+      "step": 3,
+      "module": "legs",
+      "status": "confirmed",
+      "confidence": 0.99,
+      "evidence": [
+        "ref_1792834080053"
+      ]
+    },
+    {
+      "id": "p10",
+      "part": "60470",
+      "color": 72,
+      "at": [
+        -0.5,
+        4.25,
+        2.1
+      ],
+      "rot": 180,
+      "up": "+z",
+      "snot": 0,
+      "step": 3,
+      "module": "legs",
+      "mount": "p09",
+      "status": "confirmed",
+      "confidence": 0.99,
+      "evidence": [
+        "ref_1792834080053"
+      ]
+    },
+    {
+      "id": "p11",
+      "part": "48336",
+      "color": 1,
+      "at": [
+        0,
+        7,
+        0
+      ],
+      "rot": 180,
+      "step": 3,
+      "module": "legs",
+      "status": "confirmed",
+      "confidence": 0.99,
+      "evidence": [
+        "ref_1792834080053"
+      ]
+    },
+    {
+      "id": "p12",
+      "part": "60470",
+      "color": 14,
+      "at": [
+        0.5,
+        4.25,
+        -0.1
+      ],
+      "rot": 0,
+      "up": "-z",
+      "snot": 0,
+      "step": 3,
+      "module": "legs",
+      "mount": "p11",
+      "status": "confirmed",
+      "confidence": 0.99,
+      "evidence": [
+        "ref_1792834080053"
+      ]
+    },
+    {
+      "id": "p13",
+      "part": "22885",
+      "color": 0,
+      "at": [
+        0,
+        8,
+        1
+      ],
+      "rot": 0,
+      "step": 4,
+      "module": "core",
+      "mount": "p09",
+      "status": "confirmed",
+      "confidence": 0.99,
+      "evidence": [
+        "ref_1792834079990",
+        "ref_1792834080134",
+        "ref_1792834080100"
+      ]
+    },
+    {
+      "id": "p14",
+      "part": "22885",
+      "color": 72,
+      "at": [
+        0,
+        8,
+        0
+      ],
+      "rot": 180,
+      "step": 4,
+      "module": "core",
+      "mount": "p11",
+      "status": "confirmed",
+      "confidence": 0.99,
+      "evidence": [
+        "ref_1792834079990",
+        "ref_1792834080134",
+        "ref_1792834080100"
+      ]
+    },
+    {
+      "id": "p82",
+      "part": "3022",
+      "color": 0,
+      "at": [
+        -1,
+        8,
+        2
+      ],
+      "rot": 0,
+      "up": "+z",
+      "snot": 0,
+      "step": 4,
+      "module": "legs",
+      "mount": "p13",
+      "status": "confirmed",
+      "confidence": 0.99,
+      "evidence": [
+        "ref_1792834080053"
+      ]
+    },
+    {
+      "id": "p83",
+      "part": "3022",
+      "color": 0,
+      "at": [
+        1,
+        8,
+        2
+      ],
+      "rot": 0,
+      "up": "+z",
+      "snot": 0,
+      "step": 4,
+      "module": "legs",
+      "mount": "p13",
+      "status": "confirmed",
+      "confidence": 0.99,
+      "evidence": [
+        "ref_1792834080053"
+      ]
+    },
+    {
+      "id": "p15",
+      "part": "3795",
+      "color": 72,
+      "at": [
+        -2,
+        8,
+        2
+      ],
+      "rot": 0,
+      "up": "+z",
+      "snot": 1,
+      "step": 4,
+      "module": "legs",
+      "mount": "p82",
+      "status": "confirmed",
+      "confidence": 0.99,
+      "evidence": [
+        "ref_1792833393279",
+        "ref_1792833393092",
+        "ref_1792834080053"
+      ]
+    },
+    {
+      "id": "p16",
+      "part": "3024",
+      "color": 14,
+      "at": [
+        -2,
+        10.5,
+        2
+      ],
+      "rot": 0,
+      "up": "+z",
+      "snot": 2,
+      "step": 4,
+      "module": "legs",
+      "mount": "p15",
+      "status": "confirmed",
+      "confidence": 0.99,
+      "evidence": [
+        "ref_1792833393279"
+      ]
+    },
+    {
+      "id": "p17",
+      "part": "3024",
+      "color": 14,
+      "at": [
+        -2,
+        8,
+        2
+      ],
+      "rot": 0,
+      "up": "+z",
+      "snot": 2,
+      "step": 4,
+      "module": "legs",
+      "mount": "p15",
+      "status": "confirmed",
+      "confidence": 0.99,
+      "evidence": [
+        "ref_1792833393279"
+      ]
+    },
+    {
+      "id": "p18",
+      "part": "3024",
+      "color": 72,
+      "at": [
+        3,
+        10.5,
+        2
+      ],
+      "rot": 0,
+      "up": "+z",
+      "snot": 2,
+      "step": 4,
+      "module": "legs",
+      "mount": "p15",
+      "status": "confirmed",
+      "confidence": 0.99,
+      "evidence": [
+        "ref_1792833393279"
+      ]
+    },
+    {
+      "id": "p19",
+      "part": "3024",
+      "color": 72,
+      "at": [
+        3,
+        8,
+        2
+      ],
+      "rot": 0,
+      "up": "+z",
+      "snot": 2,
+      "step": 4,
+      "module": "legs",
+      "mount": "p15",
+      "status": "confirmed",
+      "confidence": 0.99,
+      "evidence": [
+        "ref_1792833393279"
+      ]
+    },
+    {
+      "id": "p84",
+      "part": "3022",
+      "color": 0,
+      "at": [
+        -1,
+        8,
+        0
+      ],
+      "rot": 0,
+      "up": "-z",
+      "snot": 0,
+      "step": 4,
+      "module": "legs",
+      "mount": "p14",
+      "status": "confirmed",
+      "confidence": 0.99,
+      "evidence": [
+        "ref_1792834080053"
+      ]
+    },
+    {
+      "id": "p85",
+      "part": "3022",
+      "color": 0,
+      "at": [
+        1,
+        8,
+        0
+      ],
+      "rot": 0,
+      "up": "-z",
+      "snot": 0,
+      "step": 4,
+      "module": "legs",
+      "mount": "p14",
+      "status": "confirmed",
+      "confidence": 0.99,
+      "evidence": [
+        "ref_1792834080053"
+      ]
+    },
+    {
+      "id": "p20",
+      "part": "3795",
+      "color": 0,
+      "at": [
+        -2,
+        8,
+        0
+      ],
+      "rot": 0,
+      "up": "-z",
+      "snot": 1,
+      "step": 4,
+      "module": "legs",
+      "mount": "p84",
+      "status": "confirmed",
+      "confidence": 0.99,
+      "evidence": [
+        "ref_1792833393211",
+        "ref_1792833393092",
+        "ref_1792834080053"
+      ]
+    },
+    {
+      "id": "p21",
+      "part": "3024",
+      "color": 0,
+      "at": [
+        3,
+        10.5,
+        0
+      ],
+      "rot": 0,
+      "up": "-z",
+      "snot": 2,
+      "step": 4,
+      "module": "legs",
+      "mount": "p20",
+      "status": "confirmed",
+      "confidence": 0.99,
+      "evidence": [
+        "ref_1792833393211"
+      ]
+    },
+    {
+      "id": "p22",
+      "part": "3024",
+      "color": 0,
+      "at": [
+        3,
+        8,
+        0
+      ],
+      "rot": 0,
+      "up": "-z",
+      "snot": 2,
+      "step": 4,
+      "module": "legs",
+      "mount": "p20",
+      "status": "confirmed",
+      "confidence": 0.99,
+      "evidence": [
+        "ref_1792833393211"
+      ]
+    },
+    {
+      "id": "p23",
+      "part": "3024",
+      "color": 4,
+      "at": [
+        -2,
+        10.5,
+        0
+      ],
+      "rot": 0,
+      "up": "-z",
+      "snot": 2,
+      "step": 4,
+      "module": "legs",
+      "mount": "p20",
+      "status": "confirmed",
+      "confidence": 0.99,
+      "evidence": [
+        "ref_1792833393211"
+      ]
+    },
+    {
+      "id": "p24",
+      "part": "3024",
+      "color": 4,
+      "at": [
+        -2,
+        8,
+        0
+      ],
+      "rot": 0,
+      "up": "-z",
+      "snot": 2,
+      "step": 4,
+      "module": "legs",
+      "mount": "p20",
+      "status": "confirmed",
+      "confidence": 0.99,
+      "evidence": [
+        "ref_1792833393211"
+      ]
+    },
+    {
+      "id": "p25",
+      "part": "3020",
+      "color": 0,
+      "at": [
+        -1,
+        13,
+        0
+      ],
+      "rot": 0,
+      "step": 5,
+      "module": "core",
+      "status": "confirmed",
+      "confidence": 0.98,
+      "evidence": [
+        "ref_1792834079990",
+        "ref_1792834080134",
+        "ref_1792834080100"
+      ]
+    },
+    {
+      "id": "p26",
+      "part": "22885",
+      "color": 72,
+      "at": [
+        0,
+        14,
+        1
+      ],
+      "rot": 0,
+      "step": 5,
+      "module": "core",
+      "status": "confirmed",
+      "confidence": 0.97,
+      "evidence": [
+        "ref_1792834079990"
+      ]
+    },
+    {
+      "id": "p27",
+      "part": "22885",
+      "color": 0,
+      "at": [
+        0,
+        14,
+        0
+      ],
+      "rot": 180,
+      "step": 5,
+      "module": "core",
+      "status": "confirmed",
+      "confidence": 0.97,
+      "evidence": [
+        "ref_1792834080134"
+      ]
+    },
+    {
+      "id": "p28",
+      "part": "22885",
+      "color": 72,
+      "at": [
+        -1,
+        14,
+        0
+      ],
+      "rot": 270,
+      "step": 5,
+      "module": "core",
+      "status": "confirmed",
+      "confidence": 0.99,
+      "evidence": [
+        "ref_1792834079990"
+      ]
+    },
+    {
+      "id": "p29",
+      "part": "22885",
+      "color": 0,
+      "at": [
+        2,
+        14,
+        0
+      ],
+      "rot": 90,
+      "step": 5,
+      "module": "core",
+      "status": "inferred",
+      "confidence": 0.92,
+      "evidence": [
+        "ref_1792834080134"
+      ],
+      "note": "与左侧 p28 对称的右侧 SNOT 侧凸点砖"
+    },
+    {
+      "id": "p30",
+      "part": "48336",
+      "color": 15,
+      "at": [
+        -2,
+        19,
+        1
+      ],
+      "rot": 0,
+      "step": 6,
+      "module": "core",
+      "status": "confirmed",
+      "confidence": 0.98,
+      "evidence": [
+        "ref_1792834079990",
+        "ref_1792833393092"
+      ]
+    },
+    {
+      "id": "p31",
+      "part": "48336",
+      "color": 15,
+      "at": [
+        2,
+        19,
+        1
+      ],
+      "rot": 0,
+      "step": 6,
+      "module": "core",
+      "status": "confirmed",
+      "confidence": 0.98,
+      "evidence": [
+        "ref_1792833393249"
+      ]
+    },
+    {
+      "id": "p32",
+      "part": "48336",
+      "color": 71,
+      "at": [
+        -2,
+        19,
+        0
+      ],
+      "rot": 180,
+      "step": 6,
+      "module": "core",
+      "status": "confirmed",
+      "confidence": 0.98,
+      "evidence": [
+        "ref_1792834079990",
+        "ref_1792833393092"
+      ]
+    },
+    {
+      "id": "p33",
+      "part": "48336",
+      "color": 71,
+      "at": [
+        2,
+        19,
+        0
+      ],
+      "rot": 180,
+      "step": 6,
+      "module": "core",
+      "status": "confirmed",
+      "confidence": 0.98,
+      "evidence": [
+        "ref_1792834080134",
+        "ref_1792833393249"
+      ]
+    },
+    {
+      "id": "p34",
+      "part": "3022",
+      "color": 72,
+      "at": [
+        0,
+        19,
+        0
+      ],
+      "rot": 0,
+      "step": 6,
+      "module": "core",
+      "status": "confirmed",
+      "confidence": 0.99,
+      "evidence": [
+        "ref_1792834080100",
+        "ref_1792834080134"
+      ]
+    },
+    {
+      "id": "p40",
+      "part": "3020",
+      "color": 71,
+      "at": [
+        -1,
+        14,
+        2
+      ],
+      "rot": 0,
+      "up": "+z",
+      "snot": 0,
+      "step": 7,
+      "module": "front_armor",
+      "mount": "p26",
+      "status": "confirmed",
+      "confidence": 0.99,
+      "evidence": [
+        "ref_1792833393279",
+        "ref_1792833393334",
+        "ref_1792833393410"
+      ]
+    },
+    {
+      "id": "p41",
+      "part": "15573",
+      "color": 71,
+      "at": [
+        0,
+        14,
+        2
+      ],
+      "rot": 0,
+      "up": "+z",
+      "snot": 1,
+      "step": 7,
+      "module": "front_armor",
+      "mount": "p40",
+      "status": "confirmed",
+      "confidence": 0.99,
+      "evidence": [
+        "ref_1792833393279"
+      ]
+    },
+    {
+      "id": "p41a",
+      "part": "4070",
+      "color": 71,
+      "at": [
+        0.5,
+        14,
+        2
+      ],
+      "rot": 180,
+      "up": "+z",
+      "snot": 2,
+      "step": 7,
+      "module": "front_armor",
+      "mount": "p41",
+      "status": "confirmed",
+      "confidence": 0.99,
+      "evidence": [
+        "ref_1792833393279"
+      ]
+    },
+    {
+      "id": "p42",
+      "part": "3062b",
+      "color": 72,
+      "at": [
+        0.5,
+        16,
+        3
+      ],
+      "rot": 0,
+      "up": "+y",
+      "snot": 0,
+      "step": 7,
+      "module": "front_armor",
+      "mount": "p41a",
+      "status": "confirmed",
+      "confidence": 0.99,
+      "evidence": [
+        "ref_1792833393279",
+        "ref_1792833393334"
+      ]
+    },
+    {
+      "id": "p43",
+      "part": "4073",
+      "color": 43,
+      "at": [
+        0.5,
+        19,
+        3
+      ],
+      "rot": 0,
+      "up": "+y",
+      "snot": 0,
+      "step": 7,
+      "module": "front_armor",
+      "mount": "p42",
+      "status": "confirmed",
+      "confidence": 0.99,
+      "evidence": [
+        "ref_1792833393279",
+        "ref_1792833393410"
+      ]
+    },
+    {
+      "id": "p44",
+      "part": "3020",
+      "color": 0,
+      "at": [
+        -1,
+        14,
+        0
+      ],
+      "rot": 0,
+      "up": "-z",
+      "snot": 0,
+      "step": 7,
+      "module": "back_armor",
+      "mount": "p27",
+      "status": "confirmed",
+      "confidence": 0.99,
+      "evidence": [
+        "ref_1792833393211",
+        "ref_1792834080134"
+      ]
+    },
+    {
+      "id": "p45",
+      "part": "15573",
+      "color": 0,
+      "at": [
+        0,
+        14,
+        0
+      ],
+      "rot": 0,
+      "up": "-z",
+      "snot": 1,
+      "step": 7,
+      "module": "back_armor",
+      "mount": "p44",
+      "status": "confirmed",
+      "confidence": 0.99,
+      "evidence": [
+        "ref_1792833393211",
+        "ref_1792834080134"
+      ]
+    },
+    {
+      "id": "p45a",
+      "part": "4070",
+      "color": 0,
+      "at": [
+        0.5,
+        14,
+        0
+      ],
+      "rot": 0,
+      "up": "-z",
+      "snot": 2,
+      "step": 7,
+      "module": "back_armor",
+      "mount": "p45",
+      "status": "confirmed",
+      "confidence": 0.99,
+      "evidence": [
+        "ref_1792833393211",
+        "ref_1792834080134"
+      ]
+    },
+    {
+      "id": "p46",
+      "part": "3062b",
+      "color": 0,
+      "at": [
+        0.5,
+        16,
+        -2
+      ],
+      "rot": 0,
+      "up": "+y",
+      "snot": 0,
+      "step": 7,
+      "module": "back_armor",
+      "mount": "p45a",
+      "status": "confirmed",
+      "confidence": 0.99,
+      "evidence": [
+        "ref_1792833393211",
+        "ref_1792834080134"
+      ]
+    },
+    {
+      "id": "p47",
+      "part": "4073",
+      "color": 36,
+      "at": [
+        0.5,
+        19,
+        -2
+      ],
+      "rot": 0,
+      "up": "+y",
+      "snot": 0,
+      "step": 7,
+      "module": "back_armor",
+      "mount": "p46",
+      "status": "confirmed",
+      "confidence": 0.99,
+      "evidence": [
+        "ref_1792833393211",
+        "ref_1792834080134"
+      ]
+    },
+    {
+      "id": "p76",
+      "part": "3710",
+      "color": 1,
+      "at": [
+        -1,
+        9,
+        1
+      ],
+      "rot": 0,
+      "up": "-x",
+      "snot": 0,
+      "step": 8,
+      "module": "right_armor",
+      "mount": "p28",
+      "status": "confirmed",
+      "confidence": 0.99,
+      "evidence": [
+        "ref_1792833393092",
+        "ref_1792834079990"
+      ]
+    },
+    {
+      "id": "p77",
+      "part": "3710",
+      "color": 14,
+      "at": [
+        -1,
+        9,
+        0
+      ],
+      "rot": 0,
+      "up": "-x",
+      "snot": 0,
+      "step": 8,
+      "module": "right_armor",
+      "mount": "p28",
+      "status": "confirmed",
+      "confidence": 0.99,
+      "evidence": [
+        "ref_1792833393092",
+        "ref_1792834079990"
+      ]
+    },
+    {
+      "id": "p48",
+      "part": "3020",
+      "color": 0,
+      "at": [
+        -1,
+        9,
+        0
+      ],
+      "rot": 0,
+      "up": "-x",
+      "snot": 1,
+      "step": 8,
+      "module": "right_armor",
+      "mount": "p76",
+      "status": "confirmed",
+      "confidence": 0.99,
+      "evidence": [
+        "ref_1792833393092",
+        "ref_1792833393334"
+      ]
+    },
+    {
+      "id": "p49",
+      "part": "15573",
+      "color": 72,
+      "at": [
+        -2,
+        20,
+        0
+      ],
+      "rot": 90,
+      "up": "+y",
+      "snot": 0,
+      "step": 8,
+      "module": "right_armor",
+      "mount": "p30",
+      "status": "confirmed",
+      "confidence": 0.99,
+      "evidence": [
+        "ref_1792833393092",
+        "ref_1792834079990"
+      ]
+    },
+    {
+      "id": "p50",
+      "part": "3062b",
+      "color": 72,
+      "at": [
+        -2,
+        21,
+        0.5
+      ],
+      "rot": 0,
+      "up": "+y",
+      "snot": 0,
+      "step": 8,
+      "module": "right_armor",
+      "mount": "p49",
+      "status": "confirmed",
+      "confidence": 0.99,
+      "evidence": [
+        "ref_1792833393279",
+        "ref_1792833393092"
+      ]
+    },
+    {
+      "id": "p51",
+      "part": "3024",
+      "color": 46,
+      "at": [
+        -2,
+        24,
+        0.5
+      ],
+      "rot": 0,
+      "up": "+y",
+      "snot": 0,
+      "step": 8,
+      "module": "right_armor",
+      "mount": "p50",
+      "status": "confirmed",
+      "confidence": 0.99,
+      "evidence": [
+        "ref_1792833393279",
+        "ref_1792833393092"
+      ]
+    },
+    {
+      "id": "p79",
+      "part": "3710",
+      "color": 15,
+      "at": [
+        3,
+        9,
+        1
+      ],
+      "rot": 0,
+      "up": "+x",
+      "snot": 0,
+      "step": 8,
+      "module": "left_armor",
+      "mount": "p29",
+      "status": "confirmed",
+      "confidence": 0.99,
+      "evidence": [
+        "ref_1792833393249",
+        "ref_1792834080134"
+      ]
+    },
+    {
+      "id": "p80",
+      "part": "3710",
+      "color": 4,
+      "at": [
+        3,
+        9,
+        0
+      ],
+      "rot": 0,
+      "up": "+x",
+      "snot": 0,
+      "step": 8,
+      "module": "left_armor",
+      "mount": "p29",
+      "status": "confirmed",
+      "confidence": 0.99,
+      "evidence": [
+        "ref_1792833393249",
+        "ref_1792834080134"
+      ]
+    },
+    {
+      "id": "p52",
+      "part": "3020",
+      "color": 320,
+      "at": [
+        3,
+        9,
+        0
+      ],
+      "rot": 0,
+      "up": "+x",
+      "snot": 1,
+      "step": 8,
+      "module": "left_armor",
+      "mount": "p79",
+      "status": "confirmed",
+      "confidence": 0.99,
+      "evidence": [
+        "ref_1792833393249",
+        "ref_1792834080134"
+      ]
+    },
+    {
+      "id": "p53",
+      "part": "15573",
+      "color": 72,
+      "at": [
+        3,
+        20,
+        0
+      ],
+      "rot": 90,
+      "up": "+y",
+      "snot": 0,
+      "step": 8,
+      "module": "left_armor",
+      "mount": "p31",
+      "status": "confirmed",
+      "confidence": 0.99,
+      "evidence": [
+        "ref_1792833393249"
+      ]
+    },
+    {
+      "id": "p54",
+      "part": "3062b",
+      "color": 0,
+      "at": [
+        3,
+        21,
+        0.5
+      ],
+      "rot": 0,
+      "up": "+y",
+      "snot": 0,
+      "step": 8,
+      "module": "left_armor",
+      "mount": "p53",
+      "status": "confirmed",
+      "confidence": 0.99,
+      "evidence": [
+        "ref_1792833393279",
+        "ref_1792833393249"
+      ]
+    },
+    {
+      "id": "p55",
+      "part": "3024",
+      "color": 36,
+      "at": [
+        3,
+        24,
+        0.5
+      ],
+      "rot": 0,
+      "up": "+y",
+      "snot": 0,
+      "step": 8,
+      "module": "left_armor",
+      "mount": "p54",
+      "status": "confirmed",
+      "confidence": 0.99,
+      "evidence": [
+        "ref_1792833393279",
+        "ref_1792833393249"
+      ]
+    },
+    {
+      "id": "p56",
+      "part": "63868",
+      "color": 0,
+      "at": [
+        -2,
+        13.75,
+        2.1
+      ],
+      "rot": 180,
+      "up": "+z",
+      "snot": 0,
+      "step": 9,
+      "module": "wings",
+      "mount": "p30",
+      "status": "confirmed",
+      "confidence": 0.99,
+      "evidence": [
+        "ref_1792833393092",
+        "ref_1792834079990"
+      ]
+    },
+    {
+      "id": "p57",
+      "part": "41769",
+      "color": 14,
+      "at": [
+        -5,
+        13.75,
+        2.1
+      ],
+      "rot": 90,
+      "up": "+z",
+      "snot": 1,
+      "step": 9,
+      "module": "wings",
+      "mount": "p56",
+      "status": "confirmed",
+      "confidence": 0.99,
+      "evidence": [
+        "ref_1792833393279",
+        "ref_1792833393092",
+        "ref_1792834079990"
+      ]
+    },
+    {
+      "id": "p58",
+      "part": "63868",
+      "color": 70,
+      "at": [
+        3,
+        13.75,
+        2.1
+      ],
+      "rot": 180,
+      "up": "+z",
+      "snot": 0,
+      "step": 9,
+      "module": "wings",
+      "mount": "p31",
+      "status": "confirmed",
+      "confidence": 0.99,
+      "evidence": [
+        "ref_1792833393249"
+      ]
+    },
+    {
+      "id": "p59",
+      "part": "41770",
+      "color": 14,
+      "at": [
+        3,
+        13.75,
+        2.1
+      ],
+      "rot": 90,
+      "up": "+z",
+      "snot": 1,
+      "step": 9,
+      "module": "wings",
+      "mount": "p58",
+      "status": "confirmed",
+      "confidence": 0.99,
+      "evidence": [
+        "ref_1792833393279",
+        "ref_1792833393249"
+      ]
+    },
+    {
+      "id": "p60",
+      "part": "63868",
+      "color": 4,
+      "at": [
+        -2,
+        13.75,
+        -0.1
+      ],
+      "rot": 0,
+      "up": "-z",
+      "snot": 0,
+      "step": 9,
+      "module": "wings",
+      "mount": "p32",
+      "status": "confirmed",
+      "confidence": 0.99,
+      "evidence": [
+        "ref_1792833393092",
+        "ref_1792834079990"
+      ]
+    },
+    {
+      "id": "p61",
+      "part": "41770",
+      "color": 320,
+      "at": [
+        -5,
+        13.75,
+        -0.1
+      ],
+      "rot": 270,
+      "up": "-z",
+      "snot": 1,
+      "step": 9,
+      "module": "wings",
+      "mount": "p60",
+      "status": "confirmed",
+      "confidence": 0.99,
+      "evidence": [
+        "ref_1792833393092",
+        "ref_1792833393211",
+        "ref_1792834079990"
+      ]
+    },
+    {
+      "id": "p62",
+      "part": "63868",
+      "color": 4,
+      "at": [
+        3,
+        13.75,
+        -0.1
+      ],
+      "rot": 0,
+      "up": "-z",
+      "snot": 0,
+      "step": 9,
+      "module": "wings",
+      "mount": "p33",
+      "status": "confirmed",
+      "confidence": 0.99,
+      "evidence": [
+        "ref_1792833393249",
+        "ref_1792834080134"
+      ]
+    },
+    {
+      "id": "p63",
+      "part": "41769",
+      "color": 4,
+      "at": [
+        3,
+        13.75,
+        -0.1
+      ],
+      "rot": 270,
+      "up": "-z",
+      "snot": 1,
+      "step": 9,
+      "module": "wings",
+      "mount": "p62",
+      "status": "confirmed",
+      "confidence": 0.99,
+      "evidence": [
+        "ref_1792833393211",
+        "ref_1792833393249",
+        "ref_1792834080134"
+      ]
+    },
+    {
+      "id": "p64",
+      "part": "99206",
+      "color": 72,
+      "at": [
+        -1,
+        20,
+        0
+      ],
+      "rot": 0,
+      "step": 10,
+      "module": "head",
+      "status": "confirmed",
+      "confidence": 0.98,
+      "evidence": [
+        "ref_1792833393279",
+        "ref_1792834079990"
+      ]
+    },
+    {
+      "id": "p64b",
+      "part": "99206",
+      "color": 72,
+      "at": [
+        1,
+        20,
+        0
+      ],
+      "rot": 0,
+      "step": 10,
+      "module": "head",
+      "status": "confirmed",
+      "confidence": 0.98,
+      "evidence": [
+        "ref_1792833393279",
+        "ref_1792834080134"
+      ]
+    },
+    {
+      "id": "p65",
+      "part": "3039",
+      "color": 72,
+      "at": [
+        1,
+        22,
+        0
+      ],
+      "rot": 90,
+      "step": 10,
+      "module": "head",
+      "status": "confirmed",
+      "confidence": 0.99,
+      "evidence": [
+        "ref_1792833393279",
+        "ref_1792833393211"
+      ]
+    },
+    {
+      "id": "p66",
+      "part": "3039",
+      "color": 72,
+      "at": [
+        -1,
+        22,
+        0
+      ],
+      "rot": 270,
+      "step": 10,
+      "module": "head",
+      "status": "confirmed",
+      "confidence": 0.99,
+      "evidence": [
+        "ref_1792833393279",
+        "ref_1792833393211"
+      ]
+    },
+    {
+      "id": "p67",
+      "part": "3039",
+      "color": 2,
+      "at": [
+        0,
+        20,
+        2
+      ],
+      "rot": 180,
+      "up": "+z",
+      "snot": 0,
+      "step": 10,
+      "module": "head",
+      "mount": "p64",
+      "status": "confirmed",
+      "confidence": 0.99,
+      "evidence": [
+        "ref_1792833393279",
+        "ref_1792833393092",
+        "ref_1792834079990"
+      ]
+    },
+    {
+      "id": "p68",
+      "part": "3039",
+      "color": 14,
+      "at": [
+        -0.5,
+        20,
+        -2
+      ],
+      "rot": 0,
+      "up": "+y",
+      "snot": 0,
+      "step": 7,
+      "module": "back_armor",
+      "mount": "p47",
+      "status": "confirmed",
+      "confidence": 0.99,
+      "evidence": [
+        "ref_1792833393211",
+        "ref_1792833393092",
+        "ref_1792834080134"
+      ]
+    },
+    {
+      "id": "p74",
+      "part": "3069b",
+      "color": 14,
+      "at": [
+        2,
+        20,
+        2
+      ],
+      "rot": 90,
+      "up": "+z",
+      "snot": 0,
+      "step": 10,
+      "module": "head",
+      "mount": "p64b",
+      "status": "confirmed",
+      "confidence": 0.98,
+      "evidence": [
+        "ref_1792833393279"
+      ]
+    },
+    {
+      "id": "p75",
+      "part": "3069b",
+      "color": 14,
+      "at": [
+        0.5,
+        23,
+        -2
+      ],
+      "rot": 0,
+      "up": "+y",
+      "snot": 0,
+      "step": 7,
+      "module": "back_armor",
+      "mount": "p68",
+      "status": "confirmed",
+      "confidence": 0.98,
+      "evidence": [
+        "ref_1792833393211"
+      ]
+    },
+    {
+      "id": "p69",
+      "part": "3941",
+      "color": 72,
+      "at": [
+        0,
+        25,
+        0
+      ],
+      "rot": 0,
+      "step": 11,
+      "module": "head",
+      "mount": "p65",
+      "status": "confirmed",
+      "confidence": 0.99,
+      "evidence": [
+        "ref_1792833393176",
+        "ref_1792833393279",
+        "ref_1792833393211"
+      ]
+    },
+    {
+      "id": "p70",
+      "part": "4073",
+      "color": 36,
+      "at": [
+        0,
+        28,
+        1
+      ],
+      "rot": 0,
+      "step": 11,
+      "module": "head",
+      "status": "confirmed",
+      "confidence": 0.99,
+      "evidence": [
+        "ref_1792833393176",
+        "ref_1792833393279"
+      ]
+    },
+    {
+      "id": "p71",
+      "part": "4073",
+      "color": 43,
+      "at": [
+        1,
+        28,
+        1
+      ],
+      "rot": 0,
+      "step": 11,
+      "module": "head",
+      "status": "confirmed",
+      "confidence": 0.99,
+      "evidence": [
+        "ref_1792833393176",
+        "ref_1792833393279"
+      ]
+    },
+    {
+      "id": "p72",
+      "part": "4073",
+      "color": 46,
+      "at": [
+        0,
+        28,
+        0
+      ],
+      "rot": 0,
+      "step": 11,
+      "module": "head",
+      "status": "confirmed",
+      "confidence": 0.99,
+      "evidence": [
+        "ref_1792833393176",
+        "ref_1792833393211"
+      ]
+    },
+    {
+      "id": "p73",
+      "part": "4073",
+      "color": 36,
+      "at": [
+        1,
+        28,
+        0
+      ],
+      "rot": 0,
+      "step": 11,
+      "module": "head",
+      "status": "confirmed",
+      "confidence": 0.99,
+      "evidence": [
+        "ref_1792833393176",
+        "ref_1792833393211"
+      ]
+    },
+    {
+      "id": "p90",
+      "part": "3024",
+      "color": 2,
+      "at": [
+        -1,
+        16.5,
+        2.4
+      ],
+      "up": "+z",
+      "rot": 0,
+      "mount": "p40",
+      "stud": 0,
+      "receptor": 0,
+      "step": 9,
+      "module": "front_armor",
+      "status": "uncertain",
+      "confidence": 0.45,
+      "note": "实拍正面偏上有绿色护胸；按 1×1 绿板扣在胸甲上沿凸点近似，件号与尺寸待确认",
+      "evidence": [
+        "ref_1792833393279",
+        "ref_1792833393410",
+        "ref_1792833393382"
+      ]
+    },
+    {
+      "id": "p90b",
+      "part": "3024",
+      "color": 2,
+      "at": [
+        0,
+        16.5,
+        2.4
+      ],
+      "up": "+z",
+      "rot": 0,
+      "mount": "p40",
+      "stud": 2,
+      "receptor": 0,
+      "step": 9,
+      "module": "front_armor",
+      "status": "uncertain",
+      "confidence": 0.45,
+      "note": "与 p90 共同构成实拍中的绿色护胸块",
+      "evidence": [
+        "ref_1792833393279",
+        "ref_1792833393410"
+      ]
+    },
+    {
+      "id": "p91",
+      "part": "3024",
+      "color": 4,
+      "at": [
+        1,
+        16.5,
+        2.4
+      ],
+      "up": "+z",
+      "rot": 0,
+      "mount": "p40",
+      "stud": 4,
+      "receptor": 0,
+      "step": 9,
+      "module": "front_armor",
+      "status": "uncertain",
+      "confidence": 0.35,
+      "note": "实拍右侧可见红色胸块；按 1×1 红板近似，件号与尺寸待确认",
+      "evidence": [
+        "ref_1792833393249",
+        "ref_1792833393334"
+      ]
+    },
+    {
+      "id": "p92",
+      "part": "3023",
+      "color": 0,
+      "at": [
+        -1,
+        16.5,
+        -0.4
+      ],
+      "up": "-z",
+      "mount": "p44",
+      "stud": 1,
+      "receptor": 0,
+      "step": 7,
+      "module": "back_armor",
+      "status": "uncertain",
+      "confidence": 0.4,
+      "note": "实拍背面胸甲比模型厚一层；按 1×2 浅灰板扣在后甲外侧凸点近似，件号与厚度待确认",
+      "evidence": [
+        "ref_1792833393211",
+        "ref_1792833393358"
+      ]
+    },
+    {
+      "id": "p93",
+      "part": "3023",
+      "color": 0,
+      "at": [
+        1,
+        16.5,
+        -0.4
+      ],
+      "up": "-z",
+      "mount": "p44",
+      "stud": 5,
+      "receptor": 0,
+      "step": 7,
+      "module": "back_armor",
+      "status": "uncertain",
+      "confidence": 0.4,
+      "note": "与 p92 共同加厚背面胸甲",
+      "evidence": [
+        "ref_1792833393211"
+      ]
+    }
+  ],
+  "mechanisms": [
+    {
+      "id": "wings_front",
+      "label": "前掠双翼（黄 · 63868 底孔反扣合页）",
+      "type": "hinge",
+      "parts": [
+        "p56",
+        "p57",
+        "p58",
+        "p59"
+      ],
+      "groups": [
+        [
+          "p56",
+          "p57"
+        ],
+        [
+          "p58",
+          "p59"
+        ]
+      ],
+      "pivot": [
+        1,
+        20,
+        2.5
+      ],
+      "axis": [
+        1,
+        0,
+        0
+      ],
+      "range": [
+        -30,
+        0
+      ],
+      "default": 0,
+      "evidence": [
+        "ref_1792833393410",
+        "ref_1792833393334",
+        "ref_1792833393279"
+      ]
+    },
+    {
+      "id": "wings_back",
+      "label": "后掠双翼（红/深红 · 63868 底孔反扣合页）",
+      "type": "hinge",
+      "parts": [
+        "p60",
+        "p61",
+        "p62",
+        "p63"
+      ],
+      "groups": [
+        [
+          "p60",
+          "p61"
+        ],
+        [
+          "p62",
+          "p63"
+        ]
+      ],
+      "pivot": [
+        1,
+        20,
+        -0.5
+      ],
+      "axis": [
+        1,
+        0,
+        0
+      ],
+      "range": [
+        0,
+        30
+      ],
+      "default": 0,
+      "evidence": [
+        "ref_1792833393382",
+        "ref_1792833393358",
+        "ref_1792833393211"
+      ]
+    },
+    {
+      "id": "legs_detach",
+      "label": "双足合页底座与 4×黑竖板夹持裙甲（快拆）",
+      "type": "removable",
+      "parts": [
+        "p01",
+        "p02",
+        "p03a",
+        "p03",
+        "p04a",
+        "p04",
+        "p05",
+        "p06",
+        "p07",
+        "p08",
+        "p09",
+        "p10",
+        "p11",
+        "p12",
+        "p82",
+        "p83",
+        "p15",
+        "p16",
+        "p17",
+        "p18",
+        "p19",
+        "p84",
+        "p85",
+        "p20",
+        "p21",
+        "p22",
+        "p23",
+        "p24"
+      ],
+      "offset": [
+        0,
+        -10,
+        0
+      ],
+      "default": 0,
+      "evidence": [
+        "ref_1792834080134",
+        "ref_1792834080100",
+        "ref_1792834080053"
+      ]
+    },
+    {
+      "id": "armor_detach",
+      "label": "正面胸甲（拆开看核心）",
+      "type": "removable",
+      "parts": [
+        "p40",
+        "p41",
+        "p41a",
+        "p42",
+        "p43",
+        "p79",
+        "p80",
+        "p52",
+        "p53",
+        "p54",
+        "p55"
+      ],
+      "offset": [
+        6,
+        0,
+        6
+      ],
+      "default": 0,
+      "evidence": [
+        "ref_1792834079990",
+        "ref_1792834080134"
+      ]
+    }
+  ]
+}

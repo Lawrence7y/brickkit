@@ -6,13 +6,13 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { partConnectors, partBoxes, boxesCollide, snapPart, partCenter, validate } from '../src/core/core.js';
+import { partConnectors, partBoxes, boxesCollide, snapPart, partCenter, validate, mergeCatalogParts } from '../src/core/core.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const readJSON = (f) => JSON.parse(fs.readFileSync(path.join(ROOT, f), 'utf8'));
 const ext = fs.existsSync(path.join(ROOT, 'catalog/parts-ldraw.json')) ? readJSON('catalog/parts-ldraw.json').parts : {};
-const cat = { parts: { ...ext, ...readJSON('catalog/parts.json').parts }, colors: readJSON('catalog/colors.json').colors };
-const baseCat = { parts: { ...ext, ...readJSON('out/parts-base.json').parts } };
+const cat = { parts: mergeCatalogParts(ext, readJSON('catalog/parts.json').parts), colors: readJSON('catalog/colors.json').colors };
+const baseCat = { parts: mergeCatalogParts(ext, readJSON('out/parts-base.json').parts) };
 const base = readJSON('out/mecha-base.brick.json');
 const baseById = Object.fromEntries(base.parts.map((p) => [p.id, p]));
 const model = readJSON('examples/mecha.brick.json');

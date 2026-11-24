@@ -1,0 +1,66 @@
+{
+  "model": "cottage",
+  "preset": "ortho-minimal",
+  "photos": [
+    {
+      "id": "flat_0",
+      "file": "flat_0.png",
+      "kind": "exterior",
+      "azimuth": 0,
+      "elevation": 0,
+      "roll": 0,
+      "poseSource": "measured",
+      "width": 320,
+      "height": 320,
+      "sha256": "058edf9dbe553bb92fc16d5c21b60a39c7f017151694210fc878114f77ef5eff"
+    },
+    {
+      "id": "flat_90",
+      "file": "flat_90.png",
+      "kind": "exterior",
+      "azimuth": 90,
+      "elevation": 0,
+      "roll": 0,
+      "poseSource": "measured",
+      "width": 320,
+      "height": 320,
+      "sha256": "00f6abb5542cc746f5f7b0e520187b84fcccb40fc7daa691bf59d74e343a8eeb"
+    },
+    {
+      "id": "flat_180",
+      "file": "flat_180.png",
+      "kind": "exterior",
+      "azimuth": 180,
+      "elevation": 0,
+      "roll": 0,
+      "poseSource": "measured",
+      "width": 320,
+      "height": 320,
+      "sha256": "51d37e3add2ed34a48b987cd9871a4f36e6df85bb8f01e415e404129344eb9d6"
+    },
+    {
+      "id": "flat_270",
+      "file": "flat_270.png",
+      "kind": "exterior",
+      "azimuth": 270,
+      "elevation": 0,
+      "roll": 0,
+      "poseSource": "measured",
+      "width": 320,
+      "height": 320,
+      "sha256": "941ac54b79fcb1d191cfd9c11ba15ced0e71e720c4a5bac233af448b45f8c80d"
+    },
+    {
+      "id": "top",
+      "file": "top.png",
+      "kind": "exterior",
+      "azimuth": 0,
+      "elevation": 88,
+      "roll": 0,
+      "poseSource": "measured",
+      "width": 320,
+      "height": 320,
+      "sha256": "8998d1d2c0031232e10d691bf08cee50447f22d1a18fe3c590bc54a455655862"
+    }
+  ]
+}

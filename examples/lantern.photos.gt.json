@@ -1,7 +1,7 @@
 {
   "format": "brickbuild-photos",
-  "version": "1.1",
-  "note": "灯笼实物权威真值照片集（Ground Truth）。包含用户实拍的底座正平视、棚顶正平视与两组侧平视远摄，彻底定案所有几何、颜色与拓扑结构。",
+  "version": "1.2",
+  "note": "灯笼实物真值照片集（Ground Truth）。v10 换员重定案：注释已去掉前序被证伪的「3958 薄板端盖 / 45° 斜装」假设；subject 主体框维持实测可用范围（更紧的框会让 subject-flood 失去背景基准，掩膜反而崩掉）。",
   "capture": {
     "device": "Smartphone Camera",
     "reference": "麦当劳餐垫与纯净背景；零件均为标准乐高砖/板尺寸",
@@ -14,36 +14,64 @@
       "file": "lantern_gt_base_ortho.jpg",
       "sha256": "d29906d10b1bef5f5cde4130980259e43155dc0764967fc5fa49970ecacf9048",
       "kind": "exterior",
-      "azimuth": 0,
+      "azimuth": 225,
       "elevation": -90,
-      "note": "底座端面正对纯平俯拍。显示实心深蓝 6×6 底板、外扣绿色十字（6 块 3023 板拼接接缝）与 4 向外挑粉色支脚。彻底排除中空通孔候选 A 与 3022 假设。"
+      "roll": 270,
+      "subject": [
+        0.27,
+        0.26,
+        0.47,
+        0.51
+      ],
+      "note": "底座端面正对俯拍。可见薄荷绿十字端面（1 块 Brick 厚正交叠砖），4 个外挑臂端露出粉色柱脚，臂间露出深蓝/品红嵌件；十字呈 45° 对角构图（225° 方位角），零件全部正交。"
     },
     {
       "id": "lantern_gt_side_flat_1",
       "file": "lantern_gt_side_flat_1.jpg",
       "sha256": "5a44dc34ba76fab0ad921cadbab60098ed40506f6d8d107c4ed31a10d3c8425a",
       "kind": "exterior",
-      "azimuth": 90,
+      "azimuth": 45,
       "elevation": 0,
-      "note": "侧面正平视远摄 1。清晰展示 4 根立柱严格为 7 节粉色 3062b 圆砖；中央芯柱为 7 节 3941 圆砖（1绿 + 2红 + 1粉 + 1红 + 1粉 + 1红），柱芯两端完全齐平顶满。"
+      "roll": 270,
+      "subject": [
+        0.09,
+        0.17,
+        0.78,
+        0.65
+      ],
+      "note": "侧面正平视远摄 1。灯笼平放桌面时由相邻两臂同时着地，机位约 45° 方位角（上下各两根立柱叠合，中间露出红粉芯柱与朝前的深蓝内法兰）。"
     },
     {
       "id": "lantern_gt_top_ortho",
       "file": "lantern_gt_top_ortho.jpg",
       "sha256": "4fc17d6a650d20440ba554f3497ad13e341970a470291e6206928f64ec2503d2",
       "kind": "exterior",
-      "azimuth": 180,
+      "azimuth": 135,
       "elevation": 90,
-      "note": "棚顶端面正对纯平俯拍。显示两块淡紫 2×3 板 (3021) 并排充满 4×3 内区，外围粉框与第二层高台十字。"
+      "roll": 180,
+      "subject": [
+        0.15,
+        0.3,
+        0.65,
+        0.44
+      ],
+      "note": "棚顶端面正对俯拍。中央两块淡紫 2×3 板并排压在粉色盖板层上，四周 1 格宽外挑臂与臂间深蓝托座露头；十字呈 45° 对角构图（135° 方位角）。本图为竖构图拍摄，实测最佳相机滚转 180°（不是侧视的 270°）。"
     },
     {
       "id": "lantern_gt_side_flat_2",
       "file": "lantern_gt_side_flat_2.jpg",
       "sha256": "3169dd2788fc4efcf2b1ecf5899c1cc220997e881721f09a594752308b1feb4b",
       "kind": "exterior",
-      "azimuth": 0,
+      "azimuth": 225,
       "elevation": 0,
-      "note": "侧面正平视远摄 2（旋转 90° 视角）。测得底座与顶盖两端的品红 (Magenta 26) 边缘嵌件。"
+      "roll": 270,
+      "subject": [
+        0.09,
+        0.17,
+        0.76,
+        0.65
+      ],
+      "note": "侧面正平视远摄 2（与照片 1 相差 180° 对向机位）。模型具 45° 对角双轴镜像对称，225° 与 45° 同为对角轴向且上下立柱成对叠合，两图可交叉验证。"
     }
   ],
   "missing": []

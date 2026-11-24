@@ -1,0 +1,562 @@
+{
+  "kind": "brickkit-photo-benchmark",
+  "schemaVersion": "1.1",
+  "id": "lantern-gt.v1",
+  "hashAlgorithm": "sha1-git-blob-lf-v1",
+  "note": "灯笼 v10 × GT4 照片基准。绑定用 bench/lib/blob-hash.mjs 的跨平台 blob（文本先 CRLF→LF，.dat/.jpg 按原始字节）。任何绑定变化都必须在 --freeze 里显式承接；freeze 不改 expectation / gateProbes / negatives[].expect。",
+  "model": {
+    "path": "examples/lantern.reconstructed.v10.brick.json",
+    "blob": "dece62d22c25c7ab19258911996b0c8a28a062f4",
+    "note": "88 件；validate --seam-audit --motion-audit 0E/0W",
+    "bytes": 43976
+  },
+  "generator": {
+    "path": "scripts/gen-lantern-v10.mjs",
+    "blob": "a10eb054e067452c2369620e457c883ed32ff718",
+    "note": "生成上面那份模型；两者必须同版本冻结，否则无法判断分数差异来自脚本还是手改",
+    "bytes": 13152
+  },
+  "photos": {
+    "manifest": {
+      "path": "examples/lantern.photos.gt.json",
+      "blob": "cb549d933338d8b33427b1d01606f6caa4a71c1d",
+      "bytes": 3026
+    },
+    "dir": "examples/lantern-photos-gt",
+    "note": "4 张仓内实拍（1024×768 / 768×1024，JFIF+ICC，无 EXIF）。清单另登记 12 个 required 机位，仓库里没有——check-photos 的 complete:false 是已知现状，不影响本基准（diff 只对账存在的 4 张）。",
+    "files": [
+      {
+        "name": "lantern_gt_base_ortho.jpg",
+        "path": "examples/lantern-photos-gt/lantern_gt_base_ortho.jpg",
+        "blob": "c1d5e1f0420d90a9c0ca191c03a6ecb5493e3f84",
+        "bytes": 100992
+      },
+      {
+        "name": "lantern_gt_side_flat_1.jpg",
+        "path": "examples/lantern-photos-gt/lantern_gt_side_flat_1.jpg",
+        "blob": "4ebce153fb532d51cde3e2325e257233b1baf2cc",
+        "bytes": 117281
+      },
+      {
+        "name": "lantern_gt_side_flat_2.jpg",
+        "path": "examples/lantern-photos-gt/lantern_gt_side_flat_2.jpg",
+        "blob": "cbd0a24352177622d9b9998fbb3311e6d0758cd3",
+        "bytes": 104843
+      },
+      {
+        "name": "lantern_gt_top_ortho.jpg",
+        "path": "examples/lantern-photos-gt/lantern_gt_top_ortho.jpg",
+        "blob": "5b69a5400ce43ad1e2d22f95970615940271de74",
+        "bytes": 96578
+      }
+    ]
+  },
+  "catalog": {
+    "parts": {
+      "path": "bench/fixtures/lantern-gt.v1.parts.json",
+      "blob": "4497479a7ff64741609e2062d1922295fa0e5d10",
+      "bytes": 125853,
+      "note": "保留原冻结输入的完整字节快照；当前目录继续演进，基准仍读取本槽位指定的相同输入。"
+    },
+    "partsLdraw": {
+      "path": "catalog/parts-ldraw.json",
+      "blob": "cb562115a947e2f65a01fa3e400f19b089f293c2",
+      "bytes": 2911023
+    },
+    "colors": {
+      "path": "catalog/colors.json",
+      "blob": "ac4f51ca31932c07ea0bb8b8b111b4ca166af9b2",
+      "bytes": 4025
+    },
+    "interfaces": {
+      "path": "catalog/interfaces.json",
+      "blob": "c40b74cb0f4d94fb084298d056a752c9fc8e46f6",
+      "bytes": 2036
+    },
+    "ldrawManifest": {
+      "path": "catalog/ldraw/manifest.json",
+      "blob": "a0ce5a4df5d962e73fddb1d46bcafce7c296fce1",
+      "bytes": 211203
+    },
+    "ldrawRoots": [
+      "catalog/ldraw"
+    ],
+    "allowLdrawFull": false,
+    "note": "ldrawRoots 只列已跟踪子集 catalog/ldraw（737 个 .dat，manifest 内 sha256 与磁盘全等）。本机另有 602MB 未跟踪的 catalog/ldraw-full，loader.mjs 默认顺序 full 优先——基准必须显式锁 roots，runner 会独立再烘焙一次比对几何摘要。"
+  },
+  "code": {
+    "diff": {
+      "path": "src/core/diff.js",
+      "blob": "cf7e98da4e245cb6a52ac8514732b9cab5bc87a9",
+      "note": "runDiff / evaluateStructuralGate / JOINT_W / 几何缓存",
+      "bytes": 36851
+    },
+    "diffProvenance": {
+      "path": "src/core/diff-provenance.js",
+      "blob": "509be7c01ead9249551f71d78d5e8644aaf5fc15",
+      "note": "报告输入指纹与实际内存目录/烘焙几何绑定",
+      "bytes": 17213
+    },
+    "rollConsensus": {
+      "path": "src/core/roll-consensus.js",
+      "blob": "086f4f89ca2a8cd519aad3215484b50b288ce7cc",
+      "note": "全局滚转角共识与逐照片滚转解析",
+      "bytes": 7927
+    },
+    "externalPhotoMask": {
+      "path": "src/core/external-photo-mask.js",
+      "blob": "23728506f7cc4ef9cfd87905c9febfcc73198bf0",
+      "note": "外部实拍掩膜的照片与PNG双重内容绑定及几何一致性校验",
+      "bytes": 16541
+    },
+    "core": {
+      "path": "src/core/core.js",
+      "blob": "3840f429c394028f2715f4242d3789824882cdf0",
+      "note": "validate（含 seam/motion/assembly 审计）与 mergeCatalogParts",
+      "bytes": 93008
+    },
+    "photoConvert": {
+      "path": "src/core/photo-convert.js",
+      "blob": "bcde7fb06a743dd4f0ede7f085b2c8ee4ae76554",
+      "note": "diagnoseConversion（层厚/对称/接缝诊断）",
+      "bytes": 21468
+    },
+    "loader": {
+      "path": "src/ldraw/loader.mjs",
+      "blob": "382f758be91e8888a66aafc5483abcdb12fc119d",
+      "note": "buildModelGeometries（LDraw 烘焙）",
+      "bytes": 16272
+    },
+    "ldraw": {
+      "path": "src/ldraw/ldraw.js",
+      "blob": "cb6b074ca5dc59f983943e63bb8622031cfe7275",
+      "note": "safeJoin / refCandidates",
+      "bytes": 52392
+    },
+    "doorInterface": {
+      "path": "src/core/door-interface-report.mjs",
+      "blob": "546219f1b52bb0f8a190ff028662c6cf85076285",
+      "note": "CLI validate 注入的 doorReport（与 CLI 同口径）",
+      "bytes": 8625
+    },
+    "viewerHtml": {
+      "path": "src/core/diff/render-session.js",
+      "blob": "655b743f72cf5bbc5c3f63271c6dbab78d82e3ad",
+      "note": "headless ?shot=1 渲染注模与会话契约（解耦 dist/viewer.html 的 UI CSS/模板/样例漂移）",
+      "bytes": 31537
+    },
+    "diffAttribution": {
+      "path": "src/core/diff/attribution.js",
+      "blob": "9262738af7b75c10e769239ffa4975a59a16c3fe",
+      "note": "diff 评分/结构门禁/归因逻辑（连续 structureSim 与位置门禁）",
+      "bytes": 66693
+    },
+    "diffMetrics": {
+      "path": "src/core/diff/metrics.js",
+      "blob": "4d1a6e92b089d9dc5ad55532b1c18bf41ea199fe",
+      "note": "JOINT_W 权重与位置/颜色网格/对称指标",
+      "bytes": 39094
+    },
+    "diffMaskExtract": {
+      "path": "src/core/diff/mask-extract.js",
+      "blob": "b882a2a866ae254b2438acd8771038bfd16f68cd",
+      "note": "实拍/渲染前景掩膜提取与色调泛洪边界",
+      "bytes": 71294
+    },
+    "poseGeometry": {
+      "path": "src/viewer/pose-geometry.js",
+      "blob": "a2ab0dee977c64e41666f3cdaf7efb0821166825",
+      "note": "查看器/对账共用的实例级姿态几何查找契约（独立于 UI 壳层/CSS/样例）",
+      "bytes": 11011
+    },
+    "blobHash": {
+      "path": "bench/lib/blob-hash.mjs",
+      "blob": "9a2fd42ca8876993685ad6ecdda388a607bdca36",
+      "bytes": 3196
+    },
+    "runner": {
+      "path": "bench/run-photo-benchmark.mjs",
+      "blob": "283cca4e9d344c53c32d4b27b5a89a33abf07275",
+      "bytes": 76885
+    },
+    "test": {
+      "path": "test/photo-benchmark.test.mjs",
+      "blob": "00cff1a22930a89f98bf2f41951fd962e2ce1597",
+      "bytes": 40438
+    },
+    "implementationDoc": {
+      "path": "docs/photo-benchmark-implementation.md",
+      "blob": "ce41125fbd35a36aff15eb3dc53b0e0dc40a35e1",
+      "bytes": 28277
+    }
+  },
+  "config": {
+    "nodeMin": "22.13.0",
+    "diffMode": "joint",
+    "width": 640,
+    "height": 640,
+    "threshold": 0.6,
+    "jointW": {
+      "iou": 0.45,
+      "aspect": 0.1,
+      "color": 0.05,
+      "structure": 0.22,
+      "rawIou": 0.18
+    },
+    "gate": {
+      "scoreMin": 0.48,
+      "silhouetteIoUMin": 0.54,
+      "peripheralIoUMin": 0.42,
+      "structureSimMin": 0.22,
+      "colorSimMin": 0.25,
+      "note": "阈值是 src/core/diff.js 的字面量、没有导出常量；只能靠 gateProbes 做边界探测。runner 每轮都跑这些探针，改动阈值即 exit 2。"
+    },
+    "thicknessThreshold": 0.18,
+    "gateProbes": [
+      {
+        "name": "score",
+        "below": {
+          "row": {
+            "score": 0.4799
+          },
+          "expectPassed": false
+        },
+        "above": [
+          {
+            "row": {
+              "score": 0.4801
+            },
+            "expectPassed": true
+          }
+        ]
+      },
+      {
+        "name": "silhouetteIoU",
+        "below": {
+          "row": {
+            "silhouetteIoU": 0.5399
+          },
+          "expectPassed": false
+        },
+        "above": [
+          {
+            "row": {
+              "silhouetteIoU": 0.54
+            },
+            "expectPassed": true
+          }
+        ]
+      },
+      {
+        "name": "peripheralIoU",
+        "below": {
+          "row": {
+            "peripheralIoU": 0.4199
+          },
+          "expectPassed": false
+        },
+        "above": [
+          {
+            "row": {
+              "peripheralIoU": 0.42
+            },
+            "expectPassed": true
+          }
+        ]
+      },
+      {
+        "name": "structureAndColor",
+        "below": {
+          "row": {
+            "structureSim": 0.21,
+            "colorSim": 0.2
+          },
+          "expectPassed": false
+        },
+        "above": [
+          {
+            "row": {
+              "structureSim": 0.23,
+              "colorSim": 0.2
+            },
+            "expectPassed": true
+          },
+          {
+            "row": {
+              "structureSim": 0.21,
+              "colorSim": 0.26
+            },
+            "expectPassed": true
+          }
+        ]
+      },
+      {
+        "name": "chiralMismatch",
+        "below": {
+          "row": {
+            "chiralMismatch": true
+          },
+          "expectPassed": false
+        },
+        "above": [
+          {
+            "row": {
+              "chiralMismatch": false
+            },
+            "expectPassed": true
+          }
+        ]
+      },
+      {
+        "name": "positionSim-absent-vacuum",
+        "note": "特征化探针：diff.js 在缺 positionSim 时会整段跳过 silhouetteIoU / peripheralIoU / chiralMismatch（hasPos 分支），这种行仍判 passed。这里如实记录该行为；真正的防线是 runner 的 positionSimActive 断言（每条打分行必须有 positionSim）。这条一旦变化说明 diff.js 改了该分支，需要人复核后再改探针。",
+        "below": {
+          "rows": [
+            {
+              "id": "vacuum",
+              "kind": "exterior",
+              "score": 0.9,
+              "silhouetteIoU": 0.1,
+              "structureSim": 0.9,
+              "colorSim": 0.9,
+              "degraded": false
+            }
+          ],
+          "expectPassed": true
+        },
+        "above": []
+      }
+    ]
+  },
+  "expectation": {
+    "catalog": {
+      "mergedPartCountMin": 4609,
+      "curatedProbePart": "3001",
+      "curatedProbeName": "Brick 2 x 4",
+      "note": "合并顺序（parts-ldraw 为骨架 + parts.json 精选覆盖）反了会让精选规范名丢失（parts-ldraw 里是双空格 \"Brick  2 x  4\"），严格同足印表就永远匹配不上——这条断言是那个静默陷阱的前哨。"
+    },
+    "baked": {
+      "parts": 18,
+      "noDatMax": 0,
+      "triangles": 9320,
+      "note": "按 manifest.catalog.ldrawRoots 烘焙的结果；runner 会另起一次 buildModelGeometries 直接烘焙比对 data 摘要，证明没有落到缓存的其它口径（如全量镜像）。"
+    },
+    "validate": {
+      "flags": [
+        "seam-audit",
+        "motion-audit"
+      ],
+      "errors": {},
+      "warnings": {},
+      "parts": 88
+    },
+    "diagnose": {
+      "noRender": {
+        "prescriptionsMin": 5,
+        "modelMeanRelWidthAllZero": true,
+        "note": "no-render 时不建渲染会话，模型侧宽度恒 0 ⇒ 只剩正号【以板代砖告警】。这条同时是负样本 v9 对照的前提：层厚污染只有渲染口径抓得到。"
+      },
+      "rendered": {
+        "prescriptionsMin": 4,
+        "poseCalibrationMin": 4,
+        "modelMeanRelWidthAnyPositive": true,
+        "hasHorizontalAsymmetry": false,
+        "isPinwheelOffset": false,
+        "hasDetachedCantilevers": false,
+        "hasVerticalThroughSeams": false,
+        "orthoHoleCenterPresent": false
+      }
+    },
+    "diff": {
+      "minScore": 0.9,
+      "minPhotoScoreMin": 0.85,
+      "requireGate": true,
+      "requirePositionSim": true,
+      "minValidPhotos": 4,
+      "maxDegraded": 0,
+      "requiredPhotoIds": [
+        "lantern_gt_base_ortho",
+        "lantern_gt_side_flat_1",
+        "lantern_gt_side_flat_2",
+        "lantern_gt_top_ortho"
+      ],
+      "maxMinutes": 6,
+      "note": "minScore 0.90 来自方案 §3.2（不是照抄实测 0.9263）；minPhotoScoreMin 0.85 是「不允许任何单视角塌到门禁线附近」的额外下限，取自 4 张实测 0.9144~0.9405 留出的余量。maxMinutes 只记录不判负。"
+    }
+  },
+  "negatives": [
+    {
+      "id": "lantern-v9",
+      "model": {
+        "path": "examples/lantern.reconstructed.v9.brick.json",
+        "blob": "cf168e09f3ea28a1640da0630a179728e60edda5",
+        "bytes": 34124
+      },
+      "flags": [
+        "seam-audit",
+        "motion-audit"
+      ],
+      "note": "以板代砖/层厚污染样本：diff 与 validate 都抓不到，必须靠渲染口径 diagnose 的负号 thicknessMismatch。",
+      "expect": {
+        "validate": {
+          "flags": [
+            "seam-audit",
+            "motion-audit"
+          ],
+          "errors": {},
+          "warnings": {},
+          "parts": 67
+        },
+        "diff": {
+          "minScore": 0.7,
+          "maxScore": 0.88,
+          "minPhotoScoreMin": 0.7,
+          "requireGate": true,
+          "requirePositionSim": true,
+          "minValidPhotos": 4,
+          "maxDegraded": 0,
+          "yawDelta": 30,
+          "yawTolerance": 0.01
+        },
+        "diagnose": {
+          "noRender": {
+            "prescriptionsMin": 5,
+            "modelMeanRelWidthAllZero": true,
+            "positiveThicknessOnly": true
+          },
+          "rendered": {
+            "minNegativeThickness": 3,
+            "modelMeanRelWidthAnyPositive": true
+          }
+        }
+      }
+    },
+    {
+      "id": "lantern-v10-seam-defects",
+      "model": {
+        "path": "examples/fixtures/lantern.v10.seam-defects.brick.json",
+        "blob": "ccd8e1705971b87e4e47ab2770257cf0f9153262",
+        "bytes": 38889
+      },
+      "flags": [
+        "seam-audit",
+        "motion-audit"
+      ],
+      "note": "P7 修复前的 81 件接缝缺陷版。三个接缝码只由 --seam-audit 产出，只开 --motion-audit 必须全部消失。",
+      "expect": {
+        "validate": {
+          "flags": [
+            "seam-audit",
+            "motion-audit"
+          ],
+          "errors": {},
+          "warnings": {
+            "seam-disconnected": 8,
+            "vertical-through-seam": 4,
+            "cantilever-single-stud": 32
+          },
+          "parts": 81
+        },
+        "flagIsolation": {
+          "flags": [
+            "motion-audit"
+          ],
+          "errors": {},
+          "warnings": {},
+          "mustBeAbsent": [
+            "seam-disconnected",
+            "vertical-through-seam",
+            "cantilever-single-stud"
+          ]
+        }
+      }
+    },
+    {
+      "id": "cottage-pin-incomplete",
+      "model": {
+        "path": "examples/fixtures/cottage.pin-incomplete.brick.json",
+        "blob": "34e7b98ff371c03676fb29cd28e4f6d9cf8323a7",
+        "bytes": 27624
+      },
+      "flags": [
+        "seam-audit",
+        "motion-audit"
+      ],
+      "note": "collision-incomplete 不受任何审计旗标控制（默认就报）；vertical-through-seam 只在 --seam-audit 下出现。",
+      "expect": {
+        "validate": {
+          "flags": [
+            "seam-audit",
+            "motion-audit"
+          ],
+          "errors": {},
+          "warnings": {
+            "collision-incomplete": 1,
+            "vertical-through-seam": 1
+          },
+          "parts": 75
+        },
+        "flagIsolation": {
+          "flags": [
+            "motion-audit"
+          ],
+          "errors": {},
+          "warnings": {
+            "collision-incomplete": 1
+          },
+          "mustBeAbsent": [
+            "vertical-through-seam"
+          ]
+        }
+      }
+    },
+    {
+      "id": "mecha-motion-defect",
+      "model": {
+        "path": "examples/fixtures/mecha.motion-defect.brick.json",
+        "blob": "10a75c98ec09d917ea14ceacb59d8a2908d4893f",
+        "bytes": 42204
+      },
+      "flags": [
+        "seam-audit",
+        "motion-audit"
+      ],
+      "note": "mech-collision 是 error 且必须 --motion-audit；只开 --seam-audit 时它是 0E（这正是必须逐条登记 flags 的原因）。",
+      "expect": {
+        "validate": {
+          "flags": [
+            "seam-audit",
+            "motion-audit"
+          ],
+          "errors": {
+            "mech-collision": 1
+          },
+          "warnings": {
+            "seam-disconnected": 1,
+            "vertical-through-seam": 1
+          },
+          "parts": 88
+        },
+        "flagIsolation": {
+          "flags": [
+            "seam-audit"
+          ],
+          "errors": {},
+          "warnings": {
+            "seam-disconnected": 1,
+            "vertical-through-seam": 1
+          },
+          "mustBeAbsent": [
+            "mech-collision"
+          ]
+        }
+      }
+    }
+  ],
+  "expectationDigest": "088f3ae5261fcee1e6f5b5b15da04e45ef89351a",
+  "frozen": {
+    "at": "2026-11-24T03:51:21.240Z",
+    "reason": "Re-freeze code bindings after 2026-11-22 seam-core, diff metrics/mask-extract refactor and UI v3 integration",
+    "hashAlgorithm": "sha1-git-blob-lf-v1"
+  }
+}
