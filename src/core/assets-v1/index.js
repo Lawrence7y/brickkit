@@ -15,6 +15,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { partConnectors, partBoxes, mergeCatalogParts, FORMAT as LEGACY_FORMAT } from '../core.js';
+import { aggregateFixtures } from './fixtures.js';
+import { normalizeCollisionOverride } from './units.js';
 import {
   gridToLdu, makeConnectorId, makeLegacyIndex, connectorTypeOf,
   MATE_PROFILE_OF, dirToOrientationId, LDU_PER_STUD, LDU_PER_PLATE,
@@ -22,8 +24,26 @@ import {
 
 export const ASSET_INDEX_FORMAT = 'brickkit-asset-index';
 export const ASSET_INDEX_VERSION = '1.0.0';
-export const PART_SCHEMA_VERSION = '1.0.0';
+// 覆盖条目规范版本（catalog-semantics 二期 S2，docs/catalog-semantics-migration-plan.md §3）：
+// 缺省 = legacy@1（只读兼容：collision 单位缺省按格/片应用，绝不默认视为 LDU）；
+// 新条目必须显式 "brickkit-asset-override@2"，且 collision.units ∈ { ldu, grid-plate-corner }。
+export const OVERRIDE_SPEC_V2 = 'brickkit-asset-override@2';
+// 1.1.0：定义新增 fixtureEvidence / capabilities.assemble.connectorTypes+placeableConnectorTypes /
+// capabilities.collide.collisionDeclared 字段（catalog-semantics 一期）。主版本仍为 1，
+// loadDefinition 的主版本检查不拒绝旧 1.0.0 定义；contentHash 翻转由新增字段本身导致（lock.js 不读本常量）。
+export const PART_SCHEMA_VERSION = '1.1.0';
 export const DEFINITION_CONVERTER = 'assets-v1/build-definition@1';
+
+/** 契约连接类型全集（ids.js connectorTypeOf 可产出的全部取值；B3 尾部自检用） */
+export const CONTRACT_CONNECTOR_TYPES = Object.freeze([
+  'stud', 'antistud', 'bar', 'clip', 'pin', 'hole', 'axle', 'rim', 'tyre', 'ball', 'socket', 'minifig-peg', 'minifig-socket',
+]);
+/**
+ * 候选引擎实际实现了配对判定的类型子集（candidates.js matchesStudAntistud：
+ * top|side×antistud、ball×socket）。placeableConnectorTypes = 本件类型 ∩ 此集合，
+ * 与 verified 解耦——未验证只影响 verifiedConnectorTypes，不影响「引擎真能扣」这一事实。
+ */
+export const ENGINE_PLACEABLE_TYPES = Object.freeze(['stud', 'antistud', 'ball', 'socket']);
 
 /** 默认装配 profile（PRD §5.3 建议初值；须先用正/错配对夹具验证后才能冻结） */
 export const DEFAULT_PROFILE = {
@@ -89,7 +109,8 @@ export function readRawCatalog(root, opts = {}) {
   // 必须走唯一合并实现 mergeCatalogParts（字段级继承实测连接器），禁止条目级整条覆盖——
   // 否则精选件（如 48336/63868/60478）在资产定义里会丢掉官方 .dat 实测接口、退回合成位置，
   // 造成 CLI/core 与资产层接口数量与坐标不一致。
-  const mergedDefs = mergeCatalogParts(extDoc.parts || {}, curated.parts || {});
+  // 注意：readRawCatalog 读的是未经覆盖层修改的纯基线目录，故默认禁用自动 overrides 合并。
+  const mergedDefs = mergeCatalogParts(extDoc.parts || {}, curated.parts || {}, { overrides: opts.overrides || {} });
   const merged = {};
   for (const [id, def] of Object.entries(mergedDefs)) {
     const inCurated = Object.hasOwn(curated.parts || {}, id);
@@ -120,7 +141,7 @@ export function readRawCatalog(root, opts = {}) {
  * 关键：不允许一个 checked:true 同时代表 render/collide/assemble。
  *
  * @param {object} def 核心目录条目
- * @param {object} ctx { hasDat?: boolean, datSha256?: string, connectorCount?: number }
+ * @param {object} ctx { hasDat?, datSha256?, connectorCount?, connectorTypes?, assembleVerified?, fixtureVerifiedTypes? }
  */
 export function deriveCapabilities(def, ctx = {}) {
   // —— 渲染 ——
@@ -134,7 +155,13 @@ export function deriveCapabilities(def, ctx = {}) {
   // 缺 vH/dir 的 bracket 会抛错（P0-b 守卫），这类件碰撞不可信。
   let collide;
   if (def.occupies === false) {
-    collide = { state: 'verified', boxCount: 0, note: '声明不占体积（occupies:false），碰撞视为空集' };
+    // A1：声明性豁免不是实测证据，不得给最高级 verified（契约：verified 需有通过的正反用例）
+    collide = {
+      state: 'assumed',
+      boxCount: 0,
+      collisionDeclared: true,
+      note: '声明性豁免：目录声明 occupies:false，引擎碰撞空集（core partBoxes 对该类件返回 []），非实测；不得当作 verified',
+    };
   } else if (def.kind === 'bracket' && (typeof def.vH !== 'number' || (def.dir !== 'up' && def.dir !== 'down'))) {
     collide = { state: 'unsupported', boxCount: 0, note: 'bracket 缺 vH/dir，partBoxes 会拒绝生成包围盒' };
   } else if (Array.isArray(def.boxes) && def.boxes.length) {
@@ -156,23 +183,152 @@ export function deriveCapabilities(def, ctx = {}) {
   }
 
   // —— 装配 ——
-  // 有真实连接器且类型可归类 → measured；无连接器 → unsupported（不能当作可装配）
+  // 有真实连接器且类型可归类 → measured；无连接器 → unsupported（不能当作可装配）。
+  // placeableConnectorTypes（B-2 修订）：与 verified 解耦，只回答「引擎实现了配对、本件这些类型真能被扣合」；
+  // verifiedConnectorTypes（A1 修订）：仅由真实执行的正/负配对夹具产生（ctx.fixtureVerifiedTypes，
+  // 由 buildDefinition 按「该类型全部接口都有 ≥1 正且 ≥1 负」规则计算），不得把未验证类型写进来。
   let assemble;
   if (ctx.connectorCount === 0) {
-    assemble = { state: 'unsupported', verifiedConnectorTypes: [], note: '未生成任何连接器；该件不能参与装配求解' };
+    assemble = {
+      state: 'unsupported',
+      connectorTypes: [],
+      placeableConnectorTypes: [],
+      verifiedConnectorTypes: [],
+      note: '未生成任何连接器；该件不能参与装配求解',
+    };
   } else if (ctx.connectorCount === undefined) {
-    assemble = { state: 'unknown', verifiedConnectorTypes: [], note: '未计算连接器' };
+    assemble = {
+      state: 'unknown',
+      connectorTypes: [],
+      placeableConnectorTypes: [],
+      verifiedConnectorTypes: [],
+      note: '未计算连接器',
+    };
   } else {
     const types = [...new Set((ctx.connectorTypes || []))];
+    const placeable = types.filter((t) => ENGINE_PLACEABLE_TYPES.includes(t));
+    const fixtureVerified = [...new Set(ctx.fixtureVerifiedTypes || [])].filter((t) => types.includes(t));
+    const verified = ctx.assembleVerified ? types : fixtureVerified;
+    const allVerified = types.length > 0 && types.every((t) => verified.includes(t));
     assemble = {
-      state: ctx.assembleVerified ? 'verified' : 'measured',
-      verifiedConnectorTypes: types,
+      state: ctx.assembleVerified || allVerified ? 'verified' : 'measured',
+      connectorTypes: types,
+      placeableConnectorTypes: placeable,
+      verifiedConnectorTypes: verified,
       note: ctx.assembleVerified
-        ? '有通过的正/负配对夹具'
-        : '连接器由 .dat/目录实测生成，尚未跑配对夹具，除已列入 fixture 的类型外不得宣称 verified',
+        ? '有通过的正/负配对夹具（调用方显式声明 verifiedParts）'
+        : allVerified
+          ? `全部连接类型（${types.join('/')}）都有真实执行的正/负配对夹具`
+          : verified.length
+            ? `类型 ${verified.join('/')} 经真实执行的正/负配对夹具验证；其余类型尚未跑夹具，不得宣称 verified`
+            : '连接器由 .dat/目录实测生成，尚未跑配对夹具，除已列入 fixture 的类型外不得宣称 verified',
     };
   }
   return { render, collide, assemble };
+}
+
+/**
+ * A2（P2 修订）：从**规范化 definition**（无 kind/vH/dir/occupies/boxesSource 原始字段）重推导能力。
+ * 仅在 applyOverrides 应用 collision / connectors / connectorGroups 后调用。
+ *
+ * 实现必须镜像 build 时 deriveCapabilities 的分支嵌套（index.js deriveCapabilities）：
+ * occupiesVolume:false 与 state:'unsupported' 先判；多盒分支内部的 measured 判定
+ * （evidence.grade==='measured' 且 complete!==false）必须在 boxes.length>0 分支之内——
+ * 若按映射表行序字面实现会先落多盒分支，4740 仍会得到 inferred/9（v3 漂移⑥）。
+ *
+ * 单位注意（P6）：definitions 基线 collision.boxes 为 LDU，overrides 现存条目为格/片；
+ * 这里只取 boxes.length 参与 state/boxCount，**不做任何坐标级解释**。
+ *
+ * @param {object} definition 规范化定义（buildDefinition / applyOverrides 产物）
+ */
+export function deriveCapabilitiesFromDefinition(definition) {
+  const connCount = connectorCountOf(definition);
+  const connTypes = connectorTypesOf(definition);
+  const collision = definition.collision || {};
+
+  const render = definition.geometry?.kind === 'ldraw-mesh'
+    ? { state: 'measured', geometryKind: 'ldraw-mesh', note: 'catalog/ldraw 中存在对应 .dat，渲染可走官方几何' }
+    : { state: 'inferred', geometryKind: 'parametric', note: '无 .dat 镜像；只能按 kind/size/h 参数化近似，与真实外形有差异' };
+
+  let collide;
+  if (collision.occupiesVolume === false) {
+    collide = {
+      state: 'assumed',
+      boxCount: 0,
+      collisionDeclared: true,
+      note: '声明性豁免：目录声明 occupies:false，引擎碰撞空集（core partBoxes 对该类件返回 []），非实测；不得当作 verified',
+    };
+  } else if (collision.state === 'unsupported') {
+    // needsManualBoxes / bracket 缺参 / partBoxes 抛错三种来源在定义层统一保留 state 与原 note
+    collide = { state: 'unsupported', boxCount: 0, note: collision.note || '碰撞代理不可信（needsManualBoxes / bracket 缺参 / partBoxes 抛错）' };
+  } else if (Array.isArray(collision.boxes) && collision.boxes.length) {
+    const complete = collision.complete !== false;
+    const measured = complete && collision.evidence?.grade === 'measured';
+    collide = {
+      state: measured ? 'measured' : 'inferred',
+      boxCount: collision.boxes.length,
+      note: complete
+        ? `多盒分解（${collision.boxes.length} 盒）；空腔留空由 validate 的 3D 盒检查负责`
+        : `碰撞代理尚不完整：${collision.limitations || '存在未覆盖实体特征'}`,
+    };
+  } else {
+    collide = {
+      state: 'inferred',
+      boxCount: 1,
+      note: '按 kind/size/h 生成的单实心盒；凹形件会高估体积（保守，不产生假阴性穿模，但可能误报）',
+    };
+  }
+
+  const fixtureVerified = fixtureVerifiedTypesOf(definition);
+  let assemble;
+  if (connCount === 0) {
+    assemble = {
+      state: 'unsupported',
+      connectorTypes: [],
+      placeableConnectorTypes: [],
+      verifiedConnectorTypes: [],
+      note: '未生成任何连接器；该件不能参与装配求解',
+    };
+  } else {
+    const placeable = connTypes.filter((t) => ENGINE_PLACEABLE_TYPES.includes(t));
+    const allVerified = connTypes.length > 0 && connTypes.every((t) => fixtureVerified.includes(t));
+    assemble = {
+      state: allVerified ? 'verified' : 'measured',
+      connectorTypes: connTypes,
+      placeableConnectorTypes: placeable,
+      verifiedConnectorTypes: fixtureVerified,
+      note: allVerified
+        ? `全部连接类型（${connTypes.join('/')}）都有真实执行的正/负配对夹具`
+        : fixtureVerified.length
+          ? `类型 ${fixtureVerified.join('/')} 经真实执行的正/负配对夹具验证；其余类型尚未跑夹具，不得宣称 verified`
+          : '连接器由 .dat/目录实测生成，尚未跑配对夹具，除已列入 fixture 的类型外不得宣称 verified',
+    };
+  }
+  return { render, collide, assemble };
+}
+
+/**
+ * B1：从 definition.fixtureEvidence 计算类型级已验证集合。
+ * 规则（不泛化）：类型 T 收录当且仅当 T 的**每一个**接口（含同位置去重后缀变体，共用 baseId 证据）
+ * 都有 positive≥1 且 negative≥1 的真实执行证据。
+ */
+export function fixtureVerifiedTypesOf(definition) {
+  const ev = definition.fixtureEvidence || {};
+  const groups = definition.connectorGroups || [];
+  const out = [];
+  for (const t of connectorTypesOf(definition)) {
+    const gs = groups.filter((g) => g.t === t);
+    if (!gs.length) continue;
+    const ok = gs.every((g) => {
+      const face = g.d && g.d !== '+y' ? { face: g.d } : {};
+      return (g.items || []).every((it) => {
+        const e = ev[makeConnectorId(t, [it[0], it[1], it[2]], face)];
+        return e && e.positive >= 1 && e.negative >= 1;
+      });
+    });
+    if (ok) out.push(t);
+  }
+  return out;
 }
 
 // ---------------------------------------------------------------- 单件定义
@@ -236,6 +392,39 @@ export function buildDefinition(partId, def, opts = {}) {
   const connectorCount = raw.length;
   for (const w of grouped.warnings) warnings.push(w);
 
+  // —— B1（P1 断点①修复）：消费夹具证据 ——
+  // opts.fixtureRefs / opts.fixtureStats 形状：{ [partId]: { [connectorBaseId]: … } }，
+  // 由 fixtures.js 经真实引擎执行后聚合（baseId 与 expandConnectorGroups 的稳定 ID 同源：
+  // makeConnectorId(type, LDU 位置, face)，同位置去重后缀变体共用 baseId）。
+  // 这里只做键归位与类型级 verified 计算，执行语义在 fixtures.js（声明与执行不符不会到达这里）。
+  const fixtureStatsForPart = opts.fixtureStats?.[partId] || null;
+  const fixtureRefsForPart = opts.fixtureRefs?.[partId] || null;
+  let fixtureEvidence = null;
+  let fixtureVerifiedTypes = [];
+  if (fixtureStatsForPart || fixtureRefsForPart) {
+    const ev = {};
+    for (const g of connectorGroups) {
+      const face = g.d && g.d !== '+y' ? { face: g.d } : {};
+      for (const it of g.items) {
+        const baseId = makeConnectorId(g.t, [it[0], it[1], it[2]], face);
+        const stat = fixtureStatsForPart?.[baseId];
+        const refs = fixtureRefsForPart?.[baseId];
+        if (!stat && !refs) continue;
+        const prev = ev[baseId] || { refs: [], positive: 0, negative: 0 };
+        ev[baseId] = {
+          refs: [...new Set([...prev.refs, ...(refs || [])])],
+          positive: Math.max(prev.positive, stat?.positive || 0),
+          negative: Math.max(prev.negative, stat?.negative || 0),
+        };
+      }
+    }
+    if (Object.keys(ev).length) {
+      fixtureEvidence = ev;
+      // 类型级 verified：该类型全部接口都有 ≥1 正且 ≥1 负（接口级证据不得泛化成整类通过）
+      fixtureVerifiedTypes = fixtureVerifiedTypesOf({ connectorGroups, fixtureEvidence: ev });
+    }
+  }
+
   // 碰撞盒：转成 LDU
   let boxesLdu = [];
   let boxesThrew = null;
@@ -254,6 +443,7 @@ export function buildDefinition(partId, def, opts = {}) {
     connectorCount,
     connectorTypes: [...new Set(raw.map((c) => c.type))],
     assembleVerified: Boolean(opts.assembleVerified),
+    fixtureVerifiedTypes,
   });
   if (boxesThrew) capabilities.collide = { state: 'unsupported', boxCount: 0, note: `partBoxes 抛错：${boxesThrew}` };
 
@@ -309,6 +499,8 @@ export function buildDefinition(partId, def, opts = {}) {
     connectorCount,
     connectorGroups,
     capabilities,
+    // B1：逐接口夹具证据（只对有夹具的件存在；参与 contentHash —— 验证声明变了就该重冻结锁）
+    ...(fixtureEvidence ? { fixtureEvidence } : {}),
     provenance: {
       grade: sourceType === 'curated' ? 'measured' : 'inferred',
       method: sourceType === 'curated' ? '精选目录（人工核对 + 官方 .dat 验证）' : 'LDraw 官方 .dat 自动提取',
@@ -361,6 +553,9 @@ export function groupConnectors(raw) {
  * 稳定 ID 生成规则与逐条构建完全一致：type + 语义位置（+ 面标记），
  * 同零件上位置完全重复的接口按 (collection, index) 排序后加 -b/-c 后缀。
  *
+ * 逐接口证据（B1 断点②修复）：默认读 definition.fixtureEvidence（键为 baseId，
+ * 去重后缀变体经 c.baseId 命中同一份证据）；opts.fixtureRefs/fixtureStats 保留为逐 ID 覆盖入口。
+ *
  * @param {object} definition 含 connectorGroups（紧凑）或 connectors（旧完整数组）
  * @param {object} [opts] { fixtureRefs, fixtureStats }
  */
@@ -377,6 +572,10 @@ export function expandConnectorGroups(definition, opts = {}) {
       const ldu = [x, y, z];
       const face = g.d && g.d !== '+y' ? g.d : undefined;
       const id = makeConnectorId(g.t, ldu, face ? { face } : {});
+      const ev = definition.fixtureEvidence?.[id] || null;
+      const optRefs = opts.fixtureRefs?.[id];
+      const optStats = opts.fixtureStats?.[id];
+      const verifiedByFixture = Boolean(ev && ev.positive >= 1 && ev.negative >= 1);
       out.push({
         id,
         type: g.t,
@@ -387,13 +586,15 @@ export function expandConnectorGroups(definition, opts = {}) {
         _core: { kind: g.k, dir: g.d || '+y', axis: g.x },
         legacyIndex: makeLegacyIndex(coll === 0 ? 'studs' : 'receptors', index),
         verification: {
-          status: definition.provenance?.grade === 'measured' ? 'measured' : 'inferred',
-          evidenceRefs: opts.fixtureRefs?.[id] || [],
-          positiveCases: opts.fixtureStats?.[id]?.positive ?? 0,
-          negativeCases: opts.fixtureStats?.[id]?.negative ?? 0,
-          note: definition.provenance?.grade === 'measured'
-            ? '精选目录条目，尺寸经 catalog-verify / 审计流程'
-            : 'LDraw 自动提取条目，几何来自官方 .dat，配对夹具未跑',
+          status: verifiedByFixture ? 'verified' : (definition.provenance?.grade === 'measured' ? 'measured' : 'inferred'),
+          evidenceRefs: (optRefs?.length ? optRefs : (ev?.refs || [])),
+          positiveCases: optStats?.positive ?? ev?.positive ?? 0,
+          negativeCases: optStats?.negative ?? ev?.negative ?? 0,
+          note: verifiedByFixture
+            ? '有真实执行的正/负配对夹具（definition.fixtureEvidence）'
+            : definition.provenance?.grade === 'measured'
+              ? '精选目录条目，尺寸经 catalog-verify / 审计流程'
+              : 'LDraw 自动提取条目，几何来自官方 .dat，配对夹具未跑',
         },
       });
     }
@@ -506,8 +707,20 @@ export function applyOverrides(definition, overrideList = []) {
       rejected.push({ override: ov, reason: `baseRevision 不匹配：期望 ${revision}，覆盖声明 ${ov.baseRevision}` });
       continue;
     }
+    // S2（C5/P6）单位守卫：条目带 spec（v2）时 collision.units 必须显式且合法；
+    // grid-plate-corner 在应用前经唯一换算口（ids.js gridToLdu 语义）转为 LDU；
+    // legacy 条目（无 spec、无 units）按格/片原样应用——缺单位绝不默默视为 LDU。
+    // 守卫失败整条拒绝（all-or-nothing），不做半应用。
+    let guardedCollision = null;
+    if (ov.fields && Object.prototype.hasOwnProperty.call(ov.fields, 'collision')) {
+      const guard = normalizeCollisionOverride(ov.fields.collision, out.geometry?.sizeStud || null, ov.spec);
+      if (!guard.ok) { rejected.push({ override: ov, reason: guard.error }); continue; }
+      guardedCollision = guard;
+    }
     // 只允许覆盖这些顶层字段
     const ALLOWED = new Set(['collision', 'connectors', 'connectorGroups', 'capabilities', 'canonicalFrame', 'geometry', 'aliases']);
+    let needRecap = false;          // A2：collision / connectors 改动后能力字段必须同步重推导
+    let capsOverridden = false;     // 覆盖显式给出 capabilities 时以覆盖为准
     for (const [k, v] of Object.entries(ov.fields || {})) {
       if (!ALLOWED.has(k)) { rejected.push({ override: ov, reason: `字段 ${k} 不允许被覆盖` }); continue; }
       // connectors 允许用完整数组书写（人写覆盖更直观），落盘前压成紧凑分组
@@ -515,21 +728,37 @@ export function applyOverrides(definition, overrideList = []) {
         out.connectorGroups = compactConnectors(v);
         out.connectorCount = v.length;
         delete out.connectors;
+        needRecap = true;
         continue;
       }
       if (k === 'connectorGroups') {
         out.connectorGroups = JSON.parse(JSON.stringify(v));
         out.connectorCount = out.connectorGroups.reduce((s, g) => s + (g.items?.length || 0), 0);
+        needRecap = true;
         continue;
       }
+      if (k === 'collision') {
+        // 守卫已通过：legacy 原样应用；grid-plate-corner 用换算结果（units 已标 ldu + unitsConvertedFrom）
+        needRecap = true;
+        out[k] = JSON.parse(JSON.stringify(guardedCollision ? guardedCollision.value : v));
+        continue;
+      }
+      if (k === 'capabilities') capsOverridden = true;
       out[k] = JSON.parse(JSON.stringify(v));
     }
+    // A2（P2 修复）：覆盖替换 collision/connectors 后重推导 capabilities，
+    // 消除「collision.state='measured'/9 盒而 capabilities.collide 仍 inferred/1 盒」的自相矛盾。
+    // 覆盖显式给出 capabilities 时不重推导（显式声明优先）。
+    if (needRecap && !capsOverridden) out.capabilities = deriveCapabilitiesFromDefinition(out);
     out.overrides = [...(out.overrides || []), ov];
     revision = `${revision}+${ov.author || 'anon'}@${ov.recordedAt || 'undated'}`.slice(0, 120);
     out.revision = revision;
     applied.push({ partId: ov.partId, fields: Object.keys(ov.fields || {}), reason: ov.reason, author: ov.author });
   }
-  if (applied.length) out.contentHash = contentHashOf(out);
+  if (applied.length) {
+    delete out.contentHash;
+    out.contentHash = contentHashOf(out);
+  }
   return { definition: out, applied, rejected };
 }
 
@@ -546,9 +775,22 @@ export function buildIndex(root, opts = {}) {
   const profile = opts.profile || DEFAULT_PROFILE;
   const partIds = Object.keys(raw.merged).sort();
 
+  // B1 断点③：夹具输入端。只在显式传 opts.fixturesDir 时扫描（默认不扫，保证基线确定性）；
+  // 每个 case 在聚合时由 fixtures.js 交给真实候选引擎执行，声明与执行不符记 buildWarning 且不计数。
+  const parts = {};
+  for (const [id, v] of Object.entries(raw.merged)) parts[id] = v.def;
+  let fixtureRefs = opts.fixtureRefs || null;
+  let fixtureStats = opts.fixtureStats || null;
+  const buildWarnings = [];
+  if (opts.fixturesDir) {
+    const agg = aggregateFixtures(root, opts.fixturesDir, { parts });
+    fixtureRefs = agg.fixtureRefs;
+    fixtureStats = agg.fixtureStats;
+    for (const w of agg.warnings) buildWarnings.push({ partId: w.partId, warnings: [w.message] });
+  }
+
   const definitions = new Map();
   const entries = [];
-  const buildWarnings = [];
   for (const partId of partIds) {
     const { def, sourceType } = raw.merged[partId];
     const datInfo = datIndex[partId] || null;
@@ -557,8 +799,8 @@ export function buildIndex(root, opts = {}) {
       sourceHashes: raw.sourceHashes,
       datInfo,
       profile,
-      fixtureRefs: opts.fixtureRefs,
-      fixtureStats: opts.fixtureStats,
+      fixtureRefs,
+      fixtureStats,
       assembleVerified: Boolean(opts.verifiedParts?.has?.(partId) || opts.verifiedParts?.includes?.(partId)),
       recordedAt: opts.recordedAt,
     });
@@ -580,6 +822,49 @@ export function buildIndex(root, opts = {}) {
       connectorCount: connectorCountOf(definition),
       sourceType,
     });
+  }
+
+  // B3 尾部自检：全部定义的装配能力字段与契约一致，越界进 buildWarnings（不静默、不放宽）
+  for (const [partId, definition] of definitions) {
+    const a = definition.capabilities?.assemble;
+    if (!a) continue;
+    const problems = [];
+    for (const t of new Set([...(a.connectorTypes || []), ...(a.placeableConnectorTypes || []), ...(a.verifiedConnectorTypes || [])])) {
+      if (!CONTRACT_CONNECTOR_TYPES.includes(t)) problems.push(`连接类型 ${t} 不在契约枚举内`);
+    }
+    for (const t of a.verifiedConnectorTypes || []) {
+      if (!(a.connectorTypes || []).includes(t)) problems.push(`verifiedConnectorTypes 含 ${t}，但不在 connectorTypes 内`);
+    }
+    for (const t of a.placeableConnectorTypes || []) {
+      if (!ENGINE_PLACEABLE_TYPES.includes(t)) problems.push(`placeableConnectorTypes 含 ${t}，超出引擎可配对类型子集`);
+    }
+    if (problems.length) buildWarnings.push({ partId, warnings: problems });
+  }
+
+  // S2（C5）覆盖条目规范尾部自检：只审计 spec 声明，不在此应用覆盖（应用在 loadDefinition）。
+  // 缺 spec 的条目按 legacy@1 只读兼容，但必须以 buildWarning 显性记账，防止新条目继续无规范落盘。
+  // _archive/ 等子目录不在读取路径上（loadDefinition 只读 overrides/<partId>.json），归档天然失效。
+  if (opts.auditOverrides !== false) {
+    const overridesDir = opts.overridesDir || path.join(root, 'catalog/assets-v1/overrides');
+    if (fs.existsSync(overridesDir)) {
+      for (const name of fs.readdirSync(overridesDir).filter((n) => n.endsWith('.json')).sort()) {
+        const partId = name.replace(/\.json$/, '');
+        let list = null;
+        try { list = JSON.parse(fs.readFileSync(path.join(overridesDir, name), 'utf8')); } catch (e) {
+          buildWarnings.push({ partId, warnings: [`override-audit: 覆盖条目 JSON 解析失败（${e.message}）`] });
+          continue;
+        }
+        for (const ov of (Array.isArray(list) ? list : [list])) {
+          if (!ov || typeof ov !== 'object') continue;
+          if (!ov.spec) {
+            buildWarnings.push({ partId, warnings: ['override-missing-spec: 覆盖条目缺 spec 字段，按 legacy@1（collision 单位缺省=格/片）只读兼容；'
+              + `新条目必须显式 spec=${OVERRIDE_SPEC_V2} 并声明 collision.units`] });
+          } else if (ov.spec !== OVERRIDE_SPEC_V2) {
+            buildWarnings.push({ partId, warnings: [`override-spec-unknown: 覆盖条目 spec=${ov.spec} 不受支持（当前仅 ${OVERRIDE_SPEC_V2}）`] });
+          }
+        }
+      }
+    }
   }
 
   const index = {

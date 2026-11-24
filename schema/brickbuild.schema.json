@@ -15,7 +15,13 @@
   },
   "version": {
    "type": "string",
+   "enum": [
+    "0.3",
+    "0.2",
+    "0.1"
+   ],
    "examples": [
+    "0.3",
     "0.2"
    ]
   },
@@ -65,6 +71,41 @@
      "attach": {
       "type": "string",
       "description": "装配步：把这个子组件（modules[].subassembly=true）整体装到主体上；这一步可以没有零件"
+     }
+    },
+    "additionalProperties": false
+   }
+  },
+  "assemblyAccess": {
+   "type": "array",
+   "description": "补充临时拆装工序；assemblyAudit 会重新校验提起、外部进入与复位的完整连续扫掠，不接受裸声明豁免。",
+   "items": {
+    "type": "object",
+    "required": ["step", "lift", "insertions"],
+    "properties": {
+     "step": {"type": "integer", "minimum": 1},
+     "note": {"type": "string"},
+     "lift": {
+      "type": "object",
+      "required": ["parts", "distance"],
+      "properties": {
+       "parts": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"type": "string"}},
+       "distance": {"type": "number", "exclusiveMinimum": 0, "description": "沿+y提起的距离，单位片"}
+      },
+      "additionalProperties": false
+     },
+     "insertions": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+       "type": "object",
+       "required": ["part", "path"],
+       "properties": {
+        "part": {"type": "string"},
+        "path": {"type": "array", "minItems": 2, "items": {"type": "array", "minItems": 3, "maxItems": 3, "items": {"type": "number"}}, "description": "相对最终位姿的[x格,y片,z格]路径；各段仅单轴平移，起点在工作包围盒外，末点[0,0,0]"}
+       },
+       "additionalProperties": false
+      }
      }
     },
     "additionalProperties": false
@@ -200,6 +241,90 @@
      },
      "note": {
       "type": "string"
+     },
+     "alternatives": {
+      "type": "array",
+      "description": "0.3 候选替换方案列表（供审核向导一键切换预览与选用）",
+      "items": {
+       "type": "object",
+       "required": [
+        "part",
+        "color",
+        "at"
+       ],
+       "properties": {
+        "part": {
+         "type": "string"
+        },
+        "color": {
+         "type": "integer"
+        },
+        "at": {
+         "type": "array",
+         "items": {
+          "type": "number"
+         },
+         "minItems": 3,
+         "maxItems": 3
+        },
+        "rot": {
+         "enum": [
+          0,
+          90,
+          180,
+          270
+         ]
+        },
+        "up": {
+         "enum": [
+          "+y",
+          "-y",
+          "+z",
+          "-z",
+          "+x",
+          "-x"
+         ]
+        },
+        "snot": {
+         "type": "integer"
+        },
+        "reason": {
+         "type": "string"
+        },
+        "confidence": {
+         "type": "number",
+         "minimum": 0,
+         "maximum": 1
+        }
+       }
+      }
+     },
+     "reviewed": {
+      "type": "object",
+      "description": "0.3 人工审核签收记录",
+      "required": [
+       "by",
+       "at",
+       "choice"
+      ],
+      "properties": {
+       "by": {
+        "type": "string"
+       },
+       "at": {
+        "type": "string"
+       },
+       "choice": {
+        "type": "string"
+       },
+       "elapsedMs": {
+        "type": "number",
+        "minimum": 0
+       },
+       "note": {
+        "type": "string"
+       }
+      }
      }
     }
    }

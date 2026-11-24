@@ -156,3 +156,92 @@ export function matchesItemQuery(entry, q) {
   }
   return tokens.every((tok) => matchesSingleToken(entry, tok));
 }
+
+/**
+ * 尺寸与连接器能力综合检索：
+ * @param {object|Array} catalogOrList 零件源（{ parts: ... }，或零件对象字典，或 [id, def] 数组）
+ * @param {string} [query] 尺寸表达式（2x4, 4x2, 1x2x5p, h=3, w=2, l=4）或名称关键词
+ * @param {object} [options] 连接器能力过滤选项：
+ *   hasClips, hasBars, hasSideStuds, hasPins, hasHoles, hasBalls, hasSockets
+ * @returns {Array<{ part: string, zh: string, name: string, kind: string, category: string, size: number[], h: number }>}
+ */
+export function searchByDimensions(catalogOrList, query = '', options = {}) {
+  const partsMap = catalogOrList?.parts || catalogOrList || {};
+  const entries = Array.isArray(partsMap)
+    ? (Array.isArray(partsMap[0]) ? partsMap : partsMap.map((p) => [p.partId || p.part || p.id, p]))
+    : Object.entries(partsMap);
+
+  const {
+    hasClips = false,
+    hasBars = false,
+    hasSideStuds = false,
+    hasPins = false,
+    hasHoles = false,
+    hasBalls = false,
+    hasSockets = false,
+  } = options;
+
+  const results = [];
+  for (const [id, def] of entries) {
+    if (!def) continue;
+    const entry = {
+      partId: id,
+      part: id,
+      zh: def.zh,
+      name: def.name,
+      kind: def.kind,
+      category: def.category,
+      size: def.size,
+      h: def.h,
+      ...(def.sideFaces ? { sideFaces: def.sideFaces } : {}),
+      ...(def.auto ? { auto: true } : {}),
+    };
+
+    if (query && !matchesItemQuery(entry, query)) {
+      continue;
+    }
+
+    if (hasClips) {
+      const ok = def.kind === 'clip' || (Array.isArray(def.clips) && def.clips.length > 0);
+      if (!ok) continue;
+    }
+    if (hasBars) {
+      const ok = def.kind === 'bar' || def.kind === 'barplate' || (Array.isArray(def.bars) && def.bars.length > 0);
+      if (!ok) continue;
+    }
+    if (hasSideStuds) {
+      const ok = def.kind === 'snot' || (Array.isArray(def.sideFaces) && def.sideFaces.length > 0) || (Array.isArray(def.sideStuds) && def.sideStuds.length > 0);
+      if (!ok) continue;
+    }
+    if (hasPins) {
+      const ok = (Array.isArray(def.pins) && def.pins.length > 0)
+        || (typeof def.pins === 'number' && def.pins > 0)
+        || (Array.isArray(def.pinsMeasured) && def.pinsMeasured.length > 0)
+        || def.kind === 'pin';
+      if (!ok) continue;
+    }
+    if (hasHoles) {
+      const ok = Boolean(
+        (typeof def.holes === 'number' && def.holes > 0)
+        || (Array.isArray(def.holes) && def.holes.length > 0)
+        || (Array.isArray(def.holesMeasured) && def.holesMeasured.length > 0)
+        || (typeof def.axleHoles === 'number' && def.axleHoles > 0)
+        || (Array.isArray(def.axleHoles) && def.axleHoles.length > 0)
+        || (Array.isArray(def.axleHolesMeasured) && def.axleHolesMeasured.length > 0)
+      );
+      if (!ok) continue;
+    }
+    if (hasBalls) {
+      const ok = Array.isArray(def.balls) && def.balls.length > 0;
+      if (!ok) continue;
+    }
+    if (hasSockets) {
+      const ok = Array.isArray(def.sockets) && def.sockets.length > 0;
+      if (!ok) continue;
+    }
+
+    results.push(entry);
+  }
+  return results;
+}
+

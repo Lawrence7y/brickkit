@@ -245,6 +245,23 @@ function legacyIndexOf(connectorId, coreCollection) {
   return idx >= 0 ? idx : null;
 }
 
+/**
+ * 切片 C（P5 修订，G6）：识别「带同位置去重后缀的契约 ID」并给出诊断提示。
+ * 只改诊断消息，不改判定行为：带 -b/-c 后缀的契约 ID 在 legacyIndexOf 里解析为 null
+ * （末段非 LDU 刻度），这是**刻意的显式失败**——若剥后缀按位置匹配，会对同位置重复接口
+ * 静默误指到第一个（契约 ID 路径无 legacyIndex 兜底，见 docs/catalog-semantics-implementation-plan.md §1.6）。
+ * 返回 '' 表示不像去重后缀 ID；否则返回追加到 unknown-connector 消息末尾的提示语。
+ */
+function dedupSuffixHint(connectorId) {
+  const m = String(connectorId || '').match(/^(.+)-([a-z]{1,2})$/);
+  if (!m) return '';
+  // 剥后缀后必须仍是「契约 ID 形状」（末 3 段为 LDU 千分位刻度），才提示是去重后缀问题
+  const nums = m[1].split('-').slice(-3);
+  if (nums.length !== 3 || !nums.every((s) => /^n?\d+$/.test(s))) return '';
+  return '；该 ID 末段形如同位置去重后缀（-b/-c）：带后缀的契约 ID 不解析（剥后缀按位置匹配会静默误指同位置第一个接口），'
+    + '请改用引擎短名 c<kind>#<i>（candidates/fixtures 的产出口径），或使用未加后缀的唯一位置 ID';
+}
+
 // ---------------------------------------------------------------- 编译
 
 /**
@@ -357,7 +374,9 @@ export function compileToLegacy(source, cat, opts = {}) {
         const studIdx = legacyIndexOf(placement.parentConnectorId, pConn.studs);
         const recIdx = legacyIndexOf(placement.anchorConnectorId, cConn.receptors);
         if (studIdx === null || recIdx === null) {
-          problems.push(diag('unknown-connector', `刚性组 ${placement.assemblyInstancePath} 的锚点接口无法解析（父 ${placement.parentConnectorId} / 子 ${placement.anchorConnectorId}）`, { nodes: [path] }));
+          const hintP = studIdx === null ? dedupSuffixHint(placement.parentConnectorId) : '';
+          const hintC = recIdx === null ? dedupSuffixHint(placement.anchorConnectorId) : '';
+          problems.push(diag('unknown-connector', `刚性组 ${placement.assemblyInstancePath} 的锚点接口无法解析（父 ${placement.parentConnectorId} / 子 ${placement.anchorConnectorId}）${hintP || hintC}`, { nodes: [path] }));
           break;
         }
         try {
@@ -404,11 +423,11 @@ export function compileToLegacy(source, cat, opts = {}) {
       const studIdx = legacyIndexOf(placement.parentConnectorId, pConn.studs);
       const recIdx = legacyIndexOf(placement.childConnectorId, cConn.receptors);
       if (studIdx === null) {
-        problems.push(diag('unknown-connector', `父节点 ${placement.parentNodeId} 上不存在接口 ${placement.parentConnectorId}`, { nodes: [placement.parentNodeId] }));
+        problems.push(diag('unknown-connector', `父节点 ${placement.parentNodeId} 上不存在接口 ${placement.parentConnectorId}${dedupSuffixHint(placement.parentConnectorId)}`, { nodes: [placement.parentNodeId] }));
         break;
       }
       if (recIdx === null) {
-        problems.push(diag('unknown-connector', `节点 ${path} 上不存在接口 ${placement.childConnectorId}`, { nodes: [path] }));
+        problems.push(diag('unknown-connector', `节点 ${path} 上不存在接口 ${placement.childConnectorId}${dedupSuffixHint(placement.childConnectorId)}`, { nodes: [path] }));
         break;
       }
       try {

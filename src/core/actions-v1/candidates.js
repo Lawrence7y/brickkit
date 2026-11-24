@@ -9,7 +9,7 @@
 
 import crypto from 'node:crypto';
 import {
-  partConnectors, partBoxes, partsCollide, transformAssembly3D, partCenter,
+  partConnectors, partBoxes, partsCollide, partsConnected, transformAssembly3D, partCenter,
 } from '../core.js';
 import { getOrientation, orientationIdOf, mateOrientation, applyOrientation } from './pose.js';
 import { gridToLdu, LDU_PER_STUD, LDU_PER_PLATE } from '../assets-v1/ids.js';
@@ -126,14 +126,54 @@ export function enumerateCandidates(state, request, cat, opts = {}) {
           continue;
         }
         for (const rec of cConn.receptors) {
-          for (const spin of [0, 90, 180, 270]) {
-            const cand = buildPartCandidate({
-              state, parentNode, pDef, stud, childPartId, childDef, childConn: cConn,
-              receptor: rec, spin, cat, opts, occupied,
-            });
-            if (cand.kind === 'unsupported') { sawUnsupportedConnector = true; unsupportedTypes.add(cand.type); continue; }
-            if (cand.kind !== 'ok') continue;
-            items.push(cand.candidate);
+          const axisSigns = (stud.kind === 'bar' && rec.kind === 'clip') ? ['+', '-'] : ['+'];
+          for (const axisSign of axisSigns) {
+            for (const spin of [0, 90, 180, 270]) {
+              const cand = buildPartCandidate({
+                state, parentNode, pDef, stud, childPartId, childDef, childConn: cConn,
+                receptor: rec, spin, cat, opts, occupied, axisSign,
+              });
+              if (cand.kind === 'unsupported') { sawUnsupportedConnector = true; unsupportedTypes.add(cand.type); continue; }
+              if (cand.kind !== 'ok') continue;
+              items.push(cand.candidate);
+              if (items.length >= maxResults) break;
+            }
+            if (items.length >= maxResults) break;
+          }
+          if (items.length >= maxResults) break;
+        }
+      }
+      if (items.length >= maxResults) break;
+    }
+    if (items.length >= maxResults) break;
+
+    // 方向 2：父件母头（receptors）× 子件公头（studs）
+    // 机械配合对（clip <-> bar, hole/axle <-> pin, tyre <-> rim, socket <-> ball）或显式 opts.under 时枚举
+    const receptorEntries = pConn.receptors || [];
+    for (const rec of receptorEntries) {
+      if (rec.kind === 'antistud' && !opts.under) continue;
+      if (request.parentConnectorIds && !request.parentConnectorIds.includes(studLabelId(rec))) continue;
+      if (request.dir && rec.dir !== request.dir) continue;
+
+      if (!isAssembly) {
+        const cConn = safeConnectors(childPartId, childDef);
+        if (!cConn) {
+          capabilityGaps.push({ kind: 'untrusted-collision', partId: childPartId, detail: '子件连接器生成失败，无法判定扣合', blocksTask: true });
+          continue;
+        }
+        for (const stud of cConn.studs) {
+          const axisSigns = (stud.kind === 'bar' && rec.kind === 'clip') ? ['+', '-'] : ['+'];
+          for (const axisSign of axisSigns) {
+            for (const spin of [0, 90, 180, 270]) {
+              const cand = buildPartCandidate({
+                state, parentNode, pDef, stud, childPartId, childDef, childConn: cConn,
+                receptor: rec, spin, cat, opts, occupied, isReverse: true, axisSign,
+              });
+              if (cand.kind === 'unsupported') { sawUnsupportedConnector = true; unsupportedTypes.add(cand.type); continue; }
+              if (cand.kind !== 'ok') continue;
+              items.push(cand.candidate);
+              if (items.length >= maxResults) break;
+            }
             if (items.length >= maxResults) break;
           }
           if (items.length >= maxResults) break;
@@ -191,26 +231,42 @@ function studLabelId(stud) {
 }
 
 /** 单件候选：用 core.snapPart 的等价算术求位姿，再对全部相关零件（含父件）查碰撞 */
-function buildPartCandidate({ state, parentNode, pDef, stud, childPartId, childDef, childConn, receptor, spin, cat, opts, occupied }) {
+function buildPartCandidate({ state, parentNode, pDef, stud, childPartId, childDef, childConn, receptor, spin, cat, opts, occupied, isReverse = false, axisSign = '+' }) {
   // 先校验连接类型可匹配
   const mateProfile = matchesStudAntistud(stud, receptor);
   if (!mateProfile) return { kind: 'unsupported', type: `${stud.kind}/${receptor.kind}` };
 
-  const parentConnId = studLabelId(stud);
+  const pAnchor = isReverse ? receptor : stud;
+  const cAnchor = isReverse ? stud : receptor;
+
+  const parentConnId = studLabelId(pAnchor);
   if (occupied.has(`${parentNode.nodePath}|${parentConnId}`)) return { kind: 'occupied' };
 
   // 位姿：父件接口姿态 ∘ 自旋 ∘ 子件接口逆姿态
-  // 球头↔球窝在中性共轴位姿下，球窝外伸方向（receptor.dir）与球头外伸方向（stud.dir）相反对合
+  // 机械/共轴对合：
+  //   - bar/clip: 属于圆柱回转副，按轴向 axis 对合（支持 parallel 与 anti-parallel 两个轴向，每个轴向 4 个自旋角）
+  //   - pin/hole, pin/axle, rim/tyre, ball/socket: 相对配合面翻转法向
   const flipDir = (d) => (d ? (d.startsWith('+') ? `-${d.slice(1)}` : `+${d.slice(1)}`) : '+y');
-  const targetDir = stud.kind === 'ball' ? flipDir(stud.dir || '+y') : (stud.dir || '+y');
+  let targetDir, childDir;
+  if (mateProfile === 'bar-clip-v1') {
+    const pAxis = pAnchor.axis || (pAnchor.dir ? pAnchor.dir.slice(1) : 'x');
+    const cAxis = cAnchor.axis || (cAnchor.dir ? cAnchor.dir.slice(1) : 'x');
+    targetDir = `${axisSign}${pAxis}`;
+    childDir = `+${cAxis}`;
+  } else {
+    targetDir = isReverse
+      ? flipDir(pAnchor.dir || '+y')
+      : ((stud.kind === 'ball' || stud.kind === 'pin' || stud.kind === 'rim') ? flipDir(stud.dir || '+y') : (stud.dir || '+y'));
+    childDir = cAnchor.dir || '+y';
+  }
   const parentOrient = orientationIdOf(targetDir, 0);
-  const childOrient = orientationIdOf(receptor.dir || '+y', 0);
+  const childOrient = orientationIdOf(childDir, 0);
   if (parentOrient === null || childOrient === null) return { kind: 'unsupported', type: 'orientation-not-in-table' };
 
   const probe = { id: '_probe', part: childPartId, color: 0, at: [0, 0, 0], rot: 0, up: '+y', snot: 0 };
   const probeConn = partConnectors(probe, childDef);
-  const probeRec = probeConn.receptors[receptor.index];
-  if (!probeRec) return { kind: 'unsupported', type: 'receptor-missing' };
+  const probeAnchor = isReverse ? probeConn.studs[cAnchor.index] : probeConn.receptors[cAnchor.index];
+  if (!probeAnchor) return { kind: 'unsupported', type: isReverse ? 'stud-missing' : 'receptor-missing' };
 
   const oid = mateOrientation(parentOrient, childOrient, spin);
   if (oid === null) return { kind: 'unsupported', type: 'no-orthogonal-mate' };
@@ -225,15 +281,15 @@ function buildPartCandidate({ state, parentNode, pDef, stud, childPartId, childD
   //      拿它做刚体旋转前必须整体换算到 LDU，否则正交矩阵会把「格」分量搬进「片」槽。
   // 因此：先在 LDU 里算 (中心 - 受体) 的相对向量，旋转，再加到凸点世界位置，最后换算回格/片。
   const childCenter = partCenter(probe, childDef);
-  const recLdu = gridToLdu(probeRec.pos);
+  const recLdu = gridToLdu(probeAnchor.pos);
   const cntLdu = gridToLdu(childCenter);
   const relLdu = [r6(cntLdu[0] - recLdu[0]), r6(cntLdu[1] - recLdu[1]), r6(cntLdu[2] - recLdu[2])];
   const rotRelLdu = applyOrientation(oid, relLdu);
-  const studLdu = gridToLdu(stud.pos);
+  const anchorLdu = gridToLdu(pAnchor.pos);
   const childCenterLdu = [
-    r6(studLdu[0] + rotRelLdu[0]),
-    r6(studLdu[1] + rotRelLdu[1]),
-    r6(studLdu[2] + rotRelLdu[2]),
+    r6(anchorLdu[0] + rotRelLdu[0]),
+    r6(anchorLdu[1] + rotRelLdu[1]),
+    r6(anchorLdu[2] + rotRelLdu[2]),
   ];
   const centerAfterRotLdu = gridToLdu(partCenter({ at: [0, 0, 0], rot: orient.rot, up: orient.up, snot: 0 }, childDef));
   const delta = [
@@ -255,6 +311,10 @@ function buildPartCandidate({ state, parentNode, pDef, stud, childPartId, childD
     snot: 0,
   };
 
+  if (!partsConnected(parentNode, pDef, placed, childDef)) {
+    return { kind: 'unsupported', type: 'not-connected' };
+  }
+
   // 此时 placed 的 at 是「绝对位置」（snot=0 口径），碰撞检查就按绝对位置做。
   const boxes = safeBoxes(placed, childDef);
   if (!boxes) return { kind: 'unsupported', type: 'collision-box-failed' };
@@ -270,21 +330,21 @@ function buildPartCandidate({ state, parentNode, pDef, stud, childPartId, childD
 
   // SNOT 层号（真实模型口径：mecha p82=0 / p15=1 / p16=2，at 为共同基准）。
   // 候选要同时给出「基准 at」与「层号 snot」，apply 重建时按 at + snot 得绝对位置。
-  const snot = computeSnotLevel(placed, childDef, parentNode, pDef, stud, cat);
+  const snot = isReverse ? 0 : computeSnotLevel(placed, childDef, parentNode, pDef, stud, cat);
   const baseAt = unapplySnot(delta, orient.up || '+y', snot, childDef);
 
   const candidate = {
-    candidateId: `cand-${hashOf({ p: parentNode.nodePath, pc: parentConnId, c: childPartId, r: receptor.index, o: oid, t: baseAt, s: snot }).slice(0, 12)}`,
+    candidateId: `cand-${hashOf({ p: parentNode.nodePath, pc: parentConnId, c: childPartId, r: cAnchor.index, o: oid, t: baseAt, s: snot }).slice(0, 12)}`,
     candidateHash: '',
-    equivalenceGroup: equivalenceGroupOf(state, parentNode, stud, childPartId, cat),
+    equivalenceGroup: equivalenceGroupOf(state, parentNode, pAnchor, childPartId, cat),
     parentNodeId: parentNode.nodePath,
     parentPartId: parentNode.partId,
     parentConnectorId: parentConnId,
-    parentConnectorType: stud.kind,
+    parentConnectorType: pAnchor.kind,
     childNodeId: placed.id,
     childPartId,
-    childConnectorId: `c${receptor.kind}#${receptor.index}`,
-    childConnectorType: receptor.kind,
+    childConnectorId: `c${cAnchor.kind}#${cAnchor.index}`,
+    childConnectorType: cAnchor.kind,
     mateProfile,
     orientationId: oid,
     spinDeg: spin,
@@ -300,11 +360,11 @@ function buildPartCandidate({ state, parentNode, pDef, stud, childPartId, childD
       includesParent: true,
     },
     features: {
-      studDir: stud.dir,
-      studKind: stud.kind,
-      studLayer: stud.pos[1],
+      studDir: pAnchor.dir,
+      studKind: pAnchor.kind,
+      studLayer: pAnchor.pos[1],
       parentStepOrder: parentNode.stepOrder ?? null,
-      isSnot: stud.kind === 'side',
+      isSnot: pAnchor.kind === 'side',
       childIsSnotPart: (childDef.kind === 'snot' || childDef.kind === 'bracket'),
     },
     evidenceRefs: [],
@@ -398,10 +458,15 @@ function safeBoxes(p, def) {
   try { return partBoxes(p, def); } catch { return null; }
 }
 
-function matchesStudAntistud(s, r) {
+export function matchesStudAntistud(s, r) {
+  if (!s || !r) return null;
   if (s.kind === 'top' && r.kind === 'antistud') return 'stud-antistud-v1';
   if (s.kind === 'side' && r.kind === 'antistud') return 'stud-antistud-v1';
   if (s.kind === 'ball' && r.kind === 'socket') return 'ball-socket-v1';
+  if (s.kind === 'bar' && r.kind === 'clip') return 'bar-clip-v1';
+  if (s.kind === 'pin' && r.kind === 'hole') return 'pin-hole-v1';
+  if (s.kind === 'pin' && r.kind === 'axle') return 'pin-axle-v1';
+  if (s.kind === 'rim' && r.kind === 'tyre') return 'tyre-rim-v1';
   return null;
 }
 

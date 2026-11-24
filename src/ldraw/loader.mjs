@@ -21,6 +21,10 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { refCandidates, safeJoin, OFFICIAL_ALIASES } from './ldraw.js';
 import { PLATE } from '../core/core.js';
+import { poseGeometryKey, normalizePose } from '../core/part-pose.js';
+import { poseAssetFile, poseDatForDefinition } from './part-pose.mjs';
+// 锚点判定与常量：烘焙入口与导出侧（core.ldrawLine）共用同一份实现（见 anchor.mjs 头注释）。
+import { anchorYCorrection, ANCHOR_EPS, BOTTOM_ORIGIN_DAT_PARTS, exportAnchorCorrection, effectiveLdrawOrigin } from './anchor.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 export const REPO_ROOT = path.resolve(HERE, '..', '..');
@@ -160,36 +164,97 @@ export function buildPartFromText(text, opts) {
   return { groups: obj(groups), lines: obj(lines), stats, notes: [...notes] };
 }
 
-/** 顶层：按零件 id（含官方别名）从镜像构建；无 .dat 返回 null（调用方负责回退与计数）。 */
-export function buildPart({ partId, color, def, resolve = createResolver() }) {
+/**
+ * 目录锚点 vs 官方 DAT 框架的一致性修正量（单位：格），0 = 不修正。
+ *
+ * 判定与常量已上移到 src/ldraw/anchor.mjs（纯函数、浏览器可 import），导出侧
+ * core.ldrawLine 用的是**同一份** ANCHOR_EPS 与静态表；此处重新导出只为兼容既有调用方
+ * （test/ldraw-anchor-fidelity.test.mjs 与使用者都按 loader 路径 import）。
+ *
+ * 背景（详见 docs/ldraw-anchor-fidelity-fix.md）：绝大多数官方 .dat 以「凸点顶面」为原点，
+ * 实体向 +y（LDraw）延伸，故目录 `ldrawOrigin[1] = h 片` 把底面平移回 local y=0 是正确的。
+ * 但有一小撮新式的 cheese / 双弧面斜砖（54200 / 85984 / 93273 / 29119 / 29120 /
+ * 11477 / 15068）官方 DAT 直接以「零件底面」为原点建模（实体向 -y 延伸）；
+ * 精选目录仍按标准砖口径写了 `ldrawOrigin[1] = h 片`，于是烘焙时整件被额外抬高
+ * h 片（实测 0.8 格 = 2 片），查看器里零件悬在安装面之上、底孔与凸点错位。
+ * 扩展目录 parts-ldraw.json 由官方 .dat 自动提取，正确写的是 0 —— 是精选目录值错了，
+ * 但按分工这里不重写目录，改在唯一的烘焙入口按官方 DAT 自身几何判定。
+ */
+// 兼容既有调用方：这些符号的**定义**在 ./anchor.mjs，此处 re-export 保持
+// `import { anchorYCorrection } from '../src/ldraw/loader.mjs'` 的旧路径可用。
+export { anchorYCorrection, ANCHOR_EPS, BOTTOM_ORIGIN_DAT_PARTS, exportAnchorCorrection, effectiveLdrawOrigin };
+
+/**
+ * 顶层：按零件 id（含官方别名）从镜像构建；无 .dat 返回 null（调用方负责回退与计数）。
+ * pose（实例级，缺省站姿）：站姿时逐字节走官方 .dat 原路径；非站姿时改用仓内受控派生
+ * .dat（src/ldraw/pose-assets/<part>-<pose>.dat），**不写官方目录**。派生件已把关节矩阵
+ * 烘焙进 type-1 行，与 part-pose.js 的 posePartBoxes 共用同一变换（由测试闭环）。
+ * 关键：派生件缺失时返回 null 而不是静默退回站立网格——否则就是「换了 pose 但网格没换」。
+ */
+export function buildPart({ partId, color, def, resolve = createResolver(), pose = null }) {
+  const poseId = normalizePose(pose);
   const official = OFFICIAL_ALIASES[String(partId)] || String(partId);
-  const fileName = `${official}.dat`;
-  const text = resolve(fileName);
+  let fileName = `${official}.dat`;
+  let text;
+  if (poseId === 'stand-v1') {
+    text = resolve(fileName);                       // 站姿：完全原路径（含锚点修复），零改动
+  } else {
+    const asset = poseAssetFile(String(partId), poseId);
+    if (!asset || !fs.existsSync(asset)) return null; // 缺派生件 → 明确不可用，绝不回退站姿
+    text = poseDatForDefinition(fs.readFileSync(asset, 'utf8'), def);
+    fileName = path.basename(asset);                 // 循环检测键用派生件名
+  }
   if (!text) return null;
   const o = (def && def.ldrawOrigin) || [0, (def && def.h) || 0, 0];
-  const origin = [o[0], o[1] * PLATE, o[2]];   // [x 格, y 片→格, z 格]
+  const declaredStuds = o[1] * PLATE;           // [x 格, y 片→格, z 格]
+  const origin = [o[0], declaredStuds, o[2]];
   const built = buildPartFromText(text, { resolve, color, origin, fileName });
+  // 只用实体面（groups）量测，边线（lines）含可选辅助线，不参与锚点判定。
+  let minY = Infinity, maxY = -Infinity;
+  for (const arr of Object.values(built.groups)) {
+    for (let i = 1; i < arr.length; i += 3) { if (arr[i] < minY) minY = arr[i]; if (arr[i] > maxY) maxY = arr[i]; }
+  }
+  const corr = anchorYCorrection(declaredStuds, minY - declaredStuds, maxY - declaredStuds);
+  if (corr) {
+    // 唯一一处补偿：把整件（实体面 + 边线）平移回官方 DAT 的底面框架。查看器 /
+    // render / diff / booklet 都只消费这份烘焙几何，不再做任何二次偏移（避免重复补偿）。
+    // export-ldraw（core.ldrawLine）走 anchor.mjs 的同一张静态表得到同一修正量，
+    // 两条路径由 test/export-pose-coherence.test.mjs 的「烘焙 vs 导出」闭环钉死。
+    for (const map of [built.groups, built.lines]) {
+      for (const arr of Object.values(map)) for (let i = 1; i < arr.length; i += 3) arr[i] = r4(arr[i] + corr);
+    }
+  }
   built.partId = String(partId);
   built.official = official;
+  built.pose = poseId;                   // 'stand-v1' 或 seated-v1；供缓存/调试溯源
   return built;
 }
 
 /**
- * 遍历模型的 (part|color) 组合，产出可嵌入查看器的烘焙几何数据。纯内存操作，无浏览器依赖。
- * 返回 { data: {"part|color": {groups, lines, stats}}, notes, noDat, triangles, parts }。
+ * 遍历模型的 (part|color|pose) 组合，产出可嵌入查看器的烘焙几何数据。纯内存操作，无浏览器依赖。
+ * 返回 { data: {<poseGeometryKey>: {groups, lines, stats}}, notes, noDat, triangles, parts }。
+ *
+ * 实例级姿态 cache key（poseGeometryKey，来自 src/core/part-pose.js）：
+ *   · 站姿 / 无 pose → 旧键 `part|color`（与查看器 geomFor 的查找逐字节一致，默认行为零改动）；
+ *   · 非站姿 → `part|color|pose=<id>`，与站立件**绝不共享网格**。
+ * 同一 part 号下站姿与坐姿各占一份 data 条目；buildPart 用对应派生 .dat 烘焙，二者几何不同。
+ * 查看器侧 geomFor 用同一个 poseGeometryKey(p.part, p.color, p.pose) 查表（见 src/viewer/main.js）。
  */
 export function buildModelGeometries(model, cat, opts = {}) {
   const resolve = opts.resolve || createResolver(opts.roots || LDRAW_ROOTS);
   const data = {};
   const notes = new Set();
   const noDat = new Set();
-  const builtCache = new Map();   // part|color → built（同色同件构建一次缓存复用）
+  const builtCache = new Map();   // <poseGeometryKey> → built（同色同件同姿态构建一次缓存复用）
   let triangles = 0;
   for (const p of model.parts || []) {
-    const key = `${p.part}|${p.color}`;
+    const key = poseGeometryKey(p.part, p.color, p.pose);
     if (data[key]) continue;
     let b = builtCache.get(key);
-    if (b === undefined) { b = buildPart({ partId: p.part, color: p.color, def: cat.parts?.[p.part], resolve }); builtCache.set(key, b); }
+    if (b === undefined) {
+      b = buildPart({ partId: p.part, color: p.color, def: cat.parts?.[p.part], resolve, pose: p.pose });
+      builtCache.set(key, b);
+    }
     if (!b) { noDat.add(key); continue; }
     data[key] = { groups: b.groups, lines: b.lines, stats: b.stats };
     triangles += b.stats.triangles + b.stats.quads * 2;

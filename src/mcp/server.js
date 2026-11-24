@@ -1,0 +1,2049 @@
+/**
+ * @fileoverview BrickKit 标准 MCP (Model Context Protocol) JSON-RPC 2.0 服务端（T-H4 / W2.2）。
+ * 支持 stdio 通信（换行分隔 JSON-RPC 2.0 与 Content-Length 帧兼容），暴露全链路确定性工具与只读资源。
+ * 严格禁止向 stdout 打印非协议日志。
+ */
+
+import fs from 'node:fs';
+import path from 'node:path';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import {
+  validate, checkPhotos, bom, PHOTO_SLOTS, partBoxes, partConnectors, snapPart, mergeCatalogParts, toLDraw,
+} from '../core/core.js';
+import { planAutoSteps } from '../core/builder.js';
+import { editModel } from '../core/model-edit.js';
+import { runDiff, calibratePhoto } from '../core/diff.js';
+import { searchByDimensions } from '../core/dimension-search.js';
+import { doorInterfaceReport } from '../core/door-interface-report.mjs';
+import { applyMinifigCavityCalibration } from '../core/minifig-native-interfaces.js';
+import { checkObservations } from '../core/observations.js';
+import { checkPhotoTier, filterCatalogByBom, PHOTO_TIERS } from '../core/photo-tiers.js';
+import { checkPlan } from '../../tools/extract-plan.mjs';
+import { inspectFromModel } from '../core/actions-v1/state.js';
+import { enumerateCandidates } from '../core/actions-v1/candidates.js';
+import { applyActions } from '../core/actions-v1/apply.js';
+import {
+  initPhotoSet, diagnoseConversion, analyzeModelLayers, generateScaffoldCode, planScaffold, buildBaselineModel,
+} from '../core/photo-convert.js';
+import { reconstructFromL4Layers } from '../core/convert/l4-layers.js';
+import { extractWingEvidence } from '../core/convert/wing-evidence.js';
+import { samplePhotoColor } from '../core/sample-color.js';
+import { identifyPart } from '../core/identify-part.js';
+import { toLDrawWithPose } from '../ldraw/derived-export.mjs';
+import { createLoopContext } from '../../tools/photo-loop/protocol.mjs';
+import { runOptimize } from '../../tools/photo-optimize.mjs';
+import { preflightPhotoMasks } from '../core/photos/mask-preflight.js';
+import { generateExternalMasks } from '../core/photos/mask-gen.js';
+import { generateCalibrationMatSvg, getCalibrationMatMetadata } from '../core/photos/calibration-mat.js';
+import { detectCalibrationMat } from '../core/photos/calibration-mat-detect.js';
+import { parseBomBag, checkModelAgainstBomBag } from '../core/bom-import.js';
+import { applyGrillAnswers, enforceUserConfirmedLocks } from '../core/grill/ledger.js';
+import { scanGrillCandidates } from '../core/grill/scanner.js';
+import { renderModelViews, cropPhotoWithGrid, encodePngForMcp, renderRegionComparisonPng, renderCatalogContactSheet, renderMechanismPreview } from '../core/mcp-visual.js';
+import {
+  loadColorAvailabilityIndex, auditColorAvailability, normalizePartId, loadLdrawColorTable,
+} from '../core/audit/color-availability.js';
+import { manageModule, discoverMechanisms, manageMechanism } from '../core/module-mech-edit.js';
+import { analyzeRegionalInternalFit } from '../core/diff/regional-internal.js';
+import { extractPhotoMask, MASK_HEIGHT } from '../core/diff/mask-extract.js';
+import { createRenderSession, createCpuRenderSession, getModelGeometries } from '../core/diff/render-session.js';
+import { prepareRender, rotatePrepared, pairWith } from '../core/diff/attribution.js';
+import { padMask } from '../core/diff/metrics.js';
+import { listMcpPrompts, getMcpPrompt } from './prompts.js';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+const DEFAULT_ROOT = path.resolve(__dirname, '../..');
+
+function validateSchemaArgs(args, schema) {
+  if (!schema) return null;
+  if (args === undefined || args === null) args = {};
+  if (typeof args !== 'object' || Array.isArray(args)) {
+    return 'arguments 必须是 JSON 对象';
+  }
+  const req = Array.isArray(schema.required) ? schema.required : [];
+  for (const key of req) {
+    if (args[key] === undefined || args[key] === null) {
+      return `缺少必填参数：${key}`;
+    }
+  }
+  const props = schema.properties || {};
+  if (schema.additionalProperties === false) {
+    for (const k of Object.keys(args)) {
+      if (!Object.hasOwn(props, k)) return `不支持未知参数：${k}`;
+    }
+  }
+  for (const [k, def] of Object.entries(props)) {
+    const v = args[k];
+    if (v === undefined) continue;
+    if (def.type === 'string' && typeof v !== 'string') return `参数 ${k} 必须是 string`;
+    if (def.type === 'boolean' && typeof v !== 'boolean') return `参数 ${k} 必须是 boolean`;
+    if (def.type === 'number' && (typeof v !== 'number' || !Number.isFinite(v))) return `参数 ${k} 必须是有限 number`;
+    if (def.type === 'integer' && (!Number.isInteger(v))) return `参数 ${k} 必须是 integer`;
+    if (def.type === 'array' && !Array.isArray(v)) return `参数 ${k} 必须是 array`;
+    if (def.type === 'object' && (typeof v !== 'object' || v === null || Array.isArray(v))) return `参数 ${k} 必须是 object`;
+    if (Array.isArray(def.enum) && !def.enum.includes(v)) return `参数 ${k} 必须是 [${def.enum.join(', ')}] 之一，收到 ${v}`;
+  }
+  return null;
+}
+
+export function createMcpServer({ rootDir = DEFAULT_ROOT } = {}) {
+  const ROOT = path.resolve(rootDir);
+  const readJSON = (p) => JSON.parse(fs.readFileSync(path.isAbsolute(p) ? p : path.resolve(ROOT, p), 'utf8'));
+  const resolveFile = (p) => (path.isAbsolute(p) ? p : path.resolve(ROOT, p));
+
+  const extFile = path.join(ROOT, 'catalog/parts-ldraw.json');
+  const ext = fs.existsSync(extFile) ? readJSON(extFile).parts : {};
+  const curated = readJSON(path.join(ROOT, 'catalog/parts.json')).parts;
+  const cat = {
+    parts: mergeCatalogParts(ext, curated),
+    colors: readJSON(path.join(ROOT, 'catalog/colors.json')).colors,
+    curated,
+    ext,
+  };
+  let _cavityCat = null;
+  const catForModel = (m) => {
+    if (m?.meta?.minifigCavityCalibration || m?.meta?.generator === 'scripts/gen-60239-manual-v3.mjs') {
+      _cavityCat ||= { ...applyMinifigCavityCalibration(cat).catalog, curated, ext };
+      return _cavityCat;
+    }
+    return cat;
+  };
+  const ifacePath = path.join(ROOT, 'catalog/interfaces.json');
+  const ifaceData = fs.existsSync(ifacePath) ? readJSON(ifacePath) : null;
+  const doorReport = ifaceData ? (model, catalog) => doorInterfaceReport(model, catalog, ifaceData) : null;
+
+  const loadModelInput = (args) => {
+    if (args.model && typeof args.model === 'object') return args.model;
+    if (args.modelPath) return readJSON(args.modelPath);
+    throw new Error('缺少 model 或 modelPath');
+  };
+  const loadPhotoSetInput = (args) => {
+    if (args.photoSet && typeof args.photoSet === 'object') return args.photoSet;
+    if (args.photosPath) return readJSON(args.photosPath);
+    return null;
+  };
+  const loadAvailabilityInput = (args = {}) => {
+    const availPath = args.colorAvailabilityPath || args.availabilityPath;
+    if (availPath) {
+      const abs = resolveFile(availPath);
+      if (!fs.existsSync(abs)) throw new Error(`找不到可买性数据文件：${availPath}`);
+      return loadColorAvailabilityIndex(fs.readFileSync(abs, 'utf8'));
+    }
+    if (args.availability && typeof args.availability === 'object') {
+      return loadColorAvailabilityIndex(args.availability);
+    }
+    if (typeof args.availabilityCsv === 'string' && args.availabilityCsv.trim()) {
+      return loadColorAvailabilityIndex(args.availabilityCsv);
+    }
+    return null;
+  };
+
+  const TOOLS = [
+    {
+      name: 'catalog_search',
+      description: '检索 BrickKit 零件目录（尺寸 2x4/h=3 与连接器能力过滤），可选离线颜色可买性过滤与视觉选件图版（3/4 + 顶视 Contact Sheet）。',
+      inputSchema: {
+        type: 'object',
+        properties: {
+          query: { type: 'string' },
+          all: { type: 'boolean' },
+          hasClips: { type: 'boolean' },
+          hasBars: { type: 'boolean' },
+          hasSideStuds: { type: 'boolean' },
+          hasPins: { type: 'boolean' },
+          hasHoles: { type: 'boolean' },
+          hasBalls: { type: 'boolean' },
+          hasSockets: { type: 'boolean' },
+          limit: { type: 'integer' },
+          includeImage: { type: 'boolean' },
+          previewLimit: { type: 'integer' },
+          previewColor: { type: 'integer' },
+          dualView: { type: 'boolean' },
+          noBrowser: { type: 'boolean' },
+          colorAvailabilityPath: { type: 'string' },
+          colorFilter: { type: 'integer' },
+          strictAvailability: { type: 'boolean' },
+        },
+      },
+      handler: async (args) => {
+        const src = args.all ? cat.parts : cat.curated;
+        const list = searchByDimensions(src, args.query || '', {
+          hasClips: Boolean(args.hasClips),
+          hasBars: Boolean(args.hasBars),
+          hasSideStuds: Boolean(args.hasSideStuds),
+          hasPins: Boolean(args.hasPins),
+          hasHoles: Boolean(args.hasHoles),
+          hasBalls: Boolean(args.hasBalls),
+          hasSockets: Boolean(args.hasSockets),
+        });
+        let filtered = list;
+        if (args.colorAvailabilityPath) {
+          let availIdx;
+          try {
+            availIdx = loadAvailabilityInput(args);
+          } catch (err) {
+            return { ok: false, error: err.message };
+          }
+          if (availIdx) {
+            const next = [];
+            for (const item of list) {
+              const set = availIdx.get(normalizePartId(item.part || item.partId));
+              const enriched = {
+                ...item,
+                availableColorsCount: set ? set.size : null,
+                ...(Number.isInteger(args.colorFilter) ? { colorAvailable: set ? set.has(args.colorFilter) : null } : {}),
+              };
+              if (Number.isInteger(args.colorFilter)) {
+                if (enriched.colorAvailable === false) continue;
+                if (args.strictAvailability === true && enriched.colorAvailable === null) continue;
+              }
+              next.push(enriched);
+            }
+            filtered = next;
+          }
+        }
+        const max = Number.isInteger(args.limit) && args.limit > 0 ? args.limit : 100;
+        const sliced = filtered.slice(0, max);
+        const payload = {
+          ok: true,
+          count: filtered.length,
+          parts: sliced,
+          source: args.all ? 'curated+ldraw-auto' : 'curated',
+        };
+        if (args.includeImage !== true || !sliced.length) return payload;
+
+        const previewLimit = Math.max(1, Math.min(12, Number.isInteger(args.previewLimit) ? args.previewLimit : 8));
+        const previewColor = Number.isInteger(args.previewColor)
+          ? args.previewColor
+          : (Number.isInteger(args.colorFilter) ? args.colorFilter : 71);
+        const sheetItems = sliced.slice(0, previewLimit).map((item) => ({
+          part: item.part || item.partId,
+          ...(item.colorAvailable === true ? { badge: 'OK', badgeColor: '#059669' } : {}),
+          ...(item.colorAvailable === false ? { badge: 'N/A', badgeColor: '#dc2626' } : {}),
+        }));
+        const sheet = await renderCatalogContactSheet(sheetItems, cat, {
+          color: previewColor,
+          limit: previewLimit,
+          dualView: args.dualView !== false,
+          noBrowser: Boolean(args.noBrowser),
+        });
+        const encoded = await encodePngForMcp(sheet.pngBuffer);
+        return {
+          ...payload,
+          contactSheet: {
+            method: sheet.method,
+            fallbackReason: sheet.fallbackReason,
+            count: sheet.count,
+            color: sheet.color,
+            dualView: sheet.dualView,
+            width: sheet.width,
+            height: sheet.height,
+            imageBytes: encoded.bytes,
+            mimeType: encoded.mimeType,
+            parts: sheet.parts,
+          },
+          _mcpImages: [encoded],
+        };
+      },
+    },
+    {
+      name: 'colors_list',
+      description: '列出 BrickKit LDraw 颜色代码表（支持关键字过滤）。',
+      inputSchema: {
+        type: 'object',
+        properties: { filter: { type: 'string' } },
+      },
+      handler: async (args) => {
+        const q = String(args.filter || '').trim().toLowerCase();
+        const colors = {};
+        for (const [id, c] of Object.entries(cat.colors || {})) {
+          if (!q || id === q || String(c.zh || '').toLowerCase().includes(q) || String(c.name || '').toLowerCase().includes(q)) {
+            colors[id] = c;
+          }
+        }
+        return { ok: true, count: Object.keys(colors).length, colors };
+      },
+    },
+    {
+      name: 'studs_inspect',
+      description: '查看模型零件的 3D 包围盒及全部凸点/受体坐标与朝向。',
+      inputSchema: {
+        type: 'object',
+        properties: {
+          modelPath: { type: 'string' },
+          model: { type: 'object' },
+          partId: { type: 'string' },
+        },
+      },
+      handler: async (args) => {
+        const m = loadModelInput(args);
+        const mCat = catForModel(m);
+        const parts = (m.parts || []).filter((p) => !args.partId || p.id === args.partId);
+        if (!parts.length) return { ok: false, error: args.partId ? `找不到零件 ${args.partId}` : '模型中没有零件' };
+        const items = parts.map((p) => {
+          const def = mCat.parts[p.part];
+          if (!def) throw new Error(`未知零件 ${p.part}`);
+          const conn = partConnectors(p, def);
+          return {
+            id: p.id, part: p.part, zh: def.zh, at: p.at, rot: p.rot || 0, up: p.up || '+y', snot: p.snot || 0,
+            boxes: partBoxes(p, def), studs: conn.studs, receptors: conn.receptors,
+          };
+        });
+        return { ok: true, count: items.length, parts: items };
+      },
+    },
+    {
+      name: 'snap_compute',
+      description: '按凸点扣底孔规律计算子零件的无穿模精确扣合坐标。',
+      inputSchema: {
+        type: 'object',
+        required: ['parentId', 'part'],
+        properties: {
+          modelPath: { type: 'string' },
+          model: { type: 'object' },
+          parentId: { type: 'string' },
+          studIndex: { type: 'integer' },
+          part: { type: 'string' },
+          rot: { type: 'integer' },
+          up: { type: 'string' },
+          receptorIndex: { type: 'integer' },
+          under: { type: 'boolean' },
+        },
+      },
+      handler: async (args) => {
+        const m = loadModelInput(args);
+        const mCat = catForModel(m);
+        const parent = (m.parts || []).find((p) => p.id === args.parentId);
+        if (!parent) return { ok: false, error: `找不到父零件 ${args.parentId}` };
+        const pDef = mCat.parts[parent.part];
+        const cDef = mCat.parts[String(args.part)];
+        if (!pDef) return { ok: false, error: `未知父零件 ${parent.part}` };
+        if (!cDef) return { ok: false, error: `未知子零件 ${args.part}` };
+        const snapped = snapPart(
+          parent, pDef, Number(args.studIndex ?? 0),
+          { part: String(args.part), rot: Number(args.rot ?? 0), ...(args.up ? { up: args.up } : {}) },
+          cDef, Number(args.receptorIndex ?? 0), { under: Boolean(args.under) }
+        );
+        return { ok: true, parent: args.parentId, studIndex: Number(args.studIndex ?? 0), receptorIndex: Number(args.receptorIndex ?? 0), placement: { ...snapped, mount: args.parentId } };
+      },
+    },
+    {
+      name: 'candidates_enumerate',
+      description: '在现有模型表面枚举子零件的合法装配候选位（零穿模、有支撑）。',
+      inputSchema: {
+        type: 'object',
+        required: ['childPartId'],
+        properties: {
+          modelPath: { type: 'string' },
+          model: { type: 'object' },
+          childPartId: { type: 'string' },
+          parentNodeId: { type: 'string' },
+          maxResults: { type: 'integer' },
+          mainRootNodeId: { type: 'string' },
+        },
+      },
+      handler: async (args) => {
+        const m = loadModelInput(args);
+        const si = inspectFromModel(m, cat, { mainRootNodeId: args.mainRootNodeId });
+        const req = {
+          childPartId: String(args.childPartId),
+          maxResults: Number.isInteger(args.maxResults) ? args.maxResults : 64,
+          ...(args.parentNodeId ? { parentNodeId: String(args.parentNodeId) } : {}),
+        };
+        const r = enumerateCandidates(si.state, req, cat);
+        return {
+          ok: r.ok, stateHash: si.stateHash, count: r.count,
+          enumerationComplete: r.enumerationComplete, truncated: r.truncated,
+          noSolutionReason: r.noSolutionReason, noSolutionDetail: r.noSolutionDetail,
+          candidates: r.items.map(({ _placed, ...rest }) => rest),
+        };
+      },
+    },
+    {
+      name: 'photo_plan',
+      description: '生成建议拍摄清单（标准机位槽 + 模型可开合机关）。',
+      inputSchema: {
+        type: 'object',
+        properties: { modelPath: { type: 'string' }, model: { type: 'object' } },
+      },
+      handler: async (args) => {
+        const m = (args.model || args.modelPath) ? loadModelInput(args) : null;
+        const plan = PHOTO_SLOTS.map((s) => ({ slot: s.id, group: s.group, hint: s.hint }));
+        for (const mech of m?.mechanisms || []) {
+          plan.push({ slot: `mech-${mech.id}-open`, group: `可开合 · ${mech.label || mech.id}`, hint: '完全打开状态，至少 2 个不同角度' });
+          plan.push({ slot: `mech-${mech.id}-interior`, group: `可开合 · ${mech.label || mech.id}`, hint: '打开后露出的内部' });
+          if (mech.type === 'removable') plan.push({ slot: `mech-${mech.id}-module`, group: `可开合 · ${mech.label || mech.id}`, hint: '取下的部件单独拍顶面和底面' });
+        }
+        return { ok: true, count: plan.length, plan, spec: 'docs/拍摄规范.md' };
+      },
+    },
+    {
+      name: 'photo_init',
+      description: '扫描照片目录并生成带 SHA-256、分辨率、proposeSubject 与初始机位推断的 photoset。',
+      inputSchema: {
+        type: 'object',
+        required: ['dir'],
+        properties: {
+          dir: { type: 'string' },
+          outPath: { type: 'string' },
+          noSubject: { type: 'boolean' },
+          reference: { type: 'string' },
+          modelPath: { type: 'string' },
+        },
+      },
+      handler: async (args) => {
+        const d = resolveFile(args.dir);
+        const r = await initPhotoSet(d, {
+          noSubject: Boolean(args.noSubject),
+          ...(args.reference ? { reference: resolveFile(args.reference) } : {}),
+          ...(args.modelPath ? { model: resolveFile(args.modelPath) } : {}),
+        });
+        if (args.outPath) {
+          const op = resolveFile(args.outPath);
+          fs.mkdirSync(path.dirname(op), { recursive: true });
+          fs.writeFileSync(op, JSON.stringify(r, null, 2) + '\n', 'utf8');
+        }
+        return { ok: true, count: r.photos.length, photoset: r, ...(args.outPath ? { file: resolveFile(args.outPath) } : {}) };
+      },
+    },
+    {
+      name: 'check_photos',
+      description: '检查照片清单机位覆盖完整性、分辨率与分层预设 / BOM 目录过滤。',
+      inputSchema: {
+        type: 'object',
+        properties: {
+          photosPath: { type: 'string' },
+          photoSet: { type: 'object' },
+          dir: { type: 'string' },
+          modelPath: { type: 'string' },
+          model: { type: 'object' },
+          preset: { type: 'string', enum: Object.keys(PHOTO_TIERS) },
+          bomPath: { type: 'string' },
+          bom: { type: 'object' },
+        },
+      },
+      handler: async (args) => {
+        const set = loadPhotoSetInput(args);
+        if (!set) return { ok: false, error: '缺少 photoSet 或 photosPath' };
+        const dir = args.dir ? resolveFile(args.dir) : null;
+        const model = (args.model || args.modelPath) ? loadModelInput(args) : null;
+        const r = checkPhotos(set, model);
+        if (dir) {
+          const missingFiles = [];
+          for (const p of set.photos || []) {
+            const fp = !p.file ? '' : (path.isAbsolute(p.file) ? p.file : path.join(dir, p.file));
+            if (!fp || !fs.existsSync(fp)) missingFiles.push(p.id);
+          }
+          if (missingFiles.length) r.warnings.push({ code: 'file', msg: `找不到照片文件：${missingFiles.join(', ')}` });
+        }
+        const bomData = args.bom || (args.bomPath ? readJSON(args.bomPath) : null);
+        if (args.preset || bomData) {
+          const tier = checkPhotoTier(set, dir, { preset: args.preset || 'full-orbit', bom: bomData });
+          r.preset = tier.preset;
+          r.tier = tier;
+          if (bomData) {
+            const fc = filterCatalogByBom(cat, bomData);
+            r.bomCatalog = { partCount: Object.keys(fc.parts || {}).length, partIds: Object.keys(fc.parts || {}) };
+          }
+        }
+        return r;
+      },
+    },
+    {
+      name: 'photo_slice',
+      description: '纯照片分层宽高与粗色类/俯视旋转对称性切片分析。',
+      inputSchema: {
+        type: 'object',
+        required: ['dir'],
+        properties: {
+          photosPath: { type: 'string' },
+          photoSet: { type: 'object' },
+          dir: { type: 'string' },
+          bands: { type: 'integer' },
+          photoId: { type: 'string' },
+        },
+      },
+      handler: async (args) => {
+        const set = loadPhotoSetInput(args);
+        if (!set) return { ok: false, error: '缺少 photoSet 或 photosPath' };
+        return analyzeModelLayers(resolveFile(args.dir), set, {
+          bands: Number.isInteger(args.bands) ? args.bands : 7,
+          ...(args.photoId ? { photo: args.photoId } : {}),
+        });
+      },
+    },
+    {
+      name: 'sample_color',
+      description: '白平衡参考校正 + 区域像素取色，输出 CIELAB 主导色与 Top-3 LDraw 色号匹配。',
+      inputSchema: {
+        type: 'object',
+        required: ['photoPath', 'rect'],
+        properties: {
+          photoPath: { type: 'string' },
+          rect: { type: ['array', 'string', 'object'] },
+          wbRect: { type: ['array', 'string', 'object'] },
+          includeTransparent: { type: 'boolean' },
+          topK: { type: 'integer' },
+        },
+      },
+      handler: async (args) => {
+        return samplePhotoColor({
+          photoPath: resolveFile(args.photoPath),
+          rect: args.rect,
+          wbRect: args.wbRect || null,
+          colors: cat.colors,
+          includeTransparent: Boolean(args.includeTransparent),
+          topK: Number.isInteger(args.topK) ? args.topK : 3,
+        });
+      },
+    },
+    {
+      name: 'identify_part',
+      description: '离线优先单零件识别：提取裁剪图轮廓几何与颜色，匹配本地目录返回 Top-K 候选与缺件提示，可选返回候选图版。',
+      inputSchema: {
+        type: 'object',
+        required: ['imagePath'],
+        properties: {
+          imagePath: { type: 'string' },
+          wbRect: { type: ['array', 'string', 'object'] },
+          topK: { type: 'integer' },
+          allowRemote: { type: 'boolean' },
+          includeImage: { type: 'boolean' },
+          dualView: { type: 'boolean' },
+          noBrowser: { type: 'boolean' },
+          previewColor: { type: 'integer' },
+          colorAvailabilityPath: { type: 'string' },
+        },
+      },
+      handler: async (args) => {
+        const res = await identifyPart({
+          imagePath: resolveFile(args.imagePath),
+          catalog: cat,
+          wbRect: args.wbRect || null,
+          topK: Number.isInteger(args.topK) ? args.topK : 5,
+          allowRemote: args.allowRemote === true,
+        });
+        const detectedColor = Number.isInteger(args.previewColor)
+          ? args.previewColor
+          : (res.color?.topColors?.[0]?.color ?? 71);
+        if (args.colorAvailabilityPath && Array.isArray(res.topMatches)) {
+          let availIdx;
+          try {
+            availIdx = loadAvailabilityInput(args);
+          } catch (err) {
+            return { ok: false, error: err.message };
+          }
+          if (availIdx) {
+            const checkColor = Number.isInteger(args.previewColor)
+              ? args.previewColor
+              : (res.color?.topColors?.[0]?.color ?? null);
+            for (const row of res.topMatches) {
+              const set = availIdx.get(normalizePartId(row.part));
+              row.availableColorsCount = set ? set.size : null;
+              if (Number.isInteger(checkColor)) {
+                row.colorAvailable = set ? set.has(checkColor) : null;
+              }
+            }
+          }
+        }
+        if (args.includeImage !== true || !Array.isArray(res.topMatches) || !res.topMatches.length) {
+          return res;
+        }
+        const sheetItems = res.topMatches.slice(0, 12).map((c) => ({
+          part: c.part,
+          sublabel: `sim:${Number(c.score ?? 0).toFixed(2)}`,
+          ...(c.colorAvailable === true ? { badge: 'OK', badgeColor: '#059669' } : {}),
+          ...(c.colorAvailable === false ? { badge: 'N/A', badgeColor: '#dc2626' } : {}),
+        }));
+        const sheet = await renderCatalogContactSheet(sheetItems, cat, {
+          color: detectedColor,
+          limit: Math.min(12, res.topMatches.length),
+          dualView: args.dualView !== false,
+          noBrowser: Boolean(args.noBrowser),
+        });
+        const encoded = await encodePngForMcp(sheet.pngBuffer);
+        return {
+          ...res,
+          contactSheet: {
+            method: sheet.method,
+            fallbackReason: sheet.fallbackReason,
+            count: sheet.count,
+            color: sheet.color,
+            dualView: sheet.dualView,
+            width: sheet.width,
+            height: sheet.height,
+            imageBytes: encoded.bytes,
+            mimeType: encoded.mimeType,
+            parts: sheet.parts,
+          },
+          _mcpImages: [encoded],
+        };
+      },
+    },
+    {
+      name: 'convert_diagnose',
+      description: '照片转模型闭环诊断（尺寸反解、对称性、接缝连续性、Visual Hull、改模处方）。',
+      inputSchema: {
+        type: 'object',
+        required: ['dir'],
+        properties: {
+          modelPath: { type: 'string' },
+          model: { type: 'object' },
+          photosPath: { type: 'string' },
+          photoSet: { type: 'object' },
+          dir: { type: 'string' },
+          bands: { type: 'integer' },
+          noRender: { type: 'boolean' },
+          visualHull: { type: 'boolean' },
+          bomPath: { type: 'string' },
+          bom: { type: 'object' },
+          edgeGuided: { type: 'boolean' },
+          l4: { type: 'boolean' },
+        },
+      },
+      handler: async (args) => {
+        const set = loadPhotoSetInput(args);
+        if (!set) return { ok: false, error: '缺少 photoSet 或 photosPath' };
+        const bomObj = args.bom || (args.bomPath ? readJSON(args.bomPath) : null);
+        if (args.l4 && !args.model && !args.modelPath) {
+          return reconstructFromL4Layers({
+            photoSet: set,
+            photoDir: args.dir ? resolveFile(args.dir) : null,
+            bom: bomObj,
+            catalog: cat,
+          });
+        }
+        const m = loadModelInput(args);
+        const res = await diagnoseConversion(m, catForModel(m), set, resolveFile(args.dir), {
+          bands: Number.isInteger(args.bands) ? args.bands : 5,
+          noRender: args.noRender !== false,
+          visualHull: Boolean(args.visualHull),
+          ...(bomObj ? { bom: bomObj } : {}),
+          ...(args.edgeGuided ? { edgeGuided: true } : {}),
+        });
+        if (res.visualHull?.grid) {
+          const { grid: _g, ...vhRest } = res.visualHull;
+          return { ...res, visualHull: vhRest };
+        }
+        return res;
+      },
+    },
+    {
+      name: 'scaffold_generate',
+      description: '将照片诊断编译为可运行 ES Module 脚手架脚本。',
+      inputSchema: {
+        type: 'object',
+        required: ['photosPath', 'dir', 'outPath'],
+        properties: {
+          photosPath: { type: 'string' },
+          dir: { type: 'string' },
+          modelPath: { type: 'string' },
+          outPath: { type: 'string' },
+          modelOutPath: { type: 'string' },
+          dims: { type: 'string' },
+          bands: { type: 'integer' },
+          symmetry: { type: 'string', enum: ['diagonalQuad', 'orthoQuad', 'mirror'] },
+          noCap: { type: 'boolean' },
+          name: { type: 'string' },
+          bomPath: { type: 'string' },
+          bom: { type: 'object' },
+          edgeGuided: { type: 'boolean' },
+          l4: { type: 'boolean' },
+          archetype: { type: 'string', enum: ['auto', 'tower', 'fuselage-wing'] },
+          dimsBase: { type: 'string', enum: ['auto', 'yPlates', 'xStuds', 'xz', 'bottom_xz'], description: 'auto（默认）= 先用正交图凸点周期定绝对尺度，失败则回退 yPlates 并记录原因' },
+          whiteRescue: { type: 'boolean', description: '白底修复掩膜（白翼贴白底时用于掩膜与翼形证据）' },
+        },
+      },
+      handler: async (args) => {
+        const photoSet = readJSON(args.photosPath);
+        const dir = resolveFile(args.dir);
+        const bands = Number.isInteger(args.bands) ? args.bands : 5;
+        const bomObj = args.bom || (args.bomPath ? readJSON(args.bomPath) : null);
+        let dims = null;
+        if (args.dims) {
+          const m = String(args.dims).match(/^(\d+)[xX×](\d+)[xX×](\d+)$/);
+          if (!m) return { ok: false, error: `dims 格式非法：${args.dims}（应为 WxDxH）` };
+          dims = { xStuds: Number(m[1]), zStuds: Number(m[2]), yPlates: Number(m[3]) };
+        }
+        if (args.l4) {
+          const l4 = await reconstructFromL4Layers({
+            photoSet,
+            photoDir: dir,
+            dims,
+            bom: bomObj,
+            name: args.name || 'l4-model',
+            catalog: cat,
+          });
+          const outAbs = resolveFile(args.modelOutPath || args.outPath);
+          fs.mkdirSync(path.dirname(outAbs), { recursive: true });
+          if (l4.model) fs.writeFileSync(outAbs, JSON.stringify(l4.model, null, 2) + '\n');
+          return { ok: l4.ok, mode: 'l4', modelOut: outAbs, layers: l4.layers, stats: l4.stats };
+        }
+        const baseModel = args.modelPath ? readJSON(args.modelPath) : buildBaselineModel(cat, { w: 8, d: 8, plates: 15 });
+        // 纯照片模式下与 CLI 共用同一默认：dimsBase 未显式给定时用 'auto'
+        // （先用正交图凸点周期定绝对尺度，拿不到可靠周期再由 solveDimensions 回退 yPlates 并记录原因）。
+        // 带 -m 参考模型时维持旧默认 yPlates，与 CLI 的 effectiveDimsBase 规则逐字一致。
+        const effectiveDimsBase = args.dimsBase ? String(args.dimsBase) : (args.modelPath ? null : 'auto');
+        const diag = await diagnoseConversion(baseModel, cat, photoSet, dir, {
+          bands,
+          noRender: true,
+          ...(bomObj ? { bom: bomObj } : {}),
+          ...(args.edgeGuided ? { edgeGuided: true } : {}),
+          ...(effectiveDimsBase ? { dimsBase: effectiveDimsBase } : {}),
+          ...(args.archetype ? { archetype: String(args.archetype) } : {}),
+        });
+        if (!args.modelPath) diag.symmetryDiagnosis = null;
+        try { diag.photoLayers = await analyzeModelLayers(dir, photoSet, { bands: Math.max(5, bands) }); } catch {}
+        const outAbs = resolveFile(args.outPath);
+        const outRel = path.relative(ROOT, outAbs).replace(/\\/g, '/');
+        const modelRel = args.modelOutPath
+          ? path.relative(ROOT, resolveFile(args.modelOutPath)).replace(/\\/g, '/')
+          : outRel.replace(/[.]mjs$/, '.brick.json');
+        const baseName = args.name || path.basename(outAbs).replace(/[.]mjs$/, '').replace(/^gen-/, '');
+        const scaffoldOpts = {
+          name: baseName, outRel: modelRel, dims, cap: !args.noCap,
+          ...(args.symmetry ? { symmetry: args.symmetry } : {}),
+          ...(args.archetype ? { archetype: String(args.archetype) } : {}),
+        };
+        // 与 CLI 同一套主翼证据：MCP 入口也必须让照片决定主翼（否则「CLI 能跑、工具不能跑」）
+        const planInfo0 = planScaffold(diag, scaffoldOpts);
+        try {
+          const planPhotos = (photoSet.photos || []).filter((p) => p && Math.abs(p.elevation ?? 0) >= 70);
+          if (planPhotos.length) {
+            scaffoldOpts.wingEvidence = await extractWingEvidence({
+              photoSet, photoDir: dir, dims: planInfo0.dims, catalog: cat,
+              opts: { whiteRescue: args.whiteRescue === true },
+            });
+          }
+        } catch (e) {
+          scaffoldOpts.wingEvidence = { ok: false, reason: 'evidence-extraction-failed: ' + e.message, warnings: [] };
+        }
+        const code = generateScaffoldCode(diag, {
+          ...scaffoldOpts,
+          sources: { photos: args.photosPath, ...(args.modelPath ? { model: args.modelPath } : {}), script: outRel },
+        });
+        fs.mkdirSync(path.dirname(outAbs), { recursive: true });
+        fs.writeFileSync(outAbs, code, 'utf8');
+        const planInfo = planScaffold(diag, scaffoldOpts);
+        const fw = planInfo.fuselage?.wings;
+        return {
+          ok: true, file: outAbs, modelOut: path.resolve(ROOT, modelRel), dimensions: planInfo.dims,
+          ...(planInfo.archetype ? { archetype: planInfo.archetype, archetypeReason: planInfo.archetypeReason } : {}),
+          courses: planInfo.courses.length, bytes: code.length,
+          // 主翼摘要字段与 CLI 的 `wings` 逐字段一致（C 阶段要求三入口语义可对比）
+          ...(fw ? {
+            wings: {
+              mode: fw.mode, reason: fw.reason,
+              chordZ: fw.chordZ ?? null, tipLeans: fw.tipLeans ?? null,
+              perSide: fw.perSide
+                ? Object.fromEntries(Object.entries(fw.perSide).map(([k, v]) => [k, v && {
+                  part: v.underPart, color: v.underColor, underX0: v.underX0, topX0: v.topX0,
+                  z0: v.z0, rot: v.rot, span: v.span, chord: v.chord,
+                  tipColor: v.tipColor, tipExposedStuds: v.tipExposedStuds, confidence: v.confidence,
+                  alternatives: v.alternatives,
+                }]))
+                : null,
+              evidenceWarnings: fw.source?.warnings ?? [],
+              photoIds: fw.source?.photoIds ?? [],
+            },
+          } : {}),
+        };
+      },
+    },
+    {
+      name: 'model_edit',
+      description: '对模型执行单步增量编辑（add / move / remove / set），返回前后对比与本次新增/消除的校验差异。',
+      inputSchema: {
+        type: 'object',
+        required: ['op'],
+        properties: {
+          modelPath: { type: 'string' },
+          model: { type: 'object' },
+          outPath: { type: 'string' },
+          op: { type: 'string', enum: ['add', 'move', 'remove', 'set'] },
+          id: { type: 'string' },
+          part: { type: 'string' },
+          color: { type: 'integer' },
+          at: { type: 'array' },
+          delta: { type: 'array' },
+          on: { type: 'string' },
+          stud: { type: 'integer' },
+          receptor: { type: 'integer' },
+          under: { type: 'boolean' },
+          rot: { type: 'integer' },
+          up: { type: 'string' },
+          snot: { type: 'integer' },
+          step: { type: 'integer' },
+          module: { type: 'string' },
+          status: { type: 'string', enum: ['confirmed', 'inferred', 'uncertain'] },
+          note: { type: 'string' },
+          evidence: { type: 'array' },
+          alternatives: { type: 'array' },
+          reviewed: { type: 'object' },
+          rejectOnNewError: { type: 'boolean' },
+        },
+      },
+      handler: async (args) => {
+        const m = loadModelInput(args);
+        const res = editModel(m, catForModel(m), args);
+        if (!res.ok) return res;
+        if (args.outPath) {
+          const op = resolveFile(args.outPath);
+          fs.mkdirSync(path.dirname(op), { recursive: true });
+          fs.writeFileSync(op, JSON.stringify(res.model, null, 2) + '\n', 'utf8');
+        }
+        const { validation: _val, model: outModel, ...summary } = res;
+        return { ...summary, ...(args.outPath ? { file: resolveFile(args.outPath) } : { model: outModel }) };
+      },
+    },
+    {
+      name: 'actions_apply',
+      description: '事务性执行装配动作请求（actions-v1），自动维护库存与 stateHash。',
+      inputSchema: {
+        type: 'object',
+        required: ['request'],
+        properties: {
+          modelPath: { type: 'string' },
+          model: { type: 'object' },
+          request: { type: 'object' },
+          inventory: { type: 'array' },
+          outPath: { type: 'string' },
+          mainRootNodeId: { type: 'string' },
+        },
+      },
+      handler: async (args) => {
+        const m = loadModelInput(args);
+        const si = inspectFromModel(m, cat, { mainRootNodeId: args.mainRootNodeId || m.parts?.[0]?.id });
+        let inventory = args.inventory;
+        if (!Array.isArray(inventory)) {
+          inventory = [];
+          let i = 0;
+          for (const row of bom(m, cat)) {
+            for (let k = 0; k < row.qty; k++) inventory.push({ token: `inv-${++i}-${row.part}-${row.color}`, partId: row.part, color: row.color, state: 'consumed' });
+          }
+        }
+        const res = applyActions({
+          model: m, cat, stateHash: si.stateHash, state: si.state, inventory,
+          taskId: args.request.taskId, mainRootNodeId: si.state.reachability?.mainRootNodeId || m.parts?.[0]?.id,
+          enumerate: (r) => enumerateCandidates(si.state, r, cat),
+        }, args.request);
+        if (args.outPath && res.apply?.committed && res._workingModel) {
+          const op = resolveFile(args.outPath);
+          fs.mkdirSync(path.dirname(op), { recursive: true });
+          fs.writeFileSync(op, JSON.stringify(res._workingModel, null, 2) + '\n', 'utf8');
+        }
+        const { _workingModel, _inventory, ...clean } = res;
+        return { ...clean, ...(args.outPath && res.apply?.committed ? { file: resolveFile(args.outPath) } : {}) };
+      },
+    },
+    {
+      name: 'auto_step',
+      description: '自动分步重排 parts[].step 并生成 steps[] 元数据。',
+      inputSchema: {
+        type: 'object',
+        properties: {
+          modelPath: { type: 'string' },
+          model: { type: 'object' },
+          outPath: { type: 'string' },
+          force: { type: 'boolean' },
+          maxPerStep: { type: 'integer' },
+        },
+      },
+      handler: async (args) => {
+        const m = loadModelInput(args);
+        const res = planAutoSteps(m, catForModel(m), {
+          force: Boolean(args.force),
+          maxPerStep: Number.isInteger(args.maxPerStep) ? args.maxPerStep : 8,
+        });
+        if (args.outPath) {
+          const op = resolveFile(args.outPath);
+          fs.mkdirSync(path.dirname(op), { recursive: true });
+          fs.writeFileSync(op, JSON.stringify(res.model, null, 2) + '\n', 'utf8');
+        }
+        return {
+          ok: res.stepOrderWarnings === 0,
+          parts: res.parts, steps: res.steps, changed: res.changed,
+          stepOrderWarnings: res.stepOrderWarnings,
+          ...(args.outPath ? { file: resolveFile(args.outPath) } : { model: res.model }),
+        };
+      },
+    },
+    {
+      name: 'model_validate',
+      description: '执行 BrickKit 物理与结构静态校验（碰撞、连通、步骤顺序、接缝与可动机关审计）。',
+      inputSchema: {
+        type: 'object',
+        properties: {
+          modelPath: { type: 'string' },
+          model: { type: 'object' },
+          photosPath: { type: 'string' },
+          photoSet: { type: 'object' },
+          seamAudit: { type: 'boolean' },
+          motionAudit: { type: 'boolean' },
+          assemblyAudit: { type: 'boolean' },
+          wheelGroundAudit: { type: 'boolean' },
+          strictAssembly: { type: 'boolean' },
+          submodel: { type: 'boolean' },
+        },
+      },
+      handler: async (args) => {
+        const m = loadModelInput(args);
+        const photos = loadPhotoSetInput(args);
+        return validate(m, catForModel(m), {
+          photos,
+          seamAudit: Boolean(args.seamAudit),
+          motionAudit: Boolean(args.motionAudit),
+          assemblyAudit: Boolean(args.assemblyAudit),
+          wheelGroundAudit: Boolean(args.wheelGroundAudit),
+          strictAssembly: Boolean(args.strictAssembly),
+          submodel: Boolean(args.submodel),
+          doorReport,
+        });
+      },
+    },
+    {
+      name: 'observations_check',
+      description: '核对 observations.json 与模型 BOM 及 diff 报告的证据一致性（防锚定）。',
+      inputSchema: {
+        type: 'object',
+        properties: {
+          observationsPath: { type: 'string' },
+          observations: { type: 'object' },
+          modelPath: { type: 'string' },
+          model: { type: 'object' },
+          diffReportPath: { type: 'string' },
+          diffReport: { type: 'object' },
+        },
+      },
+      handler: async (args) => {
+        const obs = args.observations || (args.observationsPath ? readJSON(args.observationsPath) : null);
+        if (!obs) return { ok: false, error: '缺少 observations 或 observationsPath' };
+        const m = loadModelInput(args);
+        const diffReport = args.diffReport || (args.diffReportPath ? readJSON(args.diffReportPath) : null);
+        return checkObservations(obs, m, catForModel(m), { diffReport });
+      },
+    },
+    {
+      name: 'plan_check',
+      description: '守门员校验说明书步骤计划（∑steps.parts == ∑submodels.bom 及可选 BOM/模型对账）。',
+      inputSchema: {
+        type: 'object',
+        properties: {
+          planPath: { type: 'string' },
+          plan: { type: 'object' },
+          bomPath: { type: 'string' },
+          bom: { type: 'object' },
+          modelPath: { type: 'string' },
+          model: { type: 'object' },
+        },
+      },
+      handler: async (args) => {
+        const plan = args.plan || (args.planPath ? readJSON(args.planPath) : null);
+        if (!plan) return { ok: false, error: '缺少 plan 或 planPath' };
+        const bomObj = args.bom || (args.bomPath ? readJSON(args.bomPath) : null);
+        const m = (args.model || args.modelPath) ? loadModelInput(args) : null;
+        return checkPlan(plan, {
+          ...(bomObj ? { bom: bomObj, bomFile: args.bomPath } : {}),
+          ...(m ? { model: m } : {}),
+          ...(args.planPath ? { planFile: args.planPath } : {}),
+        });
+      },
+    },
+    {
+      name: 'diff_run',
+      description: '运行多视角视觉数值对账（0.6 总分 + structuralGate 双门槛），支持 --no-browser CPU 近似或真实渲染。',
+      inputSchema: {
+        type: 'object',
+        required: ['photosPath', 'dir'],
+        properties: {
+          modelPath: { type: 'string' },
+          model: { type: 'object' },
+          photosPath: { type: 'string' },
+          dir: { type: 'string' },
+          photoId: { type: 'string' },
+          outDir: { type: 'string' },
+          width: { type: 'integer' },
+          mode: { type: 'string', enum: ['joint', 'sweep', 'fixed'] },
+          geom: { type: 'string', enum: ['ldraw', 'param'] },
+          noBrowser: { type: 'boolean' },
+          whiteRescue: { type: 'boolean' },
+          roll: { type: 'integer' },
+          includeImages: { type: 'boolean' },
+          maxImages: { type: 'integer' },
+        },
+      },
+      handler: async (args) => {
+        const m = loadModelInput(args);
+        const pset = readJSON(args.photosPath);
+        const outDir = resolveFile(args.outDir || 'out/mcp-diff');
+        const width = Number.isInteger(args.width) ? args.width : 320;
+        const report = await runDiff(m, catForModel(m), pset, resolveFile(args.dir), {
+          outDir,
+          width,
+          height: width,
+          mode: args.mode || 'joint',
+          geom: args.geom || 'ldraw',
+          photo: args.photoId,
+          noBrowser: Boolean(args.noBrowser),
+          whiteRescue: Boolean(args.whiteRescue),
+          ...(Number.isInteger(args.roll) ? { roll: args.roll } : {}),
+        });
+        const gatePassed = report.structuralGate ? report.structuralGate.passed : true;
+        const pass = report.overall.score >= 0.6 && gatePassed;
+        if (args.includeImages !== true) {
+          return { ok: pass, overall: report.overall, structuralGate: report.structuralGate, outDir, photos: report.photos };
+        }
+        const vetoed = new Set((report.structuralGate?.failedViews || []).map((v) => v?.id).filter(Boolean));
+        const maxImages = Math.max(1, Math.min(8, Number.isInteger(args.maxImages) ? args.maxImages : 4));
+        const sorted = [...(report.photos || [])].sort((a, b) => {
+          const av = vetoed.has(a?.id) ? 0 : 1;
+          const bv = vetoed.has(b?.id) ? 0 : 1;
+          if (av !== bv) return av - bv;
+          return (a?.score ?? 1) - (b?.score ?? 1);
+        });
+        const _mcpImages = [];
+        const attachedImages = [];
+        for (const row of sorted) {
+          if (_mcpImages.length >= maxImages) break;
+          if (!row?.id) continue;
+          const imgFile = path.join(outDir, `${row.id}.png`);
+          if (!fs.existsSync(imgFile)) continue;
+          const encoded = await encodePngForMcp(fs.readFileSync(imgFile), { maxBytes: 1000 * 1024 });
+          _mcpImages.push(encoded);
+          attachedImages.push({
+            photoId: row.id,
+            file: imgFile,
+            score: row.score ?? null,
+            bytes: encoded.bytes,
+            mimeType: encoded.mimeType,
+          });
+        }
+        return {
+          ok: pass,
+          overall: report.overall,
+          structuralGate: report.structuralGate,
+          outDir,
+          photos: report.photos,
+          attachedImages,
+          _mcpImages,
+        };
+      },
+    },
+    {
+      name: 'calibrate_pose',
+      description: '单张照片机位标定（480 组 CPU 粗扫 + Top-K 精扫）。',
+      inputSchema: {
+        type: 'object',
+        required: ['photosPath', 'photoId', 'dir'],
+        properties: {
+          modelPath: { type: 'string' },
+          model: { type: 'object' },
+          photosPath: { type: 'string' },
+          photoId: { type: 'string' },
+          dir: { type: 'string' },
+          noBrowser: { type: 'boolean' },
+        },
+      },
+      handler: async (args) => {
+        const m = loadModelInput(args);
+        const pset = readJSON(args.photosPath);
+        const dir = resolveFile(args.dir);
+        const p = (pset.photos || []).find((x) => x.id === args.photoId);
+        if (!p) return { ok: false, error: `照片清单里没有 ${args.photoId}` };
+        const file = p.file && !path.isAbsolute(p.file) ? path.join(dir, p.file) : p.file;
+        const r = await calibratePhoto(m, catForModel(m), file, {
+          subject: p.subject ?? null, foregroundMask: p.foregroundMask ?? null, kind: p.kind, dir, noBrowser: Boolean(args.noBrowser),
+        });
+        return { ok: true, photo: args.photoId, declared: { azimuth: p.azimuth, elevation: p.elevation }, best: r.best, top5: r.top };
+      },
+    },
+    {
+      name: 'optimize_run',
+      description: '对会话执行有预算的多轮自动闭环优化（含隔离试算、质量比较、CAS 原子采纳）。',
+      inputSchema: {
+        type: 'object',
+        required: ['sessionId'],
+        properties: {
+          sessionId: { type: 'string' },
+          workRoot: { type: 'string' },
+          maxRounds: { type: 'integer' },
+          patience: { type: 'integer' },
+          noBrowser: { type: 'boolean' },
+          assumeSymmetry: { type: 'boolean' },
+          symmetryAxis: { type: 'string', enum: ['x', 'z'] },
+        },
+      },
+      handler: async (args) => {
+        const ctx = createLoopContext({
+          repoRoot: ROOT,
+          workRoot: args.workRoot ? resolveFile(args.workRoot) : ROOT,
+          sessionId: args.sessionId,
+          opts: {
+            ...(Number.isInteger(args.maxRounds) ? { maxRounds: args.maxRounds } : {}),
+            ...(Number.isInteger(args.patience) ? { patience: args.patience } : {}),
+            ...(args.noBrowser !== undefined ? { noBrowser: Boolean(args.noBrowser) } : {}),
+            ...(args.assumeSymmetry ? { assumeSymmetry: true, symmetryAxis: args.symmetryAxis || 'x' } : {}),
+          },
+          log: () => {},
+        });
+        return runOptimize({ ctx, log: () => {} });
+      },
+    },
+    {
+      name: 'export_bundle',
+      description: '导出交互式 3D 网页 (.viewer.html)、A4 拼装图纸 (.booklet.pdf) 或 LDraw (.ldr/.mpd)。',
+      inputSchema: {
+        type: 'object',
+        required: ['modelPath', 'format'],
+        properties: {
+          modelPath: { type: 'string' },
+          format: { type: 'string', enum: ['viewer', 'booklet', 'ldraw'] },
+          outPath: { type: 'string' },
+          geom: { type: 'string', enum: ['ldraw', 'param'] },
+        },
+      },
+      handler: async (args) => {
+        const modelAbs = resolveFile(args.modelPath);
+        if (args.format === 'ldraw') {
+          const m = readJSON(modelAbs);
+          const r = toLDrawWithPose(m, catForModel(m), { toLDraw });
+          if (!r.ok) return { ok: false, error: r.reason, poseGaps: r.missing ?? [] };
+          const extName = r.format === 'mpd' ? '.mpd' : '.ldr';
+          const outAbs = resolveFile(args.outPath || modelAbs.replace(/(\.brick)?\.json$/i, '') + extName);
+          fs.mkdirSync(path.dirname(outAbs), { recursive: true });
+          fs.writeFileSync(outAbs, r.text, 'utf8');
+          return { ok: true, format: r.format, file: outAbs };
+        }
+        const subCmd = args.format === 'booklet' ? 'booklet' : 'viewer';
+        const cliArgs = [path.join(ROOT, 'cli/brickkit.mjs'), subCmd, modelAbs];
+        if (args.outPath) cliArgs.push('-o', resolveFile(args.outPath));
+        if (args.geom) cliArgs.push('--geom', args.geom);
+        const r = spawnSync(process.execPath, cliArgs, { cwd: ROOT, encoding: 'utf8', timeout: 300000, shell: false });
+        if (r.status !== 0) return { ok: false, error: r.stderr || r.stdout || `exit ${r.status}` };
+        return JSON.parse(r.stdout.trim().split('\n').pop());
+      },
+    },
+    {
+      name: 'mask_preflight',
+      description: '对照片清单执行掩膜碎片化预检（不改打分口径，返回 ok/weak/fragmented 统计与可执行建议）。',
+      inputSchema: {
+        type: 'object',
+        properties: {
+          photosPath: { type: 'string' },
+          photoSet: { type: 'object' },
+          dir: { type: 'string' },
+          photoIds: { type: 'array' },
+          minMain: { type: 'number' },
+        },
+      },
+      handler: async (args) => {
+        const set = loadPhotoSetInput(args);
+        if (!set) return { ok: false, error: '缺少 photoSet 或 photosPath' };
+        return preflightPhotoMasks(set, {
+          dir: args.dir ? resolveFile(args.dir) : null,
+          photoIds: Array.isArray(args.photoIds) ? args.photoIds : null,
+          ...(Number.isFinite(args.minMain) ? { minMain: args.minMain } : {}),
+        });
+      },
+    },
+    {
+      name: 'mask_gen',
+      description: '生成可审阅的外部二值掩膜 .mask.png 并绑定 SHA-256（reviewed 默认 false）。',
+      inputSchema: {
+        type: 'object',
+        required: ['dir', 'outDir'],
+        properties: {
+          photosPath: { type: 'string' },
+          photoSet: { type: 'object' },
+          dir: { type: 'string' },
+          outDir: { type: 'string' },
+          photoIds: { type: 'array' },
+          writeOverlay: { type: 'boolean' },
+          force: { type: 'boolean' },
+          writePhotosPath: { type: 'string' },
+          strategy: { type: 'string', enum: ['default', 'auto', 'mat', 'chroma-baseplate'] },
+          chromaColor: { type: 'string', enum: ['auto', 'green', 'blue', 'gray'] },
+        },
+      },
+      handler: async (args) => {
+        const set = loadPhotoSetInput(args);
+        if (!set) return { ok: false, error: '缺少 photoSet 或 photosPath' };
+        const res = await generateExternalMasks(set, {
+          dir: resolveFile(args.dir),
+          outDir: resolveFile(args.outDir),
+          photoIds: Array.isArray(args.photoIds) ? args.photoIds : null,
+          writeOverlay: args.writeOverlay !== false,
+          force: Boolean(args.force),
+          strategy: args.strategy || 'default',
+          chromaColor: args.chromaColor || 'auto',
+        });
+        if (args.writePhotosPath) {
+          const wp = resolveFile(args.writePhotosPath);
+          fs.mkdirSync(path.dirname(wp), { recursive: true });
+          fs.writeFileSync(wp, JSON.stringify(res.updatedPhotosSet, null, 2) + '\n', 'utf8');
+        }
+        return { ok: res.failed.length === 0, ...res };
+      },
+    },
+    {
+      name: 'calibration_mat',
+      description: '生成 A4 横版实寸 BrickKit 标定垫 SVG 与物理坐标元数据（297×210mm、8mm 凸点网格、4 编码标靶与参考色块）。',
+      inputSchema: {
+        type: 'object',
+        properties: {
+          theme: { type: 'string', enum: ['neutral-gray', 'chroma-green', 'chroma-blue'] },
+          outPath: { type: 'string' },
+          studCols: { type: 'integer' },
+          studRows: { type: 'integer' },
+        },
+      },
+      handler: async (args) => {
+        const opts = {
+          theme: args.theme || 'neutral-gray',
+          ...(Number.isInteger(args.studCols) ? { studCols: args.studCols } : {}),
+          ...(Number.isInteger(args.studRows) ? { studRows: args.studRows } : {}),
+        };
+        const metadata = getCalibrationMatMetadata(opts);
+        const svg = generateCalibrationMatSvg(opts);
+        if (args.outPath) {
+          const op = resolveFile(args.outPath);
+          fs.mkdirSync(path.dirname(op), { recursive: true });
+          fs.writeFileSync(op, svg, 'utf8');
+          return { ok: true, file: op, svgBytes: Buffer.byteLength(svg, 'utf8'), metadata };
+        }
+        return { ok: true, svgBytes: Buffer.byteLength(svg, 'utf8'), metadata, svg };
+      },
+    },
+    {
+      name: 'bom_bag_check',
+      description: '导入 BrickLink XML / Rebrickable CSV / BrickKit JSON 零件袋并与当前模型核对超用/剩余件。',
+      inputSchema: {
+        type: 'object',
+        properties: {
+          modelPath: { type: 'string' },
+          model: { type: 'object' },
+          bagPath: { type: 'string' },
+          bag: { type: ['string', 'object', 'array'] },
+          format: { type: 'string', enum: ['auto', 'bricklink-xml', 'rebrickable-csv', 'brickkit-json', 'bricklink', 'rebrickable', 'json'] },
+        },
+      },
+      handler: async (args) => {
+        const m = loadModelInput(args);
+        let bagInput = args.bag;
+        if (bagInput === undefined && args.bagPath) {
+          bagInput = fs.readFileSync(resolveFile(args.bagPath), 'utf8');
+        }
+        if (bagInput === undefined) return { ok: false, error: '缺少 bag 或 bagPath' };
+        const formatMap = {
+          auto: 'auto',
+          bricklink: 'bricklink-xml',
+          'bricklink-xml': 'bricklink-xml',
+          rebrickable: 'rebrickable-csv',
+          'rebrickable-csv': 'rebrickable-csv',
+          json: 'brickkit-json',
+          'brickkit-json': 'brickkit-json',
+        };
+        const format = formatMap[String(args.format || 'auto').toLowerCase()] || 'auto';
+        const bag = parseBomBag(bagInput, { format });
+        const res = checkModelAgainstBomBag(m, bag, catForModel(m));
+        return { ...res, bagFormat: bag.format, bagTotalQty: bag.totalQty, unmapped: bag.unmapped };
+      },
+    },
+    {
+      name: 'grill_scan',
+      description: '扫描多源诊断不确定性并按信息增益/用户成本排序输出本轮 Grill-Me 追问清单（受轮次与题数预算控制）。',
+      inputSchema: {
+        type: 'object',
+        properties: {
+          photosPath: { type: 'string' },
+          photoSet: { type: 'object' },
+          modelPath: { type: 'string' },
+          model: { type: 'object' },
+          diffReportPath: { type: 'string' },
+          diffReport: { type: 'object' },
+          observationsPath: { type: 'string' },
+          observations: { type: 'object' },
+          round: { type: 'integer' },
+          maxQuestions: { type: 'integer' },
+          maxRounds: { type: 'integer' },
+        },
+      },
+      handler: async (args) => {
+        const photosSet = loadPhotoSetInput(args);
+        const model = (args.model || args.modelPath) ? loadModelInput(args) : null;
+        const diffReport = args.diffReport || (args.diffReportPath ? readJSON(args.diffReportPath) : null);
+        const observations = args.observations || (args.observationsPath ? readJSON(args.observationsPath) : null);
+        const res = scanGrillCandidates({
+          photosSet,
+          model,
+          diffReport,
+          observations,
+          round: Number.isInteger(args.round) ? args.round : 1,
+          maxQuestions: Number.isInteger(args.maxQuestions) ? args.maxQuestions : 3,
+          maxRounds: Number.isInteger(args.maxRounds) ? args.maxRounds : 3,
+        });
+        return { ok: true, ...res };
+      },
+    },
+    {
+      name: 'grill_apply',
+      description: '将用户对 Grill-Me 追问的回答落地为 user-confirmed 真值锁，并校验是否推翻已有真值锁。',
+      inputSchema: {
+        type: 'object',
+        required: ['answers'],
+        properties: {
+          observationsPath: { type: 'string' },
+          observations: { type: 'object' },
+          modelPath: { type: 'string' },
+          model: { type: 'object' },
+          answers: { type: 'array' },
+          outObservationsPath: { type: 'string' },
+          outModelPath: { type: 'string' },
+        },
+      },
+      handler: async (args) => {
+        const prevObs = args.observations || (args.observationsPath ? readJSON(args.observationsPath) : { format: 'brickbuild-observations', lockedFacts: [] });
+        const model = (args.model || args.modelPath) ? loadModelInput(args) : null;
+        const applied = applyGrillAnswers(prevObs, model, args.answers);
+        const lockCheck = enforceUserConfirmedLocks(applied.observations, prevObs);
+        if (args.outObservationsPath) {
+          const op = resolveFile(args.outObservationsPath);
+          fs.mkdirSync(path.dirname(op), { recursive: true });
+          fs.writeFileSync(op, JSON.stringify(applied.observations, null, 2) + '\n', 'utf8');
+        }
+        if (args.outModelPath && applied.model) {
+          const mp = resolveFile(args.outModelPath);
+          fs.mkdirSync(path.dirname(mp), { recursive: true });
+          fs.writeFileSync(mp, JSON.stringify(applied.model, null, 2) + '\n', 'utf8');
+        }
+        return { ok: applied.errors.length === 0 && lockCheck.ok, ...applied, lockCheck };
+      },
+    },
+    {
+      name: 'model_render',
+      description: '渲染 3D 模型单视图、四视图（正/右/背/左）、六视图（含顶/底）或自定义视角拼图，支持按模块/零件隔离、可开合机关状态与网格标尺，并可直接返回 MCP image 供视觉大模型查验。',
+      inputSchema: {
+        type: 'object',
+        properties: {
+          modelPath: { type: 'string' },
+          model: { type: 'object' },
+          preset: { type: 'string', enum: ['single', 'four-view', 'six-view', 'custom'] },
+          az: { type: 'number' },
+          el: { type: 'number' },
+          views: { type: 'array' },
+          module: { type: 'string' },
+          partIds: { type: 'array' },
+          mech: { type: 'string' },
+          ortho: { type: 'boolean' },
+          fov: { type: 'number' },
+          width: { type: 'integer' },
+          height: { type: 'integer' },
+          geom: { type: 'string', enum: ['ldraw', 'param'] },
+          noBrowser: { type: 'boolean' },
+          showGrid: { type: 'boolean' },
+          outPath: { type: 'string' },
+          includeImage: { type: 'boolean' },
+        },
+      },
+      handler: async (args) => {
+        const m = loadModelInput(args);
+        const outPath = args.outPath ? resolveFile(args.outPath) : null;
+        const res = await renderModelViews(m, catForModel(m), {
+          preset: args.preset,
+          az: args.az,
+          el: args.el,
+          views: args.views,
+          module: args.module,
+          partIds: args.partIds,
+          mech: args.mech,
+          ortho: args.ortho,
+          fov: args.fov,
+          width: args.width,
+          height: args.height,
+          geom: args.geom,
+          noBrowser: args.noBrowser,
+          showGrid: args.showGrid,
+          outPath,
+        });
+        const { pngBuffer, ...meta } = res;
+        if (args.includeImage === false) return meta;
+        const encoded = await encodePngForMcp(pngBuffer);
+        return {
+          ...meta,
+          imageBytes: encoded.bytes,
+          mimeType: encoded.mimeType,
+          _mcpImages: [encoded],
+        };
+      },
+    },
+    {
+      name: 'photo_crop',
+      description: '按归一化或像素区域裁切放大实拍照片，并可选叠加原图像素坐标网格尺，直接返回 MCP image 供视觉大模型数凸点、看砖缝与核对局部零件。',
+      inputSchema: {
+        type: 'object',
+        required: ['photoPath'],
+        properties: {
+          photoPath: { type: 'string' },
+          rect: { type: 'object' },
+          rectNorm: { type: 'array' },
+          maxWidth: { type: 'integer' },
+          showGrid: { type: 'boolean' },
+          gridStep: { type: 'integer' },
+          outPath: { type: 'string' },
+          includeImage: { type: 'boolean' },
+        },
+      },
+      handler: async (args) => {
+        const outPath = args.outPath ? resolveFile(args.outPath) : null;
+        const res = await cropPhotoWithGrid(resolveFile(args.photoPath), {
+          rect: args.rect,
+          rectNorm: args.rectNorm,
+          maxWidth: args.maxWidth,
+          showGrid: args.showGrid,
+          gridStep: args.gridStep,
+          outPath,
+        });
+        const { pngBuffer, ...meta } = res;
+        if (args.includeImage === false) return meta;
+        const encoded = await encodePngForMcp(pngBuffer);
+        return {
+          ...meta,
+          imageBytes: encoded.bytes,
+          mimeType: encoded.mimeType,
+          _mcpImages: [encoded],
+        };
+      },
+    },
+    {
+      name: 'calibration_mat_detect',
+      description: '检测照片中的 BrickKit A4 标定垫，解算平面单应性矩阵、真实 px/stud 比例尺与 8 格参考色块白平衡增益。',
+      inputSchema: {
+        type: 'object',
+        required: ['photoPath'],
+        properties: {
+          photoPath: { type: 'string' },
+          theme: { type: 'string', enum: ['neutral-gray', 'chroma-green', 'chroma-blue'] },
+          workHeight: { type: 'integer' },
+        },
+      },
+      handler: async (args) => {
+        const abs = resolveFile(args.photoPath);
+        if (!fs.existsSync(abs)) return { ok: false, error: `找不到照片文件：${args.photoPath}` };
+        return detectCalibrationMat(fs.readFileSync(abs), {
+          theme: args.theme || 'neutral-gray',
+          ...(Number.isInteger(args.workHeight) ? { workHeight: args.workHeight } : {}),
+        });
+      },
+    },
+    {
+      name: 'region_diagnose',
+      description: '对指定视角执行面内色边/砖缝与局部垂直偏移诊断（突破外轮廓 IoU 盲区，纯诊断不改 diff 门禁），可选返回标注对比图。',
+      inputSchema: {
+        type: 'object',
+        required: ['photoPath'],
+        properties: {
+          modelPath: { type: 'string' },
+          model: { type: 'object' },
+          photoPath: { type: 'string' },
+          az: { type: 'number' },
+          el: { type: 'number' },
+          roll: { type: 'integer' },
+          subject: { type: 'array' },
+          whiteRescue: { type: 'boolean' },
+          regionNorm: { type: 'array' },
+          width: { type: 'integer' },
+          noBrowser: { type: 'boolean' },
+          includeImage: { type: 'boolean' },
+        },
+      },
+      handler: async (args) => {
+        const m = loadModelInput(args);
+        const catM = catForModel(m);
+        const absPhoto = resolveFile(args.photoPath);
+        if (!fs.existsSync(absPhoto)) return { ok: false, error: `找不到照片文件：${args.photoPath}` };
+        const photoBuf = fs.readFileSync(absPhoto);
+
+        const az = Number.isFinite(Number(args.az)) ? Number(args.az) : 0;
+        const el = Number.isFinite(Number(args.el)) ? Number(args.el) : 5;
+        const roll = Number.isInteger(args.roll) ? args.roll : 0;
+        const width = Number.isInteger(args.width) ? Math.max(128, Math.min(1024, args.width)) : 512;
+        const noBrowser = Boolean(args.noBrowser);
+
+        const A = await extractPhotoMask(photoBuf, {
+          height: MASK_HEIGHT,
+          subject: Array.isArray(args.subject) ? args.subject : null,
+          elevation: el,
+          whiteRescue: Boolean(args.whiteRescue),
+        });
+
+        let renderBuf;
+        let renderMethod = 'cpu-approx';
+        let fallbackReason = null;
+        if (!noBrowser) {
+          let session = null;
+          try {
+            const baked = await getModelGeometries(m, catM);
+            session = await createRenderSession(m, baked);
+            renderBuf = await session.shot({ az, el, w: width, h: width, ortho: true });
+            renderMethod = baked?.parts ? 'ldraw-chromium' : 'param-chromium';
+          } catch (err) {
+            fallbackReason = String(err?.message || err);
+            if (session) await session.close().catch(() => {});
+            const cpu = createCpuRenderSession(m, catM);
+            try {
+              renderBuf = await cpu.shot({ az, el, w: width, h: width, ortho: true });
+            } finally {
+              await cpu.close().catch(() => {});
+            }
+          } finally {
+            if (session) await session.close().catch(() => {});
+          }
+        } else {
+          const cpu = createCpuRenderSession(m, catM);
+          try {
+            renderBuf = await cpu.shot({ az, el, w: width, h: width, ortho: true });
+          } finally {
+            await cpu.close().catch(() => {});
+          }
+        }
+
+        const basePrep = await prepareRender(renderBuf, { height: A.h });
+        const prepared = roll ? rotatePrepared(basePrep, roll) : basePrep;
+        const pair = await pairWith(A, null, { height: A.h, prepared });
+
+        const { A: mA, B: mB, W: mW, H: mH, ca: mCa, cb: mCb, scale: mScale, cameraTransform: mCt } = pair;
+        const pMask = padMask(mA.mask, mA.w, mA.h, mW, mH);
+        const pRgba = (mA.w === mW && mA.h === mH) ? mA.rgba : (() => {
+          const out = new Uint8Array(mW * mH * 4);
+          for (let py = 0; py < mA.h; py++) {
+            out.set(mA.rgba.subarray(py * mA.w * 4, (py + 1) * mA.w * 4), py * mW * 4);
+          }
+          return out;
+        })();
+
+        let rMask;
+        let rRgba;
+        if (mCt) {
+          rMask = mB.mask;
+          rRgba = mB.rgba;
+        } else {
+          rMask = new Uint8Array(mW * mH);
+          rRgba = new Uint8Array(mW * mH * 4);
+          if (mCa && mCb && mScale) {
+            for (let py = 0; py < mH; py++) {
+              for (let px = 0; px < mW; px++) {
+                const qx = Math.round(mCb.x + (px - mCa.x) / mScale);
+                const qy = Math.round(mCb.y + (py - mCa.y) / mScale);
+                if (qx >= 0 && qx < mB.w && qy >= 0 && qy < mB.h && mB.mask[qy * mB.w + qx]) {
+                  const di = py * mW + px;
+                  const si = qy * mB.w + qx;
+                  rMask[di] = 1;
+                  rRgba[di * 4] = mB.rgba[si * 4];
+                  rRgba[di * 4 + 1] = mB.rgba[si * 4 + 1];
+                  rRgba[di * 4 + 2] = mB.rgba[si * 4 + 2];
+                  rRgba[di * 4 + 3] = mB.rgba[si * 4 + 3];
+                }
+              }
+            }
+          }
+        }
+
+        const diagnosis = analyzeRegionalInternalFit(pRgba, pMask, rRgba, rMask, mW, mH, {
+          regionNorm: Array.isArray(args.regionNorm) ? args.regionNorm : null,
+        });
+
+        const payload = {
+          ok: true,
+          renderMethod,
+          fallbackReason,
+          pose: { az, el, roll },
+          silhouetteIoU: +(pair.silhouetteIoU ?? 0).toFixed(4),
+          diagnosis,
+        };
+        if (args.includeImage === false) return payload;
+        const cmpPng = renderRegionComparisonPng({ pRgba, rRgba, W: mW, H: mH, diagnosis });
+        const encoded = await encodePngForMcp(cmpPng);
+        return {
+          ...payload,
+          imageBytes: encoded.bytes,
+          mimeType: encoded.mimeType,
+          _mcpImages: [encoded],
+        };
+      },
+    },
+    {
+      name: 'color_availability_check',
+      description: '基于本地 Rebrickable CSV 或 JSON 映射表，离线校验整模型或单个 (零件×色号) 在现实世界中的可买性与最接近 Lab 替代色。',
+      inputSchema: {
+        type: 'object',
+        properties: {
+          modelPath: { type: 'string' },
+          model: { type: 'object' },
+          part: { type: 'string' },
+          color: { type: 'integer' },
+          availabilityPath: { type: 'string' },
+          availability: { type: 'object' },
+          availabilityCsv: { type: 'string' },
+        },
+      },
+      handler: async (args) => {
+        let index;
+        try {
+          index = loadAvailabilityInput(args);
+        } catch (err) {
+          return { ok: false, error: err.message };
+        }
+        if (!index) {
+          return { ok: false, error: '缺少离线可买性数据（availabilityPath / availability / availabilityCsv）' };
+        }
+        if (args.model || args.modelPath) {
+          const m = loadModelInput(args);
+          const audit = auditColorAvailability(m, index, catForModel(m));
+          return { mode: 'model', ...audit };
+        }
+        if (args.part) {
+          const normPart = normalizePartId(args.part);
+          const set = index.get(normPart);
+          const table = loadLdrawColorTable();
+          const availableColors = set
+            ? [...set].sort((a, b) => a - b).map((id) => {
+              const c = cat.colors?.[String(id)] || table.byId.get(id);
+              return { color: id, name: c?.name || null, zh: c?.zh || null, hex: c?.hex || null };
+            })
+            : [];
+          let available = null;
+          let suggestedColors = [];
+          if (set && Number.isInteger(args.color)) {
+            available = set.has(args.color);
+            if (!available) {
+              const synth = {
+                format: 'brickbuild',
+                version: '0.2',
+                parts: [{ id: 'p1', part: normPart, color: args.color, at: [0, 0, 0], step: 1 }],
+              };
+              const audit = auditColorAvailability(synth, index, cat);
+              suggestedColors = audit.unavailable[0]?.suggestedColors || [];
+            }
+          }
+          return {
+            ok: true,
+            mode: 'part',
+            part: String(args.part),
+            normalizedPart: normPart,
+            inIndex: Boolean(set),
+            ...(Number.isInteger(args.color) ? { color: args.color, available } : {}),
+            availableColorsCount: availableColors.length,
+            availableColors,
+            suggestedColors,
+          };
+        }
+        return { ok: false, error: '需要提供 model / modelPath 或 part' };
+      },
+    },
+    {
+      name: 'module_manage',
+      description: '创建/修改/删除 modules[]、批量归组零件并维护 subassembly 装配步 steps[].attach，同时返回局部校验差异。',
+      inputSchema: {
+        type: 'object',
+        required: ['op'],
+        properties: {
+          modelPath: { type: 'string' },
+          model: { type: 'object' },
+          outPath: { type: 'string' },
+          op: { type: 'string', enum: ['upsert', 'remove', 'assign'] },
+          id: { type: 'string' },
+          label: { type: 'string' },
+          name: { type: 'string' },
+          parent: { type: 'string' },
+          explode: { type: 'array' },
+          subassembly: { type: 'boolean' },
+          note: { type: 'string' },
+          partIds: { type: 'array' },
+          attachStep: { type: 'integer' },
+          autoAttachStep: { type: 'boolean' },
+          attachTitle: { type: 'string' },
+          clear: { type: 'boolean' },
+          rejectOnNewError: { type: 'boolean' },
+        },
+      },
+      handler: async (args) => {
+        const m = loadModelInput(args);
+        const res = manageModule(m, catForModel(m), args);
+        if (!res.ok) return res;
+        if (res.committed && args.outPath) {
+          const op = resolveFile(args.outPath);
+          fs.mkdirSync(path.dirname(op), { recursive: true });
+          fs.writeFileSync(op, JSON.stringify(res.model, null, 2) + '\n', 'utf8');
+        }
+        const { validation: _val, model: outModel, ...summary } = res;
+        return { ...summary, ...(args.outPath ? { file: resolveFile(args.outPath) } : { model: outModel }) };
+      },
+    },
+    {
+      name: 'mechanism_discover',
+      description: '自动从模型物理连接器（bar↔clip/pin↔hole/ball↔socket）与目录 hinge 基准中发现可开合转轴，检测刚性凸点锁死并扫掠测出无碰最大开合角与拆卸净空。',
+      inputSchema: {
+        type: 'object',
+        properties: {
+          modelPath: { type: 'string' },
+          model: { type: 'object' },
+          partIds: { type: 'array' },
+          module: { type: 'string' },
+          range: { type: 'array' },
+          id: { type: 'string' },
+        },
+      },
+      handler: async (args) => {
+        const m = loadModelInput(args);
+        return discoverMechanisms(m, catForModel(m), args);
+      },
+    },
+    {
+      name: 'mechanism_manage',
+      description: '声明、修改、删除或非破坏性测试可开合机构（支持 autoAxis 自动推导真实转轴），立即运行行程扫掠与过约束审计，并可选返回合/开双格视觉对比图。',
+      inputSchema: {
+        type: 'object',
+        required: ['op'],
+        properties: {
+          modelPath: { type: 'string' },
+          model: { type: 'object' },
+          outPath: { type: 'string' },
+          op: { type: 'string', enum: ['upsert', 'remove', 'test'] },
+          id: { type: 'string' },
+          label: { type: 'string' },
+          type: { type: 'string', enum: ['hinge', 'slide', 'removable'] },
+          parts: { type: 'array' },
+          module: { type: 'string' },
+          groups: { type: 'array' },
+          pivot: { type: 'array' },
+          axis: { type: 'array' },
+          range: { type: 'array' },
+          offset: { type: 'array' },
+          default: { type: 'number' },
+          restAngle: { type: 'number' },
+          evidence: { type: 'array' },
+          autoAxis: { type: 'boolean' },
+          rejectOnNewError: { type: 'boolean' },
+          includeImage: { type: 'boolean' },
+          az: { type: 'number' },
+          el: { type: 'number' },
+          width: { type: 'integer' },
+          noBrowser: { type: 'boolean' },
+        },
+      },
+      handler: async (args) => {
+        const m = loadModelInput(args);
+        const mCat = catForModel(m);
+        const res = manageMechanism(m, mCat, args);
+        if (res.committed && args.outPath && res.model) {
+          const op = resolveFile(args.outPath);
+          fs.mkdirSync(path.dirname(op), { recursive: true });
+          fs.writeFileSync(op, JSON.stringify(res.model, null, 2) + '\n', 'utf8');
+        }
+        const previewTarget = res.model || res._previewModel;
+        const { validation: _val, _previewModel, model: outModel, ...summary } = res;
+        const outPayload = {
+          ...summary,
+          ...(res.committed ? (args.outPath ? { file: resolveFile(args.outPath) } : { model: outModel }) : {}),
+        };
+        if (args.includeImage === true && res.mechanism && previewTarget) {
+          const preview = await renderMechanismPreview(previewTarget, mCat, res.mechanism, {
+            az: args.az,
+            el: args.el,
+            width: args.width,
+            noBrowser: Boolean(args.noBrowser),
+          });
+          const encoded = await encodePngForMcp(preview.pngBuffer);
+          outPayload.preview = {
+            method: preview.method,
+            fallbackReason: preview.fallbackReason,
+            mechanismId: preview.mechanismId,
+            closedVal: preview.closedVal,
+            openVal: preview.openVal,
+            width: preview.width,
+            height: preview.height,
+            imageBytes: encoded.bytes,
+            mimeType: encoded.mimeType,
+          };
+          outPayload._mcpImages = [encoded];
+        }
+        return outPayload;
+      },
+    },
+  ];
+
+  const toolMap = new Map(TOOLS.map((t) => [t.name, t]));
+
+  const RESOURCES = [
+    {
+      uri: 'brickkit://docs/vlm-playbook',
+      name: 'BrickKit VLM 视觉大模型重建编排指南',
+      description: 'docs/VLM-RECONSTRUCTION-PLAYBOOK.md：37 个 MCP 工具分工、六阶段重建循环、提示词模板与排障速查。',
+      mimeType: 'text/markdown',
+      read: () => fs.readFileSync(path.join(ROOT, 'docs/VLM-RECONSTRUCTION-PLAYBOOK.md'), 'utf8'),
+    },
+    {
+      uri: 'brickkit://docs/workflow',
+      name: 'BrickKit 建模与验证工作流规范',
+      description: 'AGENTS.md 核心红线与简单/完整路径 SOP。',
+      mimeType: 'text/markdown',
+      read: () => fs.readFileSync(path.join(ROOT, 'AGENTS.md'), 'utf8'),
+    },
+    {
+      uri: 'brickkit://schemas/brickbuild',
+      name: 'BrickBuild JSON Schema',
+      description: 'schema/brickbuild.schema.json 格式规范。',
+      mimeType: 'application/json',
+      read: () => fs.readFileSync(path.join(ROOT, 'schema/brickbuild.schema.json'), 'utf8'),
+    },
+    {
+      uri: 'brickkit://catalog/summary',
+      name: 'BrickKit 零件与颜色目录概览',
+      description: '精选目录、扩展目录与颜色表统计摘要。',
+      mimeType: 'application/json',
+      read: () => {
+        const categories = {};
+        for (const def of Object.values(cat.curated || {})) {
+          const k = def?.category || def?.kind || 'other';
+          categories[k] = (categories[k] || 0) + 1;
+        }
+        return JSON.stringify({
+          curatedCount: Object.keys(cat.curated || {}).length,
+          mergedCount: Object.keys(cat.parts || {}).length,
+          colorCount: Object.keys(cat.colors || {}).length,
+          curatedCategories: categories,
+          sampleCuratedIds: Object.keys(cat.curated || {}).slice(0, 30),
+        }, null, 2);
+      },
+    },
+  ];
+  const resourceMap = new Map(RESOURCES.map((r) => [r.uri, r]));
+
+  async function handleMessage(msg) {
+    if (!msg || typeof msg !== 'object' || msg.jsonrpc !== '2.0' || typeof msg.method !== 'string') {
+      return {
+        jsonrpc: '2.0',
+        id: msg && msg.id !== undefined ? msg.id : null,
+        error: { code: -32600, message: 'Invalid Request' },
+      };
+    }
+
+    const { id, method, params = {} } = msg;
+    const isNotification = id === undefined;
+
+    try {
+      if (method === 'initialize') {
+        return {
+          jsonrpc: '2.0',
+          id,
+          result: {
+            protocolVersion: params?.protocolVersion || '2024-11-05',
+            capabilities: {
+              tools: { listChanged: false },
+              resources: { subscribe: false, listChanged: false },
+              prompts: { listChanged: false },
+            },
+            serverInfo: { name: 'brickkit-mcp', version: '0.3.0' },
+          },
+        };
+      }
+      if (method === 'notifications/initialized' || method === 'notifications/cancelled') {
+        return null;
+      }
+      if (method === 'ping') {
+        return isNotification ? null : { jsonrpc: '2.0', id, result: {} };
+      }
+      if (method === 'tools/list') {
+        return {
+          jsonrpc: '2.0',
+          id,
+          result: {
+            tools: TOOLS.map(({ name, description, inputSchema }) => ({ name, description, inputSchema })),
+          },
+        };
+      }
+      if (method === 'tools/call') {
+        const name = params?.name;
+        const toolArgs = params?.arguments ?? {};
+        if (typeof name !== 'string' || !toolMap.has(name)) {
+          return { jsonrpc: '2.0', id, error: { code: -32602, message: `未知工具：${name}` } };
+        }
+        const tool = toolMap.get(name);
+        const schemaErr = validateSchemaArgs(toolArgs, tool.inputSchema);
+        if (schemaErr) {
+          return { jsonrpc: '2.0', id, error: { code: -32602, message: `参数校验失败（${name}）：${schemaErr}` } };
+        }
+        try {
+          const out = await tool.handler(toolArgs);
+          let mcpImages = [];
+          let cleanOut = out;
+          if (out && typeof out === 'object' && Array.isArray(out._mcpImages)) {
+            mcpImages = out._mcpImages;
+            const { _mcpImages, ...rest } = out;
+            cleanOut = rest;
+          }
+          const content = [{ type: 'text', text: JSON.stringify(cleanOut) }];
+          for (const img of mcpImages) {
+            if (img && typeof img.data === 'string' && img.data.length > 0) {
+              content.push({
+                type: 'image',
+                data: img.data,
+                mimeType: img.mimeType || 'image/png',
+              });
+            }
+          }
+          return {
+            jsonrpc: '2.0',
+            id,
+            result: {
+              content,
+              structuredContent: cleanOut,
+              isError: cleanOut?.ok === false,
+            },
+          };
+        } catch (err) {
+          const payload = { ok: false, error: String(err?.message || err) };
+          return {
+            jsonrpc: '2.0',
+            id,
+            result: {
+              content: [{ type: 'text', text: JSON.stringify(payload) }],
+              structuredContent: payload,
+              isError: true,
+            },
+          };
+        }
+      }
+      if (method === 'resources/list') {
+        return {
+          jsonrpc: '2.0',
+          id,
+          result: {
+            resources: RESOURCES.map(({ uri, name, description, mimeType }) => ({ uri, name, description, mimeType })),
+          },
+        };
+      }
+      if (method === 'resources/read') {
+        const uri = params?.uri;
+        if (typeof uri !== 'string' || !resourceMap.has(uri)) {
+          return { jsonrpc: '2.0', id, error: { code: -32002, message: `找不到资源：${uri}` } };
+        }
+        const res = resourceMap.get(uri);
+        return {
+          jsonrpc: '2.0',
+          id,
+          result: {
+            contents: [{ uri: res.uri, mimeType: res.mimeType, text: res.read() }],
+          },
+        };
+      }
+      if (method === 'prompts/list') {
+        return { jsonrpc: '2.0', id, result: { prompts: listMcpPrompts() } };
+      }
+      if (method === 'prompts/get') {
+        const promptName = params?.name;
+        const promptArgs = params?.arguments ?? {};
+        if (typeof promptName !== 'string' || !promptName.trim()) {
+          return { jsonrpc: '2.0', id, error: { code: -32602, message: 'prompts/get 缺少必填参数 name' } };
+        }
+        try {
+          const promptRes = getMcpPrompt(promptName, promptArgs);
+          return { jsonrpc: '2.0', id, result: promptRes };
+        } catch (err) {
+          return {
+            jsonrpc: '2.0',
+            id,
+            error: { code: Number.isInteger(err?.code) ? err.code : -32602, message: String(err?.message || err) },
+          };
+        }
+      }
+
+      if (isNotification) return null;
+      return { jsonrpc: '2.0', id, error: { code: -32601, message: `Method not found: ${method}` } };
+    } catch (err) {
+      if (isNotification) return null;
+      return { jsonrpc: '2.0', id, error: { code: -32603, message: String(err?.message || err) } };
+    }
+  }
+
+  /**
+   * 启动 stdio 监听循环（支持标准换行分隔 JSON-RPC 2.0 及 Content-Length 帧）。
+   */
+  function startStdio(input = process.stdin, output = process.stdout) {
+    let buf = Buffer.alloc(0);
+    let queue = Promise.resolve();
+
+    const writeResponse = (resp, useHeader = false) => {
+      if (!resp) return;
+      const json = JSON.stringify(resp);
+      if (useHeader) {
+        const bytes = Buffer.byteLength(json, 'utf8');
+        output.write(`Content-Length: ${bytes}\r\n\r\n${json}`);
+      } else {
+        output.write(json + '\n');
+      }
+    };
+
+    const enqueue = (rawStr, useHeader) => {
+      queue = queue.then(async () => {
+        let parsed;
+        try {
+          parsed = JSON.parse(rawStr);
+        } catch {
+          writeResponse({ jsonrpc: '2.0', id: null, error: { code: -32700, message: 'Parse error' } }, useHeader);
+          return;
+        }
+        const resp = await handleMessage(parsed);
+        writeResponse(resp, useHeader);
+      }).catch((err) => {
+        process.stderr.write(`[brickkit-mcp] internal error: ${err?.stack || err}\n`);
+      });
+    };
+
+    const drainBuffer = () => {
+      while (buf.length > 0) {
+        const str = buf.toString('utf8');
+        if (/^Content-Length:/i.test(str)) {
+          const sepIdx = buf.indexOf('\r\n\r\n');
+          const altIdx = sepIdx >= 0 ? sepIdx : buf.indexOf('\n\n');
+          const sepLen = sepIdx >= 0 ? 4 : 2;
+          if (altIdx < 0) break;
+          const header = buf.slice(0, altIdx).toString('utf8');
+          const m = header.match(/Content-Length:\s*(\d+)/i);
+          if (!m) {
+            buf = buf.slice(altIdx + sepLen);
+            continue;
+          }
+          const len = Number(m[1]);
+          const totalNeed = altIdx + sepLen + len;
+          if (buf.length < totalNeed) break;
+          const payload = buf.slice(altIdx + sepLen, totalNeed).toString('utf8');
+          buf = buf.slice(totalNeed);
+          enqueue(payload, true);
+        } else {
+          const nlIdx = buf.indexOf('\n');
+          if (nlIdx < 0) break;
+          const line = buf.slice(0, nlIdx).toString('utf8').trim();
+          buf = buf.slice(nlIdx + 1);
+          if (line) enqueue(line, false);
+        }
+      }
+    };
+
+    input.on('data', (chunk) => {
+      buf = Buffer.concat([buf, Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk, 'utf8')]);
+      drainBuffer();
+    });
+    input.on('end', () => {
+      const rem = buf.toString('utf8').trim();
+      if (rem && !/^Content-Length:/i.test(rem)) {
+        buf = Buffer.alloc(0);
+        enqueue(rem, false);
+      }
+    });
+  }
+
+  return { tools: TOOLS, resources: RESOURCES, handleMessage, startStdio };
+}
