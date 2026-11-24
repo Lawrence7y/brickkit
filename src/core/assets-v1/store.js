@@ -129,10 +129,25 @@ export function verifyStore(assetsDir) {
   for (const e of index.parts || []) {
     const f = path.join(assetsDir, 'definitions', `${e.partId}.json`);
     if (!fs.existsSync(f)) { problems.push({ partId: e.partId, issue: 'missing-definition' }); continue; }
-    const def = JSON.parse(fs.readFileSync(f, 'utf8'));
+    let def;
+    try {
+      def = JSON.parse(fs.readFileSync(f, 'utf8'));
+    } catch (err) {
+      problems.push({ partId: e.partId, issue: 'invalid-definition-json', message: err.message });
+      continue;
+    }
+    if (!def || typeof def !== 'object' || Array.isArray(def)) {
+      problems.push({ partId: e.partId, issue: 'invalid-definition' });
+      continue;
+    }
     checked++;
-    if (def.contentHash !== e.contentHash) {
-      problems.push({ partId: e.partId, issue: 'content-hash-mismatch', index: e.contentHash, file: def.contentHash });
+    const payload = { ...def };
+    delete payload.contentHash;
+    const computedHash = contentHashOf(payload);
+    if (def.contentHash !== computedHash) {
+      problems.push({ partId: e.partId, issue: 'content-hash-mismatch', reason: 'definition-payload-tampered', expected: computedHash, file: def.contentHash, index: e.contentHash });
+    } else if (e.contentHash !== computedHash) {
+      problems.push({ partId: e.partId, issue: 'content-hash-mismatch', index: e.contentHash, file: def.contentHash, expected: computedHash });
     }
     if (def.partId !== e.partId) problems.push({ partId: e.partId, issue: 'part-id-mismatch' });
     if (connectorCountOf(def) !== e.connectorCount) {

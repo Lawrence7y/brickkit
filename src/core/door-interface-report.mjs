@@ -94,6 +94,17 @@ export function doorInterfaceReport(model, cat, ifaceFile, opts = {}) {
         findings.push({ doorId: p.id, frameId: frame.id, pinIndex: i, state: 'volume', reason: 'axis-mismatch', radial: +radial.toFixed(4) });
         return;
       }
+      // 不碰梁实体只证明没有残余，不能证明销已扣进孔。先锁定安装孔深，
+      // 再做碰撞判定；数值边界误差与残余求解器的 EPS 保持一致。
+      if (pin.y0 < best.c.y0 - 1e-3 || pin.y1 > best.c.y1 + 1e-3) {
+        findings.push({
+          doorId: p.id, frameId: frame.id, pinIndex: i, state: 'volume', reason: 'axial-mismatch',
+          radial: +radial.toFixed(4),
+          witness: { kind: 'pin-outside-hole-depth',
+            pin: { y0: pin.y0, y1: pin.y1 }, hole: { y0: best.c.y0, y1: best.c.y1 } },
+        });
+        return;
+      }
       // —— 姿态扫掠：销绕机关转轴旋转后逐角度求残余 ——
       //
       // 只扫**销/孔这一对**：门板/窗格那侧的扫掠仍由既有 sweepCollision（OBB vs AABB）负责，

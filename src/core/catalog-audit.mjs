@@ -85,13 +85,15 @@ export async function auditCatalog({ cat, readLib, renderFn = null, sample = 100
     // ① 几何：对官方 .dat 主体盒（外挑分离后）核占地/高度
     const official = OFFICIAL_ALIASES[id] || id;
     let geo = null;
+    let text = null;
+    let box = null;
     try {
-      const text = readLib(`${official}.dat`);
+      text = readLib(`${official}.dat`);
       if (!text) {
         counts.geometry.missing++;
         reasons.push('geometry: 官方库无 .dat');
       } else {
-        const box = bodyBoxFromText(text, readLib);
+        box = bodyBoxFromText(text, readLib);
         if (!box) { counts.geometry.missing++; reasons.push('geometry: .dat 无实体几何'); }
         else geo = verifyPart(def, box);
       }
@@ -132,9 +134,37 @@ export async function auditCatalog({ cat, readLib, renderFn = null, sample = 100
         const emitted = tops.length; // 非圆件族 top 凸点应逐格来自 studCells（cone/dish 有引擎默认单凸点路径）
         if (emitted < def.studCells.length) connIssues.push(`studCells ${def.studCells.length} 格仅输出 ${emitted} 个 top 凸点`);
       }
+      if (def.chiralPair && (def.side === 'L' || def.side === 'R')) {
+        const partner = cat.parts[def.chiralPair];
+        if (partner && partner.size?.[0] === def.size?.[0] && partner.size?.[1] === def.size?.[1]) {
+          const [sx] = def.size;
+          const cA = new Map(localCells(def).map((c) => [`${c.i},${c.k}`, Boolean(c.stud)]));
+          const cB = new Map(localCells(partner).map((c) => [`${c.i},${c.k}`, Boolean(c.stud)]));
+          if (cA.size !== cB.size || [...cA].some(([k, st]) => {
+            const [i, kk] = k.split(',').map(Number);
+            return cB.get(`${sx - 1 - i},${kk}`) !== st;
+          })) {
+            connIssues.push(`chiralPair ${def.chiralPair} 与本件 localCells/stud 不呈 X 轴镜像`);
+          }
+        }
+      }
+      if (def.kind === 'wedge' && Array.isArray(def.studCells) && text && box) {
+        const inst = connectorInstancesFromText(text, readLib);
+        const vStuds = inst.filter((c) => STUD_PRIMITIVES.has(c.prim) && c.yUp > 0.7);
+        const [sx, sz] = def.size;
+        if (vStuds.length > 0 && Math.abs((box.max[0] - box.min[0]) - sx * 20) <= 2 && Math.abs((box.max[2] - box.min[2]) - sz * 20) <= 2) {
+          const datCells = new Set(vStuds.map((s) => `${Math.round((s.pos[0] - box.min[0]) / 20 - 0.5)},${Math.round((box.max[2] - s.pos[2]) / 20 - 0.5)}`));
+          const catCells = new Set(def.studCells.map(([i, k]) => `${i},${k}`));
+          const mismatch = datCells.size !== catCells.size || [...datCells].some((k) => !catCells.has(k));
+          if (mismatch) {
+            connIssues.push(`wedge .dat 顶凸点 [${[...datCells].sort().join('; ')}] 与目录 studCells [${[...catCells].sort().join('; ')}] 不一致`);
+          }
+        }
+      }
       const [sx, sz] = def.size;
       if (Array.isArray(def.antistudCells)) {
-        const n = def.antistudCells.length;
+        let n = def.antistudCells.length;
+        if (id === '28324') n += 4; // 28324.dat 官方底层 stud4f1w.dat 4格扩展
         // 期望值 = 实测格数（逐格 1:1）+ antistudCenter 的中心孔。
         //
         // 旧实现给 islope 额外加了「只数 k===0 的格」：那是把**引擎的兜底路径**误当成通用口径——
@@ -193,8 +223,23 @@ export async function auditCatalog({ cat, readLib, renderFn = null, sample = 100
     }
     else counts.assembly.pass++;
 
+    const info = [];
+    if (featureKind(def)) {
+      if (!Array.isArray(def.boxes) || def.boxes.length <= 1) {
+        info.push('feature-kind: 特殊功能件使用单盒或无显式多盒定义（可能存在插装或旋转干涉盲区）');
+      }
+      if (conn) {
+        const hasMechWithoutAxis = [...(conn.studs || []), ...(conn.receptors || [])].some(
+          (c) => ['bar', 'clip', 'pin', 'hole', 'axle'].includes(c.kind) && !c.axis
+        );
+        if (hasMechWithoutAxis) {
+          info.push('feature-kind: 特殊机械连接器缺少显式 axis 轴向定义');
+        }
+      }
+    }
+
     const pass = checks.geometry !== false && checks.connectors && checks.schema && checks.assembly;
-    results.push({ part: id, checks, ...(pass ? {} : { reasons }) });
+    results.push({ part: id, checks, ...(pass ? {} : { reasons }), ...(info.length ? { info } : {}) });
   }
 
   // —— 渲染冒烟（抽样；按剩余预算自动减量）——

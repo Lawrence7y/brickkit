@@ -196,7 +196,15 @@ export const CLIP_PRIMITIVES = new Set([
   'clip13.dat', 'clip14.dat', 'clip15.dat', 'clip16.dat',
 ]);
 for (const p of CLIP_PRIMITIVES) PROTRUSION_PRIMITIVES.add(p);
-export const ANTISTUD_PRIMITIVES = new Set(['stud3.dat', 'stud3a.dat', 'stud4.dat', 'stud4a.dat']);
+export const ANTISTUD_PRIMITIVES = new Set([
+  'stud3.dat', 'stud3a.dat', 'stud4.dat', 'stud4a.dat',
+  'stud4f1w.dat', 'stud4f2w.dat', 'stud4o.dat', 'stud4od.dat', 'stud18a.dat',
+  'stud4f1n.dat', 'stud4f1s.dat', 'stud4f2n.dat', 'stud4f2s.dat',
+  'stud4f3n.dat', 'stud4f3s.dat', 'stud4f4n.dat', 'stud4f4s.dat', 'stud4f5n.dat',
+  'stud4h.dat', 'stud4oda.dat', 'stud4s.dat', 'stud4s2.dat',
+  'stud16.dat', 'stud16a.dat', 'stud16od.dat',
+  'stud21a.dat', 'stud22a.dat', 'stud23.dat', 'stud23d.dat',
+]);
 
 const CONNECTOR_PRIMITIVES = new Set([
   ...PIN_HOLE_PRIMITIVES, ...AXLE_HOLE_PRIMITIVES, ...PIN_PRIMITIVES,
@@ -417,6 +425,19 @@ export function heightMapColumns(text, resolve, opts = {}) {
     for (const p of poly) if (p[1] > maxY) maxY = p[1];
     return maxY;
   };
+  const minLdrawYInBox = (t, bx0, bx1, bz0, bz1) => {
+    let poly = clipPlane(t, 0, bx0, true);
+    if (!poly.length) return null;
+    poly = clipPlane(poly, 0, bx1, false);
+    if (!poly.length) return null;
+    poly = clipPlane(poly, 2, bz0, true);
+    if (!poly.length) return null;
+    poly = clipPlane(poly, 2, bz1, false);
+    if (!poly.length) return null;
+    let minY = Infinity;
+    for (const p of poly) if (p[1] < minY) minY = p[1];
+    return minY;
+  };
   const x0 = min[0], zMax = max[2];
   const toLy = (y) => (bodyBottomY - y) / 8;
   // 竖直射线：dy = +1（从上方按 LDraw +y 向下走）或 -1（从下方往上走），返回最近命中 y（LDraw 坐标）或 null
@@ -455,6 +476,13 @@ export function heightMapColumns(text, resolve, opts = {}) {
     }
     const bx0 = baseX + margin, bx1 = baseX + 20 - margin;
     const bz0 = baseZ + margin, bz1 = baseZ + 20 - margin;
+    let minY = Infinity;
+    for (const { v, b } of tris) {
+      if (b[3] < bx0 || b[0] > bx1 || b[5] < bz0 || b[2] > bz1) continue;
+      const my = minLdrawYInBox(v, bx0, bx1, bz0, bz1);
+      if (my !== null && my < minY) minY = my;
+    }
+    if (minY !== Infinity && (tBest === null || minY < tBest)) tBest = minY;
     let maxY = -Infinity;
     for (const { v, b } of floorTris) {
       if (b[3] < bx0 || b[0] > bx1 || b[5] < bz0 || b[2] > bz1) continue;
@@ -462,9 +490,17 @@ export function heightMapColumns(text, resolve, opts = {}) {
       if (my !== null && my > maxY) maxY = my;
     }
     const key = `${i},${k}`;
+    const bBestLy = bBest === null ? null : r4(toLy(bBest));
+    const fl15 = maxY === -Infinity ? null : Math.max(0, r4(toLy(maxY)));
+    // 45° 倒斜砖悬挑格（如 22889 两端 / 3660 / 3665 斜面列）没有 ly=0 水平底沿，
+    // 仅在缩进 1.5 LDU 边界擦到斜面底部（0 < fl15 < 0.75），而格内上打射线 bBestLy ≥ 0.75，
+    // 此时按真实下表面让出底部 >=1 片的斜面退让空腔。
+    const effFloor = (fl15 !== null && fl15 > 0 && fl15 < 0.75 && bBestLy !== null && bBestLy >= 0.75)
+      ? Math.max(1, bBestLy)
+      : fl15;
     top.set(key, tBest === null ? null : r4(toLy(tBest)));
-    bottom.set(key, bBest === null ? null : r4(toLy(bBest)));
-    floor.set(key, maxY === -Infinity ? null : Math.max(0, r4(toLy(maxY))));
+    bottom.set(key, bBestLy);
+    floor.set(key, effFloor);
   }
   return { top, bottom, floor, tris: tris.length };
 }
@@ -520,22 +556,28 @@ function decomposeHeightMapCore(hm, size, h) {
   const shellMode = Number.isFinite(minBottom) && minBottom > 1.0;
   const cells = new Map();
   let recessed = 0;
+  let openCells = 0;
   let hTop = 0;
   for (let i = 0; i < sx; i++) for (let k = 0; k < sz; k++) {
     const key = `${i},${k}`;
     const t = hm.top.get(key);
-    if (t === null || t === undefined) { cells.set(key, null); continue; }
+    if (t === null || t === undefined) { cells.set(key, null); openCells++; continue; }
     const b = hm.bottom.get(key);
     const fl = hm.floor ? hm.floor.get(key) : undefined;
     const cellBot = fl !== undefined ? fl : (shellMode && b !== null && b !== undefined ? b : 0);
     const y0 = cellBot !== null && cellBot >= 0.75 ? Math.min(cellBot, t) : 0;
-    if (t - y0 <= eps) { cells.set(key, null); continue; }
+    if (t - y0 <= eps) { cells.set(key, null); openCells++; continue; }
     hTop = Math.max(hTop, t);
     const q0 = Math.max(0, q4(y0, -1)), q1 = Math.min(h, q4(t, 1));
     if (t < h - 0.4 || q0 >= 0.75) recessed++;
-    cells.set(key, q1 - q0 <= eps ? null : [q0, q1]);
+    if (q1 - q0 <= eps) {
+      cells.set(key, null);
+      openCells++;
+    } else {
+      cells.set(key, [q0, q1]);
+    }
   }
-  if (!recessed) return { boxes: [], mode: null, recessedCells: 0, hTop };
+  if (!recessed && !openCells) return { boxes: [], mode: null, recessedCells: 0, openCells: 0, hTop };
   const levels = new Set();
   for (const span of cells.values()) if (span) { levels.add(span[0]); levels.add(span[1]); }
   const lv = [...levels].sort((a, b) => a - b);
@@ -567,7 +609,7 @@ function decomposeHeightMapCore(hm, size, h) {
     if (prev) prev[3] = b[3];
     else merged.push([...b]);
   }
-  return { boxes: merged, mode: shellMode ? 'heightmap-shell' : 'heightmap', recessedCells: recessed, hTop };
+  return { boxes: merged, mode: shellMode ? 'heightmap-shell' : 'heightmap', recessedCells: recessed, openCells, hTop };
 }
 
 const r1 = (v) => Math.round(v * 10) / 10;

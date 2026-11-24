@@ -126,6 +126,16 @@
       "minimum": -90,
       "maximum": 90
      },
+     "roll": {
+      "type": "number",
+      "description": "相机滚转角（度，默认 0；拍摄横卧/躺倒物体时用于转正，通常为 90 或 270）",
+      "enum": [
+       0,
+       90,
+       180,
+       270
+      ]
+     },
      "state": {
       "enum": [
        "closed",
@@ -149,6 +159,31 @@
      },
      "note": {
       "type": "string"
+     },
+     "foregroundMask": {
+      "type": "object",
+      "description": "可选的全幅黑白二值PNG掩膜，白色=前景。必须同时绑定原照片和掩膜的SHA-256；不改变原图构图。未审查掩膜可用于诊断，不能进入正式diff验收。",
+      "required": ["file", "sha256", "photoSha256", "method"],
+      "additionalProperties": false,
+      "properties": {
+       "file": {"type": "string", "minLength": 1},
+       "sha256": {"type": "string", "pattern": "^[a-fA-F0-9]{64}$"},
+       "photoSha256": {"type": "string", "pattern": "^[a-fA-F0-9]{64}$"},
+       "method": {"type": "string", "minLength": 1},
+       "reviewed": {"type": "boolean", "default": false},
+       "note": {"type": "string"}
+      }
+     },
+     "subject": {
+      "type": "array",
+      "description": "主体框（归一化 [x, y, w, h]，左上角原点）。实拍桌面常有键盘/杂物占据图像四边，靠四边建模背景会被贴边异物污染；给出主体框后 diff 只从框外环带估计背景、只在框内洪泛。翼尖/足底顶到框边也可以，不要为了『框紧』而切掉模型。",
+      "minItems": 4,
+      "maxItems": 4,
+      "items": {
+       "type": "number",
+       "minimum": 0,
+       "maximum": 1
+      }
      }
     }
    }

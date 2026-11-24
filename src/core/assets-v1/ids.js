@@ -15,16 +15,41 @@ export const LDU_PER_STUD = 20;
 export const LDU_PER_PLATE = 8;
 export const LDU_PER_BRICK = 24;
 
+function requireFiniteVec3(vec, fnName, argName) {
+  if (!Array.isArray(vec) || vec.length !== 3) {
+    throw new TypeError(`${fnName}: ${argName} 必须是长度为 3 的数组`);
+  }
+  for (let i = 0; i < 3; i += 1) {
+    if (typeof vec[i] !== 'number' || !Number.isFinite(vec[i])) {
+      throw new TypeError(`${fnName}: ${argName}[${i}] 必须是有限数字（收到 ${vec[i]}）`);
+    }
+  }
+}
+
+const r6 = (v, ctx, i) => {
+  const n = Math.round(v * 1e6) / 1e6;
+  if (!Number.isFinite(n)) throw new RangeError(`${ctx}[${i}] 换算结果溢出（输入 ${v}）`);
+  return Object.is(n, -0) ? 0 : n;
+};
+
 /** core 的 [x格, y片, z格] → LDU [x, y, z]，四舍五入到 1e-6 LDU */
 export function gridToLdu(posStud) {
-  const r6 = (v) => Math.round(v * 1e6) / 1e6 || 0;
-  return [r6(posStud[0] * LDU_PER_STUD), r6(posStud[1] * LDU_PER_PLATE), r6(posStud[2] * LDU_PER_STUD)];
+  requireFiniteVec3(posStud, 'gridToLdu', 'posStud');
+  return [
+    r6(posStud[0] * LDU_PER_STUD, 'gridToLdu', 0),
+    r6(posStud[1] * LDU_PER_PLATE, 'gridToLdu', 1),
+    r6(posStud[2] * LDU_PER_STUD, 'gridToLdu', 2),
+  ];
 }
 
 /** LDU → core 的 [x格, y片, z格] */
 export function lduToGrid(ldu) {
-  const r6 = (v) => Math.round(v * 1e6) / 1e6 || 0;
-  return [r6(ldu[0] / LDU_PER_STUD), r6(ldu[1] / LDU_PER_PLATE), r6(ldu[2] / LDU_PER_STUD)];
+  requireFiniteVec3(ldu, 'lduToGrid', 'ldu');
+  return [
+    r6(ldu[0] / LDU_PER_STUD, 'lduToGrid', 0),
+    r6(ldu[1] / LDU_PER_PLATE, 'lduToGrid', 1),
+    r6(ldu[2] / LDU_PER_STUD, 'lduToGrid', 2),
+  ];
 }
 
 const MIL = 1000;   // ID 用 1/1000 LDU 的整数刻度，避免小数点与负零

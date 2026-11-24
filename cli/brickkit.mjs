@@ -3,18 +3,25 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { fileURLToPath } from 'url';
-import { validate, toLDraw, ldrawExt, checkPhotos, bom, stepPlan, PHOTO_SLOTS, partBoxes, partConnectors, snapPart, findMounts, recompute, mergeCatalogParts, catalogInterfaceConflicts } from '../src/core/core.js';
+import { fileURLToPath, pathToFileURL } from 'url';
+import { validate, toLDraw, checkPhotos, bom, stepPlan, PHOTO_SLOTS, partBoxes, partConnectors, snapPart, findMounts, recompute, mergeCatalogParts, catalogInterfaceConflicts } from '../src/core/core.js';
+import { planAutoSteps } from '../src/core/builder.js';
 import { runDiff, calibratePhoto } from '../src/core/diff.js';
+import { searchByDimensions } from '../src/core/dimension-search.js';
 import { doorInterfaceReport } from '../src/core/door-interface-report.mjs';
+import { applyMinifigCavityCalibration } from '../src/core/minifig-native-interfaces.js';
 import { checkObservations } from '../src/core/observations.js';
+import { checkPhotoTier, filterCatalogByBom, PHOTO_TIERS } from '../src/core/photo-tiers.js';
 import { extractPlan, checkPlan } from '../tools/extract-plan.mjs';
 import { fetchLDrawLibrary, installFullLDrawLibrary, bboxFromText, verifyPart, refCandidates, safeJoin, OFFICIAL_ALIASES } from '../src/ldraw/ldraw.js';
 import { buildModelGeometries } from '../src/ldraw/loader.mjs';
+import { bakeForBOM, collectExportParts } from '../src/core/export/ldraw-bundle.js';
+import { toLDrawWithPose } from '../src/ldraw/derived-export.mjs';
 // PRD v2 责任域 A：资产 / 关系装配 / 候选与动作
 import {
   loadDefinition, expandConnectorGroups, connectorCountOf, connectorTypesOf,
 } from '../src/core/assets-v1/index.js';
+import { engineBoxesToLdu, boxCoverageInUnion, DEFAULT_PROFILE } from '../src/core/assets-v1/units.js';
 import { writeAssetStore, verifyStore, readIndex } from '../src/core/assets-v1/store.js';
 import {
   validateAssembly, compileToLegacy, expandNodes, topoSortPlacements, checkContainment,
@@ -24,6 +31,27 @@ import { enumerateCandidates } from '../src/core/actions-v1/candidates.js';
 import { applyActions } from '../src/core/actions-v1/apply.js';
 import { enumerateCandidatesForB } from '../src/core/actions-v1/compat-b.js';
 import { renderState, toConnectorMap } from '../src/core/actions-v1/render-state.js';
+import {
+  initPhotoSet, diagnoseConversion, analyzeModelLayers,
+  generateScaffoldCode, planScaffold, buildBaselineModel,
+} from '../src/core/photo-convert.js';
+import { reconstructFromL4Layers } from '../src/core/convert/l4-layers.js';
+import { extractWingEvidence } from '../src/core/convert/wing-evidence.js';
+import { editModel } from '../src/core/model-edit.js';
+import { samplePhotoColor } from '../src/core/sample-color.js';
+import { identifyPart } from '../src/core/identify-part.js';
+import { evaluateAgainstGroundTruth } from '../tools/eval-gt.mjs';
+import { preflightPhotoMasks } from '../src/core/photos/mask-preflight.js';
+import { generateExternalMasks } from '../src/core/photos/mask-gen.js';
+import { renderModelViews } from '../src/core/mcp-visual.js';
+import { loadColorAvailabilityIndex, auditColorAvailability } from '../src/core/audit/color-availability.js';
+import { generateCalibrationMatSvg, getCalibrationMatMetadata } from '../src/core/photos/calibration-mat.js';
+import { detectCalibrationMat } from '../src/core/photos/calibration-mat-detect.js';
+import { parseBomBag, checkModelAgainstBomBag } from '../src/core/bom-import.js';
+import { extractVideoKeyframes } from '../src/core/photos/video-init.js';
+import { parseObjMesh, parseAsciiPlyMesh, parseGlbMesh, voxelizeMeshToLegoGrid } from '../src/core/convert/mesh-voxelizer.js';
+import { applyGrillAnswers, enforceUserConfirmedLocks } from '../src/core/grill/ledger.js';
+import { scanGrillCandidates } from '../src/core/grill/scanner.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const readJSON = (f) => JSON.parse(fs.readFileSync(f, 'utf8'));
@@ -31,15 +59,127 @@ const extFile = path.join(ROOT, 'catalog/parts-ldraw.json');
 const ext = fs.existsSync(extFile) ? readJSON(extFile).parts : {};
 const curated = readJSON(path.join(ROOT, 'catalog/parts.json')).parts;
 const cat = { parts: mergeCatalogParts(ext, curated), colors: readJSON(path.join(ROOT, 'catalog/colors.json')).colors, curated, ext };
-const args = process.argv.slice(2), cmd = args.shift();
-const flag = (name, def) => { let i = args.indexOf(`--${name}`); if (i < 0 && name.length === 1) i = args.indexOf(`-${name}`); if (i < 0) return def; const v = args[i + 1]; args.splice(i, v && !v.startsWith('--') ? 2 : 1); return v && !v.startsWith('--') ? v : true; };
-const pretty = flag('pretty', false);
+let _cavityCat = null;
+const catForModel = (m) => {
+  if (m?.meta?.minifigCavityCalibration || m?.meta?.generator === 'scripts/gen-60239-manual-v3.mjs') {
+    _cavityCat ||= { ...applyMinifigCavityCalibration(cat).catalog, curated, ext };
+    return _cavityCat;
+  }
+  return cat;
+};
+// 参数表：显式区分布尔开关与带值选项，避免 `validate --pretty MODEL` / `catalog --all 3001` 吞掉位置参数
+const BOOL_FLAGS = new Set([
+  'pretty', 'force', 'strict', 'strict-assembly', 'submodel',
+  'seam-audit', 'motion-audit', 'assembly-audit', 'wheel-ground-audit',
+  'all', 'has-clips', 'has-bars', 'has-side-studs', 'has-pins', 'has-holes', 'has-balls', 'has-sockets',
+  'strict-auto', 'no-render', 'under', 'status', 'show-studs', 'no-browser',
+  'no-subject', 'render', 'no-cap', 'full', 'expand', 'ortho',
+  'connector-map', 'include-occupied', 'b-style', 'help',
+  'in-place', 'dry-run', 'reject-on-new-error', 'allow-remote', 'include-transparent', 'include-all',
+  'edge-guided', 'l4',
+  'mask-preflight', 'include-mechanisms', 'include-modules', 'white-rescue',
+  'white-balance', 'no-white-balance',
+]);
+const OPTIONAL_VALUE_FLAGS = new Set(['fixtures']);
+const VALUE_FLAGS = new Set([
+  'o', 'out', 'max-per-step', 'photos', 'parent', 'anchor', 'dir', 'max',
+  'model', 'preset', 'bom', 'from-model', 'from-pages', 'assign', 'poses', 'page-map',
+  'mirror', 'sample', 'seed', 'budget-min', 'stud', 'rot', 'receptor', 'part', 'up',
+  'step', 'geom', 'az', 'el', 'explode', 'emode', 'mech', 'w', 'h', 'zoom', 'sel',
+  'filter-parts', 'photo', 'out-dir', 'mode', 'roll', 'handoff-anchors', 'diff-report', 'reference', 'bands',
+  'm', 'name', 'symmetry', 'dims', 'base-width', 'base-depth', 'base-height', 'model-out',
+  'for', 'view-rect', 'ortho-half', 'state-hash', 'main-root', 'focus-parts',
+  'target', 'dist', 'child', 'task', 'request', 'inventory', 'receipts',
+  'id', 'color', 'at', 'delta', 'on', 'snot', 'module', 'note', 'evidence',
+  'rect', 'wb-rect', 'top-k', 'remote-endpoint', 'gt', 'equiv',
+  'write-photos', 'projection', 'fov', 'dims-base', 'archetype', 'color-availability',
+  'theme', 'bag', 'format', 'fps', 'unit-scale', 'target-studs-x',
+  'observations', 'round', 'max-questions', 'answers',
+  'strategy', 'chroma',
+]);
+const SHORT_ALIASES = new Map([['o', 'o'], ['m', 'm'], ['h', 'help']]);
+const SHORT_FLAG_TOKENS = new Set(['-o', '-m', '-h']);
+
+function parseCliArgs(argv) {
+  const pos = [];
+  const flags = new Map();
+  let endOfOpts = false;
+  const subCmd = argv[0];
+  for (let i = 0; i < argv.length; i += 1) {
+    const tok = argv[i];
+    if (endOfOpts) { pos.push(tok); continue; }
+    if (tok === '--') { endOfOpts = true; continue; }
+    if (tok.startsWith('--')) {
+      const eq = tok.indexOf('=');
+      const name = eq >= 0 ? tok.slice(2, eq) : tok.slice(2);
+      const inlineVal = eq >= 0 ? tok.slice(eq + 1) : null;
+      const isStatusValue = name === 'status' && subCmd === 'edit';
+      if (BOOL_FLAGS.has(name) && !isStatusValue) {
+        flags.set(name, inlineVal === null ? true : !['false', '0', 'no'].includes(inlineVal.toLowerCase()));
+        continue;
+      }
+      if (OPTIONAL_VALUE_FLAGS.has(name)) {
+        if (inlineVal !== null) {
+          flags.set(name, inlineVal || true);
+        } else {
+          const next = argv[i + 1];
+          if (next !== undefined && !next.startsWith('--') && !SHORT_FLAG_TOKENS.has(next)) {
+            flags.set(name, next);
+            i += 1;
+          } else {
+            flags.set(name, true);
+          }
+        }
+        continue;
+      }
+      if (VALUE_FLAGS.has(name) || isStatusValue) {
+        if (inlineVal !== null) {
+          flags.set(name, inlineVal);
+        } else {
+          const next = argv[i + 1];
+          if (next !== undefined && !next.startsWith('--') && !SHORT_FLAG_TOKENS.has(next)) {
+            flags.set(name, next);
+            i += 1;
+          } else {
+            flags.set(name, true);
+          }
+        }
+        continue;
+      }
+      pos.push(tok);
+      continue;
+    }
+    if (tok.length === 2 && tok[0] === '-' && SHORT_ALIASES.has(tok[1])) {
+      const name = SHORT_ALIASES.get(tok[1]);
+      if (BOOL_FLAGS.has(name)) {
+        flags.set(name, true);
+      } else {
+        const next = argv[i + 1];
+        if (next !== undefined && !next.startsWith('--') && !SHORT_FLAG_TOKENS.has(next)) {
+          flags.set(name, next);
+          i += 1;
+        } else {
+          flags.set(name, true);
+        }
+      }
+      continue;
+    }
+    pos.push(tok);
+  }
+  return { pos, flags };
+}
+
+const parsedCli = parseCliArgs(process.argv.slice(2));
+const args = parsedCli.pos, cmd = args.shift();
+const flag = (name, def) => (parsedCli.flags.has(name) ? parsedCli.flags.get(name) : def);
+const pretty = Boolean(flag('pretty', false));
 const out = (o) => process.stdout.write(JSON.stringify(o, null, pretty ? 2 : 0) + '\n');
 const fail = (msg) => { out({ ok: false, error: msg }); process.exit(2); };
 
 const HELP = `brickkit <命令> [参数]
   validate <model.brick.json> [--photos photos.json]    校验模型：零件/颜色/重叠/悬空/步骤顺序/模块/子组件/可开合/证据照片
-  check-photos <photos.json> [--model model.brick.json] [--dir 照片目录]   检查照片是否齐全、分辨率是否达标
+  check-photos <photos.json> [--model model.brick.json] [--dir 照片目录] [--preset ortho-minimal|set-bom|full-orbit] [--bom bom.json]
+                                                         检查照片是否齐全、分辨率是否达标（支持分层预设与 BOM 目录过滤）
   photo-plan [--model model.brick.json]                  列出需要用户拍的照片（必拍机位 + 每个可开合设计）
   plan <model.brick.json>                                步骤计划：每一步的零件、子组件、装配步
   extract-plan --from-model <model.brick.json> [--from-pages <manifest.json>] [--bom <bom.json>] [--assign <assign.json>]
@@ -49,9 +189,10 @@ const HELP = `brickkit <命令> [参数]
   check-plan <plan.json> [--bom <bom.json>] [--model <model.brick.json>]
                                                          零件守恒守门员：∑steps.parts == ∑submodels.bom，可选与官方 BOM、模型实际 BOM 逐 (件号,颜色) 对账；
                                                          退出码 0=ok / 1=有 error（错误码见 docs/数据格式.md）
-  catalog [关键词] [--all]                              查零件目录（默认 165 种精选；--all 含 LDraw 自动提取的扩充目录）
+  catalog [关键词或尺寸 2x4/1x2x5p/h=3] [--all] [--has-clips] [--has-bars] [--has-side-studs] [--has-pins] [--has-holes] [--has-balls] [--has-sockets]
+                                                         查零件目录（支持多维尺寸 2x4/h=3 与连接器能力过滤；默认 198 种精选；--all 含扩充目录）
   catalog-fetch [--dir catalog/ldraw] [--mirror 整库解压目录] [--force] [--full]
-                                                         从 LDraw 官方零件库下载素材（CC BY 2.0）。默认只装目录引用的 165 种零件及其闭包；
+                                                         从 LDraw 官方零件库下载素材（CC BY 2.0）。默认只装目录引用的 198 种零件及其闭包；
                                                          --full 从 --mirror（complete.zip 解压目录）整库安装约 2.5 万种零件到 catalog/ldraw-full（建议 .gitignore）
   catalog-verify [--dir catalog/ldraw]                   用官方几何实测尺寸核对 catalog/parts.json（目录 vs 官方 .dat），产出 verification.json
   catalog-audit --out catalog/audit-full.json [--sample 100] [--seed N] [--budget-min 30] [--no-render]
@@ -63,9 +204,22 @@ const HELP = `brickkit <命令> [参数]
   studs <model.brick.json> [partId]                      查看零件的 3D 包围盒、全部凸点/把柄坐标与朝向
   snap <model.brick.json> --parent <id> --stud <n> --part <编号> [--rot 0] [--receptor 0]
                                                          按凸点扣底孔规律自动计算子零件的无穿模精确坐标
+  candidates <model.brick.json> --child <partId> [--parent <id>] [--max 64]
+                                                         在现有模型表面枚举子零件的所有有效装配候选位（零穿模、有支撑）
+  apply <model.brick.json> --request <actions.json> [-o out.brick.json]
+                                                         批量执行装配候选动作并将变更提交到模型
+  edit <model.brick.json> <add|move|remove|set> [选项] [-o out.brick.json|--in-place|--dry-run]
+                                                         单步增量编辑模型并回传本次动作新增/消除的 errors 与 warnings
+  mcp                                                    启动标准 MCP (stdio JSON-RPC 2.0) 服务端
+  sample-color <photo> --rect x,y,w,h [--wb-rect x,y,w,h]
+                                                         白平衡参考校正与区域取色，匹配 Top-3 LDraw 色号
+  identify <cropImage> [--wb-rect x,y,w,h] [--top-k 5] [--allow-remote]
+                                                         离线优先单零件几何与颜色识别，返回 Top-K 目录候选与缺件提示
   colors                                                 列出颜色代码
   bom <model.brick.json> [--step n]                      零件清单
   export-ldraw <model.brick.json> [-o out.ldr|out.mpd]   导出 LDraw（有子组件时为 MPD，可用 Studio / LeoCAD / LPub3D 打开）
+  export <model.brick.json> [-o out.viewer.html] [--geom ldraw|param]
+                                                         导出离线单文件查看器 HTML（混合烘焙 LDraw .dat + catalog/geom .bin.gz 真实网格，含全部 submodels）
   viewer <model.brick.json> [-o out.html] [--geom ldraw|param]
                                                          生成内嵌该模型的单文件查看器；--geom 默认 ldraw（烘焙官方 .dat 真实几何，
                                                          文件显著变大——60239 约 2.3MB；--geom param 不带几何，文件小但用品类近似外形）
@@ -73,20 +227,86 @@ const HELP = `brickkit <命令> [参数]
                                                          渲染 3D 图，用来和用户照片对比。--geom 默认 ldraw（用 catalog/ldraw-full
                                                          官方 .dat 真实几何，stderr/stdout 报 noDat 与回退件；缺 .dat 的件显式回退参数化并计数）；
                                                          --geom param 退回参数化近似几何（旧行为，仅供对照实验）
-  diff <model.brick.json> --photos photos.json --dir 照片目录 [--out-dir out/diff] [--w 640] [--mode joint|sweep|fixed]
-                                                         数值对账（默认 joint 联合标定：每张照片 320px 粗扫 标注az±30°步15 × 4 向滚转取最优，再取全组分数加权圆周中位数得全局 yaw 偏移 Δ，正式打分统一 az=标注az+Δ、冻结各照片滚转——单张择优虚高被压制；sweep=旧逐照片 ±20° 方位角+滚转择优；fixed=仅清单姿态+4 向滚转，批量变体筛选用）。总分 = 0.35 归一IoU + 0.15 长宽比 + 0.20 颜色直方图 + 0.20 色块结构（16×16 网格众数粗色类一致率，可见内部结构差异）+ 0.10 未归一IoU（比例惩罚）；sweep 沿用旧 0.5/0.2/0.3 公式。机关 open 状态照片跳过。写 outDir/<id>.png 三联图与 report.json（structureSim/roll/poseAz/bestAz/scale 逐张诊断）。overall.score ≥ 0.6 退出 0，低于退出 1（供智能体迭代），照片文件缺失的条目跳过并列出
-  calibrate <model.brick.json> --photos photos.json --photo <照片id> --dir 照片目录
-                                                         机位标定：单张照片 az 0..345 步进 15 × el -10..45 低分辨率（320px）扫描，输出 best 与 top5，并附与清单标注方位角的偏差
+  diff <model.brick.json> --photos photos.json --dir 照片目录 [--photo <id>] [--out-dir out/diff] [--w 640] [--mode joint|sweep|fixed] [--roll 0|90|180|270] [--no-browser]
+                                                         数值对账（默认 joint 联合标定：每张照片 320px 粗扫 标注az±30°步15 × 4 向滚转取最优，再取全组分数加权圆周中位数得全局 yaw 偏移 Δ，正式打分统一 az=标注az+Δ、冻结各照片滚转——单张择优虚高被压制；sweep=旧逐照片 ±20° 方位角+滚转择优；fixed=仅清单姿态+4 向滚转，批量变体筛选用）。joint/fixed 总分 = 0.45 归一IoU + 0.10 长宽比 + 0.05 颜色直方图 + 0.22 色块结构（16×16 网格众数粗色类一致率，可见内部结构差异）+ 0.18 未归一IoU（比例惩罚）——与 src/core/diff.js 的 JOINT_W 逐字段一致，零件位置/几何合计 0.95、颜色仅 0.05；sweep 沿用旧 0.5/0.2/0.3 公式。机关 open 状态照片跳过。写 outDir/<id>.png 三联图与 report.json（structureSim/roll/poseAz/bestAz/scale 逐张诊断）。**双门槛**：overall.score ≥ 0.6 且 structuralGate.passed === true 才退出 0；未达总分、或任一非降级视角触发结构否决（score<0.48 / silhouetteIoU<0.54 / peripheralIoU<0.42 / chiralMismatch / structureSim<0.22 且 colorSim<0.25）退出 1（供智能体迭代）；照片文件缺失的条目跳过并列出。**--roll 0|90|180|270**：锁死滚转角、跳过四向择优（定角实验用；报告写入 row.maskHandoff：请求/实际角度、交接掩膜 sha1、首尾锚点，实际角≠请求角直接抛错）；**--handoff-anchors "nose:p079+p081;tail:p080+p082"**：把零件组可见像素质心写进 maskHandoff.anchors
+  calibrate <model.brick.json> --photos photos.json --photo <照片id> --dir 照片目录 [--no-browser]
+                                                         机位标定：先用纯 CPU 扫描 480 组 (24 az × 5 el × 4 roll) 粗筛，再选 Top-K 进入 320px 精细扫描（--no-browser 或无浏览器环境自动走 cpu-approx），输出 best 与 top5，并附与清单标注方位角的偏差
   check-observations <obs.json> --model <model.brick.json>
                                                          观察清单→BOM 数值对账：inventory 数量区间（obs-count）、整类缺失（obs-missing）、模型多出 (零件×颜色)（model-extra）、evidence 引用（obs-evidence）与 format 校验；退出码 0=ok / 1=有 error
-  booklet <model.brick.json> -o out.pdf                  生成拼装图纸 PDF（A4 横版，含子组件、可开合、零件清单）`;
+  photo-init <照片目录> [-o photos.json] [--no-subject] [--reference ref.photos.json]
+                                                         扫描照片目录，读取 SHA-256 与分辨率，通过智能主体框（proposeSubject）与文件名关键词推断机位，生成 photos.json
+  convert-diagnose <model.brick.json> --photos <photos.json> --dir <照片目录> [-o out/diagnose.json] [--bands 5]
+                                                         照片转模型闭环诊断：三向 3D 包围盒比例反解（dimensionSolver）、机位标定（poseCalibration）、逐层几何宽度与颜色剖面（layerProfile）、可用空闲凸点与改模处方（prescriptions）
+  photo-slice <photos.json> --dir <照片目录> [--bands 7] [--photo <id>] [-o out/slice.json]
+                                                         纯照片分层与粗色类/尺寸切片提取：分析实拍图像的逐层相对宽度、主导颜色与俯视旋转对称性，辅助无模型时快速完成步骤 1 识别
+  scaffold --photos <photos.json> --dir <照片目录> [-m <参考模型.brick.json>] -o <scripts/gen-x.mjs>
+           [--model-out out/x.brick.json] [--bands 5|10] [--render] [--dims 10x10x30]
+           [--base-width 8] [--base-depth 8] [--base-height 15]
+           [--symmetry diagonalQuad|orthoQuad|mirror] [--no-cap] [--name x] [--pretty] [-h|--help]
+                                                         自动代码脚手架：把 convert-diagnose 的求解尺寸、分层色带、对称群与顶/底正交图中央孔洞
+                                                         编译成一份可直接运行的 ES Module 搭建脚本（含 createBuilder 初始化、逐层铺砖骨架、
+                                                         每层 y[a..b) 片区间/目标格数/LDraw 色号/候选零件号注释、
+                                                         b.diagonalQuad/b.orthoQuad/b.mirror 顶盖模板、末尾 b.assert()+b.save()）。
+                                                         无 -m 时进入纯照片模式（绝对尺度由 --base-* 决定，或用 --dims 直接指定）；
+                                                         带 -m 时把 prescriptions 改模处方内联为脚本注释与 TODO 替换块。
+                                                         生成的脚本须位于仓库内执行（按 import.meta.url 反查仓库根并 import src/core/builder.js；
+                                                         仓库外可用 BRICKKIT_ROOT 覆盖）。scaffold -h 只打印本条用法
+                                                         先 scaffold 再微调零件号，弱模型无需从零推算三维坐标
+  booklet <model.brick.json> -o out.pdf                  生成拼装图纸 PDF（A4 横版，含子组件、可开合、零件清单）
+  auto-step <model.brick.json> [-o out.brick.json] [--force] [--max-per-step 8] [--pretty]
+                                                         自动分步：按「支撑拓扑 → 同类同层对称聚类（每步 ≤8 件）→ 子组件独立成步」
+                                                         重排 parts[].step 并生成 steps[]（只改 step 与 steps[]，坐标/颜色/模块/证据不动）。
+                                                         默认尊重既有分步（只在缺 steps[] 时补元数据）；--force 才整体重排。
+                                                         输出 { ok, file, parts, steps, changed, stepOrderWarnings }，
+                                                         stepOrderWarnings 必须为 0，否则 ok:false 且退出码 1
+  validate <model.brick.json> [--photos <photos.json>] [--seam-audit] [--motion-audit] [--assembly-audit] [--wheel-ground-audit] [--strict-assembly] [--pretty]
+                                                         静态校验。--seam-audit 追加结构接缝审计（seam-disconnected /
+                                                         vertical-through-seam / cantilever-single-stud / stud-intrusion）；
+                                                         --motion-audit 追加可动机关审计（removable 拔出路径 / groups 互撞）；
+                                                         --assembly-audit 追加逐步骤装配动力学校验（insertion-blocked /
+                                                         step-cantilever：按 step 顺序模拟装配，报「这一步装不进去」与
+                                                         「这一步刚放上就掉」）；
+                                                         --wheel-ground-audit 追加轮件真实圆柱接地审计（wheel-noncoplanar /
+                                                         wheel-not-grounded，并在 stats.wheelGround 写计数）。
+                                                         全部默认关闭：它们会新增 warning code，而既有基准测试对 warnings 有精确断言。`;
 
 async function main() {
   switch (cmd) {
+    case 'auto-step': {
+      // auto-step <model.brick.json> [-o out.brick.json] [--force] [--max-per-step 8] [--pretty]
+      const f = args[0] || fail('缺少模型文件');
+      const o = flag('o') || f.replace(/(\.brick)?\.json$/, '') + '.autostep.brick.json';
+      const force = Boolean(flag('force'));
+      const mpRaw = flag('max-per-step', '8'), maxPerStep = Number(mpRaw);
+      if (!Number.isInteger(maxPerStep) || maxPerStep < 1) fail(`--max-per-step 必须是 ≥1 的整数，收到 ${mpRaw}`);
+      const m = readJSON(f);
+      const res = planAutoSteps(m, catForModel(m), { force, maxPerStep });
+      fs.mkdirSync(path.dirname(o), { recursive: true });
+      fs.writeFileSync(o, JSON.stringify(res.model, null, 2) + '\n', 'utf8');
+      const ok = res.stepOrderWarnings === 0;
+      out({
+        ok, file: o, parts: res.parts, steps: res.steps, changed: res.changed, force, maxPerStep,
+        stepOrderWarnings: res.stepOrderWarnings,
+        ...(ok ? {} : { warnings: res.warnings.filter((w) => w.code === 'step-order') }),
+      });
+      process.exit(ok ? 0 : 1);
+    }
     case 'validate': {
       const f = args[0] || fail('缺少模型文件'); const photos = flag('photos');
-      const strictAssembly = Boolean(flag('strict-assembly'));
+      const strict = Boolean(flag('strict'));
+      const strictAssembly = strict || Boolean(flag('strict-assembly'));
       const submodel = Boolean(flag('submodel'));
+      // 结构接缝审计（seam-disconnected / vertical-through-seam / cantilever-single-stud / stud-intrusion）
+      // 与可动机关审计（removable 拔出路径 / groups 互撞）默认关闭：
+      // 它们会新增 warning code，而 test/core.test.mjs 对基准模型与 cottage 的 warnings 有精确断言。
+      // 需要时显式加 --seam-audit / --motion-audit 或 --strict 开启。
+      const seamAudit = strict || Boolean(flag('seam-audit'));
+      const motionAudit = strict || Boolean(flag('motion-audit'));
+      // 逐步骤装配动力学校验（insertion-blocked / step-cantilever）：同一个默认关闭口径。
+      const assemblyAudit = strict || Boolean(flag('assembly-audit'));
+      // 轮件真实接地（wheel-noncoplanar / wheel-not-grounded）：core.js:3815 只在
+      // opts.wheelGroundAudit === true 时计算；CLI 没有透传就等于该审计在 CLI 路径不可达。
+      const wheelGroundAudit = Boolean(flag('wheel-ground-audit'));
       // 门销/销座接口区：默认加载 catalog/interfaces.json（存在才注入），
       // 由 validate 把结论映射成 door-interface（error）/ door-interface-undecided（warning），
       // 并把 collision-incomplete 里「门轴销尚未纳入」的措辞换成逐销结论。
@@ -96,12 +316,30 @@ async function main() {
         const iface = readJSON(ifacePath);
         doorReport = (model, catalog) => doorInterfaceReport(model, catalog, iface);
       }
-      const r = validate(readJSON(f), cat, {
+      const m = readJSON(f);
+      const r = validate(m, catForModel(m), {
         photos: photos ? readJSON(photos) : null,
         strictAssembly,
         submodel,
+        seamAudit,
+        motionAudit,
+        assemblyAudit,
+        wheelGroundAudit,
         doorReport,
+        upgradeHint: true,
       });
+      const caRaw = flag('color-availability');
+      if (caRaw !== undefined && caRaw !== false) {
+        if (caRaw === true || !String(caRaw).trim()) fail('--color-availability 需要路径参数');
+        const caFile = String(caRaw);
+        if (!fs.existsSync(caFile)) fail(`找不到 --color-availability 文件：${caFile}`);
+        const caIndex = loadColorAvailabilityIndex(fs.readFileSync(caFile, 'utf8'));
+        const caRes = auditColorAvailability(m, caIndex, catForModel(m));
+        r.colorAvailability = caRes;
+        if (Array.isArray(caRes.warnings) && caRes.warnings.length) {
+          r.warnings = [...(r.warnings || []), ...caRes.warnings];
+        }
+      }
       out(r); process.exit(r.ok ? 0 : 1);
     }
     case 'find-mount': {
@@ -161,6 +399,18 @@ async function main() {
     }
     case 'check-photos': {
       const f = args[0] || fail('缺少照片清单'); const set = readJSON(f), model = flag('model'), dir = flag('dir');
+      const preset = flag('preset'), bomFlag = flag('bom');
+      if (preset && !PHOTO_TIERS[preset]) {
+        fail(`未知拍照预设 "${preset}"（允许：${Object.keys(PHOTO_TIERS).join(', ')}）`);
+      }
+      let bomData = null;
+      if (bomFlag) {
+        try {
+          bomData = fs.existsSync(bomFlag) ? readJSON(bomFlag) : JSON.parse(bomFlag);
+        } catch (e) {
+          fail(`--bom 解析失败：${e.message}`);
+        }
+      }
       if (dir) {
         let sharp = null; try { sharp = (await import('sharp')).default; } catch {}
         for (const p of set.photos || []) {
@@ -172,6 +422,38 @@ async function main() {
       const r = checkPhotos(set, model ? readJSON(model) : null);
       const missingFiles = (set.photos || []).filter((p) => p._missingFile).map((p) => p.id);
       if (missingFiles.length) r.warnings.push({ code: 'file', msg: `找不到照片文件：${missingFiles.join(', ')}` });
+      if (preset || bomData) {
+        const tier = checkPhotoTier(set, dir || null, { preset: preset || 'full-orbit', bom: bomData });
+        r.preset = tier.preset;
+        r.tier = tier;
+        if (bomData) {
+          const filteredCatalog = filterCatalogByBom(cat, bomData);
+          const filteredPartIds = Object.keys(filteredCatalog.parts || {});
+          r.bomCatalog = {
+            partCount: filteredPartIds.length,
+            partIds: filteredPartIds,
+          };
+        }
+        if (preset && preset !== 'full-orbit') {
+          r.complete = tier.ok && !missingFiles.length;
+          r.missing = tier.missingSlots;
+          r.have = tier.haveSlots;
+          r.recommendedNext = tier.recommendedNext;
+          for (const w of tier.warnings || []) r.warnings.push(w);
+        } else if (preset === 'full-orbit' && tier.warnings?.length) {
+          for (const w of tier.warnings) r.warnings.push(w);
+        }
+      }
+      if (Boolean(flag('mask-preflight'))) {
+        const pf = await preflightPhotoMasks(set, { dir: dir || null });
+        r.maskPreflight = {
+          ok: pf.ok,
+          ...pf.summary,
+          photos: pf.photos,
+          warnings: pf.warnings,
+        };
+        for (const w of pf.warnings || []) r.warnings.push(w);
+      }
       out(r); process.exit(r.complete ? 0 : 1);
     }
     case 'photo-plan': {
@@ -232,10 +514,24 @@ async function main() {
     }
     case 'catalog': {
       const all = flag('all');
-      const q = (args.find((a) => !a.startsWith('--')) || '').toLowerCase();
+      const hasClips = Boolean(flag('has-clips'));
+      const hasBars = Boolean(flag('has-bars'));
+      const hasSideStuds = Boolean(flag('has-side-studs'));
+      const hasPins = Boolean(flag('has-pins'));
+      const hasHoles = Boolean(flag('has-holes'));
+      const hasBalls = Boolean(flag('has-balls'));
+      const hasSockets = Boolean(flag('has-sockets'));
+      const q = args.filter((a) => !a.startsWith('--')).join(' ').trim();
       const source = all ? cat.parts : cat.curated;
-      const list = Object.entries(source).filter(([id, d]) => !q || id.includes(q) || d.name.toLowerCase().includes(q) || d.zh.includes(q) || d.kind === q || d.category === q)
-        .map(([id, d]) => ({ part: id, zh: d.zh, name: d.name, kind: d.kind, category: d.category, size: d.size, h: d.h, ...(d.sideFaces ? { sideFaces: d.sideFaces } : {}), ...(d.auto ? { auto: true } : {}) }));
+      const list = searchByDimensions(source, q, {
+        hasClips,
+        hasBars,
+        hasSideStuds,
+        hasPins,
+        hasHoles,
+        hasBalls,
+        hasSockets,
+      });
       out({ ok: true, count: list.length, parts: list, source: all ? 'curated+ldraw-auto' : 'curated' }); break;
     }
     case 'catalog-fetch': {
@@ -245,6 +541,7 @@ async function main() {
       const r = full
         ? await installFullLDrawLibrary({ outDir: dir, mirror, log: (m) => process.stderr.write(m + '\n') })
         : await fetchLDrawLibrary({ outDir: dir, ids: Object.keys(cat.curated || cat.parts), force, mirror, log: (m) => process.stderr.write(m + '\n') });
+      fs.mkdirSync(dir, { recursive: true });
       fs.writeFileSync(path.join(dir, 'manifest.json'), JSON.stringify(r, null, 2));
       if (full) {
         out({ ok: true, mode: 'full', license: r.license, base: r.source, mirror: r.mirror,
@@ -281,8 +578,24 @@ async function main() {
         return null;
       };
       const manifest = fs.existsSync(path.join(dir, 'manifest.json')) ? JSON.parse(fs.readFileSync(path.join(dir, 'manifest.json'), 'utf8')) : null;
-      // 这些类别的零件官方几何天然超出网格占位（夹口/把柄/垂片/销孔/门叶），高度差不构成目录定义错误
-      const featureKind = (def) => ['hinge', 'technic', 'bracket'].includes(def.category) || def.kind === 'door';
+      // 这些类别的零件官方几何天然超出网格占位（夹口/把柄/垂片/销孔/门叶 / 人仔圆润异形件 /
+      // 组合件），高度差不构成目录定义错误。
+      //
+      // 人仔类为何在此（2026-11 P16 落盘时补）：verifyPart 用 `size×20 / h×8` 的**严格矩形**
+      // 期望去比官方包围盒，而人仔件按人仔系统的标准接口（胯孔 ±0.5 格、颈柱、帽孔）取整网格，
+      // 几何本体却是圆润异形的 —— 人头直径 26 LDU 本质上装不进 1 格（20 LDU），躯干双臂外伸
+      // 使 X 比 3 格宽 2.3 LDU，帽檐外挑使 Z 比 2 格宽 3 LDU。这类差异是**网格占位口径**，
+      // 与 hinge/technic/bracket 同性质，不是写错。判定仍会输出 protrudes/smaller 供人工核对，
+      // 只是不再计入 hardErrors（`--strict-auto` 也不改变这一条：它是分类级豁免，不是自动件豁免）。
+      //
+      // 「真实高度非整片、h 取其天花板」的件同理（`complex` 标记，2026-11 P16）：
+      // 73081 方向盘台实测总高 46.72 LDU = 5.84 片，目录写 h=6 是为了让它占满 6 片层高
+      // （方向盘必须与上层座舱件同层），差 1.3 LDU 是取整方向，不是写错。h 改成 5.84 会
+      // 让 at.y 落在半片、破坏整数层对齐。这类件用 `complex: true` 显式标记，语义是
+      // 「本件几何含跨层/组合结构，h 为层高占位而非实测总高」。
+      const featureKind = (def) => ['hinge', 'technic', 'bracket'].includes(def.category)
+        || def.kind === 'door' || def.kind === 'minifig' || def.category === 'minifig'
+        || def.complex === true;
       // 自动提取件（parts-ldraw.json）的 h 由官方包围盒反推，本身不是手写定义，所以只对精选目录
       // 强制硬冲突；自动件报出来供参考（--strict-auto 可把它们一并当硬错误）。
       const curated = cat.curated || {};
@@ -315,6 +628,7 @@ async function main() {
         featureExplained: rows.filter((r) => r.featureExplained).map((r) => r.id),
         hardErrors: hardRows.map((r) => r.id),
         hardErrorsHandWritten: hardRows.filter((r) => r.handWritten).map((r) => r.id) };
+      fs.mkdirSync(dir, { recursive: true });
       fs.writeFileSync(path.join(dir, 'verification.json'), JSON.stringify({
         generatedAt: new Date().toISOString(),
         governedBy: { curatedParts: Object.keys(curated).length, strictAuto },
@@ -348,23 +662,38 @@ async function main() {
         renderFn = async (model) => {
           if (!auditRenderContext) await initAuditRender();
           const { page } = auditRenderContext;
-          const errs = []; const onErr = (e) => errs.push(e.message);
+          const errs = [];
+          const onErr = (e) => errs.push(`pageerror: ${e.message}`);
+          const onReqFail = (req) => errs.push(`requestfailed: ${req.url()} (${req.failure()?.errorText || 'failed'})`);
+          const onRes = (res) => { if (res.status() >= 400) errs.push(`http ${res.status()}: ${res.url()}`); };
           page.on('pageerror', onErr);
+          page.on('requestfailed', onReqFail);
+          page.on('response', onRes);
           try {
             fs.writeFileSync(auditTmpHtml, embed(model));
-            await page.goto('file://' + auditTmpHtml + '#shot=1&w=400&h=400');
-            await page.waitForFunction(() => window.__shotReady === true, null, { timeout: 30000 }).catch(() => {});
+            await page.goto(pathToFileURL(auditTmpHtml).href + '#shot=1&w=400&h=400');
+            try {
+              await page.waitForFunction(() => window.__shotReady === true, null, { timeout: 30000 });
+            } catch (waitErr) {
+              const details = errs.length ? `; 页面/资源错误: ${errs.join(' | ')}` : '';
+              throw new Error(`catalog-audit 等待画面就绪超时/失败 (${waitErr.message})${details}`);
+            }
             const buf = await page.locator('#c').screenshot();
             if (errs.length) throw new Error(errs.join(' | '));
             return { bytes: buf.length };
-          } finally { page.off('pageerror', onErr); }
+          } finally {
+            page.off('pageerror', onErr);
+            page.off('requestfailed', onReqFail);
+            page.off('response', onRes);
+          }
         };
       }
-      let auditRenderContext = null, auditTmpHtml = null;
+      let auditRenderContext = null, auditTmpHtml = null, auditTmpDir = null;
       async function initAuditRender() {
         const browser = await launchBrowser();
         const page = await browser.newPage({ viewport: { width: 400, height: 400 }, deviceScaleFactor: 1 });
-        auditTmpHtml = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'brickkit-audit-')), 'a.html');
+        auditTmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'brickkit-audit-'));
+        auditTmpHtml = path.join(auditTmpDir, 'a.html');
         auditRenderContext = { browser, page, close: () => browser.close() };
         return auditRenderContext;
       }
@@ -388,21 +717,26 @@ async function main() {
         }, null, 1));
         process.stdout.write(JSON.stringify({ ...summary, interfaceConflicts: interfaceConflicts.length }) + '\n');   // 顶部一行汇总 JSON，供下游解析
         out({ ok: summary.ok, ...summary, interfaceConflicts: interfaceConflicts.length, file: outFile, reportFile: outFile });
-        if (auditRenderContext) await auditRenderContext.close();
         // 审计成功完成即退出 0：逐件 pass/fail 是报告数据（汇总 ok 字段可见），不是命令失败；
         // 命令自身出错走 fail()（退出 2）。检查口径不变，不因失败件降级退出码语义。
-        process.exit(0);
+        process.exitCode = 0;
+        break;
       } catch (e) {
         if (auditRenderContext) await auditRenderContext.close().catch(() => {});
+        if (auditTmpDir) fs.rmSync(auditTmpDir, { recursive: true, force: true });
         fail(e.message);
+      } finally {
+        if (auditRenderContext) await auditRenderContext.close().catch(() => {});
+        if (auditTmpDir) fs.rmSync(auditTmpDir, { recursive: true, force: true });
       }
     }
     case 'studs': {
       const m = readJSON(args[0] || fail('缺少模型文件')), target = args[1];
+      const mCat = catForModel(m);
       const parts = (m.parts || []).filter((p) => !target || p.id === target);
       if (!parts.length) fail(target ? `找不到零件 ${target}` : '模型中没有零件');
       const items = parts.map((p) => {
-        const def = cat.parts[p.part] || fail(`未知零件 ${p.part}`);
+        const def = mCat.parts[p.part] || fail(`未知零件 ${p.part}`);
         const conn = partConnectors(p, def);
         return { id: p.id, part: p.part, zh: def.zh, at: p.at, rot: p.rot || 0, up: p.up || '+y', snot: p.snot || 0, boxes: partBoxes(p, def), studs: conn.studs, receptors: conn.receptors };
       });
@@ -410,6 +744,7 @@ async function main() {
     }
     case 'snap': {
       const m = readJSON(args[0] || fail('缺少模型文件'));
+      const mCat = catForModel(m);
       const pid = flag('parent') || fail('缺少 --parent <父零件id>');
       const sRaw = flag('stud', 0), rRaw = flag('rot', 0), recRaw = flag('receptor', 0);
       for (const [k, v] of [['stud', sRaw], ['rot', rRaw], ['receptor', recRaw]]) if (v === true) fail(`--${k} 需要一个数值参数（当前只写了旗标名）`);
@@ -418,8 +753,8 @@ async function main() {
       const upFlag = flag('up');
       const under = Boolean(flag('under'));
       const parent = (m.parts || []).find((p) => p.id === pid) || fail(`找不到父零件 ${pid}`);
-      const pDef = cat.parts[parent.part] || fail(`未知父零件 ${parent.part}`);
-      const cDef = cat.parts[cPart] || fail(`未知子零件 ${cPart}`);
+      const pDef = mCat.parts[parent.part] || fail(`未知父零件 ${parent.part}`);
+      const cDef = mCat.parts[cPart] || fail(`未知子零件 ${cPart}`);
       const snapped = snapPart(parent, pDef, sIdx, { part: cPart, rot, ...(upFlag ? { up: upFlag } : {}) }, cDef, rIdx, { under });
       out({ ok: true, parent: pid, studIndex: sIdx, receptorIndex: rIdx, ...(under ? { under: true } : {}), placement: { ...snapped, mount: pid } }); break;
     }
@@ -429,30 +764,74 @@ async function main() {
       const rows = bom(m, cat, (p) => !step || p.step === +step).map((r) => ({ part: r.part, zh: r.def?.zh, color: r.color, colorZh: r.col?.zh, qty: r.qty }));
       out({ ok: true, total: rows.reduce((a, r) => a + r.qty, 0), rows }); break;
     }
+    case 'ldraw':
     case 'export-ldraw': {
-      const f = args[0] || fail('缺少模型文件'), m = readJSON(f); const o = flag('o') || f.replace(/(\.brick)?\.json$/, '') + ldrawExt(m);
-      fs.writeFileSync(o, toLDraw(m, cat)); out({ ok: true, file: o, format: ldrawExt(m) === '.mpd' ? 'mpd' : 'ldr' }); break;
+      // 姿态件必须在导出时内联派生 .dat 段（docs/60239-single-pass-export-coherence.md §4.2）：
+      // toLDraw 本身不读盘，缺派生件时它只会写站姿引用——那会「产物齐全但姿态错」。
+      // 因此走 toLDrawWithPose：缺派生件 → 显式失败（退出 2），绝不回退成站姿假成功。
+      const f = args[0] || fail('缺少模型文件');
+      const m = readJSON(f);
+      const r = toLDrawWithPose(m, catForModel(m), { toLDraw });
+      if (!r.ok) {
+        out({ ok: false, error: r.reason, poseGaps: r.missing ?? [], note: '模型含非站姿件但缺少派生 .dat：拒绝导出站姿假成功' });
+        process.exit(2);
+      }
+      // 扩展名必须与**真实产出内容**一致：r.format 已按「有子组件或有派生段」判定 MPD。
+      const ext = r.format === 'mpd' ? '.mpd' : '.ldr';
+      const o = flag('o') || f.replace(/(\.brick)?\.json$/, '') + ext;
+      fs.mkdirSync(path.dirname(path.resolve(o)), { recursive: true });
+      fs.writeFileSync(o, r.text);
+      out({ ok: true, file: o, format: r.format, poseSubfiles: r.poseSubfiles ?? [], posed: r.posed ?? [] });
+      break;
     }
+    case 'export':
     case 'viewer': {
       const f = args[0] || fail('缺少模型文件'); const o = flag('o') || f.replace(/(\.brick)?\.json$/, '') + '.viewer.html';
       const model = readJSON(f);
       const geom = String(flag('geom', 'ldraw'));
       if (geom !== 'param' && geom !== 'ldraw') fail(`--geom 只能是 ldraw / param，收到 ${geom}`);
       const baked = geom === 'ldraw' ? bakeFor(model) : null;
+      fs.mkdirSync(path.dirname(path.resolve(o)), { recursive: true });
       fs.writeFileSync(o, embed(model, baked, geom));
-      out({ ok: true, file: o, geom, ...(baked ? { ldraw: baked.parts, noDat: baked.noDat.length, triangles: baked.triangles } : {}) }); break;
+      out({ ok: true, command: cmd, file: o, geom, ...(baked ? { ldraw: baked.parts, geomAssets: baked.geomAssets || 0, noDat: baked.noDat.length, triangles: baked.triangles } : {}) }); break;
     }
     case 'render': {
       const f = args[0] || fail('缺少模型文件'); const o = flag('o') || fail('缺少 -o 输出图片');
+      const geom = String(flag('geom', 'ldraw'));
+      if (geom !== 'param' && geom !== 'ldraw') fail(`--geom 只能是 ldraw / param，收到 ${geom}`);
+      const model = readJSON(f);
+      const preset = flag('preset');
+      if (preset !== undefined && preset !== false) {
+        const presetStr = String(preset);
+        if (!['six-view', 'turntable', 'isometric'].includes(presetStr)) {
+          fail(`--preset 只能是 six-view / turntable / isometric，收到 ${presetStr}`);
+        }
+        const res = await renderModelViews(model, catForModel(model), {
+          preset: presetStr,
+          ...(flag('w') ? { width: +flag('w') } : {}),
+          ...(flag('h') ? { height: +flag('h') } : {}),
+          geom,
+          noBrowser: Boolean(flag('no-browser')),
+          mech: flag('mech') && flag('mech') !== true ? flag('mech') : null,
+          outPath: o,
+        });
+        out({
+          ok: true,
+          file: o,
+          preset: res.preset,
+          method: res.method,
+          width: res.width,
+          height: res.height,
+          views: Array.isArray(res.views) ? res.views.length : 0,
+        });
+        break;
+      }
       const q = new URLSearchParams({ shot: '1' });
       for (const k of ['az', 'el', 'step', 'explode', 'emode', 'mech', 'w', 'h', 'zoom', 'sel']) { const v = flag(k); if (v !== undefined && v !== true) q.set(k, v); }
       if (flag('status')) q.set('status', '1');
       const showStuds = Boolean(flag('show-studs'));
       const filterPartsRaw = flag('filter-parts');
       const filterParts = typeof filterPartsRaw === 'string' ? new Set(filterPartsRaw.split(',').map((s) => s.trim()).filter(Boolean)) : null;
-      const geom = String(flag('geom', 'ldraw'));
-      if (geom !== 'param' && geom !== 'ldraw') fail(`--geom 只能是 ldraw / param，收到 ${geom}`);
-      const model = readJSON(f);
       let baked = null;
       if (geom === 'ldraw') {
         baked = bakeFor(model);
@@ -467,6 +846,7 @@ async function main() {
       const f = args[0] || fail('缺少模型文件');
       const photos = flag('photos') || fail('缺少 --photos <photos.json>');
       const dir = flag('dir') || fail('缺少 --dir <照片目录>');
+      const photo = flag('photo');
       const outDir = flag('out-dir', 'out/diff');
       const mode = flag('mode', 'joint');
       if (!['joint', 'sweep', 'fixed'].includes(mode)) fail(`--mode 只能是 joint / sweep / fixed，收到 ${mode}`);
@@ -474,10 +854,59 @@ async function main() {
       if (!Number.isFinite(w) || w < 64 || w > 4096) fail(`--w 必须是 64~4096 的数字，收到 ${wRaw}`);
       const geom = String(flag('geom', 'ldraw'));
       if (geom !== 'ldraw' && geom !== 'param') fail(`--geom 只能是 ldraw / param，收到 ${geom}`);
-      const report = await runDiff(readJSON(f), cat, readJSON(photos), dir, { outDir, width: w, height: w, mode, geom });
+      const noBrowser = Boolean(flag('no-browser', false));
+      const projection = String(flag('projection', 'ortho'));
+      if (projection !== 'ortho' && projection !== 'perspective') fail(`--projection 只能是 ortho / perspective，收到 ${projection}`);
+      const fovFlag = flag('fov');
+      let fov;
+      if (fovFlag !== undefined && fovFlag !== false) {
+        if (fovFlag === true) fail('--fov 需要数值或 exif');
+        if (String(fovFlag).toLowerCase() === 'exif') {
+          fov = 'exif';
+        } else {
+          fov = Number(fovFlag);
+          if (!Number.isFinite(fov) || fov <= 0 || fov >= 179) fail(`--fov 必须是 (0, 179) 之间的数字或 exif，收到 ${fovFlag}`);
+        }
+      }
+      const includeMechanismStates = Boolean(flag('include-mechanisms', false));
+      const includeModules = Boolean(flag('include-modules', false));
+      const whiteRescue = Boolean(flag('white-rescue', false));
+      const whiteBalance = flag('no-white-balance') ? false : (flag('white-balance') ? true : undefined);
+      // --roll：锁死滚转角（0/90/180/270），跳过四向择优。用于"同一模型只换角度"的定角实验；
+      // 不锁时 fixed 模式会在 4 个滚转角里挑最高分，两个不同角度的格子可能各自挑到同一个角。
+      const rollRaw = flag('roll');
+      let roll;
+      if (rollRaw !== undefined && rollRaw !== false) {
+        roll = Number(rollRaw);
+        if (!Number.isFinite(roll) || Math.abs(roll / 90 - Math.round(roll / 90)) > 1e-9) fail(`--roll 必须是 90 的整数倍（0/90/180/270），收到 ${rollRaw}`);
+      }
+      // --handoff-anchors "nose:p079+p081;tail:p080+p082"：把指定零件组的可见像素质心写进
+      // row.maskHandoff.anchors（与交接掩膜同姿态、同滚转）。只做留证，不参与打分。
+      const anchorsRaw = flag('handoff-anchors');
+      let handoffAnchors;
+      if (anchorsRaw !== undefined && anchorsRaw !== false) {
+        handoffAnchors = String(anchorsRaw).split(';').map((s) => s.trim()).filter(Boolean).map((item) => {
+          const [name, partsRaw] = item.split(':');
+          const parts = String(partsRaw || '').split('+').map((s) => s.trim()).filter(Boolean);
+          if (!name || !parts.length) fail(`--handoff-anchors 格式应为 name:part+part;name:part…，收到 ${item}`);
+          return { name: name.trim(), parts };
+        });
+      }
+      const report = await runDiff(readJSON(f), cat, readJSON(photos), dir, {
+        outDir, width: w, height: w, mode, geom, photo, noBrowser,
+        projection,
+        ...(fov !== undefined ? { fov } : {}),
+        ...(roll !== undefined ? { roll } : {}),
+        ...(handoffAnchors ? { handoffAnchors } : {}),
+        includeMechanismStates,
+        includeModules,
+        ...(whiteRescue ? { whiteRescue: true } : {}),
+        ...(whiteBalance !== undefined ? { whiteBalance } : {}),
+      });
       const skipped = [...(report.skipped || []), ...report.photos.filter((r) => r.error).map((r) => ({ id: r.id, file: r.file, reason: r.error }))];
-      const pass = report.overall.score >= 0.6;   // 0.6 为迭代门槛：不达标退出 1，供智能体改模型后重跑
-      out({ ok: pass, threshold: 0.6, mode, geom, ...(mode === 'joint' ? { yawDelta: report.yawDelta } : {}), outDir, reportFile: path.join(outDir, 'report.json'), overall: report.overall, skipped, photos: report.photos });
+      const gatePassed = report.structuralGate ? report.structuralGate.passed : true;
+      const pass = report.overall.score >= 0.6 && gatePassed;   // 0.6 总分门槛 + 单视角拓扑/结构门禁：任一视角致命失配即退出 1
+      out({ ok: pass, threshold: 0.6, mode, geom, ...(report.render ? { render: report.render } : {}), ...(mode === 'joint' ? { yawDelta: report.yawDelta } : {}), outDir, reportFile: path.join(outDir, 'report.json'), overall: report.overall, structuralGate: report.structuralGate, skipped, photos: report.photos });
       process.exit(pass ? 0 : 1);
     }
     case 'calibrate': {
@@ -485,18 +914,27 @@ async function main() {
       const photos = flag('photos') || fail('缺少 --photos <photos.json>');
       const pid = flag('photo') || fail('缺少 --photo <照片id>');
       const dir = flag('dir') || fail('缺少 --dir <照片目录>');
+      const noBrowser = Boolean(flag('no-browser', false));
       const p = (readJSON(photos).photos || []).find((x) => x.id === pid) || fail(`照片清单里没有 id 为 ${pid} 的照片`);
       const file = p.file && !path.isAbsolute(p.file) ? path.join(dir, p.file) : p.file;
       if (!p.file || !fs.existsSync(file)) fail(`找不到照片文件 ${p.file || '(空)'}`);
-      const r = await calibratePhoto(readJSON(f), cat, file);
+      const r = await calibratePhoto(readJSON(f), cat, file, { subject: p.subject ?? null, foregroundMask: p.foregroundMask ?? null, kind: p.kind, dir, noBrowser });
       const d = r.best ? Math.abs((r.best.az - (p.azimuth ?? 0)) % 360) : null;
       out({ ok: true, photo: pid, file: p.file, declared: { azimuth: p.azimuth, elevation: p.elevation },
-        azDelta: d === null ? null : Math.min(d, 360 - d), best: r.best, top5: r.top });
+        azDelta: d === null ? null : Math.min(d, 360 - d), best: r.best, top5: r.top, ...(r.render ? { render: r.render } : {}) });
       break;
     }
     case 'check-observations': {
       const f = args[0] || fail('缺少观察清单'); const m = flag('model') || fail('缺少 --model <model.brick.json>');
-      const r = checkObservations(readJSON(f), readJSON(m), cat);
+      const drFile = flag('diff-report');
+      if (drFile === true) fail('--diff-report 缺少路径参数');
+      let diffReport = null;
+      if (drFile !== undefined && drFile !== false) {
+        const drStr = String(drFile);
+        if (!drStr || !fs.existsSync(drStr)) fail(`找不到 --diff-report 文件：${drStr}`);
+        diffReport = readJSON(drStr);
+      }
+      const r = checkObservations(readJSON(f), readJSON(m), cat, { diffReport });
       out(r); process.exit(r.ok ? 0 : 1);
     }
     case 'booklet': {
@@ -507,21 +945,402 @@ async function main() {
       const baked = geom === 'ldraw' ? bakeFor(model) : null;
       const pages = await booklet(model, o, baked); out({ ok: true, file: o, pages, geom }); break;
     }
+    case 'photo-init': {
+      const dir = flag('dir') || args[0] || fail('缺少照片目录：photo-init <照片目录>');
+      const o = flag('o');
+      const noSubject = Boolean(flag('no-subject'));
+      const ref = flag('reference');
+      const model = flag('model');
+      const r = await initPhotoSet(dir, {
+        noSubject,
+        ...(ref ? { reference: ref } : {}),
+        ...(model ? { model } : {}),
+      });
+      if (o) {
+        fs.mkdirSync(path.dirname(path.resolve(o)), { recursive: true });
+        fs.writeFileSync(o, JSON.stringify(r, null, 2) + '\n');
+      }
+      out({ ok: true, ...(o ? { file: o } : {}), count: r.photos.length, photoset: r });
+      break;
+    }
+    case 'convert-diagnose': {
+      const photos = flag('photos') || fail('缺少 --photos <photos.json>');
+      const dir = flag('dir') || fail('缺少 --dir <照片目录>');
+      const o = flag('o');
+      const bands = Number(flag('bands', 5));
+      const geom = String(flag('geom', 'ldraw'));
+      const noRender = Boolean(flag('no-render'));
+      const bomFlag = flag('bom');
+      const edgeGuided = Boolean(flag('edge-guided'));
+      const useL4 = Boolean(flag('l4'));
+      const wbRectFlag = flag('wb-rect');
+      const wbRect = wbRectFlag ? String(wbRectFlag).split(',').map(Number) : null;
+      const bomObj = bomFlag ? readJSON(String(bomFlag)) : null;
+      const dimsBaseFlag = flag('dims-base');
+      let dimsBase;
+      if (dimsBaseFlag !== undefined && dimsBaseFlag !== false) {
+        if (dimsBaseFlag === true) fail('--dims-base 需要取值：auto / yPlates / xStuds / xz / bottom_xz');
+        dimsBase = String(dimsBaseFlag);
+        if (!['auto', 'yPlates', 'xStuds', 'xz', 'bottom_xz'].includes(dimsBase)) {
+          fail(`--dims-base 只能是 auto / yPlates / xStuds / xz / bottom_xz，收到 ${dimsBase}`);
+        }
+      }
+      const archetypeFlag = flag('archetype');
+      let archetype;
+      if (archetypeFlag !== undefined && archetypeFlag !== false) {
+        if (archetypeFlag === true) fail('--archetype 需要取值：auto / tower / fuselage-wing');
+        archetype = String(archetypeFlag);
+        if (!['auto', 'tower', 'fuselage-wing'].includes(archetype)) {
+          fail(`--archetype 只能是 auto / tower / fuselage-wing，收到 ${archetype}`);
+        }
+      }
+      const photoSet = readJSON(photos);
+
+      if (useL4 && !args[0]) {
+        const l4 = await reconstructFromL4Layers({
+          photoSet,
+          photoDir: dir,
+          bom: bomObj,
+          wbRect: wbRect && wbRect.length === 4 ? wbRect : null,
+          catalog: cat,
+        });
+        if (o && l4.model) {
+          fs.mkdirSync(path.dirname(path.resolve(o)), { recursive: true });
+          fs.writeFileSync(o, JSON.stringify(l4.model, null, 2) + '\n');
+        }
+        out({ ok: l4.ok, mode: 'l4', ...(o ? { file: o } : {}), ...l4 });
+        break;
+      }
+
+      const f = args[0] || fail('缺少模型文件：convert-diagnose <model.brick.json>');
+      const model = readJSON(f);
+      const wrFlag = flag('white-rescue');
+      const r = await diagnoseConversion(model, cat, photoSet, dir, {
+        bands,
+        geom,
+        noRender,
+        ...(bomObj ? { bom: bomObj } : {}),
+        ...(edgeGuided ? { edgeGuided: true } : {}),
+        ...(wbRect && wbRect.length === 4 ? { wbRect } : {}),
+        ...(wrFlag !== undefined ? { whiteRescue: Boolean(wrFlag) } : {}),
+      });
+      if (o) {
+        fs.mkdirSync(path.dirname(path.resolve(o)), { recursive: true });
+        fs.writeFileSync(o, JSON.stringify(r, null, 2) + '\n');
+      }
+      out({ ok: r.ok, ...(o ? { file: o } : {}), ...r });
+      break;
+    }
+    case 'scaffold': {
+      // scaffold：照片诊断 → 自动生成可运行的搭建脚手架脚本（弱模型不必从零推三维坐标）
+      // 子命令内 -h/--help：只打印本条用法，不落任何文件；不破坏既有参数解析（其余情况仍按缺参报错）
+      if (flag('help')) {
+        out({
+          ok: true,
+          command: 'scaffold',
+          usage: 'brickkit scaffold --photos <photos.json> --dir <照片目录> [-m <参考模型.brick.json>] -o <脚本.mjs> [--dims WxDxH] [--bands 5|10] [--base-width/--base-depth/--base-height N] [--symmetry diagonalQuad|orthoQuad|mirror] [--no-cap] [--name x] [--pretty]',
+          args: {
+            '--photos': '照片清单 JSON（必需），例如 examples/lantern.photos.gt.json',
+            '--dir': '照片目录（必需），例如 examples/lantern-photos-gt',
+            '-m/--model': '可选：初稿模型 .brick.json；省略则进入纯照片模式',
+            '-o/--out': '输出脚手架脚本路径，产物模型默认同名 .brick.json',
+            '--model-out': '可选：覆盖产物模型 .brick.json 路径（默认与 -o 同名）',
+            '--dims': '纯照片模式的绝对尺度 WxDxH（宽格 x 深格 x 高片），如 --dims 10x10x30',
+            '--bands': '分层色带数量，默认 5',
+            '--base-width': '纯照片模式基准模型 X 格数，默认 8',
+            '--base-depth': '纯照片模式基准模型 Z 格数，默认同 --base-width',
+            '--base-height': '纯照片模式基准模型 Y 片数，默认 15',
+            '--symmetry': '强制指定顶盖对称模板（diagonalQuad/orthoQuad/mirror）',
+            '--no-cap': '不生成顶盖十字，仅铺满顶层',
+            '--name': '模型名（写入 meta.name 与默认产物名）',
+            '--render': '诊断时额外渲染正交图（较慢）',
+            '--pretty': 'JSON 输出美化',
+          },
+          note: '生成的脚本必须放在 brickkit 仓库内执行（脚本按 import.meta.url 反查目录并 import src/core/builder.js）；仓库外请设置 BRICKKIT_ROOT。',
+        });
+        process.exit(0);
+      }
+
+      const photos = flag('photos') || fail('缺少 --photos <photos.json>');
+      const dir = flag('dir') || fail('缺少 --dir <照片目录>');
+      const modelPath = flag('m') || flag('model');
+      const o = flag('o') || flag('out');
+      const nameFlag = flag('name');
+      const bandsN = Number(flag('bands', 5));
+      const doRender = Boolean(flag('render'));
+      const noCap = Boolean(flag('no-cap'));
+      const symmetryHint = flag('symmetry');
+      const dimsFlag = flag('dims');
+      const baseW = Number(flag('base-width', 8));
+      const baseD = Number(flag('base-depth', baseW));
+      const baseH = Number(flag('base-height', 15));
+      const modelOutFlag = flag('model-out');
+      const bomFlag = flag('bom');
+      const edgeGuided = Boolean(flag('edge-guided'));
+      const useL4 = Boolean(flag('l4'));
+      const wbRectFlag = flag('wb-rect');
+      const wbRect = wbRectFlag ? String(wbRectFlag).split(',').map(Number) : null;
+      const bomObj = bomFlag ? readJSON(String(bomFlag)) : null;
+      const dimsBaseFlag = flag('dims-base');
+      let dimsBase;
+      if (dimsBaseFlag !== undefined && dimsBaseFlag !== false) {
+        if (dimsBaseFlag === true) fail('--dims-base 需要取值：auto / yPlates / xStuds / xz / bottom_xz');
+        dimsBase = String(dimsBaseFlag);
+        if (!['auto', 'yPlates', 'xStuds', 'xz', 'bottom_xz'].includes(dimsBase)) {
+          fail(`--dims-base 只能是 auto / yPlates / xStuds / xz / bottom_xz，收到 ${dimsBase}`);
+        }
+      }
+      const archetypeFlag = flag('archetype');
+      let archetype;
+      if (archetypeFlag !== undefined && archetypeFlag !== false) {
+        if (archetypeFlag === true) fail('--archetype 需要取值：auto / tower / fuselage-wing');
+        archetype = String(archetypeFlag);
+        if (!['auto', 'tower', 'fuselage-wing'].includes(archetype)) {
+          fail(`--archetype 只能是 auto / tower / fuselage-wing，收到 ${archetype}`);
+        }
+      }
+
+      const photoSet = readJSON(photos);
+      if (!Array.isArray(photoSet.photos) || !photoSet.photos.length) fail(`照片清单 ${photos} 里没有 photos 数组`);
+      if (!fs.existsSync(String(dir)) || !fs.statSync(String(dir)).isDirectory()) {
+        fail(`--dir 指向的照片目录不存在或不是目录：${dir}`);
+      }
+
+      const baseName = nameFlag
+        ? String(nameFlag)
+        : (o
+          ? path.basename(String(o)).replace(/[.]mjs$/, '').replace(/^gen-/, '')
+          : path.basename(String(modelPath || photos)).replace(/[.](brick[.]json|photos[.]json|json|gt)$/i, '').replace(/[.]/g, '-'));
+
+      let dims = null;
+      if (dimsFlag !== undefined && dimsFlag !== false) {
+        if (dimsFlag === true || typeof dimsFlag !== 'string') {
+          fail('--dims 缺少取值：需要写成 宽x深x高（格×格×片），例如 --dims 10x10x30');
+        }
+        const mDims = String(dimsFlag).match(/^(\d+)[xX×](\d+)[xX×](\d+)$/);
+        if (!mDims) fail(`--dims 格式非法（收到 "${dimsFlag}"）：需要写成 宽x深x高（格×格×片），例如 --dims 10x10x30`);
+        dims = { xStuds: Number(mDims[1]), zStuds: Number(mDims[2]), yPlates: Number(mDims[3]) };
+        for (const [k, v] of Object.entries(dims)) {
+          if (!(v >= 2)) fail(`--dims 的 ${k} 必须 ≥ 2（收到 ${v}）；格式 宽x深x高，例如 --dims 10x10x30`);
+        }
+      }
+
+      if (useL4) {
+        const modelRelL4 = (modelOutFlag && modelOutFlag !== true)
+          ? path.relative(ROOT, path.resolve(String(modelOutFlag))).replace(/\\/g, '/')
+          : path.posix.join('out', `${baseName}.l4.brick.json`);
+        const l4 = await reconstructFromL4Layers({
+          photoSet,
+          photoDir: String(dir),
+          dims,
+          bom: bomObj,
+          wbRect: wbRect && wbRect.length === 4 ? wbRect : null,
+          name: baseName,
+          catalog: cat,
+        });
+        const absModel = path.resolve(ROOT, modelRelL4);
+        fs.mkdirSync(path.dirname(absModel), { recursive: true });
+        if (l4.model) fs.writeFileSync(absModel, JSON.stringify(l4.model, null, 2) + '\n');
+        out({ ok: l4.ok, mode: 'l4', modelOut: absModel, layers: l4.layers, stats: l4.stats });
+        break;
+      }
+
+      let diag = null;
+      let mode = 'photo-only';
+      // 纯照片模式默认 'auto'：先用正交图凸点周期定绝对尺度，拿不到可靠周期再回退 yPlates。
+      // 显式 --dims-base 仍然优先（保持既有语义）；带 -m 参考模型时维持旧默认 yPlates 不变。
+      const effectiveDimsBase = dimsBase ?? (modelPath ? undefined : 'auto');
+      const wrFlag = flag('white-rescue');
+      const diagOpts = {
+        bands: bandsN,
+        ...(bomObj ? { bom: bomObj } : {}),
+        ...(edgeGuided ? { edgeGuided: true } : {}),
+        ...(effectiveDimsBase ? { dimsBase: effectiveDimsBase } : {}),
+        ...(archetype ? { archetype } : {}),
+        ...(wrFlag !== undefined ? { whiteRescue: Boolean(wrFlag) } : {}),
+      };
+      if (modelPath) {
+        mode = 'with-model';
+        const model = readJSON(String(modelPath));
+        diag = await diagnoseConversion(model, cat, photoSet, String(dir), {
+          ...diagOpts,
+          noRender: !doRender,
+        });
+      } else {
+        // 纯照片模式：实拍没有绝对尺度，先铺一个基准矩形模型供比例反解，再由 --base-* / --dims 校正
+        const baseline = buildBaselineModel(cat, { w: baseW, d: baseD, plates: baseH });
+        diag = await diagnoseConversion(baseline, cat, photoSet, String(dir), {
+          ...diagOpts,
+          noRender: true,
+        });
+        // 基准模型自身是完美对称的，不能拿它的对称诊断当实拍结论
+        diag.symmetryDiagnosis = null;
+        diag.baseline = { w: baseW, d: baseD, plates: baseH };
+      }
+
+      // 实拍分层主色（照片专属，不依赖 3D 模型）：作为色带辅助与纯照片模式的对称线索
+      try {
+        diag.photoLayers = await analyzeModelLayers(String(dir), photoSet, {
+          bands: Math.max(5, bandsN),
+          ...(wrFlag !== undefined ? { whiteRescue: Boolean(wrFlag) } : {}),
+        });
+      } catch (e) {
+        diag.photoLayers = null;
+      }
+
+      const outRel = o
+        ? path.relative(ROOT, path.resolve(String(o))).replace(/\\/g, '/')
+        : path.posix.join('scripts', 'gen-' + baseName + '.mjs');
+      // 产物模型路径：--model-out 显式覆盖 > -o 同名 .brick.json > 默认 scripts→out 同名
+      const modelRel = (modelOutFlag && modelOutFlag !== true)
+        ? path.relative(ROOT, path.resolve(String(modelOutFlag))).replace(/\\/g, '/')
+        : outRel.replace(/[.]mjs$/, '.brick.json');
+
+      const scaffoldOpts = {
+        name: baseName,
+        outRel: modelRel,
+        dims,
+        cap: !noCap,
+        ...(symmetryHint && symmetryHint !== true ? { symmetry: String(symmetryHint) } : {}),
+        ...(archetype ? { archetype } : {}),
+      };
+
+      // 先做一次纯数据规划拿到 dims（planScaffold 是纯函数，代价极低）
+      const planInfo0 = planScaffold(diag, scaffoldOpts);
+
+      // ---- 主翼局部证据（B1~B3）：只有顶/底视照片时才跑；结果同时交给规划层与生成代码 ----
+      let wingEvidence = null;
+      try {
+        const planPhotos = (photoSet.photos || []).filter((p) => p && Math.abs(p.elevation ?? 0) >= 70);
+        if (planPhotos.length) {
+          wingEvidence = await extractWingEvidence({
+            photoSet,
+            photoDir: String(dir),
+            dims: planInfo0.dims,
+            catalog: cat,
+            opts: { whiteRescue: Boolean(flag('white-rescue')) },
+          });
+          if (flag('wing-evidence-out')) {
+            const wf = String(flag('wing-evidence-out'));
+            fs.mkdirSync(path.dirname(path.resolve(wf)), { recursive: true });
+            fs.writeFileSync(wf, JSON.stringify(wingEvidence, null, 2) + '\n');
+          }
+        }
+      } catch (e) {
+        wingEvidence = { ok: false, reason: 'evidence-extraction-failed: ' + e.message, warnings: [] };
+      }
+      if (wingEvidence) scaffoldOpts.wingEvidence = wingEvidence;
+
+      const code = generateScaffoldCode(diag, {
+        ...scaffoldOpts,
+        sources: {
+          photos: String(photos).replace(/\\/g, '/'),
+          ...(modelPath ? { model: String(modelPath).replace(/\\/g, '/') } : {}),
+          script: outRel,
+        },
+      });
+
+      const outPath = o ? path.resolve(String(o)) : path.resolve(ROOT, outRel);
+      fs.mkdirSync(path.dirname(outPath), { recursive: true });
+      fs.writeFileSync(outPath, code, 'utf8');
+
+      const planInfo = planScaffold(diag, scaffoldOpts);
+
+      out({
+        ok: true,
+        mode,
+        file: outPath,
+        modelOut: path.resolve(ROOT, modelRel),
+        ...(dims ? { dimsSpecified: dims } : {}),
+        dimensions: { xStuds: planInfo.dims.xStuds, zStuds: planInfo.dims.zStuds, yPlates: planInfo.dims.yPlates },
+        ...(planInfo.dimsRaw ? { dimensionsRaw: planInfo.dimsRaw } : {}),
+        ...(planInfo.archetype ? { archetype: planInfo.archetype, archetypeReason: planInfo.archetypeReason } : {}),
+        ...(modelPath ? {} : { baseline: diag.baseline, note: '纯照片模式：绝对尺度由 --base-width/--base-depth/--base-height 决定，或用 --dims WxDxH 直接指定' }),
+        // 主翼证据摘要（C 阶段要求 CLI/MCP/会话三入口语义一致，故摘要字段固定）
+        ...(planInfo.fuselage?.wings ? {
+          wings: {
+            mode: planInfo.fuselage.wings.mode,
+            reason: planInfo.fuselage.wings.reason,
+            chordZ: planInfo.fuselage.wings.chordZ ?? null,
+            tipLeans: planInfo.fuselage.wings.tipLeans ?? null,
+            perSide: planInfo.fuselage.wings.perSide
+              ? Object.fromEntries(Object.entries(planInfo.fuselage.wings.perSide).map(([k, v]) => [k, v && {
+                part: v.underPart, color: v.underColor, underX0: v.underX0, topX0: v.topX0,
+                z0: v.z0, rot: v.rot, span: v.span, chord: v.chord,
+                tipColor: v.tipColor, tipExposedStuds: v.tipExposedStuds, confidence: v.confidence,
+                alternatives: v.alternatives,
+              }]))
+              : null,
+            evidenceWarnings: planInfo.fuselage.wings.source?.warnings ?? [],
+            photoIds: planInfo.fuselage.wings.source?.photoIds ?? [],
+          },
+        } : {}),
+        symmetry: { mode: planInfo.symmetry.mode, reason: planInfo.symmetry.reason, evenCenterX: planInfo.symmetry.evenCenterX, evenCenterZ: planInfo.symmetry.evenCenterZ },
+        hole: planInfo.hole,
+        courses: planInfo.courses.length,
+        topPlates: planInfo.plates.length,
+        cap: planInfo.cap
+          ? {
+            mode: planInfo.cap.mode, part: planInfo.cap.part, len: planInfo.cap.len,
+            ...(planInfo.cap.downgrade ? { requestedMode: planInfo.cap.requestedMode, downgrade: planInfo.cap.downgrade } : {}),
+          }
+          : null,
+        bands: planInfo.bands.map((b) => ({ band: b.band, y: [b.yStart, b.yEnd], widthStuds: b.widthStuds, color: b.color, colorName: b.colorName })),
+        prescriptions: planInfo.prescriptions.length,
+        bytes: code.length,
+        next: 'node ' + path.relative(process.cwd(), outPath).replace(/\\/g, '/') + ' → 再跑 validate / diff 迭代',
+      });
+      break;
+    }
+    case 'photo-slice': {
+      const photos = args[0] || fail('缺少照片清单：photo-slice <photos.json>');
+      const dir = flag('dir') || fail('缺少 --dir <照片目录>');
+      const bands = Number(flag('bands', 7));
+      const photo = flag('photo');
+      const o = flag('o');
+      const wrFlag = flag('white-rescue');
+      const r = await analyzeModelLayers(dir, photos, {
+        bands,
+        photo,
+        ...(wrFlag !== undefined ? { whiteRescue: Boolean(wrFlag) } : {}),
+      });
+      if (o) {
+        fs.mkdirSync(path.dirname(path.resolve(o)), { recursive: true });
+        fs.writeFileSync(o, JSON.stringify(r, null, 2) + '\n');
+      }
+      out(r);
+      break;
+    }
 
     // ---------------- PRD v2：Part Asset v1（ST）----------------
     case 'assets': {
       const sub = args.shift();
       if (sub === 'compile') {
-        // assets compile [--out catalog/assets-v1] [--force]
-        const outDir = path.resolve(ROOT, String(flag('out', 'catalog/assets-v1')));
+        // assets compile [--out catalog/assets-v1] [--force] [--fixtures [<dir>]]
+        // --fixtures 不带值时扫描 catalog/assets-v1/fixtures/（与 src/core/assets-v1/fixtures.js 的
+        // DEFAULT_FIXTURES_DIR 一致）；夹具 case 经真实候选引擎执行后才记账（fixtures.js）。
+        const longOut = flag('out'), shortOut = flag('o');
+        if (longOut !== undefined && shortOut !== undefined) fail('assets compile 的 --out 与 -o 不能同时指定');
+        const destination = longOut ?? shortOut ?? 'catalog/assets-v1';
+        if (destination === true) fail('assets compile 的 --out/-o 需要输出目录');
+        const outDir = path.resolve(ROOT, String(destination));
         const force = Boolean(flag('force'));
+        const fixturesOpt = flag('fixtures');
+        const fixturesDir = fixturesOpt === true
+          ? 'catalog/assets-v1/fixtures'
+          : (typeof fixturesOpt === 'string' && fixturesOpt ? fixturesOpt : null);
+        if (args.length) fail(`assets compile 未知参数：${args.join(' ')}；使用 --out/-o、--force、--fixtures`);
         const t0 = Date.now();
         try {
-          const res = writeAssetStore(ROOT, outDir, { force, buildOpts: { recordedAt: new Date().toISOString() } });
+          const res = writeAssetStore(ROOT, outDir, {
+            force,
+            buildOpts: { recordedAt: new Date().toISOString(), ...(fixturesDir ? { fixturesDir } : {}) },
+          });
           const verify = verifyStore(outDir);
           out({
             ok: verify.ok, commandOk: true, passed: verify.ok,
             out: path.relative(ROOT, outDir),
+            ...(fixturesDir ? { fixturesDir } : {}),
             parts: res.partCount,
             indexBytes: res.indexBytes,
             totalDefinitionBytes: res.totalDefinitionBytes,
@@ -577,7 +1396,8 @@ async function main() {
           if (!id) continue;
           const qty = item.qty ?? item.quantity ?? 1;
           let def = null, err = null;
-          try { def = loadDefinition(dir, id); } catch (e) { err = e; }
+          // A3（G5）：preflight 与 inspect 同参读覆盖层——覆盖后的 collision/能力/revision 才是生效口径
+          try { def = loadDefinition(dir, id, { overridesDir: path.join(dir, 'overrides') }); } catch (e) { err = e; }
           if (!def) {
             issues.push({ part: id, qty, code: 'missing-asset', msg: `目录里没有零件 ${id}` });
             rows.push({ part: id, qty, ok: false, blocking: true, caps: null });
@@ -590,7 +1410,13 @@ async function main() {
           if (useFor.includes('render') && caps.render.state === 'inferred') gaps.push('render-parametric-only');
           if (useFor.includes('collide') && caps.collide.state === 'unsupported') blockers.push('collision-unsupported');
           if (useFor.includes('collide') && def.collision.complete === false) gaps.push('collision-incomplete');
-          else if (useFor.includes('collide') && caps.collide.state === 'inferred') gaps.push('collision-single-box');
+          // N3（F3）：gap 标签按实际盒数区分——只有真单盒才报 collision-single-box，多盒代理改报准确标签
+          else if (useFor.includes('collide') && caps.collide.state === 'inferred') {
+            const collideBoxCount = def.collision.boxes?.length ?? 0;
+            gaps.push(collideBoxCount === 1 ? 'collision-single-box' : 'collision-proxy-inferred');
+          } else if (useFor.includes('collide') && caps.collide.state === 'assumed') {
+            gaps.push('collision-declared-assumed');
+          }
           if (useFor.includes('assemble') && caps.assemble.state === 'unsupported') blockers.push('no-connectors');
           if (useFor.includes('assemble') && caps.assemble.state === 'measured') gaps.push('connectors-unverified-by-fixture');
           const ok = blockers.length === 0;
@@ -601,6 +1427,7 @@ async function main() {
             caps: {
               render: caps.render.state, collide: caps.collide.state, assemble: caps.assemble.state,
               connectorCount: connectorCountOf(def),
+              collideDeclared: Boolean(caps.collide?.collisionDeclared),
             },
             gaps,
           });
@@ -616,7 +1443,8 @@ async function main() {
           blocking,
           stats: {
             renderMeasured: rows.filter((r) => r.caps?.render === 'measured').length,
-            collideVerified: rows.filter((r) => r.caps?.collide === 'verified').length,
+            // collideVerified 只计非声明豁免（occupies:false → assumed + collisionDeclared，不再虚增）
+            collideVerified: rows.filter((r) => r.caps?.collide === 'verified' && !r.caps?.collideDeclared).length,
             assembleMeasured: rows.filter((r) => r.caps?.assemble === 'measured').length,
           },
           issues,
@@ -624,6 +1452,112 @@ async function main() {
           note: 'passed=true 表示本次用途下没有阻塞项；gaps 里的项仍需人工确认，不计为已验证',
         });
         process.exit(passed ? 0 : 1);
+      }
+      if (sub === 'audit') {
+        // assets audit <model.brick.json | *.bom.json> [--dir catalog/assets-v1]
+        // B2（G7）：对用件集合输出「能力状态 × 引擎实算盒数 × 覆盖层」三对照差异表。
+        // S5a（C5 单位归一后）：生效盒为 LDU（units=ldu 或无覆盖）的用件升级为**坐标级对照**——
+        // 引擎 partBoxes 输出（B 帧）经唯一换算口转 LDU 角点帧，与定义生效盒双向覆盖率比对，
+        // 容差 0.8 LDU（= core boxesCollide 0.04 格/0.10 片，与 DEFAULT_PROFILE.collisionEpsLdu 同源）；
+        // 真实差异如实保留（如 4740 覆盖 44 盒 vs 引擎 1 盒），不做任何静默折算。
+        // 仍存在 legacy 格/片覆盖条目的用件维持 P6 unit-mixed warning，只比 state/boxCount。
+        const srcFile = args[0] || fail('缺少模型或 BOM 文件，例如：assets audit examples/60239.bom.json');
+        const dir = path.resolve(ROOT, String(flag('dir', 'catalog/assets-v1')));
+        const doc = readJSON(srcFile);
+        const entries = Array.isArray(doc.parts) ? doc.parts : [];
+        const ids = [];
+        for (const item of entries) {
+          const id = String(item?.substituteFor || item?.ldraw || item?.part || item?.design || '');
+          if (id && !ids.includes(id)) ids.push(id);
+        }
+        const rows = [];
+        const warnings = [];
+        for (const id of ids) {
+          let def = null;
+          try { def = loadDefinition(dir, id, { overridesDir: path.join(dir, 'overrides') }); } catch (e) {
+            rows.push({ part: id, ok: false, error: e.message, code: e.code || 'load-failed' });
+            continue;
+          }
+          const coreDef = cat.parts[id] || null;
+          let engineBoxes = null;
+          let engineBoxError = null;
+          if (coreDef) {
+            const auditProbe = { id: '_audit', part: id, color: 0, at: [0, 0, 0], rot: 0, up: '+y', snot: 0 };
+            try { engineBoxes = partBoxes(auditProbe, coreDef); } catch (e) { engineBoxError = e.message; }
+          }
+          const engineBoxCount = engineBoxes ? engineBoxes.length : null;
+          const overrideCollisions = (def.overrides || []).filter((o) => o.fields?.collision);
+          // 生效单位判定：无覆盖碰撞 → 基线 LDU；有覆盖且已归一（units=ldu，含 grid-plate-corner 换算）→ LDU；
+          // legacy 格/片条目（无 units 声明）→ 双单位，只做 state/boxCount 对照
+          const unitsLdu = overrideCollisions.length === 0 || def.collision?.units === 'ldu';
+          const boxesUnit = unitsLdu
+            ? (overrideCollisions.length ? 'LDU（覆盖条目已归一 units=ldu）' : 'LDU（definitions 基线）')
+            : 'grid/plate（legacy 覆盖条目，P6 未归一）';
+          const boxCount = def.collision.boxes?.length ?? 0;
+          const row = {
+            part: id,
+            revision: def.revision,
+            overrideCount: (def.overrides || []).length,
+            collide: {
+              state: def.capabilities.collide.state,
+              boxCount,
+              boxesUnit,
+              collisionDeclared: Boolean(def.capabilities.collide?.collisionDeclared),
+            },
+            engine: { boxCount: engineBoxCount, ...(engineBoxError ? { error: engineBoxError } : {}) },
+            assemble: {
+              state: def.capabilities.assemble.state,
+              connectorCount: connectorCountOf(def),
+              connectorTypes: connectorTypesOf(def),
+              placeableConnectorTypes: def.capabilities.assemble.placeableConnectorTypes ?? null,
+              verifiedConnectorTypes: def.capabilities.assemble.verifiedConnectorTypes ?? null,
+            },
+            mismatch: null,
+          };
+          if (engineBoxCount !== null && !engineBoxError && engineBoxCount !== boxCount) {
+            row.mismatch = `能力层 boxCount=${boxCount}（${boxesUnit}）与引擎 partBoxes 实算 ${engineBoxCount} 盒不一致`
+              + (overrideCollisions.length ? '（core 引擎不消费资产覆盖层，属已知边界 C2）' : '（能力层与引擎漂移，需排查）');
+            warnings.push({ part: id, kind: 'box-count-mismatch', detail: row.mismatch });
+          }
+          if (!unitsLdu) {
+            row.unitWarning = 'collision.boxes 单位双轨：definitions 基线 LDU vs legacy 覆盖条目 格/片；仅做 state/boxCount 对照，不做坐标级换算（P6）';
+            warnings.push({ part: id, kind: 'collision-boxes-unit-mixed', detail: row.unitWarning });
+          } else if (engineBoxes && !engineBoxError) {
+            // S5a 坐标级对照（LDU 角点帧，双向覆盖率）
+            const effBoxes = def.collision.boxes || [];
+            const engineLdu = engineBoxesToLdu(engineBoxes);
+            const engineCov = engineLdu.map((b) => boxCoverageInUnion(b, effBoxes));
+            const assetCov = effBoxes.map((b) => boxCoverageInUnion(b, engineLdu));
+            const uncoveredEngine = engineCov.filter((x) => !x.covered);
+            const uncoveredAsset = assetCov.filter((x) => !x.covered);
+            row.coordinateAudit = {
+              mode: overrideCollisions.length ? 'ldu-override' : 'ldu-baseline',
+              tolLdu: DEFAULT_PROFILE.collisionEpsLdu,
+              engineBoxes: engineLdu.length,
+              assetBoxes: effBoxes.length,
+              engineToAssetCovered: engineLdu.length - uncoveredEngine.length,
+              assetToEngineCovered: effBoxes.length - uncoveredAsset.length,
+              uncoveredEngineBoxFractions: uncoveredEngine.map((x) => +x.uncoveredFraction.toFixed(4)).slice(0, 8),
+              uncoveredAssetBoxFractions: uncoveredAsset.map((x) => +x.uncoveredFraction.toFixed(4)).slice(0, 8),
+            };
+          }
+          rows.push(row);
+        }
+        out({
+          ok: true, commandOk: true, passed: true,
+          source: path.relative(ROOT, path.resolve(ROOT, srcFile)),
+          dir: path.relative(ROOT, dir),
+          parts: rows.length,
+          units: {
+            definitionsBaseline: 'LDU（collision.boxes；1 格=20 LDU、1 片=8 LDU）',
+            overridesExisting: 'LDU（spec@2 条目 units=ldu；legacy 条目仍为格/片只读兼容并显式告警）',
+          },
+          warnings,
+          rows,
+          note: '生效盒为 LDU 的用件做坐标级双向覆盖率对照（容差 0.8 LDU）；legacy 格/片条目维持 P6 双单位告警；'
+            + '引擎实算盒数来自 core.partBoxes（与 validate 同源）',
+        });
+        break;
       }
       if (sub === 'verify') {
         // assets verify [--dir catalog/assets-v1]
@@ -639,7 +1573,7 @@ async function main() {
         out({ ok: true, commandOk: true, passed: true, format: idx.format, version: idx.version, profileId: idx.profileId, parts: idx.parts.length, indexBytes: Buffer.byteLength(JSON.stringify(idx)) });
         break;
       }
-      fail(`assets 子命令未知：${sub ?? '(空)'}；可用 compile / inspect / preflight / verify / index`);
+      fail(`assets 子命令未知：${sub ?? '(空)'}；可用 compile / inspect / preflight / audit / verify / index`);
       break;
     }
 
@@ -708,7 +1642,10 @@ async function main() {
           out({ ok: false, commandOk: true, passed: false, code: e.code, error: e.message, parts: e.parts, note: '重算失败：模型未被修改（原子回滚）' });
           process.exit(1);
         }
-        if (o) fs.writeFileSync(o, JSON.stringify(model, null, 2) + '\n', 'utf8');
+        if (o) {
+          fs.mkdirSync(path.dirname(path.resolve(o)), { recursive: true });
+          fs.writeFileSync(o, JSON.stringify(model, null, 2) + '\n', 'utf8');
+        }
         const v = validate(model, cat);
         out({ ok: v.ok, commandOk: true, passed: v.ok, changed: before !== JSON.stringify(model.parts.map((p) => p.at)), validate: { ok: v.ok, errors: v.errors.length, warnings: v.warnings.length }, ...(o ? { file: o } : {}) });
         process.exit(v.ok ? 0 : 1);
@@ -807,9 +1744,10 @@ async function main() {
       process.exit(r.ok ? 0 : 1);
       break;
     }
+    case 'apply':
     case 'actions': {
-      const sub = args.shift();
-      if (sub !== 'apply') fail(`actions 子命令未知：${sub ?? '(空)'}；可用 actions apply <model> --request <actions.json>`);
+      const sub = cmd === 'apply' ? 'apply' : args.shift();
+      if (sub !== 'apply') fail(`actions 子命令未知：${sub ?? '(空)'}；可用 actions apply <model> --request <actions.json> 或 apply <model> --request <actions.json>`);
       const f = args[0] || fail('缺少 <model.brick.json>');
       const reqFile = flag('request') || fail('缺少 --request <actions.json>');
       const model = readJSON(f);
@@ -832,7 +1770,10 @@ async function main() {
       };
       const res = applyActions(ctx, request);
       const o = flag('o');
-      if (o && res.apply?.committed && res._workingModel) fs.writeFileSync(o, JSON.stringify(res._workingModel, null, 2) + '\n', 'utf8');
+      if (o && res.apply?.committed && res._workingModel) {
+        fs.mkdirSync(path.dirname(path.resolve(o)), { recursive: true });
+        fs.writeFileSync(o, JSON.stringify(res._workingModel, null, 2) + '\n', 'utf8');
+      }
       const { _workingModel, _inventory, ...clean } = res;
       out({ ...clean, ...(o && res.apply?.committed ? { writtenTo: o } : {}) });
       process.exit(res.passed ? 0 : 1);
@@ -942,20 +1883,338 @@ async function main() {
       break;
     }
 
+    case 'eval-gt': {
+      const f = args[0] || fail('缺少待测模型文件：eval-gt <pred.brick.json> --gt <truth.brick.json> [--equiv <equiv.json>] [--photos <photos.json>]');
+      const gtFile = flag('gt') || fail('缺少 --gt <truth.brick.json>');
+      const equivFile = flag('equiv');
+      const photosFile = flag('photos');
+      const o = flag('o');
+      const predModel = readJSON(f);
+      const gtModel = readJSON(String(gtFile));
+      const equiv = equivFile ? readJSON(String(equivFile)) : null;
+      const photoSet = photosFile ? readJSON(String(photosFile)) : null;
+      const res = evaluateAgainstGroundTruth(predModel, gtModel, cat, { equiv, photoSet });
+      if (o) {
+        fs.mkdirSync(path.dirname(path.resolve(String(o))), { recursive: true });
+        fs.writeFileSync(String(o), JSON.stringify(res, null, 2) + '\n');
+      }
+      out(res);
+      break;
+    }
+
+    case 'edit': {
+      // edit <model.brick.json> <add|move|remove|set> [--id p1] [--part 3001] [--color 4] [--at x,y,z] ...
+      const f = args[0] || fail('缺少模型文件：edit <model.brick.json> <add|move|remove|set>');
+      const op = args[1] || fail('缺少编辑操作 <add|move|remove|set>');
+      const model = readJSON(f);
+      const parseTriple = (raw, label) => {
+        if (raw === undefined || raw === true) return undefined;
+        const arr = String(raw).split(',').map((x) => Number(x.trim()));
+        if (arr.length !== 3 || arr.some((n) => !Number.isFinite(n))) fail(`--${label} 需要 3 个数字，例如 0,0,0；收到 ${raw}`);
+        return arr;
+      };
+      const spec = {
+        op,
+        ...(flag('id') && flag('id') !== true ? { id: String(flag('id')) } : {}),
+        ...(flag('part') && flag('part') !== true ? { part: String(flag('part')) } : {}),
+        ...(flag('color') !== undefined && flag('color') !== true ? { color: Number(flag('color')) } : {}),
+        ...(flag('at') !== undefined ? { at: parseTriple(flag('at'), 'at') } : {}),
+        ...(flag('delta') !== undefined ? { delta: parseTriple(flag('delta'), 'delta') } : {}),
+        ...(flag('on') && flag('on') !== true ? { on: String(flag('on')) } : {}),
+        ...(flag('stud') !== undefined && flag('stud') !== true ? { stud: Number(flag('stud')) } : {}),
+        ...(flag('receptor') !== undefined && flag('receptor') !== true ? { receptor: Number(flag('receptor')) } : {}),
+        ...(flag('under') ? { under: true } : {}),
+        ...(flag('rot') !== undefined && flag('rot') !== true ? { rot: Number(flag('rot')) } : {}),
+        ...(flag('up') && flag('up') !== true ? { up: String(flag('up')) } : {}),
+        ...(flag('snot') !== undefined && flag('snot') !== true ? { snot: Number(flag('snot')) } : {}),
+        ...(flag('step') !== undefined && flag('step') !== true ? { step: Number(flag('step')) } : {}),
+        ...(flag('module') !== undefined && flag('module') !== true ? { module: String(flag('module')) } : {}),
+        ...(flag('status') !== undefined && flag('status') !== true ? { status: String(flag('status')) } : {}),
+        ...(flag('note') !== undefined && flag('note') !== true ? { note: String(flag('note')) } : {}),
+        ...(flag('evidence') !== undefined && flag('evidence') !== true ? { evidence: String(flag('evidence')).split(',').map((s) => s.trim()).filter(Boolean) } : {}),
+        ...(flag('reject-on-new-error') ? { rejectOnNewError: true } : {}),
+      };
+      const res = editModel(model, catForModel(model), spec);
+      if (!res.ok) {
+        out(res);
+        process.exit(1);
+      }
+      const dryRun = Boolean(flag('dry-run'));
+      const inPlace = Boolean(flag('in-place'));
+      const oFlag = flag('o') || flag('out');
+      const outFile = inPlace ? f : (oFlag && oFlag !== true ? String(oFlag) : f.replace(/(\.brick)?\.json$/i, '') + '.edited.brick.json');
+      if (!dryRun) {
+        fs.mkdirSync(path.dirname(path.resolve(outFile)), { recursive: true });
+        fs.writeFileSync(outFile, JSON.stringify(res.model, null, 2) + '\n', 'utf8');
+      }
+      const { validation: _val, model: _m, ...summary } = res;
+      out({ ...summary, dryRun, ...(!dryRun ? { file: outFile } : {}) });
+      process.exit(0);
+    }
+    case 'mcp': {
+      const { createMcpServer } = await import('../src/mcp/server.js');
+      const server = createMcpServer({ rootDir: ROOT });
+      server.startStdio(process.stdin, process.stdout);
+      process.stdin.resume();
+      await new Promise((resolve) => {
+        process.stdin.on('end', resolve);
+        process.stdin.on('close', resolve);
+      });
+      return;
+    }
+    case 'sample-color': {
+      const photoFile = args[0] || fail('缺少照片路径：sample-color <photo> --rect x,y,w,h [--wb-rect x,y,w,h]');
+      const rect = flag('rect') || fail('缺少 --rect x,y,w,h');
+      const wbRect = flag('wb-rect');
+      const topK = Number(flag('top-k', 3));
+      const includeTransparent = Boolean(flag('include-transparent'));
+      const r = await samplePhotoColor({
+        photoPath: path.resolve(photoFile),
+        rect,
+        wbRect: wbRect && wbRect !== true ? wbRect : null,
+        colors: cat.colors,
+        includeTransparent,
+        topK: Number.isFinite(topK) ? topK : 3,
+      });
+      out(r);
+      break;
+    }
+    case 'identify': {
+      const imgFile = args[0] || fail('缺少裁剪图片路径：identify <cropImage>');
+      const wbRect = flag('wb-rect');
+      const topK = Number(flag('top-k', 5));
+      const includeAll = Boolean(flag('include-all'));
+      const allowRemote = Boolean(flag('allow-remote'));
+      const remoteEndpoint = flag('remote-endpoint');
+      const r = await identifyPart({
+        imagePath: path.resolve(imgFile),
+        catalog: includeAll ? cat : { parts: cat.curated, colors: cat.colors },
+        wbRect: wbRect && wbRect !== true ? wbRect : null,
+        topK: Number.isFinite(topK) ? topK : 5,
+        allowRemote,
+        ...(remoteEndpoint && remoteEndpoint !== true ? { remoteEndpoint: String(remoteEndpoint) } : {}),
+      });
+      out(r);
+      process.exit(r.ok ? 0 : 1);
+    }
+
+    case 'mask-gen': {
+      const f = args[0] || fail('缺少照片清单：mask-gen <photos.json> --dir <照片目录> --out-dir <掩膜目录>');
+      const dir = flag('dir') || fail('缺少 --dir <照片目录>');
+      const outDir = flag('out-dir') || fail('缺少 --out-dir <掩膜目录>');
+      const photoRaw = flag('photo');
+      const photoIds = photoRaw && photoRaw !== true ? String(photoRaw).split(',').map((s) => s.trim()).filter(Boolean) : null;
+      const writePhotos = flag('write-photos');
+      const force = Boolean(flag('force'));
+      const strategy = String(flag('strategy', 'default'));
+      const chromaColor = String(flag('chroma', 'auto'));
+      const res = await generateExternalMasks(readJSON(f), {
+        dir: String(dir),
+        outDir: String(outDir),
+        photoIds,
+        force,
+        strategy,
+        chromaColor,
+      });
+      if (writePhotos && writePhotos !== true) {
+        const wp = path.resolve(String(writePhotos));
+        fs.mkdirSync(path.dirname(wp), { recursive: true });
+        fs.writeFileSync(wp, JSON.stringify(res.updatedPhotosSet, null, 2) + '\n', 'utf8');
+      }
+      const ok = res.failed.length === 0;
+      out({
+        ok,
+        outDir: String(outDir),
+        ...(writePhotos && writePhotos !== true ? { writtenPhotos: String(writePhotos) } : {}),
+        generated: res.generated,
+        failed: res.failed,
+        warnings: res.warnings,
+      });
+      process.exit(ok ? 0 : 1);
+    }
+    case 'calibration-mat': {
+      const theme = String(flag('theme', 'neutral-gray'));
+      const o = flag('o') || flag('out');
+      const metadata = getCalibrationMatMetadata({ theme });
+      const svg = generateCalibrationMatSvg({ theme });
+      if (o && o !== true) {
+        const outAbs = path.resolve(String(o));
+        fs.mkdirSync(path.dirname(outAbs), { recursive: true });
+        fs.writeFileSync(outAbs, svg, 'utf8');
+      }
+      out({
+        ok: true,
+        theme,
+        ...(o && o !== true ? { file: String(o) } : {}),
+        svgBytes: Buffer.byteLength(svg, 'utf8'),
+        metadata,
+      });
+      break;
+    }
+    case 'calibration-mat-detect': {
+      const f = args[0] || fail('缺少照片路径：calibration-mat-detect <photo> [--theme neutral-gray|chroma-green|chroma-blue]');
+      const theme = String(flag('theme', 'neutral-gray'));
+      const abs = path.resolve(String(f));
+      if (!fs.existsSync(abs)) fail(`找不到照片文件：${f}`);
+      const res = await detectCalibrationMat(fs.readFileSync(abs), { theme });
+      out(res);
+      process.exit(res.detected ? 0 : 1);
+    }
+    case 'bom-check': {
+      const f = args[0] || fail('缺少模型文件：bom-check <model.brick.json> --bag <file>');
+      const bagFile = flag('bag') || fail('缺少 --bag <零件袋文件>');
+      const fmtRaw = String(flag('format', 'auto')).toLowerCase();
+      const formatMap = {
+        auto: 'auto',
+        bricklink: 'bricklink-xml',
+        'bricklink-xml': 'bricklink-xml',
+        rebrickable: 'rebrickable-csv',
+        'rebrickable-csv': 'rebrickable-csv',
+        json: 'brickkit-json',
+        'brickkit-json': 'brickkit-json',
+      };
+      const format = formatMap[fmtRaw] || fail(`未知 --format ${fmtRaw}（可选 auto / bricklink / rebrickable / json）`);
+      if (!fs.existsSync(String(bagFile))) fail(`找不到零件袋文件：${bagFile}`);
+      const bag = parseBomBag(fs.readFileSync(String(bagFile), 'utf8'), { format });
+      const model = readJSON(f);
+      const res = checkModelAgainstBomBag(model, bag, catForModel(model));
+      out({
+        ...res,
+        bagFormat: bag.format,
+        bagTotalQty: bag.totalQty,
+        unmapped: bag.unmapped,
+      });
+      process.exit(res.ok ? 0 : 1);
+    }
+    case 'video-init': {
+      const videoFile = args[0] || fail('缺少视频文件：video-init <video> --out-dir <dir>');
+      const outDir = flag('out-dir') || fail('缺少 --out-dir <关键帧输出目录>');
+      const fps = Number(flag('fps', 2));
+      const maxFrames = Number(flag('max', 16));
+      if (!Number.isFinite(fps) || fps <= 0) fail(`--fps 必须为正数，收到 ${flag('fps')}`);
+      if (!Number.isInteger(maxFrames) || maxFrames < 1) fail(`--max 必须为 >=1 整数，收到 ${flag('max')}`);
+      const res = await extractVideoKeyframes(String(videoFile), { outDir: String(outDir), fps, maxFrames });
+      out({ ok: true, ...res });
+      break;
+    }
+    case 'mesh-voxelize': {
+      const meshFile = args[0] || fail('缺少网格文件：mesh-voxelize <meshFile> [--unit-scale 1] [--target-studs-x N]');
+      if (!fs.existsSync(String(meshFile))) fail(`找不到网格文件：${meshFile}`);
+      const extName = path.extname(String(meshFile)).toLowerCase();
+      let mesh;
+      if (extName === '.obj') mesh = parseObjMesh(fs.readFileSync(String(meshFile), 'utf8'));
+      else if (extName === '.ply') mesh = parseAsciiPlyMesh(fs.readFileSync(String(meshFile), 'utf8'));
+      else if (extName === '.glb') mesh = parseGlbMesh(fs.readFileSync(String(meshFile)));
+      else fail(`不支持的网格格式 ${extName || '(无后缀)'}（支持 .obj / .ply / .glb）`);
+      const unitScaleMm = Number(flag('unit-scale', 1));
+      const targetRaw = flag('target-studs-x');
+      const targetStudsX = (targetRaw !== undefined && targetRaw !== true) ? Number(targetRaw) : null;
+      const vox = voxelizeMeshToLegoGrid(mesh, { unitScaleMm, targetStudsX });
+      const o = flag('o') || flag('out');
+      if (o && o !== true) {
+        const outAbs = path.resolve(String(o));
+        fs.mkdirSync(path.dirname(outAbs), { recursive: true });
+        fs.writeFileSync(outAbs, JSON.stringify({
+          dims: vox.dims,
+          voxelCount: vox.voxelCount,
+          scaleMmPerUnit: vox.scaleMmPerUnit,
+          occupancy: Array.from(vox.occupancy),
+        }) + '\n', 'utf8');
+      }
+      out({
+        ok: true,
+        file: String(meshFile),
+        format: extName.slice(1),
+        vertexCount: mesh.vertexCount,
+        triangleCount: mesh.triangleCount,
+        dims: vox.dims,
+        voxelCount: vox.voxelCount,
+        scaleMmPerUnit: vox.scaleMmPerUnit,
+        ...(o && o !== true ? { outFile: String(o) } : {}),
+      });
+      break;
+    }
+    case 'grill': {
+      const photosPath = flag('photos');
+      const modelPath = flag('model');
+      const diffPath = flag('diff-report');
+      const obsPath = flag('observations');
+      const answersPath = flag('answers');
+      const o = flag('o') || flag('out');
+      const photosSet = (photosPath && photosPath !== true) ? readJSON(String(photosPath)) : null;
+      const model = (modelPath && modelPath !== true) ? readJSON(String(modelPath)) : null;
+      const diffReport = (diffPath && diffPath !== true) ? readJSON(String(diffPath)) : null;
+      const observations = (obsPath && obsPath !== true) ? readJSON(String(obsPath)) : null;
+      if (answersPath && answersPath !== true) {
+        const rawAns = readJSON(String(answersPath));
+        const answersList = Array.isArray(rawAns) ? rawAns : (Array.isArray(rawAns?.answers) ? rawAns.answers : fail('--answers 文件必须是数组或含 answers 数组'));
+        const prevObs = observations || { format: 'brickbuild-observations', lockedFacts: [] };
+        const applied = applyGrillAnswers(prevObs, model, answersList);
+        const lockCheck = enforceUserConfirmedLocks(applied.observations, prevObs);
+        if (o && o !== true) {
+          const outAbs = path.resolve(String(o));
+          fs.mkdirSync(path.dirname(outAbs), { recursive: true });
+          fs.writeFileSync(outAbs, JSON.stringify(applied.observations, null, 2) + '\n', 'utf8');
+        }
+        const ok = applied.errors.length === 0 && lockCheck.ok;
+        out({
+          ok,
+          mode: 'apply',
+          ...(o && o !== true ? { file: String(o) } : {}),
+          ...applied,
+          lockCheck,
+        });
+        process.exit(ok ? 0 : 1);
+      }
+      const round = Number(flag('round', 1));
+      const maxQuestions = Number(flag('max-questions', 3));
+      const res = scanGrillCandidates({
+        photosSet,
+        model,
+        diffReport,
+        observations,
+        round,
+        maxQuestions,
+      });
+      out({ ok: true, mode: 'scan', ...res });
+      break;
+    }
+
+    case 'help':
+    case '--help':
+    case '-h': {
+      console.log(HELP);
+      process.exit(0);
+    }
+
     default: console.log(HELP); process.exit(cmd ? 2 : 0);
   }
 }
 /** 烘焙模型的 LDraw 几何；目录里一个 .dat 都没有时返回 null（调用方决定报错还是回退） */
 function bakeFor(model) {
-  const baked = buildModelGeometries(model, cat);
-  return baked.parts ? baked : null;
+  const allParts = collectExportParts(model);
+  const baked = bakeForBOM(model, catForModel({ ...model, parts: allParts }));
+  return baked && baked.parts ? baked : null;
 }
 /** 嵌入模型；geom='param' 时显式关掉查看器的 LDraw 通道（否则嵌入即默认开启） */
 function embed(model, baked, geom = 'ldraw') {
   const html = fs.readFileSync(path.join(ROOT, 'dist/viewer.html'), 'utf8');
   const data = JSON.stringify(model).replace(/</g, '\\u003c');
+  const mCat = catForModel(model);
+  let catTag = '';
+  if (mCat !== cat) {
+    const patch = {};
+    for (const id of ['73200', '76382', '3626b', '11303', '2432']) {
+      if (mCat.parts[id]) patch[id] = mCat.parts[id];
+    }
+    catTag = `<script>window.__BRICK_CAT_PATCH__=${JSON.stringify(patch).replace(/</g, '\\u003c')}</script>`;
+  }
   const geomTag = baked ? `<script>window.__LDRAW_GEOM__=${JSON.stringify(baked).replace(/</g, '\\u003c')}</script>` : '';
-  return html.replace('<!--MODEL-->', () => `<script>window.__BRICK_MODEL__=${data}</script>${geomTag}<script>window.__GEOM_PARAM__=${baked && geom === 'param'}</script>`);
+  const injected = `${catTag}<script>window.__BRICK_MODEL__=${data}</script>${geomTag}<script>window.__GEOM_PARAM__=${geom === 'param'}</script>`;
+  if (html.includes('<!--MODEL_SLOT-->')) {
+    return html.replace('<!--MODEL_SLOT-->', () => injected);
+  }
+  return html.replace('<!--MODEL-->', () => injected);
 }
 async function launchBrowser() {
   const { chromium } = await import('playwright');
@@ -969,23 +2228,38 @@ async function launchBrowser() {
 }
 async function launch(model, baked) {
   const browser = await launchBrowser();
-  const tmp = path.join(fs.mkdtempSync(path.join(process.env.TMPDIR || os.tmpdir(), 'brickkit-')), 'v.html'); fs.writeFileSync(tmp, embed(model, baked, baked ? 'ldraw' : 'param'));
-  return { browser, url: 'file://' + tmp };
+  const tmpDir = fs.mkdtempSync(path.join(process.env.TMPDIR || os.tmpdir(), 'brickkit-'));
+  const tmp = path.join(tmpDir, 'v.html');
+  fs.writeFileSync(tmp, embed(model, baked, baked ? 'ldraw' : 'param'));
+  return { browser, url: pathToFileURL(tmp).href, tmpDir };
 }
 async function booklet(model, outFile, baked) {
-  const { browser, url } = await launch(model, baked);
-  const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
-  const errs = []; page.on('pageerror', (e) => errs.push(e.message));
-  await page.goto(url + '#view=book');
-  await page.waitForFunction(() => window.__bookReady === true, null, { timeout: 300000 });
-  await page.waitForFunction(() => [...document.querySelectorAll('#pages img')].every((img) => img.complete && img.naturalWidth > 0), null, { timeout: 60000 });
-  await page.evaluate(() => document.fonts.ready);
-  const n = await page.locator('#pages .page').count();
-  await page.emulateMedia({ media: 'print' });
-  await page.pdf({ path: outFile, printBackground: true, preferCSSPageSize: true });
-  await browser.close();
-  if (errs.length) throw new Error(errs.join('\n'));
-  return n;
+  fs.mkdirSync(path.dirname(path.resolve(outFile)), { recursive: true });
+  const { browser, url, tmpDir } = await launch(model, baked);
+  try {
+    const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+    const errs = [];
+    page.on('pageerror', (e) => errs.push(`pageerror: ${e.message}`));
+    page.on('requestfailed', (req) => errs.push(`requestfailed: ${req.url()} (${req.failure()?.errorText || 'failed'})`));
+    page.on('response', (res) => { if (res.status() >= 400) errs.push(`http ${res.status()}: ${res.url()}`); });
+    await page.goto(url + '#view=book');
+    try {
+      await page.waitForFunction(() => window.__bookReady === true, null, { timeout: 300000 });
+      await page.waitForFunction(() => [...document.querySelectorAll('#pages img')].every((img) => img.complete && img.naturalWidth > 0), null, { timeout: 60000 });
+    } catch (waitErr) {
+      const details = errs.length ? `; 页面/资源错误: ${errs.join(' | ')}` : '';
+      throw new Error(`booklet 等待说明书就绪超时/失败 (${waitErr.message})${details}`);
+    }
+    await page.evaluate(() => document.fonts.ready);
+    const n = await page.locator('#pages .page').count();
+    await page.emulateMedia({ media: 'print' });
+    await page.pdf({ path: outFile, printBackground: true, preferCSSPageSize: true });
+    if (errs.length) throw new Error(errs.join('\n'));
+    return n;
+  } finally {
+    await browser.close().catch(() => {});
+    if (tmpDir) fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
 }
 function computeOpenStuds(model, stepMax = null, filterParts = null) {
   const active = (model.parts || []).filter((p) => p && cat.parts[p.part] && (stepMax === null || p.step <= stepMax));
@@ -1011,57 +2285,74 @@ function computeOpenStuds(model, stepMax = null, filterParts = null) {
   return open;
 }
 async function render(model, q, outFile, baked, openStuds = null) {
-  const { browser, url } = await launch(model, baked);
-  const w = +(q.get('w') || 1200), h = +(q.get('h') || 900);
-  const page = await browser.newPage({ viewport: { width: w, height: h }, deviceScaleFactor: 1 });
-  const errs = []; page.on('pageerror', (e) => errs.push(e.message));
-  await page.goto(url + '#' + q.toString());
-  await page.waitForFunction(() => window.__shotReady === true, null, { timeout: 30000 }).catch(() => {});
-  if (Array.isArray(openStuds) && openStuds.length) {
-    await page.evaluate((studs) => {
-      const stage = document.querySelector('#stage');
-      const glCanvas = document.querySelector('#c');
-      const w = glCanvas.clientWidth || glCanvas.width, h = glCanvas.clientHeight || glCanvas.height;
-      const ov = document.createElement('canvas');
-      ov.width = w; ov.height = h;
-      ov.style.cssText = `position:absolute;left:0;top:0;width:${w}px;height:${h}px;pointer-events:none;z-index:99`;
-      stage.style.position = 'relative';
-      stage.appendChild(ov);
-      const ctx = ov.getContext('2d');
-      ctx.font = 'bold 11px monospace';
-      ctx.textBaseline = 'middle';
-      const dirColors = { '+y': '#0055d4', '-y': '#7a00b8', '+x': '#d40000', '-x': '#c45100', '+z': '#008033', '-z': '#007a87' };
-      const projected = studs.map((s) => ({ ...s, pt: window.brickkit.projectWorldPoint(s.pos[0], s.pos[1], s.pos[2]) }))
-        .filter((s) => s.pt && s.pt.z >= -1 && s.pt.z <= 1 && s.pt.x >= 4 && s.pt.x <= w - 4 && s.pt.y >= 4 && s.pt.y <= h - 4)
-        .sort((a, b) => b.pt.z - a.pt.z);
-      for (const s of projected) {
-        const { x, y } = s.pt;
-        const bg = dirColors[s.dir] || '#222';
-        ctx.fillStyle = '#fff';
-        ctx.beginPath(); ctx.arc(x, y, 3.5, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = bg;
-        ctx.beginPath(); ctx.arc(x, y, 2.2, 0, Math.PI * 2); ctx.fill();
-        const text = s.label;
-        const tw = ctx.measureText(text).width + 6;
-        const th = 14;
-        const bx = Math.min(w - tw - 2, Math.max(2, x + 5));
-        const by = Math.min(h - th - 2, Math.max(2, y - th / 2));
-        ctx.fillStyle = 'rgba(255,255,255,0.88)';
-        ctx.strokeStyle = bg;
-        ctx.lineWidth = 1.2;
-        ctx.fillRect(bx, by, tw, th);
-        ctx.strokeRect(bx, by, tw, th);
-        ctx.fillStyle = bg;
-        ctx.fillText(text, bx + 3, by + th / 2);
-      }
-    }, openStuds);
-    await page.locator('#stage').screenshot({ path: outFile });
-  } else {
-    await page.locator('#c').screenshot({ path: outFile });
+  fs.mkdirSync(path.dirname(path.resolve(outFile)), { recursive: true });
+  const rawTimeout = process.env.BRICKKIT_RENDER_TIMEOUT_MS;
+  const timeoutMs = (rawTimeout != null && rawTimeout !== '' && Number.isFinite(Number(rawTimeout)) && Number(rawTimeout) > 0)
+    ? Number(rawTimeout)
+    : 30000;
+  const { browser, url, tmpDir } = await launch(model, baked);
+  try {
+    const w = +(q.get('w') || 1200), h = +(q.get('h') || 900);
+    const page = await browser.newPage({ viewport: { width: w, height: h }, deviceScaleFactor: 1 });
+    const errs = [];
+    page.on('pageerror', (e) => errs.push(`pageerror: ${e.message}`));
+    page.on('requestfailed', (req) => errs.push(`requestfailed: ${req.url()} (${req.failure()?.errorText || 'failed'})`));
+    page.on('response', (res) => { if (res.status() >= 400) errs.push(`http ${res.status()}: ${res.url()}`); });
+    await page.goto(url + '#' + q.toString());
+    try {
+      await page.waitForFunction(() => window.__shotReady === true, null, { timeout: timeoutMs });
+    } catch (waitErr) {
+      const details = errs.length ? `; 页面/资源错误: ${errs.join(' | ')}` : '';
+      throw new Error(`render 等待画面就绪超时/失败 (${waitErr.message})${details}`);
+    }
+    if (Array.isArray(openStuds) && openStuds.length) {
+      await page.evaluate((studs) => {
+        const stage = document.querySelector('#stage');
+        const glCanvas = document.querySelector('#c');
+        const w = glCanvas.clientWidth || glCanvas.width, h = glCanvas.clientHeight || glCanvas.height;
+        const ov = document.createElement('canvas');
+        ov.width = w; ov.height = h;
+        ov.style.cssText = `position:absolute;left:0;top:0;width:${w}px;height:${h}px;pointer-events:none;z-index:99`;
+        stage.style.position = 'relative';
+        stage.appendChild(ov);
+        const ctx = ov.getContext('2d');
+        ctx.font = 'bold 11px monospace';
+        ctx.textBaseline = 'middle';
+        const dirColors = { '+y': '#0055d4', '-y': '#7a00b8', '+x': '#d40000', '-x': '#c45100', '+z': '#008033', '-z': '#007a87' };
+        const projected = studs.map((s) => ({ ...s, pt: window.brickkit.projectWorldPoint(s.pos[0], s.pos[1], s.pos[2]) }))
+          .filter((s) => s.pt && s.pt.z >= -1 && s.pt.z <= 1 && s.pt.x >= 4 && s.pt.x <= w - 4 && s.pt.y >= 4 && s.pt.y <= h - 4)
+          .sort((a, b) => b.pt.z - a.pt.z);
+        for (const s of projected) {
+          const { x, y } = s.pt;
+          const bg = dirColors[s.dir] || '#222';
+          ctx.fillStyle = '#fff';
+          ctx.beginPath(); ctx.arc(x, y, 3.5, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = bg;
+          ctx.beginPath(); ctx.arc(x, y, 2.2, 0, Math.PI * 2); ctx.fill();
+          const text = s.label;
+          const tw = ctx.measureText(text).width + 6;
+          const th = 14;
+          const bx = Math.min(w - tw - 2, Math.max(2, x + 5));
+          const by = Math.min(h - th - 2, Math.max(2, y - th / 2));
+          ctx.fillStyle = 'rgba(255,255,255,0.88)';
+          ctx.strokeStyle = bg;
+          ctx.lineWidth = 1.2;
+          ctx.fillRect(bx, by, tw, th);
+          ctx.strokeRect(bx, by, tw, th);
+          ctx.fillStyle = bg;
+          ctx.fillText(text, bx + 3, by + th / 2);
+        }
+      }, openStuds);
+      await page.locator('#stage').screenshot({ path: outFile });
+    } else {
+      await page.locator('#c').screenshot({ path: outFile });
+    }
+    const stat = await page.evaluate(() => (typeof window.__geomStat === 'object' ? window.__geomStat : null)).catch(() => null);
+    if (errs.length) throw new Error(errs.join('\n'));
+    return stat;
+  } finally {
+    await browser.close().catch(() => {});
+    if (tmpDir) fs.rmSync(tmpDir, { recursive: true, force: true });
   }
-  const stat = await page.evaluate(() => (typeof window.__geomStat === 'object' ? window.__geomStat : null)).catch(() => null);
-  await browser.close();
-  if (errs.length) throw new Error(errs.join('\n'));
-  return stat;
 }
 main().catch((e) => fail(e.message));
