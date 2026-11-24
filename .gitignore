@@ -23,3 +23,13 @@ __pycache__/
 # 代理团队协作目录与本地临时批处理脚本（仅本地工作台状态，不入库）
 .agents/
 .tmpwork/
+
+# 本地会话服务工作目录（tools/session-serve.mjs 的照片/模型/纠正落盘）
+work/
+
+# 本地回归测试与基准运行日志目录（保留本地，不入库）
+audit-run/
+
+# 本地重型审计快照目录（含 node_modules/patch/zip 副本，保留本地不入库；仅保留小型归档 legacy-prd-v2-brickvlm）
+audit/*
+!audit/legacy-prd-v2-brickvlm/

@@ -163,6 +163,10 @@
               "type": "integer",
               "minimum": 0
             },
+            "collisionDeclared": {
+              "type": "boolean",
+              "description": "true 表示 collide 状态来自目录声明性豁免（occupies:false，引擎碰撞空集）而非实测；声明豁免不是 verified 证据。"
+            },
             "note": {
               "type": "string"
             }
@@ -178,6 +182,39 @@
             "state": {
               "$ref": "#/$defs/capabilityState"
             },
+            "connectorTypes": {
+              "type": "array",
+              "items": {
+                "enum": [
+                  "stud",
+                  "antistud",
+                  "bar",
+                  "clip",
+                  "pin",
+                  "hole",
+                  "axle",
+                  "rim",
+                  "tyre",
+                  "ball",
+                  "socket",
+                  "minifig-peg",
+                  "minifig-socket"
+                ]
+              },
+              "description": "本件出现的全部连接类型（如实列出，与验证状态无关）。"
+            },
+            "placeableConnectorTypes": {
+              "type": "array",
+              "items": {
+                "enum": [
+                  "stud",
+                  "antistud",
+                  "ball",
+                  "socket"
+                ]
+              },
+              "description": "候选引擎实际实现了配对判定、本件确实可被扣合的类型子集（connectorTypes ∩ {stud,antistud,ball,socket}）；与 verified 解耦，不因未验证而清空。"
+            },
             "verifiedConnectorTypes": {
               "type": "array",
               "items": {
@@ -191,9 +228,13 @@
                   "axle",
                   "rim",
                   "tyre",
-                  "minifig"
+                  "ball",
+                  "socket",
+                  "minifig-peg",
+                  "minifig-socket"
                 ]
-              }
+              },
+              "description": "经真实执行的正/负配对夹具验证的类型；类型收录要求该类型全部接口都有 ≥1 正且 ≥1 负证据（不得由单接口泛化）。"
             },
             "note": {
               "type": "string"
@@ -699,6 +740,14 @@
                 "$ref": "#/$defs/collisionBox"
               }
             },
+            "complete": {
+              "type": "boolean",
+              "description": "false 表示碰撞代理尚不完整（limitations 说明缺口）；preflight 据此报 collision-incomplete。"
+            },
+            "limitations": {
+              "type": "string",
+              "description": "complete=false 时的未覆盖实体特征说明。"
+            },
             "coverage": {
               "type": "number",
               "minimum": 0,
@@ -727,6 +776,38 @@
         },
         "capabilities": {
           "$ref": "#/$defs/capabilities"
+        },
+        "fixtureEvidence": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "required": [
+              "refs",
+              "positive",
+              "negative"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "refs": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "夹具证据引用（夹具文件锚点等）"
+              },
+              "positive": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "真实执行成功的正例数（引擎出解）"
+              },
+              "negative": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "真实执行被拒的负例数（引擎无解）"
+              }
+            }
+          },
+          "description": "逐接口配对夹具证据，键为稳定接口 baseId（同位置去重后缀变体共用）。只对真实执行过且与声明一致的 case 记账；参与 contentHash（验证声明变了就重冻结锁）。"
         },
         "provenance": {
           "$ref": "#/$defs/provenance"
