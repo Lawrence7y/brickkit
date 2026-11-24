@@ -1,0 +1,2130 @@
+{
+  "format": "brickkit-manual-constraints",
+  "version": "2.0",
+  "setId": "60239-1",
+  "setName": "LEGO City Police Patrol Car 60239",
+  "language": "zh-CN",
+  "purpose": "把官方说明书 book1 的逐页印刷事实编译成生成器可消费的约束集：45 个印刷步骤、5 处重点结构、91 件 BOM 对账，全部标 FACT / INFERENCE / UNKNOWN 三级证据，并带页面与 PDF 的 sha256。",
+  "howToRead": {
+    "levels": {
+      "FACT": "在 out/manual-pages/60239/page-*.png 上直接可见（图例件号/数量/箭头/贴纸编号/外形），并由 examples/60239.bom.json 交叉确认；附页码与像素裁切区。",
+      "INFERENCE": "由 FACT 加通用乐高接口规则推出，页面没有直接画出接口细节（例如某件靠几颗凸点承托）。生成器可用，但必须在 buildTrace 里标 inference。",
+      "UNKNOWN": "页面分辨率/视角不足，或与 BOM 数量冲突而无法唯一判定。生成器不得当作事实，必须留空、由求解器消解，或写入 knownIssues。"
+    },
+    "geometryNote": "本文件不含任何世界坐标。所有落位都必须由 src/core 的 builder/snapPart/findCandidates 求得；本文件只约束「哪一页、哪一步、哪些件、什么相对关系」。"
+  },
+  "provenance": {
+    "pdf": {
+      "path": "assets/instructions-lego/60239_book1.pdf",
+      "sha256": "35e59021f29942d9d19c3ac62a28a8915d35506ffbe546f89ace710c6a887436",
+      "bytes": 6837197,
+      "note": "封底印刷号 6283855；PDF 页树 36 页，与 out/manual-pages/60239 的 36 张 PNG 一一对应（manifest.pdfPageTree.agreesWithPages=true）。"
+    },
+    "pageRaster": {
+      "dir": "out/manual-pages/60239",
+      "dpi": 200,
+      "px": [
+        1559,
+        984
+      ],
+      "manifest": {
+        "path": "out/manual-pages/60239/manifest.json",
+        "sha256": "d0f4ad06d595f9c2df338d1e12e411c8f9d45789979423e2e0adff3f9dbefeea"
+      },
+      "tool": "tools/manual-pages.mjs"
+    },
+    "bom": {
+      "path": "examples/60239.bom.json",
+      "sha256": "9b379828cbc1b1babfbe0ccb96ebdb9bd473473502480745f8102b6fe3ede6eb",
+      "printedListPage": 35,
+      "printedListSha256": "36ccfce8d00d2abe62fa4ccb766e7de51d7e40573ce3505c497dbf40c7bfc756"
+    },
+    "excludedInputs": [
+      {
+        "path": "examples/60239.plan.json",
+        "sha256": "f1004bfe14ca3c3800e8c18d9fb40375a835b27412ccdde673bdabe5006d0274",
+        "why": "该文件由 tools/extract-plan.mjs 从旧模型 examples/60239.brick.json 反向提取，不是独立输入。其 manual 映射为 pageMapping.method=\"even-split\"、measuredSteps=0、assumedSteps=40，页码按顺序均摊而非读页；实测与印刷页码不符（它把 Step20 记为 p14，真实为 p18；Step36 记为 p27，真实为 p26；Step45 记为 p34，真实为 p32）。本文件不引用它的任何步骤、页码、零件清单作为证据。"
+      },
+      {
+        "path": "examples/60239.brick.json",
+        "sha256": "41f11c2a69cebf5982510b63f27dd32f08f1ada6c591984f82501ba392723832",
+        "why": "旧模型（meta.status=manual-fidelity-in-progress）。本文件不使用其中任何 at/rootAt/PLACEMENTS/note 作为说明书证据，也不把它的 meta.manualEvidence 当作已核实事实。"
+      }
+    ]
+  },
+  "pageHashes": {
+    "page-01.png": "0870023629a4ea24b0a399c819e07d6b32ed4d756add1080a1777fb9211d686c",
+    "page-02.png": "c4e21d4ea53e5ab28c2b3768cb46683eb6efc21db4101735b1f2ddc77798f950",
+    "page-03.png": "1049de3a75b9dcc8174d4dad09195d5d3e28356919179131b025ec2bbd10b014",
+    "page-04.png": "bb3e62b67403274d93b0fc29109b01fb7aaf5bd88358d218ca623069ecd63ebd",
+    "page-05.png": "b90b67692b26b914145153f6f79e01ec5daae4229ce12ae48d33ee9cff261145",
+    "page-06.png": "19e27cde3c91d9576d547a4ae43f1aa39237572a45492fa771131c7e3bb286f8",
+    "page-07.png": "f60bcce12b57f5e9a45c48bc6013cbec95e5f906a5dfee873d1b87a20524ed60",
+    "page-08.png": "a7eb969b111270aca9abdfc3f57914db63d69e8876374711a0fa70b277d1e104",
+    "page-09.png": "0acd1103bfd93a6c641001dbd2d74e4ed847fadf3125de5cc80e61f07ec2769b",
+    "page-10.png": "36c15ed1ab81800cb855a14fbdb566a9538ada7212d7b6b5ebade1d64c4c6292",
+    "page-11.png": "40b66dc25dc8bfa23e75ffa6066b061f53d3fe22f773d3bd575a4efcde05a5b0",
+    "page-12.png": "7c072bbc1e3e13f58412b1e3a32df1565cc65b17565379f208b64e745999f18d",
+    "page-13.png": "708792b01d366b1ad2cc9eacabf52380f8366002b85e69efb7a77eb0c5ebe0f3",
+    "page-14.png": "2b84aebad5719a3d16a24846bee6adc09f31612ca2cc5920f11b18750212074c",
+    "page-15.png": "d8de019da3ed14df69b6bcdc0200fdf58ac8b66501ba71a519622cb7ca327732",
+    "page-16.png": "325285dc222e07116bae0b8fc6a5f95881516bc650c06023dd9d16c7820d9387",
+    "page-17.png": "b56909246bc07b29523f4ed8975d841d0b9ec4a6308b7a73c027126af18b803a",
+    "page-18.png": "f556f96adc818ebfdada54213362dab83bb14ed852458323e34075531fc78cdd",
+    "page-19.png": "ca4b88be1b8fabd519d98e1aad4b4df2e7d8188af0f8a16e6d1a5b8df73a8814",
+    "page-20.png": "79132579512efa803dafe149d392db7dd1ed8e919f2882ebe498db8ac52a86fe",
+    "page-21.png": "2688fa0aea4b96835b105966bf345bcb878c8b46f6e2c47b8e7797a051562679",
+    "page-22.png": "a16371a331fd310a86a5d07aa8e9e74edb1ffdd8b5abf2fd68565ef6b2438055",
+    "page-23.png": "218a547c4ae454cc0de95acf2548d9c70ba9b8c48a31b9bb0edd8ed6590bd30b",
+    "page-24.png": "7ffa2c2e2cc7d9c31836c8d7c176a72615c9d1726849efc3966727bd6e5c6ca4",
+    "page-25.png": "a2a8f31be3bc65d4a36735ab9afbb790f47f2916f826c18e1ed101f338a71c34",
+    "page-26.png": "8c780b8e9194036c6261260d6c8d8b13b5bf1f3b3e68f19c1b5d20a5b2e55b55",
+    "page-27.png": "9c194ffd733850448bb818b60d38b4f643bad4367177b7e9e19488eaca19be74",
+    "page-28.png": "96785ca3ed7f4af879c29537c48b1f32c5c521ededf29c091bde7929b9cf32f8",
+    "page-29.png": "ead6a978eafb92814159c5f517309e0d772426da5ea484adfd8017f7b79651e4",
+    "page-30.png": "d37e72a4b435d23a1d5a5b0deb549b17082b65f27a818f01a5ec7feaa6850a3e",
+    "page-31.png": "e311a26655d31f51afdfafe54f5182c8df94fc3c7f5c35ee9aa8273a1005bbf6",
+    "page-32.png": "a713f028cb7bd60313d652d750be5989bb7baa072ddb56816119a40ab3e36fc7",
+    "page-33.png": "87fcc4dc1eac0cd43e928874b833265feab3140a4515954ae84a001b3e1cd479",
+    "page-34.png": "88206a1ca4da7d0816217f089fae1f2974fed7d3095e6943348c259f4c865dab",
+    "page-35.png": "36ccfce8d00d2abe62fa4ccb766e7de51d7e40573ce3505c497dbf40c7bfc756",
+    "page-36.png": "85ed0a662a6d938b292d48cd56a38fc18a98c7408639d0ae7d69093428b62380"
+  },
+  "manualStructure": {
+    "totalPages": 36,
+    "printedSteps": 45,
+    "stepPages": [
+      5,
+      32
+    ],
+    "finalIllustrationPage": 33,
+    "partsListPage": 35,
+    "nonBuildPages": {
+      "1": "封面（LEGO CITY 60239 成品照 + 二维码）",
+      "2": "开箱/清点四格漫画（步骤 1-4，无零件）",
+      "3": "LEGO Life App 兼容性说明 + 底盘成品小图（无零件）",
+      "4": "人仔四级链 + 路锥 2x 的预备页（不计入 45 步）",
+      "34": "LEGO Life App / 扫码反馈说明（与第 3 页同图）",
+      "35": "零件清单页（52 个元素号、91 件）",
+      "36": "封底（WIN/feedback 广告）"
+    },
+    "legendConvention": {
+      "blueBox": "本步新增零件与数量（如「1x」「2x」「4x」）",
+      "whiteBox": "已拼好的子组件或成品参照图，无数量标注，不是本步新增零件（出现在 p16/p18/p19/p21/p23/p27/p32 等）",
+      "yellowBox": "放大/装配细节说明（贴纸、玻璃对凸点、轮子对轮轴）",
+      "rotateIcon": "整件翻面/旋转后继续",
+      "redArrow": "装配方向；黑色长箭头 = 把已拼好的子组件整体装到主体上"
+    }
+  },
+  "bom": {
+    "rows": 52,
+    "distinctElementIds": 52,
+    "sumQty": 91,
+    "totalPartsField": 92,
+    "totalPartsFieldAgrees": false,
+    "totalPartsFieldNote": "examples/60239.bom.json 的 totalParts 写 92，但它自身的 parts[] 求和为 91，page-35 印刷清单求和也是 91。以 91 为准；92 是元数据错误，任何生成器不得用 92 做数量门禁。",
+    "printedListVerification": {
+      "method": "pdfjs-dist 抽取 page-35 文本层 (数量, 元素号) 并最近邻配对（脚本 /tmp/bk60239/p35c.mjs）",
+      "result": "52 个不同元素号、数量和 91；与 examples/60239.bom.json 逐行比较：0 处数量差异、0 处缺失",
+      "limitation": "只做机器配对，未逐格人工核对图片；但 52/52 元素号与数量全部一致，可视为闭合"
+    },
+    "quantityArithmetic": {
+      "printedLegendSumPages5to32": 87,
+      "minusStep45WheelInsetDoubleCount": -4,
+      "minusStep31DuplicateJumperIcon": -2,
+      "stepsUniqueParts": 81,
+      "plusPage4Minifig4": 4,
+      "plusPage4Cones4": 4,
+      "reconciledTotal": 89,
+      "bomTotal": 91,
+      "residual": 2,
+      "matchesBom": false,
+      "checksBasis": "按本文件 steps[] 逐条求和得 81，加 preStepPage 的 8 件 = 89；脚本 /tmp/bk60239/check.mjs 对账结果一致（BOM 中仅 85984 白 c15 ×2 未归位）。",
+      "residualExplanation": "差的 2 件正好是 p17 Step19 那对「白色 1×2 类件」的身份歧义，且两种解读都各留 2 件未定位：①若它是 3023b，则 3023b 白 6/6 全平、85984 白 0/2；②若它是 85984，则 85984 白 2/2 全平、3023b 白 4/6。无论哪种，都恰有 2 件白色 1×2 类件在说明书里没有可见落点。200dpi 页面无法判定，故保留 2 件差额并明确登记，不用猜测填平。",
+      "note": "p32 第三个 4x 是轮子装配放大图；p23 的 2x 跳线板与 p19 Step23 是同一图标重复展示（BOM 34103 只有 2 件）；p4 的「2x」指两组路锥（59900×2 + 4740×2 = 4 件），人仔 4 件无数量标注。"
+    }
+  },
+  "pages": [
+    {
+      "page": 1,
+      "kind": "cover",
+      "steps": [],
+      "fact": "成品照：白/蓝警车，车顶横向透明蓝警灯条，车头警徽 + POLICE 贴纸，车尾 PN60239 车牌与两侧透明红尾灯，四个银色轮辋。可用于最终朝向核对。"
+    },
+    {
+      "page": 2,
+      "kind": "intro",
+      "steps": [],
+      "fact": "开箱漫画，无零件。"
+    },
+    {
+      "page": 3,
+      "kind": "intro",
+      "steps": [],
+      "fact": "App 兼容性说明；左下角小图 = 第 1 步拼完的底盘。"
+    },
+    {
+      "page": 4,
+      "kind": "prep",
+      "steps": [],
+      "fact": "人仔四级链（帽 → 头 → 上身 → 下肢）与路锥 2x 的预备页。"
+    },
+    {
+      "page": 5,
+      "kind": "step",
+      "steps": [
+        1
+      ],
+      "fact": "蓝色主图 = 成品预览；蓝框图例 1x 白色 28324 底盘；下方 = 本步结果（底盘俯视）。"
+    },
+    {
+      "page": 6,
+      "kind": "step",
+      "steps": [
+        2
+      ],
+      "fact": "深蓝 1×4 板 2x，落在底盘左右侧轨。（图上件看起来偏厚，但 BOM 中 3010 只有 2 件且全部是 p12/p13 的 POLICE 蓝砖，因此这里只能是 3710 深蓝 1×4 板。）"
+    },
+    {
+      "page": 7,
+      "kind": "step",
+      "steps": [
+        3,
+        4
+      ],
+      "fact": "左：红色 2×3 板 1x + 深蓝 1×2 板 1x，带旋转图标；右：红色 1×2 四侧凸点砖 1x。"
+    },
+    {
+      "page": 8,
+      "kind": "step",
+      "steps": [
+        5
+      ],
+      "fact": "黄色方向盘台 1x + 黄色 1×2 带把手光板 1x（方向盘护罩）。"
+    },
+    {
+      "page": 9,
+      "kind": "step",
+      "steps": [
+        6,
+        7
+      ],
+      "fact": "左：沙色 2×3 砖 1x + 浅灰 1×4 四侧凸点砖 1x；右：蓝色 6×2 双倒斜砖 2x。"
+    },
+    {
+      "page": 10,
+      "kind": "step",
+      "steps": [
+        8
+      ],
+      "fact": "黑色 2×4 轮轴砖 2x，带旋转图标；两块分置底盘两端，2×2 缺口朝下套在底盘圆台上。"
+    },
+    {
+      "page": 11,
+      "kind": "step",
+      "steps": [
+        9,
+        10
+      ],
+      "fact": "左：红色 2×3 板 1x（第二块）；右：深灰 1×4×1 薄壁护板 2x。"
+    },
+    {
+      "page": 12,
+      "kind": "step",
+      "steps": [
+        11
+      ],
+      "fact": "蓝色 1×4 砖 1x + 黄色放大框：1 素砖 → 2 贴纸 2（POLICE）。"
+    },
+    {
+      "page": 13,
+      "kind": "step",
+      "steps": [
+        12
+      ],
+      "fact": "蓝色 1×4 砖 1x + 贴纸 2，带旋转图标（镜像装到另一侧）。"
+    },
+    {
+      "page": 14,
+      "kind": "step",
+      "steps": [
+        13
+      ],
+      "fact": "蓝色 1×6 板 2x，压在左右 POLICE 砖上沿。"
+    },
+    {
+      "page": 15,
+      "kind": "step",
+      "steps": [
+        14,
+        15
+      ],
+      "fact": "左：白色汽车轮拱 4x；右：深灰 1×2 仪表台 1x（印刷 NO.143）。"
+    },
+    {
+      "page": 16,
+      "kind": "step",
+      "steps": [
+        16,
+        17
+      ],
+      "fact": "白框 = 后保险杠总成参照（无数量）；蓝框 1x 白色 2×6 带 4 侧凸点板（87609）；右：白色 1×2 板 2x。"
+    },
+    {
+      "page": 17,
+      "kind": "step",
+      "steps": [
+        18,
+        19
+      ],
+      "fact": "左：透明红 1×1 斜坡 2x；右：白色小件 2x + 浅灰圆端双凸点板 1x（35480）。"
+    },
+    {
+      "page": 18,
+      "kind": "step",
+      "steps": [
+        20,
+        21
+      ],
+      "fact": "左：白色 1×4 光板 1x + 黄框贴纸 3（PN60239）；中：后保险杠成品；右：挂到车尾（长黑箭头）。"
+    },
+    {
+      "page": 19,
+      "kind": "step",
+      "steps": [
+        22,
+        23
+      ],
+      "fact": "左：白框后保险杠参照 + 蓝色 4×6 26° 斜板 1x；右：黑色 1×3 双凸点跳线板 2x。"
+    },
+    {
+      "page": 20,
+      "kind": "step",
+      "steps": [
+        24,
+        25
+      ],
+      "fact": "左：白色 2×3 带角板 左右各 1x + 白色 1×2 板 2x；右：黑色 47456 1x + 透明浅蓝 1×2 光板 1x，黄框两红箭头 = 一板对两凸点。"
+    },
+    {
+      "page": 21,
+      "kind": "step",
+      "steps": [
+        26,
+        27
+      ],
+      "fact": "左：白色 18° 1×4 坡砖 2x；中：后舱成品；右：整体压到车尾（长箭头）。"
+    },
+    {
+      "page": 22,
+      "kind": "step",
+      "steps": [
+        28,
+        29
+      ],
+      "fact": "左：白色 1×8 光板 2x；右：透明浅蓝 4×3×1⅓ 挡风玻璃 1x + 深蓝 1×2 板 1x。"
+    },
+    {
+      "page": 23,
+      "kind": "step",
+      "steps": [
+        30,
+        31
+      ],
+      "fact": "左：白框前保险杠总成参照 + 白色 2×6 带 4 侧凸点板 1x（与 p16 同一图标）；右：黑色 1×3 双凸点板 2x（与 p19 同一图标）。"
+    },
+    {
+      "page": 24,
+      "kind": "step",
+      "steps": [
+        32,
+        33
+      ],
+      "fact": "左：深蓝 1×4 板 1x；右：白色 1×1 斜坡 2x + 透明 1×1 斜坡 2x。"
+    },
+    {
+      "page": 25,
+      "kind": "step",
+      "steps": [
+        34,
+        35
+      ],
+      "fact": "左：浅灰 2×4 板 1x；右：深蓝 1×2 板 1x + 透明蓝 1×1 圆光板 2x。"
+    },
+    {
+      "page": 26,
+      "kind": "step",
+      "steps": [
+        36,
+        37
+      ],
+      "fact": "左：黑色 1×2 散热格栅 1x + 白色双弧 1×4 坡板 1x；右：旋转图标翻面前保险杠（页角「3」为印张/袋号，非零件）。"
+    },
+    {
+      "page": 27,
+      "kind": "step",
+      "steps": [
+        38
+      ],
+      "fact": "前保险杠总成推向车头（两支红箭头），无新零件。"
+    },
+    {
+      "page": 28,
+      "kind": "step",
+      "steps": [
+        39
+      ],
+      "fact": "白色弧形 4×2 砖 1x + 黄框贴纸 1（警徽 + POLICE）。"
+    },
+    {
+      "page": 29,
+      "kind": "step",
+      "steps": [
+        40
+      ],
+      "fact": "蓝色 2×2 L 形转角板 2x。"
+    },
+    {
+      "page": 30,
+      "kind": "step",
+      "steps": [
+        41
+      ],
+      "fact": "白色 2×2 90° 切角光板 2x。"
+    },
+    {
+      "page": 31,
+      "kind": "step",
+      "steps": [
+        42,
+        43
+      ],
+      "fact": "左：白色切角斜坡 左右各 2x（29119/29120）；右：白色 4×6 四弧车顶 1x。"
+    },
+    {
+      "page": 32,
+      "kind": "step",
+      "steps": [
+        44,
+        45
+      ],
+      "fact": "左：透明蓝 1×4 光板 1x（警灯条）；右：轮辋 4x + 轮胎 4x + 黄框 4x 装配放大。"
+    },
+    {
+      "page": 33,
+      "kind": "final",
+      "steps": [],
+      "fact": "终页无步骤号：黄色粗箭头把含警灯条的车顶整体抬起，人仔从上方放入座舱，再合顶；两个橙色路锥留在车外地面。"
+    },
+    {
+      "page": 34,
+      "kind": "backmatter",
+      "steps": [],
+      "fact": "与第 3 页同图的 App/扫码说明。"
+    },
+    {
+      "page": 35,
+      "kind": "parts-list",
+      "steps": [],
+      "fact": "零件清单：7 列 × 若干行（pdfjs 抽到的元素号 x 坐标共 7 个列位：14.2 / 75.5 / 160.2 / 253.6 / 331.7 / 420.9 / 504.6），每项「数量 + 元素号 + 零件图」。由脚本抽取并求和 = 91。"
+    },
+    {
+      "page": 36,
+      "kind": "back-cover",
+      "steps": [],
+      "fact": "WIN/feedback 广告页。"
+    }
+  ],
+  "steps": [
+    {
+      "step": 1,
+      "page": 5,
+      "legend": [
+        {
+          "part": "28324",
+          "color": 15,
+          "qty": 1,
+          "level": "FACT",
+          "look": "白色 6×12 汽车底盘（无凸点高台 + 四角低位翼板 + 中央凹槽）"
+        }
+      ],
+      "action": "把唯一一件底盘平放为基座；四角低位区 = 车轮井，中央凹槽 = 座舱底。",
+      "attaches": [],
+      "open": [
+        "页面无方位标，车头/车尾要靠后续 POLICE 侧砖与前后的尾灯/格栅反推（FACT：p12/p13 的 POLICE 贴在两侧，p18 尾灯与 p26 格栅在两端）。"
+      ],
+      "pagePng": "page-05.png",
+      "pageSha256": "b90b67692b26b914145153f6f79e01ec5daae4229ce12ae48d33ee9cff261145"
+    },
+    {
+      "step": 2,
+      "page": 6,
+      "legend": [
+        {
+          "part": "3710",
+          "color": 272,
+          "qty": 2,
+          "level": "INFERENCE",
+          "look": "深蓝 1×4 板"
+        }
+      ],
+      "action": "两块深蓝 1×4 板落在底盘左右两条侧轨上，左右对称。",
+      "identification": "FACT：图例是 2× 深蓝色 1×4。BOM 中深蓝 (c272) 的 1×4 只有 3710（板，3 件），而 3010（砖）只有 2 件且全部为 p12/p13 的亮蓝 POLICE 砖。因此本步件号定为 3710，不取 3010。",
+      "attaches": [
+        {
+          "child": "3710",
+          "parent": "28324",
+          "mode": "stud-on-top",
+          "level": "INFERENCE"
+        }
+      ],
+      "open": [],
+      "pagePng": "page-06.png",
+      "pageSha256": "19e27cde3c91d9576d547a4ae43f1aa39237572a45492fa771131c7e3bb286f8"
+    },
+    {
+      "step": 3,
+      "page": 7,
+      "legend": [
+        {
+          "part": "3021",
+          "color": 4,
+          "qty": 1,
+          "level": "FACT",
+          "look": "红色 2×3 板"
+        },
+        {
+          "part": "3023b",
+          "color": 272,
+          "qty": 1,
+          "level": "FACT",
+          "look": "深蓝 1×2 板"
+        }
+      ],
+      "action": "带旋转图标；红色 2×3 板与深蓝 1×2 板分别落在底盘两对角位置。",
+      "attaches": [
+        {
+          "child": "3021",
+          "parent": "28324",
+          "mode": "stud-on-top",
+          "level": "INFERENCE"
+        },
+        {
+          "child": "3023b",
+          "parent": "28324",
+          "mode": "stud-on-top",
+          "level": "INFERENCE"
+        }
+      ],
+      "open": [
+        "两件的具体格位页面未给；只约束「对角、不同侧轨」。"
+      ],
+      "pagePng": "page-07.png",
+      "pageSha256": "f60bcce12b57f5e9a45c48bc6013cbec95e5f906a5dfee873d1b87a20524ed60"
+    },
+    {
+      "step": 4,
+      "page": 7,
+      "legend": [
+        {
+          "part": "52107",
+          "color": 4,
+          "qty": 1,
+          "level": "FACT",
+          "look": "红色 1×2 砖，长边一侧 4 个凸点"
+        }
+      ],
+      "action": "四凸点砖落在与步骤 3 相对的一角，侧凸点朝车外。",
+      "attaches": [
+        {
+          "child": "52107",
+          "parent": "28324",
+          "mode": "stud-on-top",
+          "level": "INFERENCE"
+        }
+      ],
+      "open": [],
+      "pagePng": "page-07.png",
+      "pageSha256": "f60bcce12b57f5e9a45c48bc6013cbec95e5f906a5dfee873d1b87a20524ed60"
+    },
+    {
+      "step": 5,
+      "page": 8,
+      "legend": [
+        {
+          "part": "73081",
+          "color": 14,
+          "qty": 1,
+          "level": "FACT",
+          "look": "黄色方向盘台（底座 + 立柱 + 方向盘）"
+        },
+        {
+          "part": "2432",
+          "color": 14,
+          "qty": 1,
+          "level": "INFERENCE",
+          "look": "黄色 1×2 带把手光板；图例画成一个带方孔的斜框，形态与 2432「带把手」不完全吻合，件号由 BOM 唯一候选反推"
+        }
+      ],
+      "action": "方向盘台落在座舱前部中央，黄色框件作方向盘的护罩/挡板。",
+      "attaches": [
+        {
+          "child": "73081",
+          "parent": "28324",
+          "mode": "stud-on-top",
+          "level": "INFERENCE"
+        },
+        {
+          "child": "2432",
+          "parent": "73081",
+          "mode": "side-or-stud",
+          "level": "UNKNOWN"
+        }
+      ],
+      "open": [
+        "2432 与 73081 的接口在图上是单箭头；是凸点对接还是侧向夹持需引擎验证。"
+      ],
+      "pagePng": "page-08.png",
+      "pageSha256": "a7eb969b111270aca9abdfc3f57914db63d69e8876374711a0fa70b277d1e104"
+    },
+    {
+      "step": 6,
+      "page": 9,
+      "legend": [
+        {
+          "part": "3002",
+          "color": 19,
+          "qty": 1,
+          "level": "FACT",
+          "look": "沙色 2×3 砖"
+        },
+        {
+          "part": "30414",
+          "color": 71,
+          "qty": 1,
+          "level": "FACT",
+          "look": "浅灰 1×4 砖，长边 4 个侧凸点"
+        }
+      ],
+      "action": "沙色砖与四侧凸点砖并排在底盘前段；侧凸点朝车外（后续轮拱就挂在这里）。",
+      "attaches": [
+        {
+          "child": "3002",
+          "parent": "28324",
+          "mode": "stud-on-top",
+          "level": "INFERENCE"
+        },
+        {
+          "child": "30414",
+          "parent": "28324",
+          "mode": "stud-on-top",
+          "level": "INFERENCE"
+        }
+      ],
+      "open": [],
+      "pagePng": "page-09.png",
+      "pageSha256": "0acd1103bfd93a6c641001dbd2d74e4ed847fadf3125de5cc80e61f07ec2769b"
+    },
+    {
+      "step": 7,
+      "page": 9,
+      "legend": [
+        {
+          "part": "22889",
+          "color": 1,
+          "qty": 2,
+          "level": "FACT",
+          "look": "蓝色 6×2 双倒斜砖（中空、两端 45° 倒斜）"
+        }
+      ],
+      "action": "左右侧围各一块，凹槽朝座舱内侧。",
+      "attaches": [
+        {
+          "child": "22889",
+          "parent": "28324",
+          "mode": "stud-on-top",
+          "level": "INFERENCE"
+        }
+      ],
+      "open": [
+        "6 格长侧围与四个车轮井内缘的净距需 3D 求解复核；旧模型曾记「各端 0.31 格贴合」，那是旧模型的处置，不是说明书事实。"
+      ],
+      "pagePng": "page-09.png",
+      "pageSha256": "0acd1103bfd93a6c641001dbd2d74e4ed847fadf3125de5cc80e61f07ec2769b"
+    },
+    {
+      "step": 8,
+      "page": 10,
+      "legend": [
+        {
+          "part": "18892",
+          "color": 0,
+          "qty": 2,
+          "level": "FACT",
+          "look": "黑色 2×4 砖，底面 2×2 缺口 + 两端各 1 根轮轴销"
+        }
+      ],
+      "action": "两块轮轴砖分置底盘两端；第二块按旋转图标转 180°；2×2 缺口朝下扣在底盘的圆形凸台上。",
+      "attaches": [
+        {
+          "child": "18892",
+          "parent": "28324",
+          "mode": "cutout-over-boss",
+          "level": "FACT"
+        }
+      ],
+      "open": [
+        "前后轴是否等高见 focusChecks.axleHeight（UNKNOWN）。"
+      ],
+      "pagePng": "page-10.png",
+      "pageSha256": "36c15ed1ab81800cb855a14fbdb566a9538ada7212d7b6b5ebade1d64c4c6292"
+    },
+    {
+      "step": 9,
+      "page": 11,
+      "legend": [
+        {
+          "part": "3021",
+          "color": 4,
+          "qty": 1,
+          "level": "FACT",
+          "look": "红色 2×3 板（第二块）"
+        }
+      ],
+      "action": "落在步骤 4 的红色四凸点砖顶面，与之同色叠成一块厚板。",
+      "attaches": [
+        {
+          "child": "3021",
+          "parent": "52107",
+          "mode": "stud-on-top",
+          "level": "FACT"
+        }
+      ],
+      "open": [],
+      "pagePng": "page-11.png",
+      "pageSha256": "40b66dc25dc8bfa23e75ffa6066b061f53d3fe22f773d3bd575a4efcde05a5b0"
+    },
+    {
+      "step": 10,
+      "page": 11,
+      "legend": [
+        {
+          "part": "15207",
+          "color": 72,
+          "qty": 2,
+          "level": "FACT",
+          "look": "深灰 1×4×1 薄壁护板（一侧带圆角、另一侧有 1 片高的薄壁）"
+        }
+      ],
+      "action": "两块护板沿车长方向跨在左右侧围上缘，薄壁朝内形成车顶侧边框。",
+      "attaches": [
+        {
+          "child": "15207",
+          "parent": "22889",
+          "mode": "stud-on-top",
+          "level": "INFERENCE"
+        }
+      ],
+      "open": [
+        "薄壁朝内/朝外页面是侧面视角，需引擎与后续 4162 的落位联合验证。"
+      ],
+      "pagePng": "page-11.png",
+      "pageSha256": "40b66dc25dc8bfa23e75ffa6066b061f53d3fe22f773d3bd575a4efcde05a5b0"
+    },
+    {
+      "step": 11,
+      "page": 12,
+      "legend": [
+        {
+          "part": "3010",
+          "color": 1,
+          "qty": 1,
+          "level": "FACT",
+          "look": "蓝色 1×4 砖"
+        }
+      ],
+      "stickers": [
+        {
+          "id": 2,
+          "print": "POLICE",
+          "on": "3010",
+          "level": "FACT"
+        }
+      ],
+      "action": "蓝色 1×4 砖贴贴纸 2（POLICE）后装在车身一侧（驾驶员侧）。",
+      "attaches": [
+        {
+          "child": "3010",
+          "parent": "22889",
+          "mode": "side",
+          "level": "INFERENCE"
+        }
+      ],
+      "open": [],
+      "pagePng": "page-12.png",
+      "pageSha256": "7c072bbc1e3e13f58412b1e3a32df1565cc65b17565379f208b64e745999f18d"
+    },
+    {
+      "step": 12,
+      "page": 13,
+      "legend": [
+        {
+          "part": "3010",
+          "color": 1,
+          "qty": 1,
+          "level": "FACT",
+          "look": "蓝色 1×4 砖"
+        }
+      ],
+      "stickers": [
+        {
+          "id": 2,
+          "print": "POLICE",
+          "on": "3010",
+          "level": "FACT"
+        }
+      ],
+      "action": "带旋转图标；第二块 POLICE 砖镜像贴到车身另一侧（副驾驶侧）。",
+      "attaches": [
+        {
+          "child": "3010",
+          "parent": "22889",
+          "mode": "side",
+          "level": "INFERENCE"
+        }
+      ],
+      "open": [],
+      "pagePng": "page-13.png",
+      "pageSha256": "708792b01d366b1ad2cc9eacabf52380f8366002b85e69efb7a77eb0c5ebe0f3"
+    },
+    {
+      "step": 13,
+      "page": 14,
+      "legend": [
+        {
+          "part": "3666",
+          "color": 1,
+          "qty": 2,
+          "level": "FACT",
+          "look": "蓝色 1×6 板"
+        }
+      ],
+      "action": "两块 1×6 板沿车长方向压在两块 POLICE 砖的上沿，左右各一。",
+      "attaches": [
+        {
+          "child": "3666",
+          "parent": "3010",
+          "mode": "stud-on-top",
+          "level": "FACT"
+        }
+      ],
+      "open": [],
+      "pagePng": "page-14.png",
+      "pageSha256": "2b84aebad5719a3d16a24846bee6adc09f31612ca2cc5920f11b18750212074c"
+    },
+    {
+      "step": 14,
+      "page": 15,
+      "legend": [
+        {
+          "part": "50745",
+          "color": 15,
+          "qty": 4,
+          "level": "FACT",
+          "look": "白色汽车轮拱 4×2.5×2（拱形、内壁平整）"
+        }
+      ],
+      "action": "四个轮拱分别扣在四个轮井外侧；图中可见其内壁贴合 30414 的侧凸点。",
+      "attaches": [
+        {
+          "child": "50745",
+          "parent": "30414",
+          "mode": "side-stud",
+          "level": "FACT"
+        }
+      ],
+      "open": [
+        "每侧只有 4 个侧凸点可用，轮拱必须全部落到这 4 点上；页面未画具体点位，需引擎枚举。"
+      ],
+      "pagePng": "page-15.png",
+      "pageSha256": "d8de019da3ed14df69b6bcdc0200fdf58ac8b66501ba71a519622cb7ca327732"
+    },
+    {
+      "step": 15,
+      "page": 15,
+      "legend": [
+        {
+          "part": "85984",
+          "color": 72,
+          "qty": 1,
+          "level": "FACT",
+          "look": "深灰 1×2 仪表台（斜面 + 印刷仪表 NO.143）"
+        }
+      ],
+      "action": "仪表台落在座舱前部、方向盘前方。",
+      "attaches": [
+        {
+          "child": "85984",
+          "parent": "28324",
+          "mode": "stud-on-top",
+          "level": "INFERENCE"
+        }
+      ],
+      "open": [],
+      "pagePng": "page-15.png",
+      "pageSha256": "d8de019da3ed14df69b6bcdc0200fdf58ac8b66501ba71a519622cb7ca327732"
+    },
+    {
+      "step": 16,
+      "page": 16,
+      "legend": [
+        {
+          "part": "87609",
+          "color": 15,
+          "qty": 1,
+          "level": "FACT",
+          "look": "白色 2×6×⅔ 板：长边 4 个侧凸点 + 半侧抬高一层"
+        }
+      ],
+      "action": "该加高板落在后段（尾灯一侧），4 个侧凸点朝车外。",
+      "attaches": [
+        {
+          "child": "87609",
+          "parent": "28324",
+          "mode": "stud-on-top",
+          "level": "INFERENCE"
+        }
+      ],
+      "open": [
+        "抬高侧朝向（朝车头/车尾）页面是等轴测，需引擎联合轮拱高度判定。"
+      ],
+      "pagePng": "page-16.png",
+      "pageSha256": "325285dc222e07116bae0b8fc6a5f95881516bc650c06023dd9d16c7820d9387"
+    },
+    {
+      "step": 17,
+      "page": 16,
+      "legend": [
+        {
+          "part": "3023b",
+          "color": 15,
+          "qty": 2,
+          "level": "FACT",
+          "look": "白色 1×2 板（薄）"
+        }
+      ],
+      "action": "两块 1×2 板垫在 87609 的两端下方（红箭头从下方顶入），把加高板整体抬 1 片。",
+      "attaches": [
+        {
+          "child": "87609",
+          "parent": "3023b",
+          "mode": "stud-on-top",
+          "level": "FACT"
+        }
+      ],
+      "open": [],
+      "pagePng": "page-16.png",
+      "pageSha256": "325285dc222e07116bae0b8fc6a5f95881516bc650c06023dd9d16c7820d9387"
+    },
+    {
+      "step": 18,
+      "page": 17,
+      "legend": [
+        {
+          "part": "54200",
+          "color": 36,
+          "qty": 2,
+          "level": "FACT",
+          "look": "透明红 1×1×⅔ 斜坡"
+        }
+      ],
+      "action": "两块透明红斜坡作尾灯，左右各一，斜面朝车后。",
+      "attaches": [
+        {
+          "child": "54200",
+          "parent": "3023b",
+          "mode": "side",
+          "level": "INFERENCE"
+        }
+      ],
+      "open": [],
+      "pagePng": "page-17.png",
+      "pageSha256": "b56909246bc07b29523f4ed8975d841d0b9ec4a6308b7a73c027126af18b803a"
+    },
+    {
+      "step": 19,
+      "page": 17,
+      "legend": [
+        {
+          "part": "3023b",
+          "color": 15,
+          "qty": 2,
+          "level": "UNKNOWN",
+          "look": "白色 1×2 薄板；但放大后该图标带一个斜切/斜面轮廓，也可能是 85984（白色 1×2×⅔ 斜坡）",
+          "alt": "85984"
+        },
+        {
+          "part": "35480",
+          "color": 71,
+          "qty": 1,
+          "level": "FACT",
+          "look": "浅灰 1×2 圆端双凸点板（两端半圆、2 个开放凸点）"
+        }
+      ],
+      "action": "白色 1×2 类件压在两颗尾灯上沿；浅灰圆端板嵌在中间，作为后保险杠的把手/盖板。",
+      "attaches": [
+        {
+          "child": "3023b-or-85984",
+          "parent": "54200",
+          "mode": "stud-on-top",
+          "level": "INFERENCE"
+        },
+        {
+          "child": "35480",
+          "parent": "3023b-or-85984",
+          "mode": "stud-on-top",
+          "level": "INFERENCE"
+        }
+      ],
+      "open": [
+        "该 2x 白件的件号在 200dpi 下不可唯一判定（3023b 平薄板 vs 85984 带斜面）。BOM 里两者都有余量，见 openQuestions.whitePlateIdentity。生成器必须用实体盒厚度/斜面外形与相邻件的落位联合求解后再定型。"
+      ],
+      "pagePng": "page-17.png",
+      "pageSha256": "b56909246bc07b29523f4ed8975d841d0b9ec4a6308b7a73c027126af18b803a"
+    },
+    {
+      "step": 20,
+      "page": 18,
+      "legend": [
+        {
+          "part": "2431",
+          "color": 15,
+          "qty": 1,
+          "level": "FACT",
+          "look": "白色 1×4 光板"
+        }
+      ],
+      "stickers": [
+        {
+          "id": 3,
+          "print": "PN60239",
+          "on": "2431",
+          "level": "FACT"
+        }
+      ],
+      "action": "黄框两步：1 = 素白 1×4 光板；2 = 贴贴纸 3 后同一块板。装在保险杠竖直尾面正中，左右各留 1 格给尾灯。",
+      "attaches": [
+        {
+          "child": "2431",
+          "parent": "3666",
+          "mode": "side-face",
+          "level": "FACT"
+        }
+      ],
+      "open": [],
+      "span": "跨宽 4/6 格（车牌 1×4，保险杠尾面 6 格）；详见 focusChecks.rearPlate。",
+      "pagePng": "page-18.png",
+      "pageSha256": "f556f96adc818ebfdada54213362dab83bb14ed852458323e34075531fc78cdd",
+      "note": "同一张「PN60239」贴纸（3 号）的图案在车头也出现：p26 前脸总成、p27 装车图、p32 成品图、p1 封面与 p33 终页都在格栅下方画了同款白底 PN60239 牌。BOM 只有 1 件白色 1×4 光板（2431 c15×1），见 openQuestions.plateAtBothEnds。"
+    },
+    {
+      "step": 21,
+      "page": 18,
+      "legend": [],
+      "action": "把装好的后保险杠总成整体挂到车尾（黑色长箭头），本步不引入新零件。",
+      "attaches": [
+        {
+          "child": "rearBumperAssembly",
+          "parent": "chassis-tail",
+          "mode": "assembly",
+          "level": "FACT"
+        }
+      ],
+      "open": [
+        "挂接点是凸点还是侧向夹持，页面只给箭头，未画接口。"
+      ],
+      "pagePng": "page-18.png",
+      "pageSha256": "f556f96adc818ebfdada54213362dab83bb14ed852458323e34075531fc78cdd"
+    },
+    {
+      "step": 22,
+      "page": 19,
+      "legend": [
+        {
+          "part": "32059",
+          "color": 1,
+          "qty": 1,
+          "level": "FACT",
+          "look": "蓝色 4×6 板，前缘 26° 斜切"
+        }
+      ],
+      "action": "斜面朝车头方向落在座舱开口前缘，作为挡风玻璃基座。",
+      "attaches": [
+        {
+          "child": "32059",
+          "parent": "22889",
+          "mode": "stud-on-top",
+          "level": "INFERENCE"
+        }
+      ],
+      "open": [],
+      "pagePng": "page-19.png",
+      "pageSha256": "ca4b88be1b8fabd519d98e1aad4b4df2e7d8188af0f8a16e6d1a5b8df73a8814"
+    },
+    {
+      "step": 23,
+      "page": 19,
+      "legend": [
+        {
+          "part": "34103",
+          "color": 0,
+          "qty": 2,
+          "level": "FACT",
+          "look": "黑色 1×3 双凸点跳线板（两端各 1 个偏置凸点）"
+        }
+      ],
+      "action": "两块跳线板落在蓝色斜板上，作为挡风玻璃下沿的两个定位点。",
+      "attaches": [
+        {
+          "child": "34103",
+          "parent": "32059",
+          "mode": "stud-on-top",
+          "level": "INFERENCE"
+        }
+      ],
+      "open": [
+        "与 p23 步骤 31 的图标重复，BOM 只有 2 件，见 openQuestions.duplicateJumper。"
+      ],
+      "pagePng": "page-19.png",
+      "pageSha256": "ca4b88be1b8fabd519d98e1aad4b4df2e7d8188af0f8a16e6d1a5b8df73a8814"
+    },
+    {
+      "step": 24,
+      "page": 20,
+      "legend": [
+        {
+          "part": "43722a",
+          "color": 15,
+          "qty": 1,
+          "level": "FACT",
+          "look": "白色 2×3 右翼板（带 1 格缺角）"
+        },
+        {
+          "part": "43723a",
+          "color": 15,
+          "qty": 1,
+          "level": "FACT",
+          "look": "白色 2×3 左翼板（镜像）"
+        },
+        {
+          "part": "3023b",
+          "color": 15,
+          "qty": 2,
+          "level": "FACT",
+          "look": "白色 1×2 板"
+        }
+      ],
+      "action": "左右翼板 + 两块 1×2 板拼成前保险杠的翼板底座（左右成对，不可互相替换）。",
+      "attaches": [
+        {
+          "child": "43722a",
+          "parent": "32059",
+          "mode": "stud-on-top",
+          "level": "INFERENCE"
+        },
+        {
+          "child": "43723a",
+          "parent": "32059",
+          "mode": "stud-on-top",
+          "level": "INFERENCE"
+        }
+      ],
+      "open": [],
+      "pagePng": "page-20.png",
+      "pageSha256": "79132579512efa803dafe149d392db7dd1ed8e919f2882ebe498db8ac52a86fe"
+    },
+    {
+      "step": 25,
+      "page": 20,
+      "legend": [
+        {
+          "part": "47456",
+          "color": 0,
+          "qty": 1,
+          "level": "FACT",
+          "look": "黑色弧形斜面 2×3×⅔，带鳍、顶面只有 2 个凸点"
+        },
+        {
+          "part": "3069b",
+          "color": 43,
+          "qty": 1,
+          "level": "FACT",
+          "look": "透明浅蓝 1×2 光板"
+        }
+      ],
+      "action": "黄框放大：两支红箭头把 1×2 玻璃的两个格位分别对到黑色斜面的两颗凸点，一一对应。",
+      "attaches": [
+        {
+          "child": "3069b",
+          "parent": "47456",
+          "mode": "stud-on-top x2",
+          "level": "FACT"
+        }
+      ],
+      "open": [],
+      "span": "玻璃 1×2 必须同时吃住 2 颗凸点；只吃 1 颗即为错。详见 focusChecks.rearWindow。",
+      "pagePng": "page-20.png",
+      "pageSha256": "79132579512efa803dafe149d392db7dd1ed8e919f2882ebe498db8ac52a86fe"
+    },
+    {
+      "step": 26,
+      "page": 21,
+      "legend": [
+        {
+          "part": "60477",
+          "color": 15,
+          "qty": 2,
+          "level": "FACT",
+          "look": "白色 18° 1×4 坡砖（坡面单侧）"
+        }
+      ],
+      "action": "两块坡砖落在后舱两侧，坡面向车尾下降，夹住步骤 25 的后窗总成。",
+      "attaches": [
+        {
+          "child": "60477",
+          "parent": "32059",
+          "mode": "stud-on-top",
+          "level": "INFERENCE"
+        }
+      ],
+      "open": [],
+      "pagePng": "page-21.png",
+      "pageSha256": "2688fa0aea4b96835b105966bf345bcb878c8b46f6e2c47b8e7797a051562679"
+    },
+    {
+      "step": 27,
+      "page": 21,
+      "legend": [],
+      "action": "把后舱总成整体压到车尾（长箭头），无新零件。",
+      "attaches": [
+        {
+          "child": "rearDeckAssembly",
+          "parent": "chassis",
+          "mode": "assembly",
+          "level": "FACT"
+        }
+      ],
+      "open": [],
+      "pagePng": "page-21.png",
+      "pageSha256": "2688fa0aea4b96835b105966bf345bcb878c8b46f6e2c47b8e7797a051562679"
+    },
+    {
+      "step": 28,
+      "page": 22,
+      "legend": [
+        {
+          "part": "4162",
+          "color": 15,
+          "qty": 2,
+          "level": "FACT",
+          "look": "白色 1×8 光板"
+        }
+      ],
+      "action": "两块 1×8 光板沿车顶两侧铺成车顶边框（压在 15207 薄壁之上）。",
+      "attaches": [
+        {
+          "child": "4162",
+          "parent": "15207",
+          "mode": "stud-on-top",
+          "level": "FACT"
+        }
+      ],
+      "open": [],
+      "pagePng": "page-22.png",
+      "pageSha256": "a16371a331fd310a86a5d07aa8e9e74edb1ffdd8b5abf2fd68565ef6b2438055"
+    },
+    {
+      "step": 29,
+      "page": 22,
+      "legend": [
+        {
+          "part": "57783",
+          "color": 43,
+          "qty": 1,
+          "level": "FACT",
+          "look": "透明浅蓝 4×3×1⅓ 挡风玻璃，底部 3 个小凸点、顶部 2 个凸台"
+        },
+        {
+          "part": "3023b",
+          "color": 272,
+          "qty": 1,
+          "level": "FACT",
+          "look": "深蓝 1×2 板"
+        }
+      ],
+      "action": "深蓝 1×2 板压在 34103 上，挡风玻璃的下沿坐在该板上。",
+      "attaches": [
+        {
+          "child": "3023b",
+          "parent": "34103",
+          "mode": "stud-on-top",
+          "level": "FACT"
+        },
+        {
+          "child": "57783",
+          "parent": "3023b",
+          "mode": "stud-on-top",
+          "level": "INFERENCE"
+        }
+      ],
+      "open": [],
+      "pagePng": "page-22.png",
+      "pageSha256": "a16371a331fd310a86a5d07aa8e9e74edb1ffdd8b5abf2fd68565ef6b2438055"
+    },
+    {
+      "step": 30,
+      "page": 23,
+      "legend": [
+        {
+          "part": "87609",
+          "color": 15,
+          "qty": 1,
+          "level": "FACT",
+          "look": "白色 2×6×⅔ 板：长边 4 个侧凸点 + 半侧抬高一层（与步骤 16 同一图标）"
+        }
+      ],
+      "action": "第二块 87609 压到前保险杠总成顶面，抬高侧朝车头（图上白框里的前保险杠总成为参照，不计数量）。",
+      "attaches": [
+        {
+          "child": "87609",
+          "parent": "frontBumperAssembly",
+          "mode": "stud-on-top",
+          "level": "INFERENCE"
+        }
+      ],
+      "open": [
+        "抬高侧朝向需与步骤 39 的 93606 引擎盖联合求解。"
+      ],
+      "pagePng": "page-23.png",
+      "pageSha256": "218a547c4ae454cc0de95acf2548d9c70ba9b8c48a31b9bb0edd8ed6590bd30b"
+    },
+    {
+      "step": 31,
+      "page": 23,
+      "legend": [],
+      "action": "主图显示两块黑色跳线板从下方顶入一块白色长板的两端。图例与步骤 23 完全同图，判为同一组零件的再次展示（或翻面后装到前保险杠上），本步不新增零件。",
+      "attaches": [
+        {
+          "child": "34103",
+          "parent": "87609",
+          "mode": "stud-on-top",
+          "level": "UNKNOWN"
+        }
+      ],
+      "open": [
+        "BOM 中 34103 只有 2 件且已在步骤 23 计满；本步若再计 2 件就会超件。两页必有一页是重复展示，未定。生成器不得据此再造 2 件。"
+      ],
+      "pagePng": "page-23.png",
+      "pageSha256": "218a547c4ae454cc0de95acf2548d9c70ba9b8c48a31b9bb0edd8ed6590bd30b"
+    },
+    {
+      "step": 32,
+      "page": 24,
+      "legend": [
+        {
+          "part": "3710",
+          "color": 272,
+          "qty": 1,
+          "level": "FACT",
+          "look": "深蓝 1×4 板"
+        }
+      ],
+      "action": "深蓝 1×4 板落在前保险杠总成顶面。",
+      "attaches": [
+        {
+          "child": "3710",
+          "parent": "frontBumperAssembly",
+          "mode": "stud-on-top",
+          "level": "INFERENCE"
+        }
+      ],
+      "open": [],
+      "pagePng": "page-24.png",
+      "pageSha256": "7ffa2c2e2cc7d9c31836c8d7c176a72615c9d1726849efc3966727bd6e5c6ca4"
+    },
+    {
+      "step": 33,
+      "page": 24,
+      "legend": [
+        {
+          "part": "54200",
+          "color": 15,
+          "qty": 2,
+          "level": "FACT",
+          "look": "白色 1×1×⅔ 斜坡"
+        },
+        {
+          "part": "54200",
+          "color": 47,
+          "qty": 2,
+          "level": "FACT",
+          "look": "透明 1×1×⅔ 斜坡"
+        }
+      ],
+      "action": "前保险杠两端各装一组「白斜坡 + 透明斜坡」作为转向灯/角灯。",
+      "attaches": [
+        {
+          "child": "54200",
+          "parent": "3710",
+          "mode": "side",
+          "level": "INFERENCE"
+        }
+      ],
+      "open": [],
+      "pagePng": "page-24.png",
+      "pageSha256": "7ffa2c2e2cc7d9c31836c8d7c176a72615c9d1726849efc3966727bd6e5c6ca4"
+    },
+    {
+      "step": 34,
+      "page": 25,
+      "legend": [
+        {
+          "part": "3020",
+          "color": 71,
+          "qty": 1,
+          "level": "FACT",
+          "look": "浅灰 2×4 板"
+        }
+      ],
+      "action": "浅灰 2×4 板压在前保险杠总成上，作为前脸基板。",
+      "attaches": [
+        {
+          "child": "3020",
+          "parent": "3710",
+          "mode": "stud-on-top",
+          "level": "INFERENCE"
+        }
+      ],
+      "open": [],
+      "pagePng": "page-25.png",
+      "pageSha256": "a2a8f31be3bc65d4a36735ab9afbb790f47f2916f826c18e1ed101f338a71c34"
+    },
+    {
+      "step": 35,
+      "page": 25,
+      "legend": [
+        {
+          "part": "3023b",
+          "color": 272,
+          "qty": 1,
+          "level": "FACT",
+          "look": "深蓝 1×2 板"
+        },
+        {
+          "part": "98138",
+          "color": 33,
+          "qty": 2,
+          "level": "FACT",
+          "look": "透明蓝 1×1 圆光板"
+        }
+      ],
+      "action": "深蓝 1×2 板居中，两颗圆头灯左右对称装在 2×4 灰板上。",
+      "attaches": [
+        {
+          "child": "3023b",
+          "parent": "3020",
+          "mode": "stud-on-top",
+          "level": "FACT"
+        },
+        {
+          "child": "98138",
+          "parent": "3020",
+          "mode": "stud-on-top",
+          "level": "FACT"
+        }
+      ],
+      "open": [],
+      "pagePng": "page-25.png",
+      "pageSha256": "a2a8f31be3bc65d4a36735ab9afbb790f47f2916f826c18e1ed101f338a71c34"
+    },
+    {
+      "step": 36,
+      "page": 26,
+      "legend": [
+        {
+          "part": "2412a",
+          "color": 0,
+          "qty": 1,
+          "level": "FACT",
+          "look": "黑色 1×2 散热格栅（4 条横栅）"
+        },
+        {
+          "part": "93273",
+          "color": 15,
+          "qty": 1,
+          "level": "FACT",
+          "look": "白色双弧 1×4×⅔ 坡板"
+        }
+      ],
+      "action": "黑色格栅嵌在前脸正中（两颗粒头灯之间），白色双弧坡板压在其上沿。",
+      "attaches": [
+        {
+          "child": "2412a",
+          "parent": "3020",
+          "mode": "stud-on-top",
+          "level": "INFERENCE"
+        },
+        {
+          "child": "93273",
+          "parent": "3020",
+          "mode": "stud-on-top",
+          "level": "INFERENCE"
+        }
+      ],
+      "open": [],
+      "span": "格栅 2 格 / 前脸 4 格，只占中间 2 格；详见 focusChecks.frontGrille。",
+      "pagePng": "page-26.png",
+      "pageSha256": "8c780b8e9194036c6261260d6c8d8b13b5bf1f3b3e68f19c1b5d20a5b2e55b55",
+      "note": "前脸下方（格栅下方、两颗蓝头灯之间偏下）也画有一块白底 PN60239 牌，与 p18 车尾那块图案相同，但 BOM 只有 1 件白 1×4 光板；见 openQuestions.plateAtBothEnds。"
+    },
+    {
+      "step": 37,
+      "page": 26,
+      "legend": [],
+      "action": "旋转图标把前保险杠总成翻成竖直状态。页角「3」为印张/袋号标记，不是零件、也不是贴纸号。",
+      "attaches": [],
+      "open": [],
+      "pagePng": "page-26.png",
+      "pageSha256": "8c780b8e9194036c6261260d6c8d8b13b5bf1f3b3e68f19c1b5d20a5b2e55b55"
+    },
+    {
+      "step": 38,
+      "page": 27,
+      "legend": [],
+      "action": "前保险杠总成整体推到车头（两支红箭头），无新零件。",
+      "attaches": [
+        {
+          "child": "frontBumperAssembly",
+          "parent": "chassis-front",
+          "mode": "assembly",
+          "level": "FACT"
+        }
+      ],
+      "open": [],
+      "pagePng": "page-27.png",
+      "pageSha256": "9c194ffd733850448bb818b60d38b4f643bad4367177b7e9e19488eaca19be74"
+    },
+    {
+      "step": 39,
+      "page": 28,
+      "legend": [
+        {
+          "part": "93606",
+          "color": 15,
+          "qty": 1,
+          "level": "FACT",
+          "look": "白色弧形 4×2 砖（引擎盖，长轴 4 格、短边 2 格）"
+        }
+      ],
+      "stickers": [
+        {
+          "id": 1,
+          "print": "警徽 + POLICE",
+          "on": "93606",
+          "level": "FACT"
+        }
+      ],
+      "action": "黄框两步：1 = 素白弧形砖；2 = 贴贴纸 1（警徽）后压到车头。长轴沿车宽方向横跨。",
+      "attaches": [
+        {
+          "child": "93606",
+          "parent": "frontBumperAssembly",
+          "mode": "stud-on-top",
+          "level": "FACT"
+        }
+      ],
+      "open": [],
+      "pagePng": "page-28.png",
+      "pageSha256": "96785ca3ed7f4af879c29537c48b1f32c5c521ededf29c091bde7929b9cf32f8"
+    },
+    {
+      "step": 40,
+      "page": 29,
+      "legend": [
+        {
+          "part": "2420",
+          "color": 1,
+          "qty": 2,
+          "level": "FACT",
+          "look": "蓝色 2×2 L 形转角板（1 格缺角）"
+        }
+      ],
+      "action": "两块转角板落在车身后部两侧，作为后侧窗下沿。",
+      "attaches": [
+        {
+          "child": "2420",
+          "parent": "22889",
+          "mode": "stud-on-top",
+          "level": "INFERENCE"
+        }
+      ],
+      "open": [],
+      "pagePng": "page-29.png",
+      "pageSha256": "ead6a978eafb92814159c5f517309e0d772426da5ea484adfd8017f7b79651e4"
+    },
+    {
+      "step": 41,
+      "page": 30,
+      "legend": [
+        {
+          "part": "27263",
+          "color": 15,
+          "qty": 2,
+          "level": "FACT",
+          "look": "白色 2×2 光板，90° 切角（四分之一圆缺）"
+        }
+      ],
+      "action": "补在转角板上，形成后侧窗斜角。",
+      "attaches": [
+        {
+          "child": "27263",
+          "parent": "2420",
+          "mode": "stud-on-top",
+          "level": "FACT"
+        }
+      ],
+      "open": [],
+      "pagePng": "page-30.png",
+      "pageSha256": "d37e72a4b435d23a1d5a5b0deb549b17082b65f27a818f01a5ec7feaa6850a3e"
+    },
+    {
+      "step": 42,
+      "page": 31,
+      "legend": [
+        {
+          "part": "29119",
+          "color": 15,
+          "qty": 2,
+          "level": "FACT",
+          "look": "白色 1×2 右切角弧面斜坡"
+        },
+        {
+          "part": "29120",
+          "color": 15,
+          "qty": 2,
+          "level": "FACT",
+          "look": "白色 1×2 左切角弧面斜坡"
+        }
+      ],
+      "action": "左右各一的切角斜坡成对装在后窗两侧（左右手不可互换）。",
+      "attaches": [
+        {
+          "child": "29119",
+          "parent": "27263",
+          "mode": "stud-on-top",
+          "level": "FACT"
+        },
+        {
+          "child": "29120",
+          "parent": "27263",
+          "mode": "stud-on-top",
+          "level": "FACT"
+        }
+      ],
+      "open": [],
+      "pagePng": "page-31.png",
+      "pageSha256": "e311a26655d31f51afdfafe54f5182c8df94fc3c7f5c35ee9aa8273a1005bbf6"
+    },
+    {
+      "step": 43,
+      "page": 31,
+      "legend": [
+        {
+          "part": "98281",
+          "color": 15,
+          "qty": 1,
+          "level": "FACT",
+          "look": "白色 4×6×⅔ 四弧车顶（顶面 4 个凸点）"
+        }
+      ],
+      "action": "车顶压在后舱上沿，4 个凸点落在顶面中央；此件是可拆总成（终页掀顶）。",
+      "attaches": [
+        {
+          "child": "98281",
+          "parent": "60477",
+          "mode": "stud-on-top",
+          "level": "FACT"
+        }
+      ],
+      "open": [],
+      "pagePng": "page-31.png",
+      "pageSha256": "e311a26655d31f51afdfafe54f5182c8df94fc3c7f5c35ee9aa8273a1005bbf6"
+    },
+    {
+      "step": 44,
+      "page": 32,
+      "legend": [
+        {
+          "part": "2431",
+          "color": 33,
+          "qty": 1,
+          "level": "FACT",
+          "look": "透明蓝 1×4 光板（警灯条）"
+        }
+      ],
+      "action": "警灯条沿车宽方向压在车顶前缘。",
+      "attaches": [
+        {
+          "child": "2431",
+          "parent": "98281",
+          "mode": "stud-on-top",
+          "level": "FACT"
+        }
+      ],
+      "open": [],
+      "pagePng": "page-32.png",
+      "pageSha256": "a713f028cb7bd60313d652d750be5989bb7baa072ddb56816119a40ab3e36fc7"
+    },
+    {
+      "step": 45,
+      "page": 32,
+      "legend": [
+        {
+          "part": "11208",
+          "color": 71,
+          "qty": 4,
+          "level": "FACT",
+          "look": "浅灰六幅螺栓轮辋"
+        },
+        {
+          "part": "11209",
+          "color": 0,
+          "qty": 4,
+          "level": "FACT",
+          "look": "黑色低断面轮胎"
+        }
+      ],
+      "action": "四个轮辋 + 四条轮胎逐一套到步骤 8 的两根轮轴销上（黄框 4x 为装配放大，不额外计数）。",
+      "attaches": [
+        {
+          "child": "11209",
+          "parent": "11208",
+          "mode": "rim-mount",
+          "level": "FACT"
+        },
+        {
+          "child": "11208",
+          "parent": "18892",
+          "mode": "wheel-pin",
+          "level": "FACT"
+        }
+      ],
+      "open": [
+        "四轮最终接地高度取决于两块 18892 的落位，见 focusChecks.axleHeight。"
+      ],
+      "pagePng": "page-32.png",
+      "pageSha256": "a713f028cb7bd60313d652d750be5989bb7baa072ddb56816119a40ab3e36fc7"
+    }
+  ],
+  "preStepPage": {
+    "page": 4,
+    "level": "FACT",
+    "minifigChain": [
+      {
+        "part": "11303",
+        "color": 272,
+        "qty": 1,
+        "order": 1,
+        "look": "深蓝警帽"
+      },
+      {
+        "part": "3626b",
+        "color": 14,
+        "qty": 1,
+        "order": 2,
+        "look": "黄色头（戴墨镜印刷）"
+      },
+      {
+        "part": "76382",
+        "color": 212,
+        "qty": 1,
+        "order": 3,
+        "look": "上身（浅蓝警服 + 领带 + 警徽）"
+      },
+      {
+        "part": "73200",
+        "color": 272,
+        "qty": 1,
+        "order": 4,
+        "look": "下肢（深蓝裤 + 胯）"
+      }
+    ],
+    "cones": [
+      {
+        "part": "59900",
+        "color": 25,
+        "qty": 2,
+        "look": "橙色小锥"
+      },
+      {
+        "part": "4740",
+        "color": 72,
+        "qty": 2,
+        "look": "深灰圆碟底座"
+      }
+    ],
+    "note": "整页只有一处「2x」标注（路锥），人仔四级链不标数量；该页 8 件都是 BOM 内零件，必须计入 91 件。",
+    "pagePng": "page-04.png",
+    "pageSha256": "bb3e62b67403274d93b0fc29109b01fb7aaf5bd88358d218ca623069ecd63ebd"
+  },
+  "subassemblies": [
+    {
+      "id": "rearBumper",
+      "builtAt": [
+        18,
+        19,
+        20
+      ],
+      "attachedAtStep": 21,
+      "parts": [
+        "54200x2c36",
+        "3023bx2c15",
+        "35480x1c71",
+        "2431x1c15"
+      ],
+      "stickers": [
+        {
+          "id": 3,
+          "print": "PN60239"
+        }
+      ],
+      "level": "FACT",
+      "note": "p16/p19 的白框都画了这个总成作参照，不代表可以重复取件。"
+    },
+    {
+      "id": "rearDeck",
+      "builtAt": [
+        24,
+        25,
+        26
+      ],
+      "attachedAtStep": 27,
+      "parts": [
+        "43722ax1c15",
+        "43723ax1c15",
+        "3023bx2c15",
+        "47456x1c0",
+        "3069bx1c43",
+        "60477x2c15"
+      ],
+      "level": "FACT"
+    },
+    {
+      "id": "frontBumper",
+      "builtAt": [
+        30,
+        31,
+        32,
+        33,
+        34,
+        35,
+        36
+      ],
+      "attachedAtStep": 38,
+      "parts": [
+        "87609x1c15",
+        "(34103x2c0 UNKNOWN)",
+        "3710x1c272",
+        "54200x2c15",
+        "54200x2c47",
+        "3020x1c71",
+        "3023bx1c272",
+        "98138x2c33",
+        "2412ax1c0",
+        "93273x1c15"
+      ],
+      "level": "FACT",
+      "note": "前保险杠在步骤 37 被翻成竖直；步骤 39 的引擎盖 93606 压在它上面。"
+    },
+    {
+      "id": "roofRemovable",
+      "builtAt": [
+        43,
+        44
+      ],
+      "attachedAtStep": null,
+      "parts": [
+        "98281x1c15",
+        "2431x1c33"
+      ],
+      "level": "INFERENCE",
+      "note": "终页（p33）黄色粗箭头把车顶整体抬走放人仔，说明车顶在实物上是可拆展示件。BOM 无铰链件，因此不能建模成 mechanisms（会触发 hinge-overconstrained / mech-collision）。"
+    },
+    {
+      "id": "wheels",
+      "builtAt": [
+        45
+      ],
+      "attachedAtStep": 45,
+      "parts": [
+        "11208x4c71",
+        "11209x4c0"
+      ],
+      "level": "FACT"
+    }
+  ],
+  "focusChecks": [
+    {
+      "id": "axleHeight",
+      "title": "前后轴高差 / 官方底盘接口",
+      "pages": [
+        10,
+        32
+      ],
+      "crops": [
+        "page-10.png (480,380)-(1240,880)",
+        "page-32.png (240,520)-(1140,900)"
+      ],
+      "facts": [
+        "Step 8 图例 2× 18892；两块分置底盘两端并带 180° 旋转图标。",
+        "两块 18892 的 2×2 缺口都朝下，缺口内可见底盘上的圆形凸台（放大后两处都能看到圆台）。",
+        "Step 45 在一步内装完 4 套轮辋+轮胎（图例 4x/4x），说明四轮同层装配。",
+        "p32 左半页是 Step 44（还没装轮，四个轮拱下是空井），右半页才是 Step 45 的装轮状态——两侧不是同一装配阶段。"
+      ],
+      "measurement": {
+        "level": "UNKNOWN",
+        "attempts": "试过按列扫描 page-32 右半页的深色轮胎像素，x 分组碎裂成 7 组（宽度 2–64 px），无法稳定分出四个车轮圆心；因此本轮不给出任何轴高数值。",
+        "whyNotMeasurable": "说明书全为等轴测视图，没有正投影侧视图/底视图，轴心高度与进深在画面上不可分离。"
+      },
+      "conclusion": "UNKNOWN：页面无法判定前后轴是否等高。旧模型 p013/p014 的 1.0 片高差（docs/60239-fidelity-integration.md 的 L-03）本轮既未证实也未推翻，禁止作为证据带入新生成。",
+      "nextProbe": "用 28324 的官方 DAT / catalog partBoxes 求两块 18892 的座面 y；或对四个 11209 做接地求解，检查四个 minY 是否相等。",
+      "pagePngs": [
+        "page-10.png",
+        "page-32.png"
+      ],
+      "pageSha256s": [
+        "36c15ed1ab81800cb855a14fbdb566a9538ada7212d7b6b5ebade1d64c4c6292",
+        "a713f028cb7bd60313d652d750be5989bb7baa072ddb56816119a40ab3e36fc7"
+      ]
+    },
+    {
+      "id": "rearPlate",
+      "title": "page18 Step20 后车牌跨宽",
+      "pages": [
+        18
+      ],
+      "crops": [
+        "page-18.png (330,600)-(730,840) 保险杠总成",
+        "page-18.png (640,270)-(1060,530) 贴纸 1→2"
+      ],
+      "facts": [
+        "图例只有 1 件：白色 1×4 光板（BOM 243101 / 2431 c15 qty 1）。",
+        "黄框两步：1 = 素白 1×4；2 = 贴贴纸 3（PN60239）后同一块板。",
+        "主图中该板落在后保险杠的竖直尾面，左右各有一颗透明红 54200 尾灯夹住。",
+        "保险杠顶面可见 4 颗凸点一排；尾面宽 6 格（由 3666 1×6 板构成，BOM 3666 c1 qty 2 分配给前后保险杠）。",
+        "同一「PN60239」图案在车头也出现（p26 前脸总成、p27、p32、p1 封面、p33 终页）：说明车牌图案在两端都有，但 BOM 只有 1 件白 1×4 光板。"
+      ],
+      "conclusion": "FACT：p18 的车牌是 1×4 光板（2431），沿车宽贴在后保险杠竖直尾面正中，覆盖 4/6 格，两端各留 1 格给尾灯；既不是竖着贴，也不是跨满整车宽。CONFLICT：同款图案在车头也出现（p26/p27/p32/p1/p33），但 BOM 只有 1 件 2431 白，两端不可能各一块真零件，见 openQuestions.plateAtBothEnds。",
+      "generatorUse": "生成器必须把 2431 约束为「长轴 ∥ 车宽、贴在尾面、与两颗尾灯同层共面」；车头那处不得再生成第二块 2431（会超出 BOM），应作为贴纸/图案处理或写入 knownIssues。",
+      "pagePngs": [
+        "page-18.png"
+      ],
+      "pageSha256s": [
+        "f556f96adc818ebfdada54213362dab83bb14ed852458323e34075531fc78cdd"
+      ]
+    },
+    {
+      "id": "rearWindow",
+      "title": "page20 Step25 玻璃配对两凸点",
+      "pages": [
+        20
+      ],
+      "crops": [
+        "page-20.png (1020,190)-(1320,510) 黄框放大"
+      ],
+      "facts": [
+        "Step 25 图例：1× 47456 黑色弧形斜面 2×3×⅔（带鳍与 2 个顶凸点）+ 1× 3069b 透明浅蓝 1×2 光板。",
+        "黄框放大用两支红箭头把 1×2 玻璃的两个格位分别对到黑色斜面的两颗凸点，一一对应，没有第三颗。",
+        "主图里这两件合成车尾后窗小总成，压在两条 60477 白色坡砖之间。"
+      ],
+      "conclusion": "FACT：玻璃必须同时吃住 47456 的 2 颗凸点（1×2 对 2 凸点）；只吃到 1 颗、或把 3069b 沿坡面贴放都是错的。",
+      "generatorUse": "落位后必须校验 3069b 的两个底孔与 47456 的两个 stud 全部对齐（距离 0），而不是只校验 3D 不穿模。",
+      "pagePngs": [
+        "page-20.png"
+      ],
+      "pageSha256s": [
+        "79132579512efa803dafe149d392db7dd1ed8e919f2882ebe498db8ac52a86fe"
+      ]
+    },
+    {
+      "id": "frontGrille",
+      "title": "page26 Step36 前格栅跨宽",
+      "pages": [
+        26,
+        27
+      ],
+      "crops": [
+        "page-26.png (230,540)-(570,770) 前脸总成",
+        "page-27.png (640,420)-(940,720) 装车后前脸"
+      ],
+      "facts": [
+        "Step 36 图例：1× 2412a 黑色 1×2 散热格栅 + 1× 93273 白色双弧 1×4 坡板。",
+        "主图前脸：中央一块带 4 条横栅的黑色格栅，左右各一颗透明蓝 98138 头灯（Step 35 已装），再外侧是白色翼板。",
+        "BOM 内不存在更宽的黑色格栅件（黑色件只有 2412a / 34103 / 47456 / 18892 / 11209）。"
+      ],
+      "conclusion": "FACT：格栅宽度 = 2 格（1×2），只占 4 格前脸的中间 2 格；左右各 1 格是头灯。「格栅横跨整车宽」不成立。",
+      "generatorUse": "若模型出现跨 4 格的格栅块，即为错件或错比例，必须回退到 2412a。",
+      "pagePngs": [
+        "page-26.png",
+        "page-27.png"
+      ],
+      "pageSha256s": [
+        "8c780b8e9194036c6261260d6c8d8b13b5bf1f3b3e68f19c1b5d20a5b2e55b55",
+        "9c194ffd733850448bb818b60d38b4f643bad4367177b7e9e19488eaca19be74"
+      ]
+    },
+    {
+      "id": "minifigInsertion",
+      "title": "page33 人仔入舱",
+      "pages": [
+        33
+      ],
+      "crops": [
+        "page-33.png (540,420)-(1340,900)"
+      ],
+      "facts": [
+        "终页无步骤号：黄色粗箭头把含 98281 车顶 + 2431 警灯条的车顶整体向上拿走，人仔从上方放入座舱，再把车顶盖回。",
+        "人仔在座舱里只露出帽子、头、双臂与上身；下肢被车门/仪表台挡住。",
+        "两个橙色路锥留在车外左侧地面。",
+        "BOM 内没有任何车门铰链件，也没有为「开门」准备的侧向连接件。"
+      ],
+      "conclusion": "FACT：人仔入舱方式是「掀顶 → 从上方放入 → 合顶」，不是开门、也不是把站立人仔摆在车门外。",
+      "unknown": "坐姿细节（腿是否弯折、臀部落点、是否与座面接触）页面看不到，必须由 rest-support / 姿态规则另行判定；不得据本页断言「已坐稳」。",
+      "generatorUse": "人仔必须最终位于座舱内（可从上方垂直放入）；若引擎无法证明座面支撑，应在 knownIssues 里标 blocked，而不是摆在车外充数。",
+      "pagePngs": [
+        "page-33.png"
+      ],
+      "pageSha256s": [
+        "87fcc4dc1eac0cd43e928874b833265feab3140a4515954ae84a001b3e1cd479"
+      ]
+    }
+  ],
+  "openQuestions": [
+    {
+      "id": "whitePlateIdentity",
+      "level": "UNKNOWN",
+      "text": "p17 Step19 的 2× 白色小件在 200dpi 下无法唯一判定是 3023b（1×2 平薄板）还是 85984（1×2×⅔ 斜坡）：图例带斜切轮廓。BOM 中两者都有余量，两种解读在总量上等价（89 图例 + 2 件未定位 = 91）。",
+      "residual": "按脚本对账（/tmp/bk60239/check.mjs）：当步骤 19 记 3023b 时，85984 白 (c15) ×2 完全未定位（51/52 个零件行差额为 0，只剩 85984 这一行的 2 件）；若改记 85984，则 3023b 白 6 件中只归位 4 件、同样差 2。两种解读对称，200dpi 页面无法区分。",
+      "generatorUse": "生成器必须二选一并给出 3D 依据（厚度/斜面朝向与相邻 54200 尾灯、35480 的接口），选完把另一件写入 meta.knownIssues，禁止两件都塞进去（会超件）也禁止都丢掉（会少件）。"
+    },
+    {
+      "id": "duplicateJumper",
+      "level": "UNKNOWN",
+      "text": "p19 Step23 与 p23 Step31 画的是同一个「2× 黑色 1×3 双凸点跳线板」图标，但 BOM 只有 2 件 34103。两页必有一页是重复展示或另一件外形相近的黑色板，未定。",
+      "generatorUse": "只允许生成 2 件 34103。"
+    },
+    {
+      "id": "step5Handle",
+      "level": "UNKNOWN",
+      "text": "p8 Step5 的第二件（黄色带方孔小框）按 BOM 唯一候选记为 2432（1×2 带把手光板），但图例形态与「带把手」不完全吻合；接口是凸点还是侧向夹持也未画出。",
+      "generatorUse": "落位前先用 b.findCandidates 验证 2432 与 73081 是否存在合法扣合点；无解则在 knownIssues 标注。"
+    },
+    {
+      "id": "axleHeightUnresolved",
+      "level": "UNKNOWN",
+      "text": "前后轴是否等高无法从页面判定；旧模型 1 片高差未验证。",
+      "generatorUse": "不得引用旧模型的 p013/p014 高差；由 18892 座面 y 或四轮接地求解自行决定。"
+    },
+    {
+      "id": "roofRemovableSemantics",
+      "level": "INFERENCE",
+      "text": "终页掀顶说明车顶可拆，但 BOM 无铰链件；「可拆」只能作为展示语义，不能写成 mechanisms。",
+      "generatorUse": "model.mechanisms 留空；车顶作为普通堆叠件。"
+    },
+    {
+      "id": "bagGlyph",
+      "level": "UNKNOWN",
+      "text": "p26 Step37 页角的「3」与贴纸编号字形相同，但位置在装配步骤旁，可能是袋号而非贴纸号。",
+      "generatorUse": "不要把它当成第三张贴纸；贴纸只有 1/2/3 三张，分别在 p28/p12/p18 使用。"
+    },
+    {
+      "id": "plateAtBothEnds",
+      "level": "UNKNOWN",
+      "text": "「PN60239」车牌图案在说明书里出现两次：p18 Step20 的黄框明确是「白色 1×4 光板 + 3 号贴纸」，装在车尾（两侧是透明红 54200 尾灯）；同一图案在车头也画出（p26 前脸总成、p27 装车、p32 成品、p1 封面、p33 终页，都在黑色格栅下方）。但 BOM 只有 1 件白色 1×4 光板（243301 / 2431 c15 qty 1）与 1 张 3 号贴纸。",
+      "candidates": [
+        "① 实物两端各一块车牌，BOM 少算 1 件 2431（说明书图为准）；",
+        "② 只有车尾是独立零件，车头那处是贴纸直接贴在别的白色件（如 93273/3020 前脸）上，不占额外零件；",
+        "③ 车头那处只是成品渲染沿用车尾贴纸图案，实物并不存在。"
+      ],
+      "scope": "page-18.png (690,700)-(890,790)；page-26.png 前脸总成 (250,660)-(510,790)；page-27.png (330,760)-(590,940)；page-32.png 左半 (250,830)-(470,960)。",
+      "generatorUse": "无论选哪种，都只允许生成 1 件 2431 白并贴 3 号贴纸；另一端若必须有图案，应作为贴纸/贴图处理，不得凭空多造一块光板，也不得把整个模型说成「两端车牌都已还原」。必须写入 meta.knownIssues。"
+    }
+  ],
+  "stickerSheet": {
+    "level": "FACT",
+    "note": "贴纸不是零件，不计入 91 件；同一编号可在两处使用（2 号 POLICE 用在左右两侧）。",
+    "items": [
+      {
+        "id": 1,
+        "print": "警徽 + POLICE",
+        "usedAtStep": 39,
+        "on": "93606"
+      },
+      {
+        "id": 2,
+        "print": "POLICE",
+        "usedAtStep": [
+          11,
+          12
+        ],
+        "on": "3010 ×2"
+      },
+      {
+        "id": 3,
+        "print": "PN60239",
+        "usedAtStep": 20,
+        "on": "2431"
+      }
+    ]
+  },
+  "generatorContract": {
+    "mustConsume": [
+      "steps[]",
+      "focusChecks[]",
+      "subassemblies[]",
+      "openQuestions[]",
+      "bom"
+    ],
+    "mustNot": [
+      "不得把 level=UNKNOWN 的条目当事实写进模型",
+      "不得引用 examples/60239.plan.json 的 step/page 映射（even-split，已证伪）",
+      "不得引用 examples/60239.brick.json 的坐标 / PLACEMENTS / note",
+      "不得用本文件替代 validate --seam-audit --motion-audit"
+    ],
+    "buildTrace": "每一步写 { step, page, pageSha256, parts[], attaches[], unknownResolvedBy } 到 model.meta.buildTrace。",
+    "suggestedOrder": [
+      "按 steps[] 顺序建骨架，attaches 作为父件约束",
+      "每步用 b.findCandidates / b.tryAdd / b.snapPart 求坐标，禁止手写悬空小数",
+      "focusChecks 的五项必须逐条自查（车牌方向、玻璃两凸点、格栅 2 格、掀顶入舱、轴高）",
+      "openQuestions 逐条消解或写入 meta.knownIssues",
+      "最后统一 validate --seam-audit --motion-audit，零 errors、六审计码为 0"
+    ]
+  },
+  "verification": {
+    "ran": [
+      "pdftotext -layout 逐页 36 页文本层",
+      "pdfjs-dist 按页抽文本坐标 → 图例数量/位置（/tmp/bk60239/textpos.mjs）",
+      "pdfjs-dist 抽 page-35 数量+元素号并配对（/tmp/bk60239/p35c.mjs）：52 元素、合计 91、与 BOM 0 差异",
+      "sha256：PDF / manifest / BOM / plan / 旧模型 / 36 张 PNG（/tmp/bk60239/collect.mjs）",
+      "逐页 Read 36 张 page-*.png；100+ 张 PIL 放大裁切与坐标网格（crop.py / sheet.py / grid.py / scan.py / clusters.py）",
+      "catalog/ldraw/parts/*.dat 首行名称与 verification.json 条目核对（28324 / 18892 / 87609 / 47456 / 2412a / 57783 等）"
+    ],
+    "notRun": [
+      "未运行任何完整 60239 生成器",
+      "未运行 render / viewer / booklet / export-ldraw",
+      "未运行 validate / seam-audit / motion-audit / diff",
+      "未运行全量测试（按本轮分工由后续主脚本统一执行）"
+    ],
+    "note": "本文件与 docs/60239-single-pass-manual-evidence.md 是本轮唯一产出；未改生成器、src/、catalog/、测试。"
+  }
+}

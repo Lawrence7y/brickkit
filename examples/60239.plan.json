@@ -2,16 +2,16 @@
   "format": "brickbuild-plan",
   "version": "0.1",
   "meta": {
-    "name": "LEGO 60239 警察巡逻车",
+    "name": "60239 官方说明书 v3 — 整车 91 件完整验证",
     "setId": "60239",
     "generatedBy": "tools/extract-plan.mjs",
-    "generatedAt": "2026-10-26T10:46:34.979Z",
+    "generatedAt": "2026-11-14T04:26:47.071Z",
     "source": "examples/60239.brick.json"
   },
   "bomFile": "examples/60239.bom.json",
   "manual": {
     "pdf": "assets/instructions-lego/60239_book1.pdf",
-    "pagesDir": "out/manual-pages/60239",
+    "pagesDir": "examples/60239",
     "pages": 36,
     "book": null
   },
@@ -21,7 +21,7 @@
       "label": "主干",
       "steps": [
         1,
-        45
+        51
       ],
       "attachStep": null,
       "bom": [
@@ -56,19 +56,9 @@
           "qty": 2
         },
         {
-          "part": "2412a",
-          "color": 0,
-          "qty": 1
-        },
-        {
           "part": "2420",
           "color": 1,
           "qty": 2
-        },
-        {
-          "part": "2431",
-          "color": 15,
-          "qty": 1
         },
         {
           "part": "2431",
@@ -111,47 +101,17 @@
           "qty": 2
         },
         {
-          "part": "3020",
-          "color": 71,
-          "qty": 1
-        },
-        {
           "part": "3021",
           "color": 4,
           "qty": 2
         },
         {
           "part": "3023b",
-          "color": 15,
-          "qty": 6
-        },
-        {
-          "part": "3023b",
           "color": 272,
-          "qty": 3
-        },
-        {
-          "part": "30414",
-          "color": 71,
-          "qty": 1
-        },
-        {
-          "part": "3069b",
-          "color": 43,
-          "qty": 1
-        },
-        {
-          "part": "32059",
-          "color": 1,
-          "qty": 1
-        },
-        {
-          "part": "34103",
-          "color": 0,
           "qty": 2
         },
         {
-          "part": "35480",
+          "part": "30414",
           "color": 71,
           "qty": 1
         },
@@ -168,7 +128,7 @@
         {
           "part": "3710",
           "color": 272,
-          "qty": 3
+          "qty": 2
         },
         {
           "part": "4162",
@@ -176,24 +136,9 @@
           "qty": 2
         },
         {
-          "part": "43722a",
-          "color": 15,
-          "qty": 1
-        },
-        {
-          "part": "43723a",
-          "color": 15,
-          "qty": 1
-        },
-        {
           "part": "4740",
           "color": 72,
           "qty": 2
-        },
-        {
-          "part": "47456",
-          "color": 0,
-          "qty": 1
         },
         {
           "part": "50745",
@@ -206,21 +151,6 @@
           "qty": 1
         },
         {
-          "part": "54200",
-          "color": 15,
-          "qty": 2
-        },
-        {
-          "part": "54200",
-          "color": 36,
-          "qty": 2
-        },
-        {
-          "part": "54200",
-          "color": 47,
-          "qty": 2
-        },
-        {
           "part": "57783",
           "color": 43,
           "qty": 1
@@ -228,11 +158,6 @@
         {
           "part": "59900",
           "color": 25,
-          "qty": 2
-        },
-        {
-          "part": "60477",
-          "color": 15,
           "qty": 2
         },
         {
@@ -252,33 +177,13 @@
         },
         {
           "part": "85984",
-          "color": 15,
-          "qty": 2
-        },
-        {
-          "part": "85984",
           "color": 72,
-          "qty": 1
-        },
-        {
-          "part": "87609",
-          "color": 15,
-          "qty": 2
-        },
-        {
-          "part": "93273",
-          "color": 15,
           "qty": 1
         },
         {
           "part": "93606",
           "color": 15,
           "qty": 1
-        },
-        {
-          "part": "98138",
-          "color": 33,
-          "qty": 2
         },
         {
           "part": "98281",
@@ -303,31 +208,200 @@
         13,
         14,
         15,
-        16,
-        17,
-        18,
-        19,
-        20,
-        22,
-        23,
-        24,
-        25,
-        26,
         28,
         29,
-        31,
-        32,
-        33,
-        34,
-        35,
-        36,
         39,
         40,
         41,
         42,
         43,
         44,
-        45
+        45,
+        46,
+        47,
+        48,
+        49,
+        50,
+        51
+      ]
+    },
+    {
+      "id": "rear-bumper",
+      "label": "60239 rear bumper, official steps16..20",
+      "steps": [
+        16,
+        20
+      ],
+      "attachStep": 21,
+      "bom": [
+        {
+          "part": "2431",
+          "color": 15,
+          "qty": 1
+        },
+        {
+          "part": "3023b",
+          "color": 15,
+          "qty": 2
+        },
+        {
+          "part": "35480",
+          "color": 71,
+          "qty": 1
+        },
+        {
+          "part": "54200",
+          "color": 36,
+          "qty": 2
+        },
+        {
+          "part": "85984",
+          "color": 15,
+          "qty": 2
+        },
+        {
+          "part": "87609",
+          "color": 15,
+          "qty": 1
+        }
+      ],
+      "source": "modules",
+      "stepList": [
+        16,
+        17,
+        18,
+        19,
+        20
+      ]
+    },
+    {
+      "id": "rear-body",
+      "label": "60239 rear body, official steps22..26",
+      "steps": [
+        22,
+        26
+      ],
+      "attachStep": 27,
+      "bom": [
+        {
+          "part": "3023b",
+          "color": 15,
+          "qty": 2
+        },
+        {
+          "part": "3069b",
+          "color": 43,
+          "qty": 1
+        },
+        {
+          "part": "32059",
+          "color": 1,
+          "qty": 1
+        },
+        {
+          "part": "34103",
+          "color": 0,
+          "qty": 2
+        },
+        {
+          "part": "43722a",
+          "color": 15,
+          "qty": 1
+        },
+        {
+          "part": "43723a",
+          "color": 15,
+          "qty": 1
+        },
+        {
+          "part": "47456",
+          "color": 0,
+          "qty": 1
+        },
+        {
+          "part": "60477",
+          "color": 15,
+          "qty": 2
+        }
+      ],
+      "source": "modules",
+      "stepList": [
+        22,
+        23,
+        24,
+        25,
+        26
+      ]
+    },
+    {
+      "id": "front-bumper",
+      "label": "60239 front bumper, official steps30..37",
+      "steps": [
+        30,
+        36
+      ],
+      "attachStep": 38,
+      "bom": [
+        {
+          "part": "2412a",
+          "color": 0,
+          "qty": 1
+        },
+        {
+          "part": "3020",
+          "color": 71,
+          "qty": 1
+        },
+        {
+          "part": "3023b",
+          "color": 15,
+          "qty": 2
+        },
+        {
+          "part": "3023b",
+          "color": 272,
+          "qty": 1
+        },
+        {
+          "part": "3710",
+          "color": 272,
+          "qty": 1
+        },
+        {
+          "part": "54200",
+          "color": 15,
+          "qty": 2
+        },
+        {
+          "part": "54200",
+          "color": 47,
+          "qty": 2
+        },
+        {
+          "part": "87609",
+          "color": 15,
+          "qty": 1
+        },
+        {
+          "part": "93273",
+          "color": 15,
+          "qty": 1
+        },
+        {
+          "part": "98138",
+          "color": 33,
+          "qty": 2
+        }
+      ],
+      "source": "modules",
+      "stepList": [
+        30,
+        31,
+        32,
+        33,
+        34,
+        35,
+        36
       ]
     }
   ],
@@ -342,38 +416,8 @@
       "poseConfidence": "assumed",
       "parts": [
         {
-          "part": "11303",
-          "color": 272,
-          "qty": 1
-        },
-        {
           "part": "28324",
           "color": 15,
-          "qty": 1
-        },
-        {
-          "part": "3626b",
-          "color": 14,
-          "qty": 1
-        },
-        {
-          "part": "4740",
-          "color": 72,
-          "qty": 2
-        },
-        {
-          "part": "59900",
-          "color": 25,
-          "qty": 2
-        },
-        {
-          "part": "73200",
-          "color": 272,
-          "qty": 1
-        },
-        {
-          "part": "76382",
-          "color": 212,
           "qty": 1
         }
       ],
@@ -625,16 +669,16 @@
       "poseConfidence": "assumed",
       "parts": [
         {
-          "part": "2412a",
-          "color": 0,
+          "part": "85984",
+          "color": 72,
           "qty": 1
         }
       ],
-      "note": "页码按顺序均摊到第 9 页（未经 OCR/文字层核对）"
+      "note": "与第 15–16 步共用第 9 页（页码按顺序均摊，未经 OCR/文字层核对）"
     },
     {
       "n": 16,
-      "page": 10,
+      "page": 9,
       "pageConfidence": "assumed",
       "pageKind": "step",
       "az": 315,
@@ -645,18 +689,13 @@
           "part": "87609",
           "color": 15,
           "qty": 1
-        },
-        {
-          "part": "93606",
-          "color": 15,
-          "qty": 1
         }
       ],
-      "note": "页码按顺序均摊到第 10 页（未经 OCR/文字层核对）"
+      "note": "与第 15–16 步共用第 9 页（页码按顺序均摊，未经 OCR/文字层核对）"
     },
     {
       "n": 17,
-      "page": 11,
+      "page": 10,
       "pageConfidence": "assumed",
       "pageKind": "step",
       "az": 315,
@@ -669,11 +708,11 @@
           "qty": 2
         }
       ],
-      "note": "页码按顺序均摊到第 11 页（未经 OCR/文字层核对）"
+      "note": "与第 17–18 步共用第 10 页（页码按顺序均摊，未经 OCR/文字层核对）"
     },
     {
       "n": 18,
-      "page": 12,
+      "page": 10,
       "pageConfidence": "assumed",
       "pageKind": "step",
       "az": 315,
@@ -686,11 +725,11 @@
           "qty": 2
         }
       ],
-      "note": "页码按顺序均摊到第 12 页（未经 OCR/文字层核对）"
+      "note": "与第 17–18 步共用第 10 页（页码按顺序均摊，未经 OCR/文字层核对）"
     },
     {
       "n": 19,
-      "page": 13,
+      "page": 11,
       "pageConfidence": "assumed",
       "pageKind": "step",
       "az": 315,
@@ -708,11 +747,11 @@
           "qty": 2
         }
       ],
-      "note": "页码按顺序均摊到第 13 页（未经 OCR/文字层核对）"
+      "note": "与第 19–20 步共用第 11 页（页码按顺序均摊，未经 OCR/文字层核对）"
     },
     {
       "n": 20,
-      "page": 14,
+      "page": 11,
       "pageConfidence": "assumed",
       "pageKind": "step",
       "az": 315,
@@ -725,11 +764,11 @@
           "qty": 1
         }
       ],
-      "note": "页码按顺序均摊到第 14 页（未经 OCR/文字层核对）"
+      "note": "与第 19–20 步共用第 11 页（页码按顺序均摊，未经 OCR/文字层核对）"
     },
     {
       "n": 22,
-      "page": 15,
+      "page": 12,
       "pageConfidence": "assumed",
       "pageKind": "step",
       "az": 315,
@@ -742,11 +781,11 @@
           "qty": 1
         }
       ],
-      "note": "页码按顺序均摊到第 15 页（未经 OCR/文字层核对）"
+      "note": "与第 22–23 步共用第 12 页（页码按顺序均摊，未经 OCR/文字层核对）"
     },
     {
       "n": 23,
-      "page": 16,
+      "page": 12,
       "pageConfidence": "assumed",
       "pageKind": "step",
       "az": 315,
@@ -759,11 +798,11 @@
           "qty": 2
         }
       ],
-      "note": "页码按顺序均摊到第 16 页（未经 OCR/文字层核对）"
+      "note": "与第 22–23 步共用第 12 页（页码按顺序均摊，未经 OCR/文字层核对）"
     },
     {
       "n": 24,
-      "page": 17,
+      "page": 13,
       "pageConfidence": "assumed",
       "pageKind": "step",
       "az": 315,
@@ -786,11 +825,11 @@
           "qty": 1
         }
       ],
-      "note": "页码按顺序均摊到第 17 页（未经 OCR/文字层核对）"
+      "note": "与第 24–25 步共用第 13 页（页码按顺序均摊，未经 OCR/文字层核对）"
     },
     {
       "n": 25,
-      "page": 18,
+      "page": 13,
       "pageConfidence": "assumed",
       "pageKind": "step",
       "az": 315,
@@ -808,11 +847,11 @@
           "qty": 1
         }
       ],
-      "note": "页码按顺序均摊到第 18 页（未经 OCR/文字层核对）"
+      "note": "与第 24–25 步共用第 13 页（页码按顺序均摊，未经 OCR/文字层核对）"
     },
     {
       "n": 26,
-      "page": 19,
+      "page": 14,
       "pageConfidence": "assumed",
       "pageKind": "step",
       "az": 315,
@@ -825,11 +864,11 @@
           "qty": 2
         }
       ],
-      "note": "页码按顺序均摊到第 19 页（未经 OCR/文字层核对）"
+      "note": "与第 26–28 步共用第 14 页（页码按顺序均摊，未经 OCR/文字层核对）"
     },
     {
       "n": 28,
-      "page": 20,
+      "page": 14,
       "pageConfidence": "assumed",
       "pageKind": "step",
       "az": 315,
@@ -842,11 +881,11 @@
           "qty": 2
         }
       ],
-      "note": "页码按顺序均摊到第 20 页（未经 OCR/文字层核对）"
+      "note": "与第 26–28 步共用第 14 页（页码按顺序均摊，未经 OCR/文字层核对）"
     },
     {
       "n": 29,
-      "page": 21,
+      "page": 15,
       "pageConfidence": "assumed",
       "pageKind": "step",
       "az": 315,
@@ -864,11 +903,28 @@
           "qty": 1
         }
       ],
-      "note": "页码按顺序均摊到第 21 页（未经 OCR/文字层核对）"
+      "note": "与第 29–30 步共用第 15 页（页码按顺序均摊，未经 OCR/文字层核对）"
+    },
+    {
+      "n": 30,
+      "page": 15,
+      "pageConfidence": "assumed",
+      "pageKind": "step",
+      "az": 315,
+      "el": 25,
+      "poseConfidence": "assumed",
+      "parts": [
+        {
+          "part": "87609",
+          "color": 15,
+          "qty": 1
+        }
+      ],
+      "note": "与第 29–30 步共用第 15 页（页码按顺序均摊，未经 OCR/文字层核对）"
     },
     {
       "n": 31,
-      "page": 22,
+      "page": 16,
       "pageConfidence": "assumed",
       "pageKind": "step",
       "az": 315,
@@ -881,11 +937,11 @@
           "qty": 2
         }
       ],
-      "note": "页码按顺序均摊到第 22 页（未经 OCR/文字层核对）"
+      "note": "页码按顺序均摊到第 16 页（未经 OCR/文字层核对）"
     },
     {
       "n": 32,
-      "page": 23,
+      "page": 17,
       "pageConfidence": "assumed",
       "pageKind": "step",
       "az": 315,
@@ -898,11 +954,11 @@
           "qty": 1
         }
       ],
-      "note": "页码按顺序均摊到第 23 页（未经 OCR/文字层核对）"
+      "note": "页码按顺序均摊到第 17 页（未经 OCR/文字层核对）"
     },
     {
       "n": 33,
-      "page": 24,
+      "page": 18,
       "pageConfidence": "assumed",
       "pageKind": "step",
       "az": 315,
@@ -920,11 +976,11 @@
           "qty": 2
         }
       ],
-      "note": "页码按顺序均摊到第 24 页（未经 OCR/文字层核对）"
+      "note": "页码按顺序均摊到第 18 页（未经 OCR/文字层核对）"
     },
     {
       "n": 34,
-      "page": 25,
+      "page": 19,
       "pageConfidence": "assumed",
       "pageKind": "step",
       "az": 315,
@@ -937,11 +993,11 @@
           "qty": 1
         }
       ],
-      "note": "页码按顺序均摊到第 25 页（未经 OCR/文字层核对）"
+      "note": "页码按顺序均摊到第 19 页（未经 OCR/文字层核对）"
     },
     {
       "n": 35,
-      "page": 26,
+      "page": 20,
       "pageConfidence": "assumed",
       "pageKind": "step",
       "az": 315,
@@ -959,11 +1015,11 @@
           "qty": 2
         }
       ],
-      "note": "页码按顺序均摊到第 26 页（未经 OCR/文字层核对）"
+      "note": "页码按顺序均摊到第 20 页（未经 OCR/文字层核对）"
     },
     {
       "n": 36,
-      "page": 27,
+      "page": 21,
       "pageConfidence": "assumed",
       "pageKind": "step",
       "az": 315,
@@ -971,8 +1027,8 @@
       "poseConfidence": "assumed",
       "parts": [
         {
-          "part": "85984",
-          "color": 72,
+          "part": "2412a",
+          "color": 0,
           "qty": 1
         },
         {
@@ -981,11 +1037,11 @@
           "qty": 1
         }
       ],
-      "note": "页码按顺序均摊到第 27 页（未经 OCR/文字层核对）"
+      "note": "页码按顺序均摊到第 21 页（未经 OCR/文字层核对）"
     },
     {
       "n": 39,
-      "page": 28,
+      "page": 22,
       "pageConfidence": "assumed",
       "pageKind": "step",
       "az": 315,
@@ -993,16 +1049,16 @@
       "poseConfidence": "assumed",
       "parts": [
         {
-          "part": "98281",
+          "part": "93606",
           "color": 15,
           "qty": 1
         }
       ],
-      "note": "页码按顺序均摊到第 28 页（未经 OCR/文字层核对）"
+      "note": "页码按顺序均摊到第 22 页（未经 OCR/文字层核对）"
     },
     {
       "n": 40,
-      "page": 29,
+      "page": 23,
       "pageConfidence": "assumed",
       "pageKind": "step",
       "az": 315,
@@ -1015,11 +1071,11 @@
           "qty": 2
         }
       ],
-      "note": "页码按顺序均摊到第 29 页（未经 OCR/文字层核对）"
+      "note": "页码按顺序均摊到第 23 页（未经 OCR/文字层核对）"
     },
     {
       "n": 41,
-      "page": 30,
+      "page": 24,
       "pageConfidence": "assumed",
       "pageKind": "step",
       "az": 315,
@@ -1032,11 +1088,11 @@
           "qty": 2
         }
       ],
-      "note": "页码按顺序均摊到第 30 页（未经 OCR/文字层核对）"
+      "note": "页码按顺序均摊到第 24 页（未经 OCR/文字层核对）"
     },
     {
       "n": 42,
-      "page": 31,
+      "page": 25,
       "pageConfidence": "assumed",
       "pageKind": "step",
       "az": 315,
@@ -1054,11 +1110,11 @@
           "qty": 2
         }
       ],
-      "note": "页码按顺序均摊到第 31 页（未经 OCR/文字层核对）"
+      "note": "页码按顺序均摊到第 25 页（未经 OCR/文字层核对）"
     },
     {
       "n": 43,
-      "page": 32,
+      "page": 26,
       "pageConfidence": "assumed",
       "pageKind": "step",
       "az": 315,
@@ -1066,16 +1122,16 @@
       "poseConfidence": "assumed",
       "parts": [
         {
-          "part": "87609",
+          "part": "98281",
           "color": 15,
           "qty": 1
         }
       ],
-      "note": "页码按顺序均摊到第 32 页（未经 OCR/文字层核对）"
+      "note": "页码按顺序均摊到第 26 页（未经 OCR/文字层核对）"
     },
     {
       "n": 44,
-      "page": 33,
+      "page": 27,
       "pageConfidence": "assumed",
       "pageKind": "step",
       "az": 315,
@@ -1088,11 +1144,11 @@
           "qty": 1
         }
       ],
-      "note": "页码按顺序均摊到第 33 页（未经 OCR/文字层核对）"
+      "note": "页码按顺序均摊到第 27 页（未经 OCR/文字层核对）"
     },
     {
       "n": 45,
-      "page": 34,
+      "page": 28,
       "pageConfidence": "assumed",
       "pageKind": "step",
       "az": 315,
@@ -1110,11 +1166,113 @@
           "qty": 4
         }
       ],
+      "note": "页码按顺序均摊到第 28 页（未经 OCR/文字层核对）"
+    },
+    {
+      "n": 46,
+      "page": 29,
+      "pageConfidence": "assumed",
+      "pageKind": "step",
+      "az": 315,
+      "el": 25,
+      "poseConfidence": "assumed",
+      "parts": [
+        {
+          "part": "73200",
+          "color": 272,
+          "qty": 1
+        }
+      ],
+      "note": "页码按顺序均摊到第 29 页（未经 OCR/文字层核对）"
+    },
+    {
+      "n": 47,
+      "page": 30,
+      "pageConfidence": "assumed",
+      "pageKind": "step",
+      "az": 315,
+      "el": 25,
+      "poseConfidence": "assumed",
+      "parts": [
+        {
+          "part": "76382",
+          "color": 212,
+          "qty": 1
+        }
+      ],
+      "note": "页码按顺序均摊到第 30 页（未经 OCR/文字层核对）"
+    },
+    {
+      "n": 48,
+      "page": 31,
+      "pageConfidence": "assumed",
+      "pageKind": "step",
+      "az": 315,
+      "el": 25,
+      "poseConfidence": "assumed",
+      "parts": [
+        {
+          "part": "3626b",
+          "color": 14,
+          "qty": 1
+        }
+      ],
+      "note": "页码按顺序均摊到第 31 页（未经 OCR/文字层核对）"
+    },
+    {
+      "n": 49,
+      "page": 32,
+      "pageConfidence": "assumed",
+      "pageKind": "step",
+      "az": 315,
+      "el": 25,
+      "poseConfidence": "assumed",
+      "parts": [
+        {
+          "part": "11303",
+          "color": 272,
+          "qty": 1
+        }
+      ],
+      "note": "页码按顺序均摊到第 32 页（未经 OCR/文字层核对）"
+    },
+    {
+      "n": 50,
+      "page": 33,
+      "pageConfidence": "assumed",
+      "pageKind": "step",
+      "az": 315,
+      "el": 25,
+      "poseConfidence": "assumed",
+      "parts": [
+        {
+          "part": "4740",
+          "color": 72,
+          "qty": 2
+        }
+      ],
+      "note": "页码按顺序均摊到第 33 页（未经 OCR/文字层核对）"
+    },
+    {
+      "n": 51,
+      "page": 34,
+      "pageConfidence": "assumed",
+      "pageKind": "step",
+      "az": 315,
+      "el": 25,
+      "poseConfidence": "assumed",
+      "parts": [
+        {
+          "part": "59900",
+          "color": 25,
+          "qty": 2
+        }
+      ],
       "note": "页码按顺序均摊到第 34 页（未经 OCR/文字层核对）"
     }
   ],
   "pageMapping": {
-    "source": "out/manual-pages/60239/manifest.json",
+    "source": "examples/60239/manual-pages.manifest.json",
     "method": "even-split",
     "stepPages": [
       2,
@@ -1151,13 +1309,13 @@
       33,
       34
     ],
-    "stepCount": 40,
+    "stepCount": 47,
     "measuredSteps": 0,
-    "assumedSteps": 40
+    "assumedSteps": 47
   },
   "assumptions": [
-    "模型没有 modules/subassembly、submodels 或 --assign 归属信息：全部零件归入 main（单子模型），子模型拆分需后续用 --assign 明确声明",
-    "页码口径：40 个步骤按顺序均摊到 33 张 kind=step 页（无 OCR/文字层核对），全部 pageConfidence=assumed",
+    "子模型归属来自模型自身的 modules 声明",
+    "页码口径：47 个步骤按顺序均摊到 33 张 kind=step 页（无 OCR/文字层核对），全部 pageConfidence=assumed",
     "视角口径：无 --poses 来源，全部步骤用默认说明书视角初值 az=315 el=25（poseConfidence=assumed），可用 brickkit calibrate 逐页标定后回填"
   ],
   "notes": []

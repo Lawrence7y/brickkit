@@ -1,0 +1,402 @@
+{
+  "kind": "brickkit-photo-benchmark",
+  "schemaVersion": "1.1",
+  "id": "cottage.v1",
+  "hashAlgorithm": "sha1-git-blob-lf-v1",
+  "note": "Asymmetric cottage 5-view ortho-minimal benchmark (F20)",
+  "model": {
+    "path": "examples/cottage.brick.json",
+    "blob": "1ad6d29510f66c83ae6ca79a875c85494b14c251",
+    "bytes": 20782
+  },
+  "generator": {
+    "path": "examples/gen-cottage.mjs",
+    "blob": "fa314e11cf866b0c5fe4f7fbf54ad69445eca6c2",
+    "bytes": 10077
+  },
+  "photos": {
+    "dir": "bench/fixtures/cottage-photos",
+    "manifest": {
+      "path": "bench/fixtures/cottage.bench.photos.json",
+      "blob": "38f474a891a6feb66178695f86319023c5adeff1",
+      "bytes": 1602
+    },
+    "files": [
+      {
+        "name": "flat_0.png",
+        "path": "bench/fixtures/cottage-photos/flat_0.png",
+        "blob": "56b88c9f7bf71b940df1194823a5ac174e1f9c45",
+        "bytes": 7670
+      },
+      {
+        "name": "flat_90.png",
+        "path": "bench/fixtures/cottage-photos/flat_90.png",
+        "blob": "bd567fc1612fbef264f5cdf507233fd7b08c5a79",
+        "bytes": 6697
+      },
+      {
+        "name": "flat_180.png",
+        "path": "bench/fixtures/cottage-photos/flat_180.png",
+        "blob": "357148d996f3e21dfb3ac9da904b83713fa9e5f0",
+        "bytes": 6350
+      },
+      {
+        "name": "flat_270.png",
+        "path": "bench/fixtures/cottage-photos/flat_270.png",
+        "blob": "e3a40033274796827a936d88b8ed3949e359fdaa",
+        "bytes": 6876
+      },
+      {
+        "name": "top.png",
+        "path": "bench/fixtures/cottage-photos/top.png",
+        "blob": "782ce2a14e17314797a9503a00c91f167a5d2e2a",
+        "bytes": 7581
+      }
+    ]
+  },
+  "catalog": {
+    "parts": {
+      "path": "catalog/parts.json",
+      "blob": "d47d51b0bfe2b706ba94c7200c76a4ba34522101",
+      "bytes": 180599
+    },
+    "partsLdraw": {
+      "path": "catalog/parts-ldraw.json",
+      "blob": "1afd86c655a7359cb303a77311c8251170a19584",
+      "bytes": 2910903
+    },
+    "colors": {
+      "path": "catalog/colors.json",
+      "blob": "f24552ea8e4309564ad236d0e03b1da6930ff471",
+      "bytes": 3602
+    },
+    "interfaces": {
+      "path": "catalog/interfaces.json",
+      "blob": "c40b74cb0f4d94fb084298d056a752c9fc8e46f6",
+      "bytes": 2036
+    },
+    "ldrawManifest": {
+      "path": "catalog/ldraw/manifest.json",
+      "blob": "a0ce5a4df5d962e73fddb1d46bcafce7c296fce1",
+      "bytes": 211203
+    },
+    "ldrawRoots": [
+      "catalog/ldraw"
+    ],
+    "allowLdrawFull": false
+  },
+  "code": {
+    "diff": {
+      "path": "src/core/diff.js",
+      "blob": "de5b0cbdfe79afdeebfd8fd3e652fac7d42a603b",
+      "bytes": 29561
+    },
+    "diffProvenance": {
+      "path": "src/core/diff-provenance.js",
+      "blob": "509be7c01ead9249551f71d78d5e8644aaf5fc15",
+      "bytes": 17213
+    },
+    "rollConsensus": {
+      "path": "src/core/roll-consensus.js",
+      "blob": "086f4f89ca2a8cd519aad3215484b50b288ce7cc",
+      "bytes": 7927
+    },
+    "externalPhotoMask": {
+      "path": "src/core/external-photo-mask.js",
+      "blob": "23728506f7cc4ef9cfd87905c9febfcc73198bf0",
+      "bytes": 16541
+    },
+    "core": {
+      "path": "src/core/core.js",
+      "blob": "57de6152f8e17a339138eddff846393f5e4cc341",
+      "bytes": 99528
+    },
+    "photoConvert": {
+      "path": "src/core/photo-convert.js",
+      "blob": "292cccf34a226cc4ebacb1e993b09cb69c4e9f53",
+      "bytes": 19064
+    },
+    "loader": {
+      "path": "src/ldraw/loader.mjs",
+      "blob": "382f758be91e8888a66aafc5483abcdb12fc119d",
+      "bytes": 16272
+    },
+    "ldraw": {
+      "path": "src/ldraw/ldraw.js",
+      "blob": "cb6b074ca5dc59f983943e63bb8622031cfe7275",
+      "bytes": 52392
+    },
+    "doorInterface": {
+      "path": "src/core/door-interface-report.mjs",
+      "blob": "546219f1b52bb0f8a190ff028662c6cf85076285",
+      "bytes": 8625
+    },
+    "viewerHtml": {
+      "path": "src/core/diff/render-session.js",
+      "blob": "9e925e4048c7372bea5550f4f04f1c01b10bd043",
+      "note": "headless ?shot=1 渲染注模与会话契约（解耦 dist/viewer.html 的 UI CSS/模板/样例漂移）",
+      "bytes": 13805
+    },
+    "blobHash": {
+      "path": "bench/lib/blob-hash.mjs",
+      "blob": "9a2fd42ca8876993685ad6ecdda388a607bdca36",
+      "bytes": 3196
+    },
+    "runner": {
+      "path": "bench/run-photo-benchmark.mjs",
+      "blob": "f83d89d81eee46669c380b79e2f3efa7ab6326ba",
+      "bytes": 75401
+    },
+    "test": {
+      "path": "test/photo-benchmark.test.mjs",
+      "blob": "0b3ea2803713d6be6589dd058321be88cde22045",
+      "bytes": 37813
+    },
+    "implementationDoc": {
+      "path": "docs/photo-benchmark-implementation.md",
+      "blob": "ce41125fbd35a36aff15eb3dc53b0e0dc40a35e1",
+      "bytes": 28277
+    }
+  },
+  "config": {
+    "nodeMin": "22.13.0",
+    "diffMode": "joint",
+    "width": 640,
+    "height": 640,
+    "threshold": 0.6,
+    "jointW": {
+      "iou": 0.45,
+      "aspect": 0.1,
+      "color": 0.05,
+      "structure": 0.22,
+      "rawIou": 0.18
+    },
+    "gate": {
+      "scoreMin": 0.48,
+      "silhouetteIoUMin": 0.54,
+      "peripheralIoUMin": 0.42,
+      "structureSimMin": 0.22,
+      "colorSimMin": 0.25,
+      "note": "阈值是 src/core/diff.js 的字面量、没有导出常量；只能靠 gateProbes 做边界探测。runner 每轮都跑这些探针，改动阈值即 exit 2。"
+    },
+    "thicknessThreshold": 0.18,
+    "gateProbes": [
+      {
+        "name": "score",
+        "below": {
+          "row": {
+            "score": 0.4799
+          },
+          "expectPassed": false
+        },
+        "above": [
+          {
+            "row": {
+              "score": 0.4801
+            },
+            "expectPassed": true
+          }
+        ]
+      },
+      {
+        "name": "silhouetteIoU",
+        "below": {
+          "row": {
+            "silhouetteIoU": 0.5399
+          },
+          "expectPassed": false
+        },
+        "above": [
+          {
+            "row": {
+              "silhouetteIoU": 0.54
+            },
+            "expectPassed": true
+          }
+        ]
+      },
+      {
+        "name": "peripheralIoU",
+        "below": {
+          "row": {
+            "peripheralIoU": 0.4199
+          },
+          "expectPassed": false
+        },
+        "above": [
+          {
+            "row": {
+              "peripheralIoU": 0.42
+            },
+            "expectPassed": true
+          }
+        ]
+      },
+      {
+        "name": "structureAndColor",
+        "below": {
+          "row": {
+            "structureSim": 0.21,
+            "colorSim": 0.2
+          },
+          "expectPassed": false
+        },
+        "above": [
+          {
+            "row": {
+              "structureSim": 0.23,
+              "colorSim": 0.2
+            },
+            "expectPassed": true
+          },
+          {
+            "row": {
+              "structureSim": 0.21,
+              "colorSim": 0.26
+            },
+            "expectPassed": true
+          }
+        ]
+      },
+      {
+        "name": "chiralMismatch",
+        "below": {
+          "row": {
+            "chiralMismatch": true
+          },
+          "expectPassed": false
+        },
+        "above": [
+          {
+            "row": {
+              "chiralMismatch": false
+            },
+            "expectPassed": true
+          }
+        ]
+      },
+      {
+        "name": "positionSim-absent-vacuum",
+        "note": "特征化探针：diff.js 在缺 positionSim 时会整段跳过 silhouetteIoU / peripheralIoU / chiralMismatch（hasPos 分支），这种行仍判 passed。这里如实记录该行为；真正的防线是 runner 的 positionSimActive 断言（每条打分行必须有 positionSim）。这条一旦变化说明 diff.js 改了该分支，需要人复核后再改探针。",
+        "below": {
+          "rows": [
+            {
+              "id": "vacuum",
+              "kind": "exterior",
+              "score": 0.9,
+              "silhouetteIoU": 0.1,
+              "structureSim": 0.9,
+              "colorSim": 0.9,
+              "degraded": false
+            }
+          ],
+          "expectPassed": true
+        },
+        "above": []
+      }
+    ]
+  },
+  "expectation": {
+    "catalog": {
+      "mergedPartCountMin": 4609,
+      "curatedProbePart": "3001",
+      "curatedProbeName": "Brick 2 x 4"
+    },
+    "baked": {
+      "parts": 22,
+      "noDatMax": 0,
+      "triangles": 20032
+    },
+    "validate": {
+      "flags": [
+        "seam-audit",
+        "motion-audit"
+      ],
+      "errors": {},
+      "warnings": {
+        "collision-incomplete": 1,
+        "vertical-through-seam": 1,
+        "evidence": 1
+      },
+      "parts": 75
+    },
+    "diagnose": {
+      "noRender": {
+        "prescriptionsMin": 7,
+        "modelMeanRelWidthAllZero": true
+      },
+      "rendered": {
+        "prescriptionsMin": 2,
+        "poseCalibrationMin": 5,
+        "modelMeanRelWidthAnyPositive": true,
+        "hasHorizontalAsymmetry": true,
+        "isPinwheelOffset": false,
+        "hasDetachedCantilevers": true,
+        "hasVerticalThroughSeams": true,
+        "orthoHoleCenterPresent": false
+      }
+    },
+    "diff": {
+      "minScore": 0.92,
+      "minPhotoScoreMin": 0.9,
+      "requireGate": true,
+      "requirePositionSim": true,
+      "minValidPhotos": 5,
+      "maxDegraded": 0,
+      "requiredPhotoIds": [
+        "flat_0",
+        "flat_90",
+        "flat_180",
+        "flat_270",
+        "top"
+      ],
+      "maxMinutes": 6
+    }
+  },
+  "negatives": [
+    {
+      "id": "cottage-pin-incomplete",
+      "model": {
+        "path": "examples/fixtures/cottage.pin-incomplete.brick.json",
+        "blob": "34e7b98ff371c03676fb29cd28e4f6d9cf8323a7",
+        "bytes": 27624
+      },
+      "flags": [
+        "seam-audit",
+        "motion-audit"
+      ],
+      "expect": {
+        "validate": {
+          "flags": [
+            "seam-audit",
+            "motion-audit"
+          ],
+          "errors": {},
+          "warnings": {
+            "collision-incomplete": 1,
+            "vertical-through-seam": 1
+          },
+          "parts": 75
+        },
+        "flagIsolation": {
+          "flags": [
+            "motion-audit"
+          ],
+          "errors": {},
+          "warnings": {
+            "collision-incomplete": 1
+          },
+          "mustBeAbsent": [
+            "vertical-through-seam"
+          ]
+        }
+      }
+    }
+  ],
+  "expectationDigest": "8ce40ead946b4925871f1353778e83b1487a6003",
+  "frozen": {
+    "at": "2026-11-14T02:16:06.350Z",
+    "reason": "Re-freeze viewerHtml after restoring controls.maxPolarAngle = Math.PI for bottom elevation rendering",
+    "hashAlgorithm": "sha1-git-blob-lf-v1"
+  }
+}

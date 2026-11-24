@@ -1,0 +1,66 @@
+{
+  "model": "mecha",
+  "preset": "ortho-minimal",
+  "photos": [
+    {
+      "id": "flat_0",
+      "file": "flat_0.png",
+      "kind": "exterior",
+      "azimuth": 0,
+      "elevation": 0,
+      "roll": 0,
+      "poseSource": "measured",
+      "width": 320,
+      "height": 320,
+      "sha256": "6dd7280c91744b02e2b7b40d9fd26f9913ed5f50d5a2db3f35c45d6ce978ae64"
+    },
+    {
+      "id": "flat_90",
+      "file": "flat_90.png",
+      "kind": "exterior",
+      "azimuth": 90,
+      "elevation": 0,
+      "roll": 0,
+      "poseSource": "measured",
+      "width": 320,
+      "height": 320,
+      "sha256": "a9ff3e41ea66875ddfd979e7661588839317ec0932ab7e0da44eb2adec89c1fd"
+    },
+    {
+      "id": "flat_180",
+      "file": "flat_180.png",
+      "kind": "exterior",
+      "azimuth": 180,
+      "elevation": 0,
+      "roll": 0,
+      "poseSource": "measured",
+      "width": 320,
+      "height": 320,
+      "sha256": "a814299c334878d794ba513741f956ca4c8102800459eefc74ffe18d3e4a52a1"
+    },
+    {
+      "id": "flat_270",
+      "file": "flat_270.png",
+      "kind": "exterior",
+      "azimuth": 270,
+      "elevation": 0,
+      "roll": 0,
+      "poseSource": "measured",
+      "width": 320,
+      "height": 320,
+      "sha256": "69f97710e50b80a3c75581f0923eaddf8a769cdcde6be9c50ec141628d826525"
+    },
+    {
+      "id": "top",
+      "file": "top.png",
+      "kind": "exterior",
+      "azimuth": 0,
+      "elevation": 88,
+      "roll": 0,
+      "poseSource": "measured",
+      "width": 320,
+      "height": 320,
+      "sha256": "b4cbff05953d3707ac7d8f751a7af198051fbd3fffcae4352846d4cf8fa5d982"
+    }
+  ]
+}

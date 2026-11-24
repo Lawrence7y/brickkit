@@ -38,17 +38,14 @@ const ext = fs.existsSync(extFile) ? readJSON(extFile).parts : {};
 const curated = readJSON(path.join(ROOT, 'catalog/parts.json')).parts;
 const cat = { parts: mergeCatalogParts(ext, curated), colors: readJSON(path.join(ROOT, 'catalog/colors.json')).colors, curated, ext };
 
-// ── 审计模型清单（examples/ 下 16 个） ──────────────────────────────────────
-const MODEL_FILES = [
-  'cottage.brick.json', 'mecha.brick.json',
-  '60239.brick.json', '60239.fixed.brick.json', '60239.sub-front-bumper.brick.json',
-  'trex.reconstructed.brick.json', 'demo-ext-part.brick.json',
-  'lantern.reconstructed.brick.json', 'lantern.reconstructed.symmetric.brick.json',
-  'lantern.reconstructed.v3.brick.json', 'lantern.reconstructed.v4.brick.json',
-  'lantern.reconstructed.v5.brick.json', 'lantern.reconstructed.v6.brick.json',
-  'lantern.reconstructed.v7.brick.json', 'lantern.reconstructed.v8.brick.json',
-  'lantern.reconstructed.v9.brick.json',
-];
+// ── 审计模型清单：直接取 examples/ 下现存的全部 *.brick.json ─────────────────
+// 之前这里写死 16 个文件名，`lantern.reconstructed.v3..v8` 六件早已不在目录里，
+// 于是 analyzeModel 抛错被 catch 成「parts=0，defect+1」——报告里看起来像模型有缺陷，
+// 实际是清单过期。改成按目录枚举，缺失文件自然不可能再伪装成缺陷。
+const EXAMPLES_DIR = path.join(ROOT, 'examples');
+const MODEL_FILES = fs.readdirSync(EXAMPLES_DIR)
+  .filter((f) => f.endsWith('.brick.json'))
+  .sort();
 
 const OUT_DIR = path.join(ROOT, 'out/conn-audit');
 const r6 = (v) => Math.round(v * 1e6) / 1e6;
@@ -260,6 +257,12 @@ function analyzeModel(file) {
     mountInfo.push({
       id: p.id, part: p.part, kind: def.kind, mount: p.mount,
       connectedByConnector: Boolean(has), doorHinge: Boolean(isDoorPair), ok: Boolean(has || isDoorPair),
+      // 模型自己声明的落点（snap.on === mount 时才作数）：姿态件（人仔坐姿腿侧反凸点孔）、
+      // 碗件中心孔这类接口，连接器层生成不出来（目录对 76382 连包围盒都解析失败），
+      // 只能靠 snap 定「扣在本件第几号凸点/底孔上」。这不是"没扣"，是"目录表达不了"。
+      snap: (p.snap && p.snap.on === p.mount) ? { stud: p.snap.stud, receptor: p.snap.receptor } : null,
+      pose: p.pose || null,
+      accessory: p.accessory === true,
     });
   }
 
@@ -510,13 +513,31 @@ function analyzeModel(file) {
     findings.push({ severity, code, title, parts: partsList, detail, impact, reason: reason || null });
 
   // 1) 交叉核对
+  //
+  // 两个方向的风险不对称，必须分开报：
+  //   · 重算分量数 > validate → 工具比校验器更保守（少算连接）。多半是 validate 的
+  //     supportAdj 里那批「子组件星形边 / mount 星形边」没被重算复刻，差异可解释，报 note；
+  //   · 重算分量数 < validate → 工具自认比校验器更连通。这是危险方向：邻接图里有校验器
+  //     不承认的边（非法连接 / 结构不合格件被过滤掉），会掩盖真实断连，必须报 defect。
   if (statCheck.supportAdjMatchesValidate === false) {
-    add('defect', 'crosscheck-mismatch', '重算连通分量与 validate stats 不一致', [],
-      'validate.stats.connectedComponents=' + statCheck.validate.connectedComponents
-      + '，重算(validate 口径 supportAdj)=' + statCheck.recomputedSupportAdj.connectedComponents
+    const mine = statCheck.recomputedSupportAdj.connectedComponents;
+    const theirs = statCheck.validate.connectedComponents;
+    const conservative = typeof mine === 'number' && typeof theirs === 'number' && mine > theirs;
+    const cause = statCheck.adjDiffCause || {};
+    const causeText = '星形边 ' + (cause.subassemblyStarEdges ?? '?') + ' 条、非法连接 ' + (cause.illegalLinks ?? '?') + ' 条';
+    add(conservative ? 'note' : 'defect', 'crosscheck-mismatch',
+      (conservative ? '重算比 validate 更保守（少算连接）' : '重算比 validate 更连通（危险方向）'),
+      [],
+      'validate.stats.connectedComponents=' + theirs
+      + '，重算(validate 口径 supportAdj)=' + mine
       + '；largestComponentRatio validate=' + statCheck.validate.largestComponentRatio
-      + ' 重算=' + statCheck.recomputedSupportAdj.largestComponentRatio,
-      '重算与校验口径出现分叉，后续连通性结论都可能偏移；需先对齐口径再读其它发现。');
+      + ' 重算=' + statCheck.recomputedSupportAdj.largestComponentRatio
+      + '。差异来源：' + causeText + '。',
+      conservative
+        ? '工具多报断连、不会漏报；连通性结论以 validate 为准，本行只作口径差异留痕。'
+        : '邻接图里有 validate 不承认的边（结构/步骤过滤掉的连接被工具当成真连接），'
+          + '这种情况下「工具没报断连」不代表模型连得上；需先对齐口径再读其它发现。',
+      conservative ? '方向保守，可接受。' : '需对齐 supportAdj 过滤口径（结构不合格件 / 非法连接 / 步骤支撑）。');
   }
   if (statCheck.adjDiffersFromValidate) {
     add('note', 'graph-vs-validate', '真实连接图分量数 ≠ validate 口径（差异由子组件星形边/非法连接解释）', [],
@@ -617,6 +638,22 @@ function analyzeModel(file) {
   // 3) mount 声明无效
   for (const mi of mountInfo) {
     if (mi.ok) continue;
+    // 模型用 snap{on, stud, receptor} 显式给出了落点：接口真实存在，只是连接器层生不出来
+    // （姿态人仔腿侧反凸点孔、碗件中心孔；76382 甚至解析不出包围盒）。这类降为 data——
+    // 是目录/几何表达的限制，不是"假连接"。没有 snap 佐证的 mount 仍然算 defect。
+    if (mi.snap) {
+      add('data', 'mount-snap-only',
+        'mount 只有 snap 落点、连接器层不覆盖：' + mi.id + ' → ' + mi.mount,
+        [mi.id, mi.mount],
+        mi.part + ' 件 ' + mi.id + ' 声明 mount 到 ' + mi.mount + '，并以 snap 指定扣在 '
+        + (mi.snap.stud !== undefined && mi.snap.stud !== null ? '第 ' + mi.snap.stud + ' 号凸点' : '')
+        + (mi.snap.receptor !== undefined && mi.snap.receptor !== null ? '第 ' + mi.snap.receptor + ' 号底孔' : '')
+        + (mi.pose ? '（姿态 ' + mi.pose + '）' : '') + '；但 partConnectors 未给出对位连接器，邻接图建不出这条边。',
+        'validate 侧由 snap/mount 边长保证连通；爆炸图里该件按 mount 跟随父件，行为正常。'
+        + ' 真正的风险是 snap 编号写错时不会被连接器层发现——改件号/姿态后要重跑 validate。',
+        '目录限制：该接口形态（姿态人仔腿侧孔 / 碗件中心孔）没有进入连接器生成管线。');
+      continue;
+    }
     const ci = compOf.get(mi.id);
     add('defect', 'mount-unconnected', 'mount 声明未落地：' + mi.id + ' → ' + mi.mount, [mi.id, mi.mount],
       mi.kind + ' 件 ' + mi.id + '（' + mi.part + '）声明 mount 到 ' + mi.mount + '，但两者之间既没有连接器扣合，'

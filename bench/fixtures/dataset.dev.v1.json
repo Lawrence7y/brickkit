@@ -1,0 +1,237 @@
+{
+  "schema": "brickkit-eval-dataset/1",
+  "id": "dataset.dev.v1",
+  "note": "开发集（dev）夹具清单：只登记仓库内已存在的合成渲染与真实实拍夹具，全部落在 dev。留出（holdout）样本尚未采集，因此本清单的 realDataPending 为 false（有 1 个 real-photo 对象）但 holdout 缺项仍在 reasons 里如实报出；逐件真值（part-bom 及以上）只有合成基准才有，真实实拍只有外观。字段规范见 docs/eval-dataset-schema.md，待采集项见 docs/eval-dataset-collection-checklist.md。",
+  "createdAt": "2026-11-17",
+  "objects": [
+    {
+      "objectId": "cottage-synthetic-01",
+      "familyId": "cottage",
+      "sourceType": "synthetic-render",
+      "capturedAt": "2026-11-17",
+      "split": "dev",
+      "note": "合成渲染基准：由已知模型 examples/cottage.brick.json 离线正交渲染生成（preset ortho-minimal），不涉及相机拍摄，掩膜由渲染器直接给出。用途是几何回归，不能代表真实照片还原能力。",
+      "photos": [
+        {
+          "id": "flat_0",
+          "file": "bench/fixtures/cottage-photos/flat_0.png",
+          "kind": "exterior",
+          "azimuth": 0,
+          "elevation": 0,
+          "roll": 0,
+          "poseSource": "measured",
+          "split": "dev",
+          "sha256": "058edf9dbe553bb92fc16d5c21b60a39c7f017151694210fc878114f77ef5eff",
+          "maskReviewed": true,
+          "role": "appearance"
+        },
+        {
+          "id": "flat_90",
+          "file": "bench/fixtures/cottage-photos/flat_90.png",
+          "kind": "exterior",
+          "azimuth": 90,
+          "elevation": 0,
+          "roll": 0,
+          "poseSource": "measured",
+          "split": "dev",
+          "sha256": "00f6abb5542cc746f5f7b0e520187b84fcccb40fc7daa691bf59d74e343a8eeb",
+          "maskReviewed": true,
+          "role": "appearance"
+        },
+        {
+          "id": "flat_180",
+          "file": "bench/fixtures/cottage-photos/flat_180.png",
+          "kind": "exterior",
+          "azimuth": 180,
+          "elevation": 0,
+          "roll": 0,
+          "poseSource": "measured",
+          "split": "dev",
+          "sha256": "51d37e3add2ed34a48b987cd9871a4f36e6df85bb8f01e415e404129344eb9d6",
+          "maskReviewed": true,
+          "role": "appearance"
+        },
+        {
+          "id": "flat_270",
+          "file": "bench/fixtures/cottage-photos/flat_270.png",
+          "kind": "exterior",
+          "azimuth": 270,
+          "elevation": 0,
+          "roll": 0,
+          "poseSource": "measured",
+          "split": "dev",
+          "sha256": "941ac54b79fcb1d191cfd9c11ba15ced0e71e720c4a5bac233af448b45f8c80d",
+          "maskReviewed": true,
+          "role": "appearance"
+        },
+        {
+          "id": "top",
+          "file": "bench/fixtures/cottage-photos/top.png",
+          "kind": "exterior",
+          "azimuth": 0,
+          "elevation": 88,
+          "roll": 0,
+          "poseSource": "measured",
+          "split": "dev",
+          "sha256": "8998d1d2c0031232e10d691bf08cee50447f22d1a18fe3c590bc54a455655862",
+          "maskReviewed": true,
+          "role": "appearance"
+        }
+      ],
+      "truth": {
+        "level": "part-bom",
+        "source": "synthetic-render-of-known-model",
+        "modelPath": "examples/cottage.brick.json",
+        "note": "真值来自渲染前的源模型，因此件号/数量/连接都是精确的；这条真值只对合成基准成立，不能外推到真实照片。"
+      }
+    },
+    {
+      "objectId": "mecha-synthetic-01",
+      "familyId": "mecha",
+      "sourceType": "synthetic-render",
+      "capturedAt": "2026-11-17",
+      "split": "dev",
+      "note": "合成渲染基准：由已知模型 examples/mecha.brick.json 离线正交渲染生成（preset ortho-minimal），用于机甲类 SNOT/机关结构的几何回归，不涉及相机拍摄。",
+      "photos": [
+        {
+          "id": "flat_0",
+          "file": "bench/fixtures/mecha-photos/flat_0.png",
+          "kind": "exterior",
+          "azimuth": 0,
+          "elevation": 0,
+          "roll": 0,
+          "poseSource": "measured",
+          "split": "dev",
+          "sha256": "6dd7280c91744b02e2b7b40d9fd26f9913ed5f50d5a2db3f35c45d6ce978ae64",
+          "maskReviewed": true,
+          "role": "appearance"
+        },
+        {
+          "id": "flat_90",
+          "file": "bench/fixtures/mecha-photos/flat_90.png",
+          "kind": "exterior",
+          "azimuth": 90,
+          "elevation": 0,
+          "roll": 0,
+          "poseSource": "measured",
+          "split": "dev",
+          "sha256": "a9ff3e41ea66875ddfd979e7661588839317ec0932ab7e0da44eb2adec89c1fd",
+          "maskReviewed": true,
+          "role": "appearance"
+        },
+        {
+          "id": "flat_180",
+          "file": "bench/fixtures/mecha-photos/flat_180.png",
+          "kind": "exterior",
+          "azimuth": 180,
+          "elevation": 0,
+          "roll": 0,
+          "poseSource": "measured",
+          "split": "dev",
+          "sha256": "a814299c334878d794ba513741f956ca4c8102800459eefc74ffe18d3e4a52a1",
+          "maskReviewed": true,
+          "role": "appearance"
+        },
+        {
+          "id": "flat_270",
+          "file": "bench/fixtures/mecha-photos/flat_270.png",
+          "kind": "exterior",
+          "azimuth": 270,
+          "elevation": 0,
+          "roll": 0,
+          "poseSource": "measured",
+          "split": "dev",
+          "sha256": "69f97710e50b80a3c75581f0923eaddf8a769cdcde6be9c50ec141628d826525",
+          "maskReviewed": true,
+          "role": "appearance"
+        },
+        {
+          "id": "top",
+          "file": "bench/fixtures/mecha-photos/top.png",
+          "kind": "exterior",
+          "azimuth": 0,
+          "elevation": 88,
+          "roll": 0,
+          "poseSource": "measured",
+          "split": "dev",
+          "sha256": "b4cbff05953d3707ac7d8f751a7af198051fbd3fffcae4352846d4cf8fa5d982",
+          "maskReviewed": true,
+          "role": "appearance"
+        }
+      ],
+      "truth": {
+        "level": "part-bom",
+        "source": "synthetic-render-of-known-model",
+        "modelPath": "examples/mecha.brick.json",
+        "note": "真值来自渲染前的源模型；机甲含侧装与机关，可用来报连接图级指标，但仍只对合成基准成立。"
+      }
+    },
+    {
+      "objectId": "lantern-real-gt4",
+      "familyId": "lantern",
+      "sourceType": "real-photo",
+      "capturedAt": "2026-11-17",
+      "split": "dev",
+      "note": "真实实拍（4 张：底座端面、棚顶端面、两张对向侧面平视）。照片与 sha256 取自 examples/lantern.photos.gt.json 的既有登记，subject 主体框为实测值；但掩膜尚未逐张人工确认，因此 maskReviewed 如实登记为 false（校验会报 mask-not-reviewed 警告）。没有逐件真值。",
+      "photos": [
+        {
+          "id": "lantern_gt_base_ortho",
+          "file": "examples/lantern-photos-gt/lantern_gt_base_ortho.jpg",
+          "kind": "exterior",
+          "azimuth": 225,
+          "elevation": -90,
+          "roll": 270,
+          "poseSource": "measured",
+          "split": "dev",
+          "sha256": "d29906d10b1bef5f5cde4130980259e43155dc0764967fc5fa49970ecacf9048",
+          "maskReviewed": false,
+          "role": "appearance"
+        },
+        {
+          "id": "lantern_gt_side_flat_1",
+          "file": "examples/lantern-photos-gt/lantern_gt_side_flat_1.jpg",
+          "kind": "exterior",
+          "azimuth": 45,
+          "elevation": 0,
+          "roll": 270,
+          "poseSource": "measured",
+          "split": "dev",
+          "sha256": "5a44dc34ba76fab0ad921cadbab60098ed40506f6d8d107c4ed31a10d3c8425a",
+          "maskReviewed": false,
+          "role": "appearance"
+        },
+        {
+          "id": "lantern_gt_top_ortho",
+          "file": "examples/lantern-photos-gt/lantern_gt_top_ortho.jpg",
+          "kind": "exterior",
+          "azimuth": 135,
+          "elevation": 90,
+          "roll": 180,
+          "poseSource": "measured",
+          "split": "dev",
+          "sha256": "4fc17d6a650d20440ba554f3497ad13e341970a470291e6206928f64ec2503d2",
+          "maskReviewed": false,
+          "role": "appearance"
+        },
+        {
+          "id": "lantern_gt_side_flat_2",
+          "file": "examples/lantern-photos-gt/lantern_gt_side_flat_2.jpg",
+          "kind": "exterior",
+          "azimuth": 225,
+          "elevation": 0,
+          "roll": 270,
+          "poseSource": "measured",
+          "split": "dev",
+          "sha256": "3169dd2788fc4efcf2b1ecf5899c1cc220997e881721f09a594752308b1feb4b",
+          "maskReviewed": false,
+          "role": "appearance"
+        }
+      ],
+      "truth": {
+        "level": "appearance-only",
+        "source": "manual-photo-set-without-part-bom",
+        "note": "无逐件真值：没有件号/颜色/数量记录，也没有连接图或拼搭步骤；只能报外观指标与过程指标，不能报逐件正确率。逐件真值列为待采集项。"
+      }
+    }
+  ]
+}

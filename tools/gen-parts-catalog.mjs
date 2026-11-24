@@ -314,6 +314,20 @@ for (const f of files) {
   let topStudCount = 0;
   for (const [key, lys] of cellLys) for (const ly of lys) if (lyTop(ly)) { topStudCount++; break; }
   topStudCount += offGridStuds.filter((s) => s.length === 2).length;
+  // 2026-11 修复（50745 轮拱类）：`lyTop` 只认「凸点高度 ≈ 目录 h」，而 h 由整体 bbox 推出。
+  // 当零件有局部唇边/装饰突起高过顶面时（50745 拱唇顶在 ly≈7.5，真正的顶面在 ly=5），
+  // h 被撑大，位于真实顶面（ly=5）的 4 颗标准顶凸点被误判成 interiorStuds，
+  // 连带 hasTopSemantics 失真。补一条「绝对高度」判据：全体格内凸点若集中在同一个最高档
+  // （容差 0.5 片）且该档不高于 h+0.5，说明它们就是顶面凸点（本体内部而非悬空）。
+  // 注意：这条只影响 hasTopSemantics 判定，不改变 studCells 的 ly 写法，避免字节级回归。
+  if (!topStudCount) {
+    const allGridLys = [];
+    for (const [, lys] of cellLys) for (const ly of lys) allGridLys.push(ly);
+    if (allGridLys.length) {
+      const maxLy = Math.max(...allGridLys);
+      if (allGridLys.every((ly) => Math.abs(ly - maxLy) <= 0.5) && maxLy <= h + 0.5) topStudCount += 1;
+    }
+  }
   if (interiorStuds) keptByMode.interiorStuds = (keptByMode.interiorStuds || 0) + interiorStuds;
   if (subGrid) keptByMode.subGridClamped++;
 
@@ -420,22 +434,87 @@ for (const f of files) {
   //   偶数网格的中心管即交界管，由展开覆盖；半格位中心受体会产生非整数扣合坐标，见审计 3299 回归）。
   // .dat 无反孔图元时不猜：先写空数组并记 antistudUnmeasured，待 studCount===0 分支按件族分类
   // （禁用维持空数组 / antistudSource:'assumed' 保守恢复引擎默认满格），三类策略详见该分支注释。
+  //
+  // 管口高度（2026-11 回修，本分支唯一改判）：底孔的受力面是**管口**，不是 .dat 实例原点。
+  //   旧判据 `c.pos[1] < bodyBottomY - 8` 只认「实例原点离底面 ≤1 片」，而官方 .dat 有两类摆法：
+  //     · 原点贴底面、管子朝上伸进本体（普通砖板底腔）→ 旧判据恰好成立；
+  //     · 原点在内腔顶壁、管子朝下伸到管口（3001 类反孔管 yScale<0）→ 旧判据把它当「太高」误丢；
+  //     · 管口本就抬高：管子装在 INVERTNEXT 内腔里，管口比零件最低点高若干片（50745 轮拱：管口在 2 片高处）。
+  //   故改判「底管朝下的那一端」`mouthY = max(实例原点 y, 管子世界盒 max y)`（LDraw +y 向下），
+  //   `mouthLy = (bodyBottomY - mouthY)/8` 即管口离零件底面的片数，写进 antistudCells 第三位。
+  //   管口落在本体高度之外（比底面还低=外凸端头/装反，或高过顶面）一律不收——这是旧的
+  //   `continue` 真正的防护对象（防止把装饰/内部结构上的反孔图元当底面受体），改由高度区间表达。
+  //   抬高的管口（mouthLy>0.25）另需证明「真的朝下开着」：该格双向高度图的 floor（本格自底面往上
+  //   第一层材料的高度）必须与管口同高，即 stud 能从下方进入这个内腔；否则管子埋在实体里（例如
+  //   悬空梁内部的加强管、装在内腔顶壁却朝上的管子）→ 丢弃并计 antiCavityRejected。
   const hasTopSemantics = bracket.dir || topStudCount > 0;
+  // 2026-11 修复（50745 轮拱类）：有顶凸点的零件默认不写实测底孔（保持引擎满格默认），
+  // 但若 .dat 里存在**抬高到本体内部的底管**（INVERTNEXT 内腔里的 stud3/stud4，管口离底面 >0.25 片），
+  // 这类管口是明确的「内凹底腔反孔」证据，不能因顶面有凸点就整段跳过。
+  // 判据：只走「抬高管口」路径（mouthLy > 0.25），其余（mouthLy≤0.25 的普通底管）仍按旧逻辑忽略，
+  // 从而不影响既有 4600+ 件的 antistudCells 结果。
+  const hasRaisedTube = antistuds.some((c) => {
+    const cwb = instanceWorldBox(c.prim, c.M, c.pos, readLib);
+    const mouthY = cwb ? Math.max(c.pos[1], cwb.max[1]) : c.pos[1];
+    const mouthLy = r2((bodyBottomY - mouthY) / 8);
+    return mouthLy > 0.25 && mouthLy <= h - 0.25;
+  });
   let antistudUnmeasured = false;
-  if (!hasTopSemantics && category !== 'tile') {
+  if ((!hasTopSemantics || hasRaisedTube) && category !== 'tile') {
     const cellSet = new Map();
+    // 管口高度图（按需计算：只有出现「抬高管口」的件才需要，避免给全场零件加开销）
+    let cavityHm = null;
+    const cavityFloorLy = (i, k) => {
+      if (!cavityHm) {
+        const skipShell = (base) => PROTRUSION_PRIMITIVES.has(base) || STUD_PRIMITIVES.has(base)
+          || ANTISTUD_PRIMITIVES.has(base) || base.startsWith('stug');
+        try {
+          const shell = bboxFromText(text, readLib, { skipInstance: skipShell }) || bodyBox;
+          cavityHm = heightMapColumns(text, readLib, {
+            size: [sx, sz], bodyBottomY, min: shell.min, max: shell.max, sub: 2, skipPrim: skipShell,
+          });
+        } catch (e) {
+          cavityHm = { floor: new Map() };   // 高度图不可用 → 抬高管口无法取证，按不可开处理
+        }
+      }
+      const v = cavityHm.floor.get(`${i},${k}`);
+      return typeof v === 'number' ? v : null;
+    };
     for (const c of antistuds) {
-      if (c.pos[1] < bodyBottomY - 8) continue;
+      const cwb = instanceWorldBox(c.prim, c.M, c.pos, readLib);
+      const mouthY = cwb ? Math.max(c.pos[1], cwb.max[1]) : c.pos[1];
+      const mouthLy = r2((bodyBottomY - mouthY) / 8);
+      if (mouthLy < -0.25 || mouthLy > h - 0.25) continue;
+      // 有顶凸点的件只因 hasRaisedTube 才进到本分支：此时只收「抬高的内腔底管」，
+      // 普通贴底底管（mouthLy≤0.25）仍归引擎默认满格处理，保证既有件结果逐字节不变。
+      if (hasTopSemantics && mouthLy <= 0.25) continue;
       const fi = (c.pos[0] - bodyBox.min[0]) / 20 - 0.5, fk = (bodyBox.max[2] - c.pos[2]) / 20 - 0.5;
       const nearI = Math.round(fi), nearK = Math.round(fk);
       const iCells = Math.abs(fi - nearI) <= 0.35 ? [nearI] : [Math.floor(fi), Math.floor(fi) + 1];
       const kCells = Math.abs(fk - nearK) <= 0.35 ? [nearK] : [Math.floor(fk), Math.floor(fk) + 1];
-      for (const i of iCells) for (const k of kCells) if (i >= 0 && i < sx && k >= 0 && k < sz) cellSet.set(`${i},${k}`, [i, k]);
+      const cells = [];
+      for (const i of iCells) for (const k of kCells) if (i >= 0 && i < sx && k >= 0 && k < sz) cells.push([i, k]);
+      if (!cells.length) continue;
+      if (mouthLy > 0.25) {
+        // 抬高管口：每一格都必须是「该格下表面就在管口高度」的开口格
+        const open = cells.every(([i, k]) => {
+          const fl = cavityFloorLy(i, k);
+          return fl !== null && Math.abs(fl - mouthLy) <= 0.5;
+        });
+        if (!open) { keptByMode.antiCavityRejected = (keptByMode.antiCavityRejected || 0) + 1; continue; }
+        for (const [i, k] of cells) cellSet.set(`${i},${k}@${mouthLy}`, [i, k, mouthLy]);
+      } else {
+        for (const [i, k] of cells) if (!cellSet.has(`${i},${k}`)) cellSet.set(`${i},${k}`, [i, k]);
+      }
     }
     if (cellSet.size) {
       connExtra.antistudCells = [...cellSet.values()];
       connExtra.antistudSource = 'measured';
       keptByMode.antiMeasured++;
+    } else if (hasTopSemantics) {
+      // 有顶凸点的件只因 hasRaisedTube 才进来；没收到任何抬高底管时不要写空数组——
+      // 空数组会被引擎读成「该件明确没有底腔反孔」，与旧行为（默认满格）冲突。
+      // 什么都不写，让引擎走默认路径。
     } else {
       connExtra.antistudCells = [];
       antistudUnmeasured = true;
