@@ -34,14 +34,15 @@ const codes = (r) => r.errors.map((e) => e.code);
 const warnCodes = (r) => r.warnings.map((w) => w.code);
 
 /* ---------------------------------------------------------------- extract-plan */
-test('extract-plan：60239 真实数据 → 40 步 / 91 件 / main 单子模型，零件总数守恒', () => {
+test('extract-plan：60239 真实数据 → 47 步 / 91 件 / 4 个子模型，零件总数守恒', () => {
   const plan = planOnce();
   assert.equal(plan.format, PLAN_FORMAT);
   assert.equal(plan.version, PLAN_VERSION);
   assert.equal(plan.meta.setId, '60239');
-  assert.equal(plan.submodels.length, 1);
-  assert.equal(plan.submodels[0].id, 'main');
-  assert.equal(plan.steps.length, 40);
+  assert.equal(plan.submodels.length, 4);
+  assert.deepEqual(plan.submodels.map((s) => s.id), ['main', 'rear-bumper', 'rear-body', 'front-bumper']);
+  // v3 说明书按官方步骤重构后，实际产出的步号是 47 个（步骤 1..51 中部分跳号）。
+  assert.equal(plan.steps.length, 47);
   const stepTotal = plan.steps.reduce((a, s) => a + s.parts.reduce((b, p) => b + p.qty, 0), 0);
   const subTotal = plan.submodels.reduce((a, s) => a + s.bom.reduce((b, p) => b + p.qty, 0), 0);
   assert.equal(stepTotal, 91);
@@ -72,10 +73,10 @@ test('extract-plan：页码口径诚实——顺序均摊的一律 assumed + not
   for (const s of plan.steps) assert.ok(typeof s.note === 'string' && s.note.includes('第'), `步骤 ${s.n} 缺页码来源说明`);
 });
 
-test('extract-plan：没有 --poses 时视角标 assumed；模型无子组件归属时全部归 main 并写 assumption', () => {
+test('extract-plan：没有 --poses 时视角标 assumed；记录子模型来源 assumption', () => {
   const plan = planOnce();
   assert.ok(plan.steps.every((s) => s.poseConfidence === 'assumed'));
-  assert.ok(plan.assumptions.some((a) => a.includes('全部零件归入 main')));
+  assert.ok(plan.assumptions.some((a) => a.includes('来自模型自身') || a.includes('全部零件归入 main')));
   assert.equal(plan.submodels[0].attachStep, null);
 });
 
@@ -87,18 +88,18 @@ test('extract-plan：--from-pages 缺省时 page 全 null、pageMapping.method=n
 });
 
 test('extract-plan：--assign 显式切分 main + 子模型，区间取成员步骤 min..max，件数守恒', () => {
-  // 60239 没有天然子组件 → 用 --assign 把 step>=33 的件划给 sub-rear（尾部装配）
-  const rear = model.parts.filter((p) => p.step >= 33).map((p) => p.id);
-  const assign = { submodels: [{ id: 'main', label: '主干' }, { id: 'sub-rear', label: '尾部总成', attachStep: 46 }] };
+  // 显式 override 把 step>=20 的件划给 sub-rear（尾部装配）
+  const rear = model.parts.filter((p) => p.step >= 20).map((p) => p.id);
+  const assign = { override: true, submodels: [{ id: 'main', label: '主干' }, { id: 'sub-rear', label: '尾部总成', attachStep: 52 }] };
   assign.assign = Object.fromEntries(rear.map((id) => [id, 'sub-rear']));
   const plan = extractPlan({ model, modelFile: MODEL, manifest, manifestFile: MANIFEST, bom, bomFile: BOM, assign });
   const ids = plan.submodels.map((s) => s.id);
   assert.deepEqual(ids.sort(), ['main', 'sub-rear']);
   const sub = plan.submodels.find((s) => s.id === 'sub-rear');
   assert.equal(sub.bom.reduce((a, p) => a + p.qty, 0), rear.length);
-  assert.equal(sub.attachStep, 46);
-  assert.equal(sub.steps[0], 33);
-  assert.equal(sub.steps[1], 45);
+  assert.equal(sub.attachStep, 52);
+  assert.equal(sub.steps[0], 20);
+  assert.equal(sub.steps[1], 51);
   assert.equal(plan.submodels.reduce((a, s) => a + s.bom.reduce((b, p) => b + p.qty, 0), 0), 91);
   const r = checkPlan(plan, { bom, model });
   assert.equal(r.ok, true, `预期的 plan 应自洽：${JSON.stringify(r.errors)}`);
@@ -106,7 +107,7 @@ test('extract-plan：--assign 显式切分 main + 子模型，区间取成员步
 
 test('extract-plan：扁平映射形式的 --assign 也可用（{partId: submodelId}）', () => {
   const acc = model.parts.filter((p) => p.step === 1).slice(0, 3).map((p) => p.id);
-  const plan = extractPlan({ model, modelFile: MODEL, assign: Object.fromEntries(acc.map((id) => [id, 'accessories'])) });
+  const plan = extractPlan({ model, modelFile: MODEL, assign: { override: true, assign: Object.fromEntries(acc.map((id) => [id, 'accessories'])) } });
   const sub = plan.submodels.find((s) => s.id === 'accessories');
   assert.ok(sub, `应生成 accessories 子模型，实际 ${plan.submodels.map((s) => s.id)}`);
   assert.equal(sub.bom.reduce((a, p) => a + p.qty, 0), acc.length);
@@ -276,6 +277,7 @@ test('坏 plan ②b：只在 steps 侧多件 → plan-step-sum-mismatch 报差�
 
 test('坏 plan ③：子模型区间重叠 → plan-step-overlap（main 与非 main 重叠除外）', () => {
   const p = clone(planOnce());
+  p.submodels = [{ id: 'main', label: '主干', steps: [1, 51], attachStep: null, bom: [] }];
   p.submodels.push({ id: 'sub-a', label: 'A', steps: [5, 20], attachStep: 21, bom: [] },
     { id: 'sub-b', label: 'B', steps: [15, 30], attachStep: 31, bom: [] });
   const r = checkPlan(p, {});
@@ -285,6 +287,7 @@ test('坏 plan ③：子模型区间重叠 → plan-step-overlap（main 与非 m
 
   // main [1,45] 与 sub-a 重叠不报（例外）
   const p2 = clone(planOnce());
+  p2.submodels = [{ id: 'main', label: '主干', steps: [1, 51], attachStep: null, bom: [] }];
   p2.submodels.push({ id: 'sub-a', label: 'A', steps: [5, 20], attachStep: 21, bom: [] });
   assert.equal(codes(checkPlan(p2, {})).includes('plan-step-overlap'), false);
 });
@@ -312,10 +315,10 @@ test('CLI：extract-plan 写盘 + check-plan 退出码 0（真实 60239），坏
   assert.equal(ex.status, 0, ex.stderr || ex.stdout);
   const res = JSON.parse(ex.stdout.trim().split('\n').pop());
   assert.equal(res.ok, true);
-  assert.equal(res.stats.steps, 40);
+  assert.equal(res.stats.steps, 47);
   assert.equal(res.stats.stepsTotalParts, 91);
-  assert.equal(res.stats.submodels, 1);
-  assert.equal(res.stats.assumedPages, 40);
+  assert.equal(res.stats.submodels, 4);
+  assert.equal(res.stats.assumedPages, 47);
   assert.ok(fs.existsSync(planFile));
   assert.equal(readJSON(planFile).format, PLAN_FORMAT);
 

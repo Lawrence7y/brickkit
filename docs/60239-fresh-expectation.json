@@ -1,0 +1,74 @@
+{
+  "schema": "brickkit-60239-fresh-expectation",
+  "version": "1.0.0",
+  "setId": "60239-1",
+  "lockedAt": "2026-11-09",
+  "lockedBefore": "--round initial",
+  "lockedBy": "subagent 底层优化与独立重建准备",
+  "note": "expectation 锚在初轮前锁定并锚定哈希（docs/60239-fresh-expectation.sha256）。--round remedy 不得修改本文件或其哈希，不得改变 rubric / 扣分 / 硬失败规则。",
+  "officialSources": {
+    "manualPdf": "assets/instructions-lego/60239_book1.pdf",
+    "manualUrl": "https://www.lego.com/cdn/product-assets/product.bi.core.pdf/6283855.pdf",
+    "manualPagesDir": "out/manual-pages/60239",
+    "manualPagesManifest": "examples/60239/manual-pages.manifest.json",
+    "manualPageCount": 36,
+    "bom": "examples/60239.bom.json",
+    "plan": "examples/60239.plan.json",
+    "planNote": "40 步 / 60 条零件行 / 91 件，pageMapping 为 even-split 均摊（pageConfidence=assumed），逐步零件清单来自说明书文字层；允许作为『官方说明书/BOM』输入，但不得当作已核对的逐页视觉证据。",
+    "officialGeometry": "catalog/ldraw/parts/*.dat + catalog/ldraw/verification.json（LDraw 官方零件库镜像，CC BY 2.0/4.0）",
+    "catalogCurated": "catalog/parts.json",
+    "catalogExt": "catalog/parts-ldraw.json",
+    "colors": "catalog/parts.json 内 colors 表"
+  },
+  "bomBaseline": {
+    "expectedPartInstances": 91,
+    "expectedDistinctParts": 52,
+    "reconcile": "逐 (件号,颜色) 数量：缺 0 多 0；BOM 来源为官方说明书 page-35 零件总览文字层 + Brickset 第二来源对账。",
+    "knownSubstitutions": [
+      "21023 印刷人仔头 → 3626b 素头",
+      "35279 挡风玻璃 → 57783 同设计件",
+      "24741 印刷斜砖 → 85984 素斜砖"
+    ],
+    "knownDelta": "官方盒内 92 件 / 说明书清单合计 91 件（差 -1，来源无法判定，bom.json crossCheck.delta=-1）。验收以说明书清单 91 件为准。"
+  },
+  "hardFailureDefinition": {
+    "triggers": [
+      "validate 出现任何 errors（含 sixAuditCodes 任一非 0）",
+      "六结构审计 code 非 0（seam-disconnected / vertical-through-seam / cantilever-single-stud / stud-intrusion / hinge-overconstrained / mech-collision）",
+      "缺 BOM 或 BOM 对账未完成",
+      "未完成清洁重建（import 旧 60239 生成模块 / 加载旧模型 / 复用渲染/校准/bake 缓存或旧报告 / 未从全新空目录重建）"
+    ],
+    "cap": 59,
+    "qualified": false,
+    "rule": "rawScore 照记，finalScore = min(rawScore, 59)，标『不合格』。"
+  },
+  "hardFailAuditCodes": [
+    "seam-disconnected", "vertical-through-seam", "cantilever-single-stud",
+    "stud-intrusion", "hinge-overconstrained", "mech-collision"
+  ],
+  "cleanRebuildRules": {
+    "generator": "scripts/gen-60239-from-manual-fresh.mjs",
+    "forbiddenImports": ["scripts/modules/60239-", "scripts/gen-60239.mjs", "scripts/gen-60239-old.mjs", "scripts/gen-60239-stage"],
+    "forbiddenInputs": ["examples/60239.brick.json", "examples/60239.fixed.brick.json", "examples/60239.stage1.brick.json", "examples/60239.stage2.brick.json", "*.viewer.html (旧)", "out/60239-*/ (旧报告/渲染/校准/bake 缓存)"],
+    "allowedInputs": ["官方说明书 PDF / page 图 / page manifest", "examples/60239.bom.json", "examples/60239.plan.json", "catalog/*", "src/core/builder.js", "src/core/core.js（mergeCatalogParts/snapPart/validate/partBoxes/partConnectors/studIntrusionFindings）", "src/core/contact-solver.js", "src/core/part-pose.js", "src/core/rest-support.js", "src/ldraw/* 官方镜像"],
+    "noHandDecimal": "禁止手算/捏造悬空小数坐标；所有坐标由 builder.add(at:整数) / snapPart(on,stud,receptor) / findCandidates / solveRestContacts 反解得到。",
+    "noZeroWarningSubstitute": "不得用『最近零警告候选』替换说明书正确原位；未能合法落位的件必须在 buildTrace 标 unresolved 并如实扣分。"
+  },
+  "noRealPhotos": {
+    "statement": "仓库无 60239 实拍多角度照片集（out/60239-photos-selftest.json 仅 1 张 page-01.png self render control，check-photos → complete:false）。欠缺实拍不伪造 diff；V1..V4 由独立评分员按官方说明书页与本轮真实 render 人工视觉对账打分，明确『非实拍量化』；不填 overall.score / structuralGate.passed 为通过。",
+    "diff": "不运行；visualGate.executed=false, passed=null。"
+  },
+  "independentScorer": {
+    "rule": "最终由独立评分员看真实图片与官方说明书页评分，生成器作者不自评。runner 产出 report.json 含逐项 evidence/扣分/rawScore/finalScore/qualified/hardFailures。",
+    "noSelfScore": true
+  },
+  "remedyPolicy": {
+    "onceOnly": "--round remedy 全项目只允许执行一次，记录持久 ledger（out/60239-fresh-evaluation/.round-ledger.json），并以 remedy-* 目录存在性交叉校验；不能重名/删 ledger 绕过。",
+    "stopAfterSecond": "第二轮结果无论好坏都停止并评分，不得追加第三轮或重开工作流绕过限制。",
+    "rubricImmutable": "补救不可改变 rubric / expectation 及其哈希。"
+  },
+  "scoringAnchors": {
+    "unknownCap": "任何未知/未验证/未执行项，对应子项按该子项满分的一半封顶；缺人仔或可见布局未完成按项扣分，不能全部靠 tests 满分。",
+    "visual": 40, "physics": 30, "manual": 20, "delivery": 10, "total": 100
+  }
+}

@@ -95,7 +95,7 @@ test('P0-1 浏览器：非法文件不替换当前模型，合法文件正常替
     const errs = [];
     page.on('pageerror', (e) => errs.push(String(e)));
     await page.goto(pathToFileURL(dist).href, { waitUntil: 'load' });
-    await page.waitForFunction(() => window.brickkit?.state?.model, null, { timeout: 60000 });
+    await page.waitForFunction(() => document.body.dataset.boot === 'ready' && window.brickkit?.state?.model, null, { timeout: 60000 });
 
     const snapshot = () => page.evaluate(() => ({
       parts: window.brickkit.state.model.parts.length,
@@ -112,14 +112,14 @@ test('P0-1 浏览器：非法文件不替换当前模型，合法文件正常替
     await page.setInputFiles('#file', write('syntax.json', '{ "format": "brickbuild", "parts": ['));
     await page.waitForTimeout(800);
     assert.deepEqual(await snapshot(), before, '语法错误后当前模型必须原样保留');
-    assert.match((await toastText()).text, /无法读取/);
+    assert.match((await toastText()).text, /无法导入|JSON格式错误/);
 
     // ② 结构非法（未知零件 + 损坏件混合）
     await page.setInputFiles('#file', write('mixed.brick.json', mk([P('ok', { part: '3001' }), P('bad', { at: [2, 0] })])));
     await page.waitForTimeout(800);
     assert.deepEqual(await snapshot(), before, '混合输入必须整体拒绝，不得部分替换');
     const t2 = await toastText();
-    assert.match(t2.text, /未打开/, '必须明确告知未打开');
+    assert.match(t2.text, /无法导入|未打开/, '必须明确告知未打开');
     assert.match(t2.bad, /bad/, '提示应为错误样式');
 
     // ③ 空 parts

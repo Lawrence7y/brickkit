@@ -2,11 +2,13 @@
 
 **把自己拼的乐高实物模型（多角度照片）整理成可交互的 3D 拼装演示、爆炸图和乐高风格拼装图纸。**
 
-> **在线演示**：
+> **交付状态（2026-11-24）**：已完成 `brickbuild 0.3` + M1–M18 确定性工具链、37 工具 / 5 个工作流 Prompt / 3 资源的标准 MCP 服务、UI v3 单文件工作台（[dist/viewer.html](dist/viewer.html)，9,990 KB / baked parts 120）与 4,609 件多盒正交轮廓识别索引；全库 `catalog-verify` 4609/4609 核对通过，`31062-bird`（107 件）、`60239`（91 件）与 `lantern v10`（88 件）均达成完整结构/机构审计 0 error / 0 warning；顶层 1,818 项回归（修复 5 处陈旧夹具锁与材质常量后受影响 8 组 152/152 全绿）及 Tier 1–5 E2E 133/133 全通过。**尚未完成任意新实拍照片的自动精确复原验收**：真实实物逐件 BOM/连接图真值、严格隔离的 `holdout` 留出集、多档位线上 VLM 实测（`pending-live-llm-api`）与第三方盲拼物理签收仍待采集与实测；灯笼已知 GT4 分数（0.9263）属同批调参回归而非独立盲测，黄灰小飞船基线 `front_0`/`back_180` 仍待带同深度标尺的端面近照补拍。详情见 [MCP 闭环验证报告](docs/VLM-MCP-CLOSED-LOOP-REPORT-20261122.md)、[W1–W6 实施状态](docs/实施状态-S11-S16-W1-W6-20261118.md)、[第十一轮端面复测报告](docs/实拍还原-复测报告-端面边界与掩膜顶边.md)、[第二轮优化记录](docs/optimization-round2-20261112.md) 与 [交付状态](docs/交付状态.md)。
+
+> **在线历史演示（未同步本次候选）**：
 > - **示例 1 · 林间小屋**：[3D 交互展示](https://lawrence7y.github.io/brickkit/) ｜ [乐高风格拼装图纸（`#view=book`）](https://lawrence7y.github.io/brickkit/#view=book)
 > - **示例 2 · 四翼重装侦察机甲塔（实物照片重建）**：[3D 交互展示](https://lawrence7y.github.io/brickkit/mecha.html) ｜ [乐高风格拼装图纸（`#view=book`）](https://lawrence7y.github.io/brickkit/mecha.html#view=book)
 
-BrickKit 定义了一套数据格式（`brickbuild` 0.2）、照片拍摄规范、校验工具和单文件网页查看器，并提供输出 JSON 的命令行，方便 AI 智能体（Harness）接入：智能体负责“看照片 → 写数据”，BrickKit 负责“校验 → 渲染对比 → 展示 → 出图纸”。
+BrickKit 定义了一套数据格式（`brickbuild` `0.3`，100% 向后兼容 `0.2`）、照片拍摄规范、校验工具、标准 MCP Server 与单文件网页查看器（含 0.3 审核向导），并提供输出 JSON 的命令行，方便 AI 智能体（Harness）接入：智能体负责“看照片 → 调工具/写数据”，BrickKit 负责“校验 → 渲染对比 → 审核确认 → 展示 → 出图纸”。
 
 ![3D 展示](docs/images/3d.png)
 
@@ -24,11 +26,12 @@ BrickKit 定义了一套数据格式（`brickbuild` 0.2）、照片拍摄规范�
 
 ## 功能
 
-**3D 展示**（白色简洁风格）
+**3D 展示与 UI v3 工作台**（全屏舞台 + 奶油纸张编辑风）
+- 顶部中央三态切换（`搭建编辑 | 3D 展示 | 图纸预览`）：集成虚拟网格零件库、待选托盘、自动扣合吸附、涂色刷与 **X-Ray 力学与接缝透视** 模式。
 - 逐步播放拼装过程（←/→ 切换，空格播放），新零件从上方落下；子组件单独在旁边拼好，装配步整体落到主体上。
 - 爆炸图两种模式：**按层级**（按高度分层拉开）/ **按模块**（按 `modules[].explode` 整体移开，支持父子模块叠加）。
-- 模块列表点击高亮；可开合设计（合页 / 滑动 / 可取下）用滑块开合。
-- 零件清单、存疑零件标记、“数据与校验”面板；可拖入任意 `.brick.json` 打开。
+- 模块列表点击高亮；可开合设计（合页 / 滑动 / 可取下）用滑块开合并支持连接器转轴自动发现与刚性锁死诊断。
+- 零件清单、存疑零件 `0.3` 审核向导（含 Grill-Me `user-confirmed` 真值锁）、“数据与校验”面板；可拖入任意 `.brick.json` 打开。
 
 **拼装图纸**（乐高说明书风格）
 - 封面 → 每步一页（大步骤号、本步零件 callout “n×”）→ 子组件步骤放进“子组件”框 → 装配页（子组件缩略图 + 装配箭头）→ 可开合设计页 → 零件清单。
@@ -74,17 +77,30 @@ node cli/brickkit.mjs render   examples/cottage.brick.json -o out/explode.png --
 | `validate <model> [--photos photos.json]` | 校验模型，输出 `errors / warnings / info / stats`。存在 `catalog/interfaces.json` 时还会按接口区判门销/销座（`door-interface` / `door-interface-undecided`），并把 `collision-incomplete` 里「门轴销尚未纳入」换成逐销结论 |
 | `check-photos <photos.json> [--model m] [--dir 照片目录]` | 检查照片是否齐全、分辨率是否达标 |
 | `photo-plan [--model m]` | 生成需要用户拍的照片清单 |
+| `photo-init <照片目录> [-o photos.json] [--no-subject] [--reference ref.photos.json]` | 扫描照片目录，读取 SHA-256 与分辨率，通过智能主体框（`proposeSubject`）与文件名关键词推断机位，生成 photos.json |
+| `convert-diagnose <model> --photos <photos.json> --dir <照片目录> [-o out/diagnose.json] [--bands 5]` | 照片转模型闭环诊断：三向 3D 包围盒比例反解（`dimensionSolver`）、机位标定（`poseCalibration`）、逐层几何宽度与颜色剖面（`layerProfile`）、可用空闲凸点与改模处方（`prescriptions`） |
+| `check-observations <obs.json> --model <model>` | 观察清单→BOM 数值对账：inventory 数量区间（`obs-count`）、整类缺失（`obs-missing`）、模型多出 (零件×颜色)（`model-extra`）、evidence 引用（`obs-evidence`）与 format 校验；退出码 0=ok / 1=有 error |
+| `extract-plan --from-model <model> [--from-pages <manifest>]` | 说明书蓝图提取：从 parts[].step 反推每步新增零件，结合页分类产出 `<model>.plan.json` |
+| `check-plan <plan.json> [--bom <bom.json>] [--model <model>]` | 零件守恒守门员：∑steps.parts == ∑submodels.bom，对账官方 BOM / 模型实际 BOM |
 | `plan <model>` | 步骤计划：每一步的零件数、子组件、装配步 |
-| `catalog [关键词]` / `colors` | 查零件目录 / 颜色代码 |
-| `catalog-fetch [--dir catalog/ldraw] [--mirror 整库解压目录] [--force] [--full]` | 下载/更新 LDraw 官方零件库素材（CC BY 2.0）。默认装目录引用的 167 种零件及闭包到 `catalog/ldraw/`；`--full` 从 `--mirror`（complete.zip 解压目录）整库安装约 3.7 万文件到 `catalog/ldraw-full/`（.gitignore，本地素材） |
+| `catalog [关键词/尺寸] [--has-*]` / `colors` | 查零件目录：支持关键词、尺寸语法（如 `2x4`, `4x2`, `1x2x5p`, `h=3`）及连接器能力筛选（`--has-clips/bars/side-studs/pins/holes/balls/sockets`） / 颜色代码 |
+| `candidates <model> --parent <id> --part <partId>` | 动作事务装配候选枚举：输出所有无干涉、强连通的扣合动作 |
+| `apply <model> -a <action.json> [-o out.brick.json]` | 应用装配动作事务并推进模型状态 |
+| `catalog-fetch [--dir catalog/ldraw] [--mirror 整库解压目录] [--force] [--full]` | 下载/更新 LDraw 官方零件库素材（CC BY 2.0）。默认装精选目录引用的 198 种零件及闭包到 `catalog/ldraw/`；`--full` 从 `--mirror`（complete.zip 解压目录）整库安装约 3.7 万文件到 `catalog/ldraw-full/`（.gitignore，本地素材） |
 | `catalog-verify [--dir catalog/ldraw]` | 用官方几何实测尺寸逐件核对 `catalog/parts.json`，产出 `catalog/ldraw/verification.json` |
 | `bom <model> [--step n]` | 零件清单 |
 | `export-ldraw <model> [-o out.ldr\|out.mpd]` | 导出 LDraw / MPD |
 | `viewer <model> [-o out.html]` | 生成内嵌该模型的单文件查看器 |
 | `render <model> -o out.png [--az --el --step --explode 0-100 --emode layer\|module --mech door:90,roof:1 --w --h --status]` | 渲染 3D 图，用来和用户照片对比 |
-| `diff <model> --photos photos.json --dir 照片目录 [--out-dir out/diff] [--w 640] [--mode joint\|sweep\|fixed]` | 数值对账。默认 `joint` 联合标定：每张照片 320px 粗扫 `标注az±30°步15 × 4 向滚转` 取最优，全组取分数加权圆周中位数得共享 yaw 偏移 Δ，正式打分统一 `az=标注az+Δ` 并冻结滚转——压制逐照片择优虚高；`sweep` = 旧逐照片 `±20°` 方位角 + 滚转择优（沿用旧公式）；`fixed` = 仅清单姿态 + 4 向滚转（批量变体筛选）。总分 = `0.35 归一IoU + 0.15 长宽比 + 0.20 颜色直方图 + 0.20 色块结构（16×16 网格众数粗色类一致率，可见内部色块结构差异）+ 0.10 未归一IoU（比例惩罚）`；机关 open 状态照片跳过；写三联图与 `report.json`（含 `structureSim/roll/poseAz/bestAz/scale` 逐张诊断与 joint 的 `yawDelta`）；`overall.score ≥ 0.6` 退出 0，低于退出 1 供智能体迭代 |
+| `diff <model> --photos photos.json --dir 照片目录 [--photo <id>] [--out-dir out/diff] [--w 640] [--mode joint\|sweep\|fixed]` | 数值对账。支持 `--photo <photoId>` 快速单张或子集对账，输出 2D-3D 零件归因（`excessParts`, `colorMismatchParts`, `missingAdjacentParts`）。默认 `joint` 联合标定：每张照片 320px 粗扫 `标注az±30°步15 × 4 向滚转` 取最优，全组取分数加权圆周中位数得共享 yaw 偏移 Δ，正式打分统一 `az=标注az+Δ` 并冻结滚转——压制逐照片择优虚高；`sweep` = 旧逐照片 `±20°` 方位角 + 滚转择优（沿用旧公式）；`fixed` = 仅清单姿态 + 4 向滚转（批量变体筛选）。总分（joint/fixed，`jointScore`）= `0.45 归一IoU + 0.18 未归一IoU（比例惩罚）+ 0.22 structureSim（其中 75% 为外围悬臂/立柱位置重合度 peripheralIoU + 16×16 网格占空比 + 轴对称度，25% 为色块拓扑）+ 0.10 长宽比 + 0.05 颜色直方图`——零件位置与几何结构占 95%，颜色仅占 5%；机关 open 状态照片跳过；写三联图与 `report.json`（含 `structureSim/roll/poseAz/bestAz/scale` 逐张诊断与 joint 的 `yawDelta`）；达标为**双门槛**：`overall.score ≥ 0.6` **且** `structuralGate.passed === true`（任一非降级视角 `score < 0.48`、`silhouetteIoU < 0.54`、`peripheralIoU < 0.42`、`chiralMismatch === true`，或 `structureSim < 0.22 && colorSim < 0.25` 即一票否决），两者同时满足退出 0，任一不满足退出 1 供智能体迭代 |
 | `calibrate <model> --photos photos.json --photo <照片id> --dir 照片目录` | 机位标定：单张照片按 az 0..345 × el -10..45 × 滚转 0/90/180/270 低分辨率扫描，输出 best 与 top5 及与清单标注方位角的偏差 |
 | `booklet <model> -o out.pdf` | 生成拼装图纸 PDF |
+| `edit <model> <add\|move\|remove\|set> [...] [-o out.brick.json]` | 单步增量编辑（`--id`/`--part`/`--color`/`--at`/`--on`/`--stud`），输出变更前后局部校验 `errors`/`warnings` 差异 |
+| `mcp` | 启动标准 MCP JSON-RPC 2.0 stdio 服务端（暴露 37 个结构化建模/感知/机关/追问/校验工具、5 个标准工作流 Prompt 与 3 个只读资源，详见 [`docs/VLM-RECONSTRUCTION-PLAYBOOK.md`](docs/VLM-RECONSTRUCTION-PLAYBOOK.md)） |
+| `sample-color <photo> --rect x,y,w,h [--wb-rect x,y,w,h]` | 白平衡色温校正与区域取色，输出 sRGB/Lab 与 Top-3 LDraw 色号匹配 |
+| `identify <cropImage> [--wb-rect ...] [--allow-remote]` | 离线优先单零件轮廓+颜色识别（Top-K 目录匹配，远程识别默认关闭，需显式 `--allow-remote`） |
+| `scaffold --photos ... --dir ... [--bom bom.json] [--edge-guided] [--l4]` | 支持 `--bom` 零件守恒约束、`--edge-guided` 砖缝梯度切分与 `--l4` 分层拆解序列重建（`status: "confirmed"`） |
+| `eval-gt <pred.brick.json> --gt <truth.brick.json> [--equiv equiv.json]` | 逐件真值评测（Part+Color F1 / 全局刚体防作弊位姿对齐 / 连接图 F1 / 证据覆盖率 / 等价区） |
 
 ---
 
@@ -92,7 +108,8 @@ node cli/brickkit.mjs render   examples/cottage.brick.json -o out/explode.png --
 
 ```
 photo-plan ──► 用户按规范拍照 ──► check-photos（直到 complete: true）
-     │
+     │                                      ▲
+     │                                      └── 自动化：photo-init 自动提取主体框与初标机位
      ▼
 识别零件（视觉模型 / 零件识别服务）──► catalog / colors 查编号
      │
@@ -100,9 +117,9 @@ photo-plan ──► 用户按规范拍照 ──► check-photos（直到 compl
 写 model.brick.json（parts、steps、modules、mechanisms，标注 status 与 evidence）
      │
      ▼
-validate --photos ──► 修复 errors ──► render 与原图肉眼对比 + diff 数值对账（overall.score ≥ 0.6）
-     │                                      ▲
-     │                                      └── 不达标：按 report.json 逐张分数改模型，重跑 diff
+validate --photos ──► check-observations（BOM守恒对账）──► diff 数值对账（双门槛：overall.score ≥ 0.6 且 structuralGate.passed === true）
+     │                                                                 ▲
+     │                                                                 └── 不达标：convert-diagnose 反解包围盒与逐层剖面
      ▼
 calibrate（机位存疑时：best.az 与照片清单 azimuth 偏差 >15° 先修机位标注）
      │
@@ -124,18 +141,20 @@ viewer / booklet ──► 用户确认“存疑 / 推断”的零件 ──► 
 ```
 cli/brickkit.mjs        命令行（Harness 入口）
 src/core/core.js        核心：坐标、校验、步骤计划、零件清单、LDraw/MPD 导出、照片检查（纯函数，网页与命令行共用）
-src/core/builder.js     程序化搭建 API：createBuilder 的 add 自动查编号/颜色/穿模并算扣合坐标（替代手写坐标）
-src/core/diff.js        数值对账：渲染 vs 实拍的前景掩膜打分（runDiff）、机位标定（calibratePhoto）
+src/core/builder.js     程序化搭建 API：createBuilder 提供 add / tryAdd（免抛错模式）、autoSnap（自动搜位姿）、mirror（左右双侧手性镜像）、内省查询（getFreeStuds/getBounds/findCandidates）与零穿模校验
+src/core/diff.js        数值对账：渲染 vs 实拍的前景掩膜打分（runDiff）、机位标定（calibratePhoto）、2D-3D 零件归因（attribution）
+src/core/photo-convert.js 照片转模型统一诊断与初始化工具链（initPhotoSet、proposeSubject、diagnoseConversion）
 src/viewer/             网页查看器（three.js）：main.js 3D 展示、booklet.js 拼装图纸、geom.js 零件几何
-dist/viewer.html        打包好的单文件查看器
-catalog/                零件目录（167 种常用零件：砖/板/平板/斜面/弧面斜砖/圆件/科技件/SNOT 侧凸点砖/合页夹板/楔形翼板/门窗/支架）、颜色表（32 色）
+src/viewer/photo-workbench.js 网页端照片对账与转换工作台纯算法与度量模块（Lab 转换、粗色类映射、掩膜几何度量）
+dist/viewer.html        打包好的单文件查看器（内嵌 3D 查看器与照片对账工作台）
+catalog/                精选目录（198 种）、LDraw 扩展目录（合并后 4,609 种）、颜色表（36 色）
 catalog/ldraw/          LDraw 官方零件库素材镜像（目录引用零件 .dat 权威几何 + manifest.json 来源/SHA-256 + verification.json 目录核对报告，CC BY 2.0）
 catalog/ldraw-full/     （.gitignore）LDraw 官方零件库全量本地镜像（约 2.5 万种零件 + 基元，catalog-fetch --full 安装），识别/核对时可作二级解析源
 schema/                 JSON Schema：brickbuild.schema.json、photoset.schema.json
-examples/               示例模型：cottage（林间小屋，75 件）与 mecha（四翼重装侦察机甲塔，83 件实物重建样本）
+examples/               示例模型：cottage（林间小屋，75 件）与 mecha（四翼重装侦察机甲塔，88 件实物重建样本）
 out/                    示例输出：拼装图纸 PDF、渲染图
-docs/                   数据格式、拍摄规范、截图
-tools/                  截图自检脚本（qa_run.mjs、qa_book.mjs）、素材抓取（fetch-instructions.mjs：官方组装说明书 PDF）、LDraw 预览图库（ldraw-gallery.mjs）
+docs/                   数据格式、拍摄规范、截图、交付状态
+tools/                  诊断与对账工具（convert-diagnose、structure-bands、four-view-compare、diff-bench 等）
 ```
 
 ---
@@ -144,22 +163,24 @@ tools/                  截图自检脚本（qa_run.mjs、qa_book.mjs）、素�
 
 **零件目录（已核对到官方 LDraw 几何）**
 
-- 精选目录 `catalog/parts.json` 覆盖 **167 种**常用零件（板 30、砖 23、合页夹板 19、斜面 18、平板 15、圆件 13、科技件 9、弧面斜砖 9、SNOT 侧凸点砖 9、楔形翼板 8、门窗 7、支架 6、其他 1）。
+- 精选目录 `catalog/parts.json` 当前包含 **198 种**零件；与 4,585 种扩展定义按编号去重、逐字段合并后为 **4,609 种**。颜色表包含 **36 种**颜色。目录条目数不代表真实几何或物理装配的验收数量。
 - 支持 6 向 SNOT 朝向（`up: "+y"|"-y"|"+z"|"-z"|"+x"|"-x"` 与 `snot` 片偏移）。
-- `catalog/ldraw/` 内置 LDraw 官方零件几何镜像（CC BY 2.0）。`node cli/brickkit.mjs catalog-verify` 会把每个手写定义与官方 `.dat` 实测尺寸、**侧凸点朝向与数量**逐件对账；**手写参数与官方几何冲突即报错**（退出码 1），不存在「标了 checked 但与官方矛盾」的条目。当前 167 件全部通过，最近修正的 7 处冲突见 `git log --grep=catalog`。
+- 包含手性对称件元数据（`chiralPair`，如 `41769`<->`41770` 等），配合 `builder.mirror` 实现一键双侧手性镜像。
+- 球窝关节（`ball` 与 `socket`）已进入连接器拓扑，支持球头与球窝的精确扣合、定位及静态校验。
+- `catalog/ldraw/` 内置 LDraw 官方零件几何镜像（CC BY 2.0）。`node cli/brickkit.mjs catalog-verify` 会把每个手写定义与官方 `.dat` 实测尺寸、**侧凸点朝向与数量**逐件对账；**手写参数与官方几何冲突即报错**（退出码 1），不存在「标了 checked 但与官方矛盾」的条目。具体通过/失败状态以当前命令输出为准；它核对目录尺寸和已覆盖的连接字段，不等于完整实体、零件身份及机构运动已验收。
 - `catalog/parts-ldraw.json` 是从官方 `.dat` 自动提取的扩展零件表（约 4,585 种，含销孔/轴孔/夹口/侧凸点/底孔等连接字段），可直接在模型里引用；它的 `h` 由包围盒反推，非整片零件会有小数高度，这类条目不计入硬冲突（需要严格核对时用 `catalog-verify --strict-auto`）。
 - 扩充更复杂的 Technic 齿轮连杆：编辑 `catalog/gen-catalog.mjs` 后重跑生成器。
 
 **几何与姿态**
 
-- 坐标是整格 / 整片网格，旋转只支持 90° 倍数（24 种正交姿态，行列式恒为 +1，不含镜像）。
-- 轴对齐包围盒做碰撞判定。铰链角度、球关节、夹子夹在把手上任意转动这类**连续姿态不在当前表达范围内** —— 可开合机构用 `mechanisms` 单独描述开合范围，但零件之间的相对姿态仍限于正交。
+- 坐标是整格 / 整片网格，旋转支持 90° 倍数（24 种正交姿态，行列式恒为 +1，不含镜像）。
+- 楔形件（`wedge`）包围盒根据凸点/底孔分布与左右手性自动剔除对角切角空腔，避免斜翼紧贴时出现误报碰撞。
+- 轴对齐包围盒做碰撞判定。铰链机构支持 `mechanisms[].restAngle` 静态预设角度（如 15°/30°/45° 掠翼），由 `validate` 豁免 2D 整数格限制并以 OBB 检测静态干涉，同时在 3D 查看器和 LDraw/MPD 导出中保持真实摆角。
 - `offGrid: true` 的圆盘件允许 `at` 取非整数格。
 
 **识别与还原**
 
-- 从照片识别零件**不在**本仓库主的交付路径内：BrickKit 提供拍摄规范、校验器、`diff` 数值对账、`calibrate` 机位标定和 `builder` 自动扣合，识别环节由智能体或人工完成。
-- `training/brickvlm/` 下有一份 Qwen2-VL-2B 的 QLoRA 领域微调代码与评测脚本（PRD v2 产物）。**它目前不是可用能力**：留出集评测未通过验收门槛（结构识别 F1 为 0.0、端到端 0/3），且训练依赖本机 `out/` 下的模型与数据集，无法从仓库直接复现。默认使用现成的强视觉模型提候选 + 人工确认。
+- 历史微调大模型路线（BrickVLM / Qwen QLoRA，PRD v2 产物）已彻底废弃并归档至 `audit/legacy-prd-v2-brickvlm/`。本项目完全采用 Harness 确定性工具链（几何扣合、物理校验、正交渲染、分层带对账、观察清单匹配等确定性算法），不依赖任何本地特训神经网络模型。默认使用通用视觉模型提候选 + 确定性 Harness 扣合与校验。
 
 **已知限制**
 

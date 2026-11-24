@@ -20,9 +20,18 @@ test('T2 缺口 4 件号在合并目录存在（73081/76382/11303/73200，官方
   for (const id of ['73081', '76382', '11303', '73200']) {
     const def = merged[id];
     assert.ok(def, `${id} 应在合并目录（ext 或 curated）`);
-    assert.ok(def.auto === true, `${id} 应为 LDraw 官方几何自动提取条目`);
+    // 2026-11 P16 落盘后这 4 件从「自动提取条目」升格为**精选目录手写条目**
+    // （用 .dat 一手几何补了 antistudCells / minifig 接口 / boxes 多盒）。
+    // 因此 `auto === true` 不再成立；断言改为「名录来源可追溯」：要么 auto，要么在精选目录里。
+    const fromCurated = Object.hasOwn(curated, id);
+    const fromAuto = def.auto === true;
+    assert.ok(fromCurated || fromAuto,
+      `${id} 必须来自精选目录或 LDraw 官方几何自动提取（auto=${def.auto}, curated=${fromCurated}）`);
     assert.ok(Array.isArray(def.size) && def.size.length === 2 && def.size.every((n) => n >= 1), `${id} 占地 size 合法`);
     assert.ok(Number.isInteger(def.h) && def.h >= 1, `${id} 高度 h 合法`);
+    // 合并后的条目必须带官方 .dat 实测几何字段（P16 为每件补了其中至少一项）
+    assert.ok(def.ldrawOrigin !== undefined || def.boxes !== undefined || def.minifig !== undefined,
+      `${id} 应带官方 .dat 几何字段（ldrawOrigin / boxes / minifig）`);
   }
   assert.equal(ext['73081'].kind, 'other', '73081 方向盘底座按名称归 other');
   assert.equal(ext['76382'].kind, 'minifig', '76382 人仔躯干归 minifig');

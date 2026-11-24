@@ -21,6 +21,12 @@
 - `examples/gen-lantern-v3.mjs` 与 `examples/lantern.reconstructed.v3.brick.json`。
 - `examples/gen-lantern-v4.mjs` 与 `examples/lantern.reconstructed.v4.brick.json`。
 - `examples/lantern.observations.v2.json` 与 `examples/lantern.observations.v3.json`。
+
+> 注（2026-11-05）：上面三条提到的 v2~v8 中间迭代文件（含 `gen-lantern*.mjs`、`lantern.reconstructed.v3~v8`、
+> `lantern.observations.v2~v8`、`lantern.photos.v2/v3`）**已归档至 `archive/lantern-history/`**（见该目录 README）。
+> 当前有效基线是 `examples/lantern.reconstructed.v10.brick.json` + `examples/lantern.observations.v10.json`
+> 与 `scripts/gen-lantern-v10.mjs`；`examples/lantern.reconstructed.v9.brick.json` 是刻意保留的**负样本**
+> （`test/anti-anchor-benchmark.test.mjs` 依赖），两张 v9/v10 都**没有**归档。
 - 旧模型 `examples/lantern.reconstructed.brick.json` 与旧生成脚本。
 - `out/lantern-v3/`、`out/lantern-v4/` 及已有对照、测量、报告目录。
 

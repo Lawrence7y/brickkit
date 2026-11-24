@@ -8,6 +8,8 @@ import {
   extractPhotoMask,
   extractManualMask,
   extractRenderMask,
+  prepareRender,
+  rotatePrepared,
   maskCentroid,
   maskBBox,
   maskAspect,
@@ -20,7 +22,17 @@ import {
   colorClassImage,
   gridStructureSim,
   weightedCircularMedian,
+  weightedCircularMode,
+  frameClipped,
+  circularDispersion,
   jointScore,
+  maskSymmetry,
+  computePositionMetrics,
+  evaluateStructuralGate,
+  getModelGeometries,
+  extractPhotoMaskCached,
+  getPhotoMaskCacheStats,
+  clearPhotoMaskCache,
   MANUAL_EL_FROM,
   MANUAL_EL_TO,
   MANUAL_EL_STEP,
@@ -241,6 +253,59 @@ test('extractPhotoMask：噪声背景吸收不足 → 退回中心椭圆窗并�
   assert.ok(Math.abs(fg / m.mask.length - Math.PI * 0.42 ** 2) < 0.02);   // 椭圆窗面积占比
 });
 
+/** 杂背景合成图：桌面底色 + 四条边压满高频噪声（模拟键盘/杂物贴着图像四边），
+ *  中央是彩色主体。四边建模背景会彻底失效，这是主体框通道要解决的场景。 */
+function clutteredPhotoLike() {
+  let seed = 7;
+  const rnd = () => ((seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff);
+  const img = blank(IMG, IMG);
+  fillRect(img, 0, 0, IMG, IMG, [206, 200, 186, 255]);   // 桌面底色
+  const noise = (x0, y0, w, h) => {
+    for (let y = y0; y < y0 + h; y++) for (let x = x0; x < x0 + w; x++) {
+      const o = (y * IMG + x) * 4;
+      img.data[o] = Math.floor(rnd() * 256);
+      img.data[o + 1] = Math.floor(rnd() * 256);
+      img.data[o + 2] = Math.floor(rnd() * 256);
+      img.data[o + 3] = 255;
+    }
+  };
+  noise(0, 0, IMG, 96);                 // 上边：贴着边的杂物
+  noise(0, IMG - 96, IMG, 96);          // 下边
+  noise(0, 96, 64, IMG - 192);          // 左边
+  noise(IMG - 64, 96, 64, IMG - 192);   // 右边
+  fillRect(img, 160, 160, 192, 192, [200, 30, 30, 255]);   // 主体：红方块
+  fillRect(img, 208, 208, 96, 96, [40, 120, 60, 255]);     // 主体内部一个深绿块（检验不被剥空）
+  return img;
+}
+
+test('extractPhotoMask：贴边杂物的四面噪声背景 → 单基准/多基准都救不回，退回椭圆保底', async () => {
+  const m = await extractPhotoMask(await toPng(clutteredPhotoLike()));
+  assert.equal(m.degraded, true);
+  assert.equal(m.maskPath, 'ellipse-fallback');
+});
+
+test('extractPhotoMask：同一张杂背景图给出 subject 主体框 → 走 subject-flood，掩膜形状是真轮廓（非 degraded）', async () => {
+  const buf = await toPng(clutteredPhotoLike());
+  // 主体框 = 归一化 [0.28, 0.28, 0.44, 0.44]（框住中央 224..416 的方块）
+  const m = await extractPhotoMask(buf, { subject: [0.28, 0.28, 0.44, 0.44] });
+  assert.equal(m.maskPath, 'subject-flood');
+  assert.equal(m.degraded, false);
+  // 真轮廓：紧贴 192×192 的方块，不含四周噪声，也不把内部深绿块挖空
+  const inside = (x, y) => m.mask[y * m.w + x];
+  assert.equal(inside(Math.round(0.5 * m.w), Math.round(0.5 * m.h)), 1, '主体中心（绿块）必须在掩膜内');
+  assert.equal(inside(Math.round(0.34 * m.w), Math.round(0.34 * m.h)), 1, '主体左上角必须在掩膜内');
+  assert.equal(inside(Math.round(0.05 * m.w), Math.round(0.05 * m.h)), 0, '框外噪声不应进掩膜');
+  const fg = m.mask.reduce((a, v) => a + v, 0) / m.mask.length;
+  assert.ok(Math.abs(fg - (192 * 192) / (IMG * IMG)) < 0.03, `前景占比 ${fg.toFixed(3)} 应≈方块占比`);
+});
+
+test('extractPhotoMask：subject 框给得离谱（框完全落在桌面空处）时不硬凑，退回四边通道', async () => {
+  const buf = await toPng(photoLike());
+  const m = await extractPhotoMask(buf, { subject: [0.0, 0.0, 0.05, 0.05] });   // 8×8 有效框 → 太小于下限
+  assert.notEqual(m.maskPath, 'subject-flood');
+  assert.equal(m.degraded, false);   // 干净背景本来就走单基准，不受影响
+});
+
 test('extractRenderMask：渲染图 90° 旋转等价于相机滚转，掩膜长宽比互换（躺倒/直立姿态对齐的基础）', async () => {
   const img = blank(IMG, IMG);
   fillRect(img, 128, 192, 256, 128, [30, 90, 200, 255]);   // 宽 256 × 高 128 的矩形前景
@@ -252,6 +317,38 @@ test('extractRenderMask：渲染图 90° 旋转等价于相机滚转，掩膜长
   const a0 = maskAspect(m0.mask, m0.w, m0.h), a1 = maskAspect(m1.mask, m1.w, m1.h);
   assert.ok(Math.abs(a0 - 2) < 0.05, `原掩膜长宽比应≈2，实际 ${a0}`);
   assert.ok(Math.abs(a1 - 0.5) < 0.05, `旋转 90° 后应≈0.5，实际 ${a1}`);
+});
+
+test('rotatePrepared：hist 与 classes 由基准搬运而非重算，逐位等价于对旋转后像素重算', async () => {
+  // 构造一张有多个色类的渲染风格图，保证 classes 不是常量、hist 不是单桶
+  const img = blank(IMG, IMG);
+  fillRect(img, 64, 64, 160, 160, [200, 30, 30, 255]);      // 红
+  fillRect(img, 300, 96, 140, 140, [30, 60, 200, 255]);     // 蓝
+  fillRect(img, 160, 320, 200, 96, [240, 240, 240, 255]);   // 白
+  const base = await prepareRender(await toPng(img));
+  const distinctClasses = new Set(base.classes);
+  assert.ok(distinctClasses.size >= 3, `合成图应产生 ≥3 个粗色类，实际 ${distinctClasses.size}`);
+
+  for (const k of [1, 2, 3]) {
+    const rot = rotatePrepared(base, k * 90);
+    assert.equal(rot.w, k % 2 ? base.h : base.w, `${k * 90}° 宽高应互换`);
+    // 对旋转后的像素「从头重算」，与搬运结果逐位比较
+    assert.equal(rot.classes.length, rot.w * rot.h);
+    assert.deepEqual(rot.classes, colorClassImage(rot.rgba, rot.w * rot.h), `${k * 90}° classes 应与重算逐位相同`);
+    const refHist = rgbHistogram(rot.rgba, rot.w, rot.h, rot.mask);
+    assert.equal(rot.hist.length, refHist.length);
+    for (let i = 0; i < refHist.length; i++) {
+      assert.ok(Math.abs(rot.hist[i] - refHist[i]) < 1e-12, `${k * 90}° hist[${i}] ${rot.hist[i]} vs ${refHist[i]}`);
+    }
+    // classes 与 mask 必须共用同一套逆映射：旋转回去应还原
+    const back = rotatePrepared(rot, (360 - k * 90) % 360);
+    assert.deepEqual(back.mask, base.mask, `${k * 90}° 回旋后掩膜应还原`);
+    assert.deepEqual(back.classes, base.classes, `${k * 90}° 回旋后色类应还原（索引未错位）`);
+  }
+  // 无 classes 的输入（例如直接传 extractRenderMask 的结果）仍需补算而不是崩掉
+  const raw = await extractRenderMask(await toPng(img));
+  const rotRaw = rotatePrepared(raw, 90);
+  assert.deepEqual(rotRaw.classes, colorClassImage(rotRaw.rgba, rotRaw.w * rotRaw.h));
 });
 
 test('extractRenderMask：alpha>8 即前景；全不透明时退回 flood-fill 并标 degraded', async () => {
@@ -341,8 +438,8 @@ test('区分力对照：同轮廓不同内部色带 —— silhouetteIoU 均为 
     return img;
   };
   const photo = await toPng(banded(true, false));
-  const sameLayout = await scorePair(photo, await toPng(banded(false, false)));
-  const swapped = await scorePair(photo, await toPng(banded(false, true)));
+  const sameLayout = await scorePair(photo, await toPng(banded(false, false)), { structureMode: 'colorGrid' });
+  const swapped = await scorePair(photo, await toPng(banded(false, true)), { structureMode: 'colorGrid' });
 
   // 旧指标盲区：三张图轮廓完全一致，IoU/长宽比/颜色总量（红蓝各半）分不出互换
   assert.ok(Math.abs(sameLayout.silhouetteIoU - 1) < 1e-9);
@@ -355,11 +452,11 @@ test('区分力对照：同轮廓不同内部色带 —— silhouetteIoU 均为 
   assert.ok(swapped.jointScore < sameLayout.jointScore - 0.15, `jointScore：互换 ${swapped.jointScore} vs 同布局 ${sameLayout.jointScore}`);
 });
 
-test('jointScore：权重和为 1，全 1 度量得满分', () => {
+test('jointScore：权重和为 1（零件位置与几何占 95%，颜色仅占 5%），全 1 度量得满分', () => {
   assert.ok(Math.abs(jointScore({ silhouetteIoU: 1, bboxAspectSim: 1, colorSim: 1, structureSim: 1, silhouetteIoURaw: 1 }) - 1) < 1e-12);
   assert.ok(Math.abs(jointScore({ silhouetteIoU: 0.8, bboxAspectSim: 1, colorSim: 0.5, structureSim: 0.25, silhouetteIoURaw: 0.4 })
-    - (0.35 * 0.8 + 0.15 * 1 + 0.2 * 0.5 + 0.2 * 0.25 + 0.1 * 0.4)) < 1e-12);
-  assert.ok(Math.abs(0.35 + 0.15 + 0.2 + 0.2 + 0.1 - 1) < 1e-12);   // 权重常数之和 = 1
+    - (0.45 * 0.8 + 0.10 * 1 + 0.05 * 0.5 + 0.22 * 0.25 + 0.18 * 0.4)) < 1e-12);
+  assert.ok(Math.abs(0.45 + 0.10 + 0.05 + 0.22 + 0.18 - 1) < 1e-12);   // 权重常数之和 = 1
 });
 
 // ------------------------------------------------------------------ joint 全局 yaw 偏移估计
@@ -381,6 +478,56 @@ test('weightedCircularMedian：合成 4 组方位角偏移的 Δ 估计（抗离
   assert.equal(weightedCircularMedian([{ delta: -10, weight: 1 }]), 350);   // 负角规范化
   assert.equal(weightedCircularMedian([]), 0);
   assert.equal(weightedCircularMedian([{ delta: 10, weight: 0 }]), 0);      // 零权样本视为无效
+});
+
+test('weightedCircularMode：roll 这类离散量取分数加权众数，不被少量离群带偏', () => {
+  // 5 张照片方向一致（roll=0），1 张高分但方向相反（roll=180）→ 全局 roll 应为 0
+  assert.equal(weightedCircularMode([
+    { delta: 0, weight: 0.6 }, { delta: 0, weight: 0.7 }, { delta: 0, weight: 0.65 },
+    { delta: 0, weight: 0.5 }, { delta: 0, weight: 0.55 }, { delta: 180, weight: 0.9 },
+  ]), 0);
+  // 多数照片被横着拍（roll=90），少数正放 → 全局 roll 应跟随多数
+  assert.equal(weightedCircularMode([
+    { delta: 90, weight: 0.8 }, { delta: 90, weight: 0.7 }, { delta: 90, weight: 0.75 }, { delta: 0, weight: 0.6 },
+  ]), 90);
+  // 各方向票数相等时取较小角度，结果确定
+  assert.equal(weightedCircularMode([{ delta: 90, weight: 1 }, { delta: 0, weight: 1 }]), 0);
+  // 负角/超过 360 的角规范化到最近的 15° 档
+  assert.equal(weightedCircularMode([{ delta: -90, weight: 1 }, { delta: 270, weight: 1 }]), 270);
+  assert.equal(weightedCircularMode([]), 0);
+});
+
+test('frameClipped：掩膜贴到画面边界时返回贴边方向，完整落在画面内时返回 null', () => {  const W = 64, H = 64;
+  const mk = (fn) => { const m = new Uint8Array(W * H); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (fn(x, y)) m[y * W + x] = 1; return { mask: m, w: W, h: H }; };
+  // 居中方块：四边都不贴 → null
+  assert.equal(frameClipped(mk((x, y) => x >= 16 && x < 48 && y >= 16 && y < 48)), null);
+  // 方块顶到右边界和下边界 → 报 +x / -y
+  assert.deepEqual(frameClipped(mk((x, y) => x >= 32 && y >= 32)), ['-y', '+x']);
+  // 上下贯通的竖条顶到上下边界（模型比画面高）→ 报 +y / -y
+  assert.deepEqual(frameClipped(mk((x) => x >= 24 && x < 40)), ['+y', '-y']);
+  // 空掩膜不报
+  assert.equal(frameClipped(mk(() => false)), null);
+});
+
+test('circularDispersion：各照片偏移一致时≈0，横跨大扇面时显著为正（joint 据此决定是否采纳全局 yaw）', () => {
+  // 全部一致：离散度 0
+  assert.equal(circularDispersion([
+    { delta: 15, weight: 0.8 }, { delta: 15, weight: 0.7 }, { delta: 15, weight: 0.9 },
+  ]), 0);
+  // 轻微抖动：远低于 12° 门槛，可以采纳中位数
+  const tight = circularDispersion([
+    { delta: 13, weight: 0.8 }, { delta: 15, weight: 0.7 }, { delta: 17, weight: 0.9 },
+  ]);
+  assert.ok(tight <= 12, `一致组离散度 ${tight} 应在门槛内`);
+  // 横跨 ±30°：各照片本来就不是同一个偏移，离散度应显著超过 12°
+  const loose = circularDispersion([
+    { delta: -30, weight: 0.8 }, { delta: -15, weight: 0.7 }, { delta: 0, weight: 0.9 },
+    { delta: 15, weight: 0.6 }, { delta: 30, weight: 0.8 },
+  ]);
+  assert.ok(loose > 12, `松散组离散度 ${loose} 应超过门槛`);
+  // 退化输入
+  assert.equal(circularDispersion([]), 0);
+  assert.equal(circularDispersion([{ delta: 30, weight: 1 }]), 0);   // 单样本无离散可言
 });
 
 // ------------------------------------------------------------------ 说明书页（kind:'manual'）
@@ -570,3 +717,132 @@ for (const [name, pageBg] of [['浅蓝 #D4EDFC', [212, 237, 252]], ['纯白 #FFF
     assert.equal(pageNumPx, 0, `右下角页码区不应有前景像素（实得 ${pageNumPx}）`);
   });
 }
+
+test('evaluateStructuralGate：防止侧视高分掩盖端面致命拓扑错误', () => {
+  const gateFail = evaluateStructuralGate([
+    { id: 'side_1', kind: 'exterior', score: 0.72, silhouetteIoU: 0.67, colorSim: 0.78, structureSim: 0.55, degraded: false },
+    { id: 'side_2', kind: 'exterior', score: 0.68, silhouetteIoU: 0.62, colorSim: 0.71, structureSim: 0.50, degraded: false },
+    { id: 'base_ortho', kind: 'bottom', score: 0.44, silhouetteIoU: 0.55, colorSim: 0.03, structureSim: 0.18, degraded: false },
+  ]);
+  assert.equal(gateFail.passed, false, '端面低分必须触发结构门禁否决');
+  assert.equal(gateFail.failedViews.length, 1);
+  assert.equal(gateFail.failedViews[0].id, 'base_ortho');
+
+  const gatePass = evaluateStructuralGate([
+    { id: 'side_1', kind: 'exterior', score: 0.72, silhouetteIoU: 0.67, colorSim: 0.78, structureSim: 0.55, degraded: false },
+    { id: 'base_ortho', kind: 'bottom', score: 0.64, silhouetteIoU: 0.65, colorSim: 0.62, structureSim: 0.52, degraded: false },
+  ]);
+  assert.equal(gatePass.passed, true);
+  assert.equal(gatePass.failedViews.length, 0);
+});
+
+test('extractPhotoMask(subject)：笼状/镂空结构内部的透景孔洞不被误填成实心块', async () => {
+  const img = clutteredPhotoLike();
+  // 在红方块内部挖出一条与桌面底色 [206, 200, 186] 一致的透景长窗（模拟灯笼柱间空隙）
+  fillRect(img, 180, 180, 150, 24, [206, 200, 186, 255]);
+  const buf = await toPng(img);
+  const m = await extractPhotoMask(buf, { subject: [0.28, 0.28, 0.44, 0.44] });
+  assert.equal(m.degraded, false);
+  const holeCenter = m.mask[Math.round(192 * m.h / IMG) * m.w + Math.round(250 * m.w / IMG)];
+  assert.equal(holeCenter, 0, '与背景同色的笼状透景窗应被剥离为背景(0)，不得填成实心砖(1)');
+});
+
+test('computePositionMetrics + evaluateStructuralGate：识别风车状悬臂错位（chiralMismatch）与外围构件位置偏差', () => {
+  const W = 64, H = 64;
+  // A: 轴对称居中十字（中心 16×16 @ 24..39 + 四条居中宽 8 的正交悬臂 @ 28..35）
+  const ma = new Uint8Array(W * H);
+  // B: 中心同样 16×16 @ 24..39，但四条宽 8 的悬臂顺时针偏置在四角（风车状错位）
+  const mb = new Uint8Array(W * H);
+  const fill = (m, x0, y0, x1, y1) => {
+    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) m[y * W + x] = 1;
+  };
+  fill(ma, 24, 24, 39, 39);
+  fill(ma, 40, 28, 55, 35); // +x 居中臂
+  fill(ma, 8, 28, 23, 35);  // -x 居中臂
+  fill(ma, 28, 40, 35, 55); // +y 居中臂
+  fill(ma, 28, 8, 35, 23);  // -y 居中臂
+
+  fill(mb, 24, 24, 39, 39);
+  fill(mb, 40, 24, 55, 31); // +x 偏上
+  fill(mb, 8, 32, 23, 39);  // -x 偏下
+  fill(mb, 32, 40, 39, 55); // +y 偏右
+  fill(mb, 24, 8, 31, 23);  // -y 偏左
+
+  const ca = maskCentroid(ma, W, H), cb = maskCentroid(mb, W, H);
+  const posSame = computePositionMetrics(ma, ma, W, H, ca, ca, 1);
+  assert.ok(posSame.photoSymmetry > 0.95);
+  assert.equal(posSame.chiralMismatch, false);
+  assert.ok(posSame.positionSim > 0.98);
+
+  const posPinwheel = computePositionMetrics(ma, mb, W, H, ca, cb, 1);
+  assert.equal(posPinwheel.chiralMismatch, true, '居中十字 vs 风车状偏置应触发 chiralMismatch');
+  assert.ok(posPinwheel.peripheralIoU < 0.40, `风车偏置外围悬臂 IoU=${posPinwheel.peripheralIoU} 应显著偏低`);
+
+  const gate = evaluateStructuralGate([
+    {
+      id: 'top_ortho',
+      kind: 'exterior',
+      score: 0.61,
+      silhouetteIoU: 0.58,
+      colorSim: 0.95,
+      structureSim: 0.55,
+      positionSim: posPinwheel.positionSim,
+      peripheralIoU: posPinwheel.peripheralIoU,
+      photoSymmetry: posPinwheel.photoSymmetry,
+      renderSymmetry: posPinwheel.renderSymmetry,
+      chiralMismatch: posPinwheel.chiralMismatch,
+      degraded: false,
+    },
+  ]);
+  assert.equal(gate.passed, false, '即使 colorSim=0.95、score=0.61，外围悬臂位置错位/风车偏置也必须被结构门禁一票否决');
+  assert.ok(gate.failedViews[0].reason.includes('风车状偏置'));
+});
+
+test('getModelGeometries：同一 (model, catalog) 只烘焙一次并复用同一对象，不同 catalog 各存一份', async () => {
+  const fs = await import('node:fs');
+  const path = await import('node:path');
+  const { mergeCatalogParts } = await import('../src/core/core.js');
+  const model = JSON.parse(fs.readFileSync('examples/lantern.reconstructed.v10.brick.json', 'utf8'));
+  const cat = {
+    parts: mergeCatalogParts(
+      JSON.parse(fs.readFileSync('catalog/parts-ldraw.json', 'utf8')).parts,
+      JSON.parse(fs.readFileSync('catalog/parts.json', 'utf8')).parts,
+    ),
+    colors: JSON.parse(fs.readFileSync('catalog/colors.json', 'utf8')).colors,
+  };
+  const a = await getModelGeometries(model, cat);
+  const b = await getModelGeometries(model, cat);
+  assert.equal(a, b, '同一 model + 同一 catalog 对象必须复用同一份烘焙结果（引用相等）');
+  assert.ok(a.parts > 0, `LDraw 烘焙应产出零件几何，实际 parts=${a.parts}`);
+  // 不同 catalog 对象 → 各自缓存，不能串味
+  const cat2 = { ...cat, parts: { ...cat.parts } };
+  const c = await getModelGeometries(model, cat2);
+  assert.notEqual(c, a, '不同 catalog 对象应有独立缓存条目');
+  assert.deepEqual(c.data, a.data, '内容仍应等价（烘焙是纯函数）');
+  // 不同 model 对象 → 独立缓存
+  const model2 = JSON.parse(JSON.stringify(model));
+  const d = await getModelGeometries(model2, cat);
+  assert.notEqual(d, a, '不同 model 对象应有独立缓存条目');
+});
+
+test('照片掩膜缓存：同一照片重复提取命中缓存，不同照片各自缓存', async () => {
+  const fs = await import('node:fs');
+  clearPhotoMaskCache();
+  const buf = fs.readFileSync('examples/lantern-photos-gt/lantern_gt_side_flat_1.jpg');
+  const s0 = getPhotoMaskCacheStats();
+  assert.equal(s0.hits, 0);
+  const a = await extractPhotoMaskCached(buf, { height: 320 });
+  const s1 = getPhotoMaskCacheStats();
+  assert.equal(s1.misses, 1, '第一次必须真抽');
+  const b = await extractPhotoMaskCached(buf, { height: 320 });
+  const s2 = getPhotoMaskCacheStats();
+  assert.equal(s2.hits, 1, '第二次必须命中缓存');
+  assert.equal(a, b, '命中时返回同一对象');
+  // 语义与直调一致（同一套纯函数参数）
+  const direct = await extractPhotoMask(buf, { height: 320 });
+  assert.deepEqual(b.mask, direct.mask, '缓存结果必须与直调逐位相同');
+  // 不同 height 是不同缓存键
+  await extractPhotoMaskCached(buf, { height: 256 });
+  const s3 = getPhotoMaskCacheStats();
+  assert.equal(s3.misses, 2, '不同 height 应视为不同输入');
+});

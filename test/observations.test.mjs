@@ -110,3 +110,31 @@ test('checkObservations：format 不对 → error obs-format、不再做其余�
   assert.equal(r2.ok, false);
   assert.equal(r2.errors[0].code, 'obs-format');
 });
+
+test('checkObservations(diffReport)：前序模型观察结论引用的照片在 diff 中严重失配时触发 obs-poisoned-evidence 阻断', () => {
+  const r = checkObservations(
+    {
+      format: OBS_FORMAT,
+      version: '0.9',
+      inventory: [
+        { part: '3001', name: 'Brick 2x4', color: 4, min: 1, max: 1, evidence: ['base_ortho'] },
+      ],
+      decisions: [
+        { id: 'D1', topic: '底板假设', status: 'proven', resolution: '6x6 平板', evidence: ['base_ortho'] },
+      ],
+    },
+    makeModel(),
+    cat,
+    {
+      diffReport: {
+        photos: [
+          { id: 'base_ortho', score: 0.38, structureSim: 0.14, colorSim: 0.02, degraded: false },
+        ],
+      },
+    }
+  );
+  assert.equal(r.ok, false, '被视觉对账证伪的前序观察假设必须报错阻断');
+  const poisoned = r.errors.filter((e) => e.code === 'obs-poisoned-evidence');
+  assert.equal(poisoned.length, 2);
+  assert.equal(r.stats.poisonedHypotheses, 2);
+});

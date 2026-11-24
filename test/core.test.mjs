@@ -764,25 +764,34 @@ test('6 向 SNOT 朝向 (up/snot)、扩展零件目录与实物样本 mecha.bric
   // 扩展零件 localCells 凸点测试
   assert.equal(localCells(cat.parts['3941']).filter((c) => c.stud).length, 4);
   assert.equal(localCells(cat.parts['15068']).filter((c) => c.stud).length, 0);
-  assert.equal(localCells(cat.parts['41769']).filter((c) => c.stud).length, 5);
-  assert.equal(localCells(cat.parts['41770']).filter((c) => c.stud).length, 5);
+  assert.equal(localCells(cat.parts['41769']).filter((c) => c.stud).length, 4);
+  assert.equal(localCells(cat.parts['41770']).filter((c) => c.stud).length, 4);
 
   // 非法 up 与 snot 校验错误码
   assert.ok(codesOf(validate(baseModel({ parts: [{ id: 'p1', part: '3001', color: 4, at: [0, 0, 0], up: '+w', step: 1 }] }), cat).errors).includes('up'));
   assert.ok(codesOf(validate(baseModel({ parts: [{ id: 'p1', part: '3001', color: 4, at: [0, 0, 0], up: '+z', snot: 1.5, step: 1 }] }), cat).errors).includes('snot'));
 
-  // 实物样本 mecha.brick.json 与 mecha.photos.json 完整校验通过
+  // 实物样本 mecha.brick.json 与 mecha.reference.photos.json 完整校验通过
   // （机关几何的已知缺陷见 test/known-defects.mjs：逐条登记错误码+零件集合，新增即失败）
+  // 证据清单统一为带 SHA-256 的 reference 清单：旧 mecha.photos.json 把同一张图标成相反机位、
+  // 还引用了不存在的 media_*.jpg，已不再作为证据源（见 docs/审计-5c1c2b9.md）。
   const mecha = readJSON('examples/mecha.brick.json');
-  const mechaPhotos = readJSON('examples/mecha.photos.json');
+  const mechaPhotos = readJSON('examples/mecha.reference.photos.json');
   const mv = validate(mecha, cat, { photos: mechaPhotos });
   const c = compareDefects('mecha', mv);
   assert.deepEqual(c.added, [], `机甲出现登记之外的缺陷：\n${c.added.join('\n')}`);
   assert.deepEqual(c.missing, [], `机甲登记里的缺陷已消失，请删掉对应条目：\n${c.missing.join('\n')}`);
 
+  // 照片清单完整性：这份参考资料**确实不完整**，测试断言"缺的就是那几个槽"，
+  // 而不是假装齐全。orbit-0/90/180 三个斜上方机位在原始拍摄里没有；四个可开合机制的
+  // 张开状态只有拆解照片，缺"完全打开"与"至少 2 个角度"。补拍后才能把这里改成 complete=true。
   const mp = checkPhotos(mechaPhotos, mecha);
-  assert.equal(mp.complete, true);
-  assert.equal(mp.missing.length, 0);
+  assert.equal(mp.complete, false, '参考资料目前不完整；真补齐了再改这条断言');
+  assert.deepEqual(mp.missing.map((m) => m.slot).sort(), [
+    'mech-armor_detach-module', 'mech-legs_detach-module', 'mech-wings_back-interior', 'mech-wings_back-open', 'mech-wings_front-open',
+    'orbit-0', 'orbit-180', 'orbit-90',
+  ]);
+  assert.equal(mp.missingFiles.length, 0, '清单引用的照片文件必须全部存在');
 });
 
 test('165 种扩展零件库、3D 实体防穿模检测 (partBoxes/boxesCollide) 与凸点扣合 (snapPart)', () => {

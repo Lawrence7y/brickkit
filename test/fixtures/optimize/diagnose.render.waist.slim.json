@@ -1,0 +1,296 @@
+{
+ "_note": "真实 --render 诊断的裁剪版（只保留规则判定用字段）：cottage.waist.thin 模型",
+ "_generatedBy": "node cli/brickkit.mjs convert-diagnose <model> --photos bench/fixtures/cottage.bench.photos.json --dir bench/fixtures/cottage-photos -o <out>",
+ "_source": "./out/_probe/diag-waist2.json",
+ "ok": true,
+ "solvedDimensions": {
+  "xStuds": 8,
+  "zStuds": 8,
+  "yPlates": 29,
+  "raw": {
+   "xStuds": 7.99,
+   "zStuds": 7.97,
+   "yPlates": 29,
+   "base": "yPlates"
+  },
+  "center": [
+   4,
+   4
+  ],
+  "evenCenterX": true,
+  "evenCenterZ": true,
+  "isSquare": true,
+  "sources": {
+   "xy": {
+    "photoId": "flat_0",
+    "clipped": false
+   },
+   "zy": {
+    "photoId": "flat_90",
+    "clipped": false
+   },
+   "xz": {
+    "photoId": "top",
+    "clipped": false
+   }
+  }
+ },
+ "layerProfile": {
+  "profile": [
+   {
+    "band": 1,
+    "totalBands": 5,
+    "yPlates": [
+     23.2,
+     29
+    ],
+    "parts": [
+     "p070",
+     "p071",
+     "p072",
+     "p073",
+     "p074",
+     "p075",
+     "p076",
+     "p077"
+    ],
+    "photoRelWidth": 1,
+    "modelRelWidth": 1,
+    "photoMeanRelWidth": 1,
+    "modelMeanRelWidth": 1,
+    "thicknessMismatch": 0,
+    "deltaStuds": 0,
+    "photoDominantColor": "红",
+    "modelColors": [
+     "红"
+    ]
+   },
+   {
+    "band": 2,
+    "totalBands": 5,
+    "yPlates": [
+     17.4,
+     23.2
+    ],
+    "parts": [
+     "p017",
+     "p062",
+     "p063",
+     "p064",
+     "p065",
+     "p066",
+     "p067",
+     "p068",
+     "p069",
+     "p070",
+     "p071",
+     "p072",
+     "p073",
+     "p074",
+     "p075"
+    ],
+    "photoRelWidth": 1,
+    "modelRelWidth": 1,
+    "photoMeanRelWidth": 0.999,
+    "modelMeanRelWidth": 0.878,
+    "thicknessMismatch": 0.121,
+    "deltaStuds": 0,
+    "photoDominantColor": "红",
+    "modelColors": [
+     "白",
+     "橙黄",
+     "灰",
+     "红"
+    ]
+   },
+   {
+    "band": 3,
+    "totalBands": 5,
+    "yPlates": [
+     11.6,
+     17.4
+    ],
+    "parts": [
+     "p017",
+     "p041",
+     "p051",
+     "p057",
+     "p062"
+    ],
+    "photoRelWidth": 1,
+    "modelRelWidth": 0.752,
+    "photoMeanRelWidth": 1,
+    "modelMeanRelWidth": 0.675,
+    "thicknessMismatch": 0.325,
+    "deltaStuds": 1.98,
+    "photoDominantColor": "橙黄",
+    "modelColors": [
+     "白",
+     "橙黄"
+    ]
+   },
+   {
+    "band": 4,
+    "totalBands": 5,
+    "yPlates": [
+     5.8,
+     11.6
+    ],
+    "parts": [
+     "p017",
+     "p018",
+     "p019",
+     "p020",
+     "p022",
+     "p025",
+     "p029",
+     "p030",
+     "p040",
+     "p041",
+     "p062"
+    ],
+    "photoRelWidth": 1,
+    "modelRelWidth": 1,
+    "photoMeanRelWidth": 1,
+    "modelMeanRelWidth": 0.806,
+    "thicknessMismatch": 0.194,
+    "deltaStuds": 0,
+    "photoDominantColor": "橙黄",
+    "modelColors": [
+     "白",
+     "橙黄"
+    ]
+   },
+   {
+    "band": 5,
+    "totalBands": 5,
+    "yPlates": [
+     0,
+     5.8
+    ],
+    "parts": [
+     "p001",
+     "p002",
+     "p003",
+     "p004",
+     "p005",
+     "p006",
+     "p007",
+     "p008",
+     "p009",
+     "p010",
+     "p011",
+     "p012",
+     "p013",
+     "p014",
+     "p015",
+     "p016",
+     "p017",
+     "p018",
+     "p019",
+     "p020",
+     "p021",
+     "p022",
+     "p023",
+     "p024",
+     "p025",
+     "p062"
+    ],
+    "photoRelWidth": 1,
+    "modelRelWidth": 1,
+    "photoMeanRelWidth": 1,
+    "modelMeanRelWidth": 1,
+    "thicknessMismatch": 0,
+    "deltaStuds": 0,
+    "photoDominantColor": "绿",
+    "modelColors": [
+     "绿",
+     "橙黄",
+     "红",
+     "灰",
+     "白"
+    ]
+   }
+  ]
+ },
+ "prescriptions": [
+  {
+   "band": 0,
+   "thicknessMismatch": 0,
+   "issue": "【悬臂断连/垂直通缝告警】检测到 y=[1..19] 处的外伸悬臂与中心主体在交界面处无跨缝咬合（断连件对 5 组（p017↔p019@x=6（绕行 4 跳）、p018↔p017@x=2（绕行 4 跳）、p023↔p018@x=1（绕行 4 跳）、p030↔p029@x=5（绕行 3 跳） 等），形成垂直通缝或仅靠远端立柱绕行连接，实物必散架）。请改用 b.interlockedCross(color, { center, coreSize, armLength, y, h, mode: 'penetrate' | 'cap' }) 交替穿芯咬合，或用跨缝板/长砖锁死接缝！",
+   "seamBreach": true
+  },
+  {
+   "band": 3,
+   "thicknessMismatch": 0.325,
+   "issue": "高度层 [11.6..17.4] plates 偏窄 1.98 格，需向外扩充；【以板代砖告警】实拍层内均宽比 (1) 远大于模型 (0.675)，说明实拍该层为多层厚砖（Brick 3片高）或叠板结构，而模型仅用了单层薄板（Plate 1片高）撑外沿，必须将薄底板改为厚砖结构"
+  },
+  {
+   "band": 0,
+   "thicknessMismatch": 0,
+   "issue": "【零件位置偏置/不对称告警】模型在水平 (X, Z) 网格上严重偏置不对称（X 镜像=0.904，Z 镜像=0.489，对角镜像=0.585，90° 旋转=0.565），共有 40 个零件偏向一侧！若在偶数列中心（如 4×4 平台 x,z∈[3..6]，中心 cx=cz=5）四周布置 1 格宽单臂/立柱，切勿顺时针偏置成风车状，也无需加倍成 2 格宽双拼臂，请直接使用 builder 的 b.diagonalQuad(partNo, color, { at: [7, y, 5], center: 5, step }) 按 45° 对角双轴镜像（-x@z=4, -z@x=4, +x@z=5, +z@x=5）布置（偏置零件: p002, p003, p004, p008, p009, p010, p011, p012, p015, p016, p017, p018）"
+  },
+  {
+   "band": 4,
+   "thicknessMismatch": 0.194,
+   "issue": "高度层 [5.8..11.6] plates 最大外沿宽度匹配；【以板代砖告警】实拍层内均宽比 (1) 远大于模型 (0.806)，说明实拍该层为多层厚砖（Brick 3片高）或叠板结构，而模型仅用了单层薄板（Plate 1片高）撑外沿，必须将薄底板改为厚砖结构"
+  }
+ ],
+ "orthoHole": {
+  "center": {
+   "present": false,
+   "reason": "edge-connected-background",
+   "isRadial4": true
+  },
+  "top": {
+   "present": false
+  }
+ },
+ "symmetryDiagnosis": {
+  "symX": 0.904,
+  "symZ": 0.489,
+  "hasHorizontalAsymmetry": true,
+  "asymmetricParts": [
+   "p002",
+   "p003",
+   "p004",
+   "p008",
+   "p009",
+   "p010",
+   "p011",
+   "p012",
+   "p015",
+   "p016",
+   "p017",
+   "p018",
+   "p019",
+   "p021",
+   "p022",
+   "p023",
+   "p024",
+   "p025",
+   "p029",
+   "p030",
+   "p040",
+   "p041",
+   "p051",
+   "p057",
+   "p062",
+   "p063",
+   "p064",
+   "p065",
+   "p066",
+   "p067",
+   "p068",
+   "p069",
+   "p070",
+   "p071",
+   "p072",
+   "p073",
+   "p074",
+   "p075",
+   "p076",
+   "p077"
+  ]
+ }
+}

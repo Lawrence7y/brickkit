@@ -51,7 +51,7 @@ test('浏览器图纸：采用网页同一真实网格，警告进入可打印�
     const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
     const errors = []; page.on('pageerror', (e) => errors.push(e.message));
     const target = path.resolve(process.env.BK_BOOKLET_VIEWER || 'dist/viewer.html');
-    await page.goto(pathToFileURL(target).href);
+    await page.goto(pathToFileURL(target).href + '?sample=cottage');
     await page.waitForFunction(() => window.brickkit?.state.model);
     await page.locator('[data-mode="book"]').click();
     await page.waitForFunction(() => window.__bookReady === true, null, { timeout: 120000 });
@@ -76,15 +76,15 @@ test('浏览器图纸：采用网页同一真实网格，警告进入可打印�
         overflow: [...document.querySelectorAll('#pages .page')].filter((p) => p.scrollHeight > p.clientHeight + 2).length,
       };
     });
-    assert.equal(result.objects, 75);
+    assert.equal(result.objects, 77);
     assert.equal(result.pages, 19);
     assert.match(result.cover, /1 条待核查事项/);
     assert.equal(result.notes.length, 1);
     assert.match(result.notes[0], /门轴销/);
     assert.equal(result.overflow, 0);
     assert.ok(result.thumbnails > 0);
-    if (process.env.BK_BOOKLET_REQUIRE_LDRAW) {
-      assert.equal(result.geom.ldraw, 75); assert.equal(result.geom.fallback, 0);
+    if (process.env.BK_BOOKLET_REQUIRE_LDRAW || result.geom.geom === 'ldraw') {
+      assert.equal(result.geom.ldraw, 77); assert.equal(result.geom.fallback, 0);
       assert.ok(result.sources.every((s) => s === 'ldraw'));
       assert.ok(result.cachedSources.every(Boolean));
       assert.deepEqual(result.mismatches, []);

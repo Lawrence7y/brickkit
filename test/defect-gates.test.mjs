@@ -106,7 +106,7 @@ test('配对规则：位置容差是 0.08 格 / 0.20 片，不是宽松近似', 
 
 test('配对规则：机关豁免用的就是这一套（不再有第二套判据）', () => {
   // 源码级：豁免路径必须调用 connectorPairMatches，而不是自己写距离/类型判断
-  const src = fs.readFileSync('src/core/core.js', 'utf8');
+  const src = fs.readFileSync('src/core/audit/mechanism-audit.js', 'utf8');
   const idx = src.indexOf('const consider = (s, r, movingId, fixedId)');
   assert.ok(idx > 0, '应能找到运动豁免的配对入口');
   const block = src.slice(idx, idx + 700);

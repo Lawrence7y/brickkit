@@ -34,6 +34,29 @@ test('门整体挪 0.5 格：销孔不同轴 → volume(axis-mismatch)（配对�
   }
 });
 
+test('销离开孔深后即使不碰门框也不能当作合法配孔', () => {
+  const m = cottage();
+  const door = m.parts.find((p) => p.part === '60623');
+  door.at[1] += 1;
+  const rep = doorInterfaceReport(m, cat, IFACE);
+  assert.equal(rep.length, 2);
+  assert.ok(rep.every((f) => f.state === 'volume' && f.reason === 'axial-mismatch'), JSON.stringify(rep));
+  assert.ok(rep.every((f) => f.witness.kind === 'pin-outside-hole-depth'));
+  assert.ok(rep.every((f) => f.witness.pin.y0 > f.witness.hole.y1));
+});
+
+test('轴向安装只容许数值边界误差，半片错位必须拒绝', () => {
+  for (const offset of [-0.5, -0.01, 0.01, 0.5]) {
+    const m = cottage();
+    m.parts.find((p) => p.part === '60623').at[1] += offset;
+    const rep = doorInterfaceReport(m, cat, IFACE);
+    assert.ok(rep.every((f) => f.state === 'volume' && f.reason === 'axial-mismatch'), JSON.stringify({ offset, rep }));
+  }
+  const m = cottage();
+  m.parts.find((p) => p.part === '60623').at[1] += 0.0001;
+  assert.ok(doorInterfaceReport(m, cat, IFACE).every((f) => f.state === 'empty'));
+});
+
 test('姿态扫掠真的会改变结论：把转轴挪开 0.3 格后，某些姿态必须判穿透', () => {
   const m = cottage();
   const mech = m.mechanisms.find((x) => x.id === 'door');

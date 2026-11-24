@@ -21,7 +21,8 @@ test('P0-4 浏览器：实际开关、屋顶取放和爆炸往返保持装配基
     const page = await browser.newPage({ viewport: { width: 1280, height: 800 }, reducedMotion: 'reduce' });
     const errors = [];
     page.on('pageerror', (e) => errors.push(e.message));
-    await page.goto(pathToFileURL(path.resolve(process.env.BK_MECHANISM_VIEWER || 'dist/viewer.html')).href);
+    const target = path.resolve(process.env.BK_MECHANISM_VIEWER || 'dist/viewer.html');
+    await page.goto(pathToFileURL(target).href + '?sample=cottage&mode=display');
     await page.waitForFunction(() => window.brickkit?.state.objs.length > 0);
     const snapshot = () => page.evaluate(() => {
       const s = window.brickkit.state;
