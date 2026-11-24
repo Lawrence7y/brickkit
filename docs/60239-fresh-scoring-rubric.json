@@ -1,0 +1,91 @@
+{
+  "schema": "brickkit-60239-fresh-scoring-rubric",
+  "version": "1.0.0",
+  "setId": "60239-1",
+  "name": "LEGO 60239 Police Patrol Car — 独立重建 100 分验收标准",
+  "lockedAt": "2026-11-09",
+  "lockedBy": "subagent 底层优化与独立重建准备（按用户最新要求，在初轮前锁定）",
+  "total": 100,
+  "note": "本 rubric 在 --round initial 之前锁定并锚定哈希；--round remedy 不得修改本文件、不得改变 expectation 锚。任何改动（含改分项/扣分/硬失败规则）都必须视为无效，runner 用 rubricSha256 + expectationSha256 复核。",
+  "hashPolicy": {
+    "rubricHashFile": "docs/60239-fresh-scoring-rubric.sha256",
+    "expectationHashFile": "docs/60239-fresh-expectation.sha256",
+    "expectationFile": "docs/60239-fresh-expectation.json",
+    "algorithm": "sha256 over raw file bytes (UTF-8, no CRLF normalization)",
+    "computeCommand": "node -e \"const c=require('crypto'),f=require('fs');process.stdout.write(c.createHash('sha256').update(f.readFileSync(process.argv[1])).digest('hex'))\" <file>",
+    "runnerMustVerify": "两个 .sha256 sidecar 文件是唯一权威锚。runner 启动必须分别重算 rubric JSON 文件与 expectation JSON 文件的 sha256，并与对应 sidecar 内容（trim 后）逐字比对；任一不一致即拒绝运行并记锁定失效（hard-failure 风险）。补救轮不得重算/改写这两个哈希。",
+    "sidecarAuthoritative": true
+  },
+  "expectation": {
+    "file": "docs/60239-fresh-expectation.json",
+    "authoritativeHashFile": "docs/60239-fresh-expectation.sha256",
+    "content": "见 docs/60239-fresh-expectation.json（初轮前锁定：官方说明书来源、BOM 基准、硬失败定义、扣分锚、独立评分员规则、非实拍量化口径）。"
+  },
+  "categories": [
+    {
+      "id": "visual",
+      "name": "视觉说明书保真",
+      "points": 40,
+      "subitems": [
+        { "id": "V1", "name": "前脸机盖", "points": 10, "evidence": ["按官方说明书逐页人工视觉对账：page-01 封面 / page-28 Step39 / page-31 Step43 / page-32 Step44", "本轮六向正交 render（front/az0、back/az180、left/az270、right/az90、top/el88、bottom/el-88）+ 双透视 render（az35/215 el26）"], "fullMarksCriteria": "机盖 93606 长轴沿车长、车宽居中、POLICE 徽章居中；前保 87609、格栅 2412a、前大灯与挡风 57783 位置与官方图一致；六向无可见漏件/倒向/偏置。", "deduction": "每项不符按 2 分/处累计；缺件或整块朝向反（如机盖沿 z）该项最多 3 分；完全无法辨识前脸结构 0 分。" },
+        { "id": "V2", "name": "顶 / 尾", "points": 10, "evidence": ["page-20..27 / page-31 Step43 / page-32 Step44 / page-33 掀顶", "本轮 top/el88、back/az180、bottom/el-88 render 与官方页人工对账"], "fullMarksCriteria": "蓝色警灯条 2431 横跨车宽、与车顶 98281 四凸点相邻；尾翼 47456 + 玻璃 3069b 在后舱两条 60477 坡砖之间、完全在车宽内；车顶中空壳、掀顶关系正确。", "deduction": "警灯朝向/尾翼悬出车宽等按 3 分/处；顶视图零件位置错位按 2 分/处；尾部完全不可辨 0 分。" },
+        { "id": "V3", "name": "轮轴与比例", "points": 10, "evidence": ["page-05 Step1 底盘四角轮井 / page-34 Step45 四组车轮", "本轮 front/left/right/bottom render 与官方图人工对账", "BOM 件号/数量对账（11208×4 轮辋 / 11209×4 轮胎）"], "fullMarksCriteria": "四组车轮位置与底盘轮井一致、同轴高度正确、整车宽高比与官方封面相当；无可见悬空/穿模。", "deduction": "轮轴前后高差错误、漏轮、轮胎离位按 3 分/处；整车比例明显失衡最多 4 分。" },
+        { "id": "V4", "name": "人仔姿态入舱", "points": 10, "evidence": ["page-04 Step1 人仔四级链 / page-33 掀顶坐入箭头", "本轮 render 中 p161 73200 的 seated-v1 网格、座舱内位置"], "fullMarksCriteria": "人仔四级链（73200/76382/3626b/11303）以真实屈腿姿态坐进驾驶舱、躯干竖直、朝向车头、头顶不穿车顶；路锥 59900×2 独立在地面。", "deduction": "人仔仍站立车外 → 该项 0 分（不得用『独立站立配件』给分）；姿态为站姿网格平移进舱 → 最多 2 分；坐入但朝向错误/穿车顶按 3 分/处；缺人仔或可见布局未完成按项扣满 10 分。" }
+      ]
+    },
+    {
+      "id": "physics",
+      "name": "物理装配",
+      "points": 30,
+      "subitems": [
+        { "id": "P1", "name": "无实体 / 凸点穿模", "points": 10, "evidence": ["本轮 validate --seam-audit --motion-audit 的 errors[] 与 sixAuditCodes.counts（seam-disconnected / vertical-through-seam / cantilever-single-stud / stud-intrusion / hinge-overconstrained / mech-collision 全 0）", "0 个 overlap error"], "fullMarksCriteria": "validate ok:true、errors=0、六个结构审计 code 全 0、其余 warning 0；无 overlap / stud-intrusion。", "deduction": "任何 overlap 或 stud-intrusion 或非零结构审计 code → 该项 0 分且触发硬失败；不降低阈值、不扩大 allowCollision、不伪造扣合。" },
+        { "id": "P2", "name": "真实连接与支撑", "points": 10, "evidence": ["本轮 validate stats（connectedComponents / restSupports* / partsConnected）", "生成器逐步 snap.on / stud / receptor 记录", "restSupports 声明只进 supportAdj 的 info（rest-support / rest-support-uncertain）"], "fullMarksCriteria": "每件非 ground 件都有真实扣合（凸点↔底孔等连接器配对，坐标由 snapPart 自动求得）或经 computeContact 复核的合法重力搁置接触；无 floating、无假连通悬臂、无垂直通缝、无单凸点悬臂；接触≠扣合不被冒充。", "deduction": "floating 出现按 2 分/件累计（≥3 件该项 0）；手写悬空小数坐标 / 伪造 illegalLinks / mechanisms 冒充连接 → 该项 0 分且硬失败风险；rest 接触只登记 uncertain 不算稳定但保留 floating 时如实说明不额外扣该项（未知稳定性保留）。" },
+        { "id": "P3", "name": "稳定 / 步骤支撑 / 机构", "points": 10, "evidence": ["本轮 validate --assembly-audit（如启用）与 step-order 警告", "steps[] 与每步零件 step 一致性", "rest-support info 的 provenStable / uncertain 如实标注"], "fullMarksCriteria": "装配步顺序合法（承重件早于被搁置件）、无 step-order / insertion-blocked / step-cantilever 警告；稳定性未知项明确标 uncertain 不冒充 stable；可开合机关（若有）无 mech-collision。", "deduction": "承重时序倒置 / 未定义步骤 2 分/处；把 uncertain 重分类成 stable 凑绿 → 该项 0 分；缺失步骤支撑证据最多 5 分。" }
+      ]
+    },
+    {
+      "id": "manual",
+      "name": "说明书逐步忠实",
+      "points": 20,
+      "subitems": [
+        { "id": "M1", "name": "BOM", "points": 5, "evidence": ["本轮 BOM 对账（examples/60239.bom.json 相对 model.parts 逐 (件号,颜色) 数量：缺 0 多 0）", "bom.json 来源链记录（lego-instructions-pdf 6283855.pdf / 说明书 page-35 零件总览）"], "fullMarksCriteria": "91 件 / 52 种逐 (件号,颜色) 与官方 BOM 完全一致，缺 0 多 0；替代件（3626b/57783/85984）在来源链中有 substituteNote 说明。", "deduction": "缺/多 1 件扣 2 分；缺 BOM 文件、BOM 对账未完成或来源链缺失 → 该项 0 分且硬失败；替代件无说明 1 分/处。" },
+        { "id": "M2", "name": "逐步零件 / 朝向 / 扣合关系", "points": 10, "evidence": ["生成器逐步记录（说明书页 / 步骤号 / 件号 / 父件 / 接口 / 朝向），见 model.meta.buildTrace 或独立 trace 产物", "本轮 writer 的逐步输出与 page/step 映射"], "fullMarksCriteria": "每个装配步记录说明书页/步骤/件号/父件/接口与朝向；零件朝向（rot/up/snot）与官方页一致；扣合关系由通用 builder.snap / findCandidates / 接触求解得到，无手算假小数、无『最近零警告候选』替代正确原位。", "deduction": "逐步记录缺一步 0.5 分；发现手算悬空小数 / 用零警告候选取代说明书原位 → 每项 3 分且 M2 最多 4 分；朝向与官方页相反 1 分/件；缺逐步记录 0 分。" },
+        { "id": "M3", "name": "来源与可重复", "points": 5, "evidence": ["生成器文件头来源链（官方说明书 PDF、BOM、page manifest、目录/官方 LDraw 几何）", "本轮日志的 inputFingerprint（输入文件 sha256）+ builderHash（底层版本哈希）", "从全新空目录 + 说明书重新生成的完整 stdout/stderr"], "fullMarksCriteria": "来源链清楚可追溯；输入指纹与底层版本哈希齐备；清洁重建（全新空目录、不 import 旧 60239 模块、不加载旧模型/缓存/旧报告）可重复；日志含真实输入/底层版本哈希与来源链、缓存禁用声明。", "deduction": "缺输入指纹或底层版本哈希 2 分/项；发现 import 旧 60239 模块 / 加载旧模型 / 复用旧缓存报告 → 该项 0 分且硬失败风险；未完成清洁重建 0 分且硬失败。" }
+      ]
+    },
+    {
+      "id": "delivery",
+      "name": "交付",
+      "points": 10,
+      "subitems": [
+        { "id": "D1", "name": "当前网页渲染及内嵌一致", "points": 5, "evidence": ["本轮 viewer 导出的 .viewer.html", "网页内嵌 window.__BRICK_MODEL__ 与源模型 assert.deepStrictEqual / canonical sha256 一致", "本轮 node build.mjs 使用当前源；dist 前后 sha256 记录；六向+双透视 render fallback=0 / noDat 空"], "fullMarksCriteria": "viewer 用当前源重建（build.mjs 本轮执行）导出；网页内嵌模型与本轮新模型逐字段一致；六向+双透视 render 无 fallback/noDat；dist 指纹漂移如实上报不静默改基准。", "deduction": "内嵌不一致 / 用旧 dist / render fallback≠0 3 分/项；缺 viewer 一致性证据 0 分。" },
+        { "id": "D2", "name": "清洁重建与完整日志", "points": 5, "evidence": ["本轮唯一空目录 out/60239-fresh-evaluation/<round>-<unique>", "完整 stdout/stderr 落盘 + report.json", "机器可读路径输出", "全量测试 / 共享灯笼基准结论均读本轮新模型及新产物"], "fullMarksCriteria": "唯一空目录（存在则拒绝）、完整 stdout/stderr + report.json 落盘、输出机器可读路径、全量测试与共享灯笼基准（旧固定 fixture 仅作回归，不得以旧 60239 模型验证本轮成果）、无自动修失败；日志含缓存禁用与新进程声明。", "deduction": "日志缺失 / 复用旧报告 / 目录非全新 / 在 runner 内自动修失败 → 该项 0 分；机器可读路径缺失 2 分。" }
+      ]
+    }
+  ],
+  "hardFailure": {
+    "definition": "满足任一即硬失败：① validate 出现任何 errors（含 sixAuditCodes 非 0）；② 六结构审计任一 code 非 0；③ 缺 BOM 或 BOM 对账未完成；④ 未完成清洁重建（import 旧 60239 生成模块 / 加载旧模型 / 复用渲染/校准/bake 缓存或旧报告 / 未从全新空目录重建）。",
+    "rule": "硬失败时：原始分（rawScore）照常按分类逐项累计记录，但最终分 finalScore = min(rawScore, 59)，且 qualified=false，明确标『不合格』。不得因 tests 全绿而给满分，不得把硬失败藏掉。",
+    "cap": 59
+  },
+  "unknowns": {
+    "rule": "任何『未知 / 未验证 / 未执行』的项不能给满分：对应子项按该子项满分的一半封顶，并在评分报告写明原因。缺人仔或可见布局未完成按项扣分，不能全部靠 tests 满分。",
+    "examples": [
+      "rest-support-uncertain（质量代理不可靠、稳定未证明）→ P3 稳定子项不给满分，明确 uncertain。",
+      "缺实拍照片集 → 不伪造 diff；不声称视觉数值门禁通过。"
+    ]
+  },
+  "visualGate": {
+    "noRealPhotos": true,
+    "statement": "仓库无 60239 实拍多角度照片集（out/60239-photos-selftest.json 仅 1 张 page-01.png self render control，check-photos → complete:false）。按用户要求：欠缺实拍不伪造 diff，只按官方说明书人工视觉对账打分，并明确『非实拍量化』。不运行 brickkit diff / 不填 overall.score / structuralGate.passed 为通过；该字段如实标 executed:false, passed:null。",
+    "scoringBasis": "V1..V4 全部由独立评分员看本轮真实 render 图片 + 官方说明书页（out/manual-pages/60239/page-*.png）人工视觉对账评分，不是 diff 数值分。"
+  },
+  "scoringProcess": {
+    "independentScorer": "最终由独立评分员（非生成器作者）看真实图片与官方说明书页评分；生成器作者不自评。",
+    "report": "runner 产出 report.json 含逐项 evidence/扣分依据/rawScore/finalScore/qualified/hardFailures；评分员据此复核。",
+    "noSelfScore": true
+  },
+  "remedyImmutability": {
+    "rule": "rubric 与 expectation 锚在初轮前锁哈希；--round remedy 不得改变 rubric/expectation 内容或其哈希；补救轮只按同一 rubric 重评第二轮结果，无论好坏都停止并评分，不得追加第三轮或重开工作流绕过限制。"
+  }
+}

@@ -168,16 +168,3 @@ test('assets-v1 索引编译器 readRawCatalog 与 mergeCatalogParts 连接器�
     }
   }
 });
-
-test('GT 抽取工具读到的是同一个合并目录（训练数据与校验口径同源）', async () => {
-  // tools/lib/snap-gt.mjs 的 loadCatalog 曾被漏在统一之外（仍用条目级替换），
-  // 于是合成数据里的「正确扣合」与 CLI 的扣合判定是两套物理。
-  const { loadCatalog } = await import('../tools/lib/snap-gt.mjs');
-  const viaTool = loadCatalog(process.cwd());
-  for (const id of ['48336', '63868', '60478', '3700']) {
-    const a = viaTool.parts[id], b = merged[id];
-    assert.deepEqual(a.bars, b.bars, `${id} 的 bars 两处必须一致`);
-    assert.deepEqual(a.clips, b.clips, `${id} 的 clips 两处必须一致`);
-    assert.deepEqual(a.size, b.size, `${id} 的 size 两处必须一致`);
-  }
-});

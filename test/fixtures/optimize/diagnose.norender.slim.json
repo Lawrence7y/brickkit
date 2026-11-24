@@ -1,0 +1,388 @@
+{
+ "_note": "真实默认（no-render）诊断的裁剪版：cottage 扰动模型",
+ "_generatedBy": "node cli/brickkit.mjs convert-diagnose <model> --photos bench/fixtures/cottage.bench.photos.json --dir bench/fixtures/cottage-photos -o <out>",
+ "_source": "./out/_probe/diag-norender.json",
+ "ok": true,
+ "solvedDimensions": {
+  "xStuds": 8,
+  "zStuds": 8,
+  "yPlates": 29,
+  "raw": {
+   "xStuds": 7.99,
+   "zStuds": 7.97,
+   "yPlates": 29,
+   "base": "yPlates"
+  },
+  "center": [
+   4,
+   4
+  ],
+  "evenCenterX": true,
+  "evenCenterZ": true,
+  "isSquare": true,
+  "sources": {
+   "xy": {
+    "photoId": "flat_0",
+    "clipped": false
+   },
+   "zy": {
+    "photoId": "flat_90",
+    "clipped": false
+   },
+   "xz": {
+    "photoId": "top",
+    "clipped": false
+   }
+  }
+ },
+ "layerProfile": {
+  "profile": [
+   {
+    "band": 1,
+    "totalBands": 5,
+    "yPlates": [
+     23.2,
+     29
+    ],
+    "parts": [
+     "p070",
+     "p071",
+     "p072",
+     "p073",
+     "p074",
+     "p075",
+     "p076",
+     "p077"
+    ],
+    "photoRelWidth": 1,
+    "modelRelWidth": 0,
+    "photoMeanRelWidth": 1,
+    "modelMeanRelWidth": 0,
+    "thicknessMismatch": 1,
+    "deltaStuds": 8,
+    "photoDominantColor": "红",
+    "modelColors": [
+     "红"
+    ]
+   },
+   {
+    "band": 2,
+    "totalBands": 5,
+    "yPlates": [
+     17.4,
+     23.2
+    ],
+    "parts": [
+     "p017",
+     "p054",
+     "p055",
+     "p056",
+     "p057",
+     "p058",
+     "p059",
+     "p060",
+     "p061",
+     "p062",
+     "p063",
+     "p064",
+     "p065",
+     "p066",
+     "p067",
+     "p068",
+     "p069",
+     "p070",
+     "p071",
+     "p072",
+     "p073",
+     "p074",
+     "p075"
+    ],
+    "photoRelWidth": 1,
+    "modelRelWidth": 0,
+    "photoMeanRelWidth": 0.999,
+    "modelMeanRelWidth": 0,
+    "thicknessMismatch": 0.999,
+    "deltaStuds": 8,
+    "photoDominantColor": "红",
+    "modelColors": [
+     "白",
+     "橙黄",
+     "灰",
+     "红"
+    ]
+   },
+   {
+    "band": 3,
+    "totalBands": 5,
+    "yPlates": [
+     11.6,
+     17.4
+    ],
+    "parts": [
+     "p017",
+     "p037",
+     "p038",
+     "p039",
+     "p040",
+     "p041",
+     "p042",
+     "p043",
+     "p044",
+     "p045",
+     "p046",
+     "p047",
+     "p048",
+     "p049",
+     "p050",
+     "p051",
+     "p052",
+     "p053",
+     "p054",
+     "p055",
+     "p056",
+     "p057",
+     "p058",
+     "p059",
+     "p060",
+     "p061",
+     "p062"
+    ],
+    "photoRelWidth": 1,
+    "modelRelWidth": 0,
+    "photoMeanRelWidth": 1,
+    "modelMeanRelWidth": 0,
+    "thicknessMismatch": 1,
+    "deltaStuds": 8,
+    "photoDominantColor": "橙黄",
+    "modelColors": [
+     "白",
+     "橙黄"
+    ]
+   },
+   {
+    "band": 4,
+    "totalBands": 5,
+    "yPlates": [
+     5.8,
+     11.6
+    ],
+    "parts": [
+     "p017",
+     "p018",
+     "p019",
+     "p020",
+     "p021",
+     "p022",
+     "p023",
+     "p024",
+     "p025",
+     "p026",
+     "p027",
+     "p028",
+     "p029",
+     "p030",
+     "p031",
+     "p032",
+     "p033",
+     "p034",
+     "p035",
+     "p036",
+     "p037",
+     "p038",
+     "p039",
+     "p040",
+     "p041",
+     "p042",
+     "p043",
+     "p044",
+     "p045",
+     "p046",
+     "p047",
+     "p062"
+    ],
+    "photoRelWidth": 1,
+    "modelRelWidth": 0,
+    "photoMeanRelWidth": 1,
+    "modelMeanRelWidth": 0,
+    "thicknessMismatch": 1,
+    "deltaStuds": 8,
+    "photoDominantColor": "橙黄",
+    "modelColors": [
+     "白",
+     "橙黄"
+    ]
+   },
+   {
+    "band": 5,
+    "totalBands": 5,
+    "yPlates": [
+     0,
+     5.8
+    ],
+    "parts": [
+     "p001",
+     "p002",
+     "p003",
+     "p004",
+     "p005",
+     "p006",
+     "p007",
+     "p008",
+     "p009",
+     "p010",
+     "p011",
+     "p012",
+     "p013",
+     "p014",
+     "p015",
+     "p016",
+     "p017",
+     "p018",
+     "p019",
+     "p020",
+     "p021",
+     "p022",
+     "p023",
+     "p024",
+     "p025",
+     "p062"
+    ],
+    "photoRelWidth": 1,
+    "modelRelWidth": 0,
+    "photoMeanRelWidth": 1,
+    "modelMeanRelWidth": 0,
+    "thicknessMismatch": 1,
+    "deltaStuds": 8,
+    "photoDominantColor": "绿",
+    "modelColors": [
+     "绿",
+     "橙黄",
+     "白",
+     "灰"
+    ]
+   }
+  ]
+ },
+ "prescriptions": [
+  {
+   "band": 0,
+   "thicknessMismatch": 0,
+   "issue": "【悬臂断连/垂直通缝告警】检测到 y=[1..13] 处的外伸悬臂与中心主体在交界面处无跨缝咬合（断连件对 3 组（p030↔p029@x=5（绕行 3 跳）、p033↔p032@z=4（绕行 3 跳）、p034↔p036@z=2（绕行 3 跳））；垂直通缝 3 条（z=6 y[1..5)、z=2 y[7..13)、z=4 y[7..13)），形成垂直通缝或仅靠远端立柱绕行连接，实物必散架）。请改用 b.interlockedCross(color, { center, coreSize, armLength, y, h, mode: 'penetrate' | 'cap' }) 交替穿芯咬合，或用跨缝板/长砖锁死接缝！",
+   "seamBreach": true
+  },
+  {
+   "band": 1,
+   "thicknessMismatch": 1,
+   "issue": "高度层 [23.2..29] plates 偏窄 8 格，需向外扩充；【以板代砖告警】实拍层内均宽比 (1) 远大于模型 (0)，说明实拍该层为多层厚砖（Brick 3片高）或叠板结构，而模型仅用了单层薄板（Plate 1片高）撑外沿，必须将薄底板改为厚砖结构"
+  },
+  {
+   "band": 2,
+   "thicknessMismatch": 0.999,
+   "issue": "高度层 [17.4..23.2] plates 偏窄 8 格，需向外扩充；【以板代砖告警】实拍层内均宽比 (0.999) 远大于模型 (0)，说明实拍该层为多层厚砖（Brick 3片高）或叠板结构，而模型仅用了单层薄板（Plate 1片高）撑外沿，必须将薄底板改为厚砖结构"
+  },
+  {
+   "band": 3,
+   "thicknessMismatch": 1,
+   "issue": "高度层 [11.6..17.4] plates 偏窄 8 格，需向外扩充；【以板代砖告警】实拍层内均宽比 (1) 远大于模型 (0)，说明实拍该层为多层厚砖（Brick 3片高）或叠板结构，而模型仅用了单层薄板（Plate 1片高）撑外沿，必须将薄底板改为厚砖结构"
+  },
+  {
+   "band": 4,
+   "thicknessMismatch": 1,
+   "issue": "高度层 [5.8..11.6] plates 偏窄 8 格，需向外扩充；【以板代砖告警】实拍层内均宽比 (1) 远大于模型 (0)，说明实拍该层为多层厚砖（Brick 3片高）或叠板结构，而模型仅用了单层薄板（Plate 1片高）撑外沿，必须将薄底板改为厚砖结构"
+  },
+  {
+   "band": 5,
+   "thicknessMismatch": 1,
+   "issue": "高度层 [0..5.8] plates 偏窄 8 格，需向外扩充；【以板代砖告警】实拍层内均宽比 (1) 远大于模型 (0)，说明实拍该层为多层厚砖（Brick 3片高）或叠板结构，而模型仅用了单层薄板（Plate 1片高）撑外沿，必须将薄底板改为厚砖结构"
+  },
+  {
+   "band": 0,
+   "thicknessMismatch": 0,
+   "issue": "【零件位置偏置/不对称告警】模型在水平 (X, Z) 网格上严重偏置不对称（X 镜像=0.971，Z 镜像=0.493，对角镜像=0.596，90° 旋转=0.595），共有 67 个零件偏向一侧！若在偶数列中心（如 4×4 平台 x,z∈[3..6]，中心 cx=cz=5）四周布置 1 格宽单臂/立柱，切勿顺时针偏置成风车状，也无需加倍成 2 格宽双拼臂，请直接使用 builder 的 b.diagonalQuad(partNo, color, { at: [7, y, 5], center: 5, step }) 按 45° 对角双轴镜像（-x@z=4, -z@x=4, +x@z=5, +z@x=5）布置（偏置零件: p002, p003, p004, p008, p009, p010, p011, p012, p015, p016, p017, p018）"
+  }
+ ],
+ "orthoHole": {
+  "center": {
+   "present": false,
+   "reason": "edge-connected-background",
+   "isRadial4": true
+  },
+  "top": {
+   "present": false
+  }
+ },
+ "symmetryDiagnosis": {
+  "symX": 0.971,
+  "symZ": 0.493,
+  "hasHorizontalAsymmetry": true,
+  "asymmetricParts": [
+   "p002",
+   "p003",
+   "p004",
+   "p008",
+   "p009",
+   "p010",
+   "p011",
+   "p012",
+   "p015",
+   "p016",
+   "p017",
+   "p018",
+   "p019",
+   "p021",
+   "p022",
+   "p023",
+   "p024",
+   "p025",
+   "p026",
+   "p027",
+   "p028",
+   "p029",
+   "p031",
+   "p032",
+   "p033",
+   "p034",
+   "p035",
+   "p036",
+   "p037",
+   "p038",
+   "p039",
+   "p040",
+   "p042",
+   "p043",
+   "p044",
+   "p045",
+   "p046",
+   "p047",
+   "p048",
+   "p049",
+   "p050",
+   "p051",
+   "p052",
+   "p053",
+   "p054",
+   "p055",
+   "p057",
+   "p058",
+   "p059",
+   "p060",
+   "p061",
+   "p062",
+   "p063",
+   "p064",
+   "p065",
+   "p066",
+   "p067",
+   "p068",
+   "p069",
+   "p070",
+   "p071",
+   "p072",
+   "p073",
+   "p074",
+   "p075",
+   "p076",
+   "p077"
+  ]
+ }
+}

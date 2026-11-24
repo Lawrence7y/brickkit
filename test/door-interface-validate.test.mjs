@@ -35,7 +35,27 @@ test('错位门：validate 必须给出 door-interface error（配对错误按�
   const err = r.errors.find((e) => e.code === 'door-interface');
   assert.ok(err, `错位门必须报 door-interface：${JSON.stringify(r.errors.map((e) => e.code))}`);
   assert.match(err.msg, /axis-mismatch/);
+  assert.doesNotMatch(err.msg, /轴向安装不合法|销轴向区间/);
   assert.equal(r.ok, false);
+});
+
+test('门销轴向脱座：validate 的两处接口都必须报告安装错误', () => {
+  const m = cottage();
+  m.parts.find((p) => p.part === '60623').at[1] += 1;
+  const r = run(m);
+  const errors = r.errors.filter((e) => e.code === 'door-interface');
+  assert.equal(errors.length, 2, JSON.stringify(errors));
+  assert.ok(errors.every((e) => /axial-mismatch/.test(e.msg)));
+  assert.ok(errors.every((e) => /轴向安装不合法/.test(e.msg)));
+  assert.ok(errors.every((e) => !/残余非空|穿透/.test(e.msg)), '脱座不等于发生了实体穿透');
+  assert.match(errors[0].msg, /销轴向区间 \[19\.25, 19\.75\] 片，孔深区间 \[18\.25, 18\.75\] 片/);
+  assert.match(errors[1].msg, /销轴向区间 \[2\.75, 3\.25\] 片，孔深区间 \[1\.75, 2\.25\] 片/);
+  assert.ok(errors.every((e) => !/径向偏差/.test(e.msg)), '轴向脱座应展示对应孔深，不使用径向偏差替代');
+  assert.equal(r.ok, false);
+  const warn = r.warnings.find((w) => w.code === 'collision-incomplete');
+  assert.ok(warn);
+  assert.match(warn.msg, /第1处安装不合法/);
+  assert.doesNotMatch(warn.msg, /残余空|判为穿透/);
 });
 
 test('证据缺失：validate 报 door-interface-undecided，且文案写明「不得视为通过」', () => {

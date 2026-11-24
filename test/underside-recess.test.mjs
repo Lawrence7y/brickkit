@@ -122,6 +122,30 @@ describe('Task A: 碰撞包围盒层（partBoxes + decomposeHeightMap 下表面�
       assert.equal(legBoxes.length, 2, `${id} 应有左右 2 个落底支腿盒`);
       assert.ok(spanBoxes.length >= 1, `${id} 应有底部悬空的跨中横梁盒`);
     }
+
+    // 3) 双阶倒斜坡底盘砖 22889 (2x6x1) 与倒斜砖 3660 (2x2) / 3665 (1x2)：
+    //    heightMapColumns 从 .dat 实测应准确提取两端顶面 (top=3) 与斜面悬挑退让 (floor>=1)，且覆盖率 >= 0.98
+    for (const [id, sx, sz, h, minBoxes] of [['22889', 2, 6, 3, 3], ['3660', 2, 2, 3, 2], ['3665', 1, 2, 3, 2]]) {
+      const text = readLib(`parts/${id}.dat`);
+      const shell = bboxFromText(text, readLib, { skipInstance: skipFn });
+      const hm = heightMapColumns(text, readLib, {
+        size: [sx, sz], bodyBottomY: shell.max[1], min: shell.min, max: shell.max, sub: 2, skipPrim: skipFn,
+      });
+      const pts = [];
+      const ox = (shell.min[0] + shell.max[0]) / 2, oz = (shell.min[2] + shell.max[2]) / 2;
+      for (const t of trianglesFromText(text, readLib, { skipPrim: skipFn })) {
+        for (const v of t) pts.push([(v[0] - ox) / 20, (shell.max[1] - v[1]) / 8, (oz - v[2]) / 20]);
+      }
+      const { result, coverage } = decomposeHeightMapChecked(hm, [sx, sz], h, pts);
+      assert.ok(result.boxes.length >= minBoxes, `${id} .dat 自动分解应产出至少 ${minBoxes} 个子盒，实际 ${result.boxes.length}`);
+      assert.ok(coverage >= 0.98, `${id} .dat 自动分解覆盖率 (${coverage}) 应 >= 0.98`);
+      assert.ok(result.boxes.some((b) => b[2] >= 1), `${id} .dat 自动分解应包含底面退让 y0 >= 1 片的悬挑盒`);
+    }
+
+    // 4) ANTISTUD_PRIMITIVES 覆盖 LDraw 官方开孔底管图元族（stud4s / stud4f*n / stud16 / stud21a..23d）
+    for (const prim of ['stud4s.dat', 'stud4f1n.dat', 'stud16.dat', 'stud21a.dat', 'stud23.dat']) {
+      assert.ok(ANTISTUD_PRIMITIVES.has(prim), `ANTISTUD_PRIMITIVES 应包含官方底孔图元 ${prim}`);
+    }
   });
 });
 

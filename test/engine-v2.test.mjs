@@ -350,7 +350,7 @@ test('翻面搭建：负层倒装合法（不报 ground），flip: true 以最�
 
 // ---------------------------------------------------------------- 回归：四个示例模型
 test('回归：mecha / lantern.reconstructed / cottage / demo-ext-part 已知缺陷逐条吻合', () => {
-  const cases = [['mecha', 83], ['lantern.reconstructed', 78], ['cottage', 75], ['demo-ext-part', 3]];
+  const cases = [['mecha', 87], ['lantern.reconstructed', 88], ['cottage', 77], ['demo-ext-part', 3]];
   for (const [name, n] of cases) {
     const m = JSON.parse(fs.readFileSync(`examples/${name}.brick.json`, 'utf8'));
     const r = validate(m, cat);

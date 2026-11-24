@@ -144,6 +144,20 @@ test('几何核对的底层原语：真实铰接轴候选与轴匹配', () => {
   assert.ok(matchMechAxis(raised, REAL_HINGE.axis, hit).dist > 0.15, '抬高 pivot 应超出容差');
 });
 
+test('mechCandidates：connOf 对某个 id 返回 undefined 时不得抛错（回归：机关核对整条 validate 崩溃）', () => {
+  // validate 里的 connOf 只覆盖「结构合格」的零件表；一旦某个动件因别的原因没进那张表，
+  // connOf(id) 就是 undefined。旧实现只 try/catch 抛错、不检查返回值，直接在 cp.studs 上崩，
+  // 把一条数据问题放大成整次校验不可用。
+  const m = hingeRig();
+  const byId = new Map(m.parts.map((p) => [p.id, p]));
+  const cands = mechCandidates([byId.get('p2')], [byId.get('p1')], (p) => cat.parts[p.part], () => undefined);
+  assert.deepEqual(cands, [], '两侧都拿不到连接器时应返回空候选，而不是崩溃');
+  // 单侧缺失同样不能崩
+  const half = mechCandidates([byId.get('p2')], [byId.get('p1')], (p) => cat.parts[p.part],
+    (id) => (id === 'p2' ? partConnectors(byId.get('p2'), cat.parts[byId.get('p2').part]) : undefined));
+  assert.ok(Array.isArray(half), '单侧缺失应返回数组');
+});
+
 test('几何核对的底层原语：绕轴旋转与行程扫掠', () => {
   // 绕 y 轴把 (1,0,0) 转 90° → (0,0,-1)
   const r = rotateAboutPivot([0, 0, 0], [0, 1, 0], 90, [1, 0, 0]).map((n) => +n.toFixed(6));

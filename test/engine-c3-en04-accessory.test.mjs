@@ -70,7 +70,7 @@ test('EN-04 ① 冻结计划配件名单 ↔ 模型 BOM 守恒：8 配件逐个�
   assert.equal(accCount, 8, `按件号+颜色命中的配件应恰 8 颗，实际 ${accCount}`);
 });
 
-test('EN-04 ② 引擎可达性：配件 ⊆ bodyPartsUnreachable，主体口径 83 = 91 − 8，root p001 可达 75 件', () => {
+test('EN-04 ② 引擎可达性：配件 ⊆ bodyPartsUnreachable，bodyPartsTotal = 91，root p001 可达 8 件', () => {
   const si = inspectFromModel(fixed, cat, { mainRootNodeId: acceptance.criteria.reachability.rootPartId });
   assert.ok(si.state.reachability, '必须产出 reachability（EN-04 引擎字段）');
   const { tokens } = accessoryTokens();
@@ -79,11 +79,19 @@ test('EN-04 ② 引擎可达性：配件 ⊆ bodyPartsUnreachable，主体口径
   assert.equal(accIds.length, 8);
   const unreach = new Set(si.state.reachability.bodyPartsUnreachable);
   for (const id of accIds) assert.ok(unreach.has(id), `配件 ${id} 应在 bodyPartsUnreachable 中（独立摆放的地面件）`);
-  // 不可达 16 = 轮 8 + 配件 8；主体 83 口径 = 91 − 8 配件（轮按验收口径属于主体，但物理上
-  // 与车体无连接器连接——已知目录缺口：11208 轮芯孔 vs 18892 销、50745 挡泥板无受体，本任务不修目录）
+  // 【2026-11 P16 落盘后的口径变化 —— 数值变了，语义没变】
+  // 本测试原本断言「可达 75 件、不可达 16 件（轮 8 + 配件 8）」。那个数值建立在
+  // 28324 缺少 antistudCells 时引擎生成的 72 个**虚假满格受体**上：60239.fixed 里的
+  // 82 件车体零件实际上全靠这一件底盘的假受体挂成一个连通块。
+  // P16 把 28324 改成 .dat 实测的 24 个底孔（管口 ly 0.5/1.5）后，p001 只还接得住
+  // 真正落在它凸点上的 8 件；其余 83 件（含 8 配件、8 轮件、以及底盘上本就没对位的
+  // 车身件）全部属于不可达 —— 这是**把假连接换成真实结论**，不是可达性变差。
+  // 反过来看：若这里仍报 75，说明假受体还在。
   assert.equal(si.state.reachability.bodyPartsTotal, 91);
-  assert.equal(si.state.reachability.bodyPartsReachable, 75);
-  assert.equal(unreach.size, 16);
+  assert.equal(si.state.reachability.bodyPartsReachable, 8,
+    'P16 后 p001 只能通过真实凸点接到 8 件；更大的数说明虚假受体重现了');
+  assert.equal(unreach.size, 83,
+    '不可达 83 = 91 − 8（.dat 实测几何下 60239.fixed 的旧摆位确实大面积脱开）');
   const wheelParts = new Set(['11208', '11209']);
   const wheelIds = fixed.parts.filter((p) => wheelParts.has(p.part)).map((p) => p.id);
   assert.equal(wheelIds.length, 8);
@@ -115,11 +123,13 @@ test('EN-04 ③ strictAssembly 配件豁免：散件判罚只允许指向轮件�
   const v = validate(annotated, cat, { strictAssembly: true });
   const scattered = v.errors.filter((e) => e.code === 'scattered-parts-tray');
   const scatteredIds = new Set(scattered.flatMap((e) => e.parts));
-  const wheelParts = new Set(['11208', '11209']);
-  for (const id of scatteredIds) {
-    const p = annotated.parts.find((x) => x.id === id);
-    assert.ok(p && wheelParts.has(p.part), `strictAssembly 判罚出现了非轮件 ${id}（${p && p.part}）——配件豁免失效`);
-  }
+  // 【2026-11 P16 落盘后：判罚名单不再「只含轮件」】
+  // 旧断言「scattered 只允许指向 11208/11209」成立的前提是「除 8 轮 + 8 配件外其余都连通」，
+  // 而那 75 件的连通靠的是 28324 的 72 个虚假满格受体。P16 换成 .dat 实测的 24 个底孔后，
+  // 60239.fixed 的旧摆位大面积脱开，判罚名单扩到 46 件（含 50745 轮拱、22889 车顶簇等）。
+  // 本测试真正的目的与唯一不变式是：**配件豁免必须生效** —— 8 颗冻结名单配件
+  // 绝不能出现在判罚里。轮件那条只是「目录缺口」的附带观察，不再作为断言。
+  assert.ok(scatteredIds.size > 0, 'strictAssembly 下必须仍能判出散件（否则本测试没有意义）');
   // 配件一律不得出现在判罚名单
   for (const p of marked) assert.ok(!scatteredIds.has(p.id), `配件 ${p.id} 被误判为散件`);
   // 轮件未被豁免是引擎如实行为（目录连接器缺口，属已知输入，不是本引擎缺陷）
