@@ -4,27 +4,227 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light">
-<title>brickkit 查看器</title>
+<title>BrickKit 工作台</title>
 <style>/*CSS*/</style>
+<style id="session-loop-style">
+/* 照片闭环面板（会话模式专用；静态托管时 #session-loop 保持 hidden）。样式只作用于该区块，避免影响查看器既有布局。 */
+#session-loop .sl-list{list-style:none;margin:6px 0 0;padding:0;display:flex;flex-direction:column;gap:6px}
+#session-loop .sl-row{display:flex;flex-wrap:wrap;gap:2px 8px;align-items:baseline;padding:8px 10px;border-radius:8px;background:var(--soft);font-size:13px;line-height:1.45}
+#session-loop .sl-row .sl-main{flex:1;min-width:0;overflow-wrap:anywhere}
+#session-loop .sl-row .sl-sub{width:100%;color:var(--text2);font-size:12px}
+#session-loop .sl-row .sl-right{display:flex;align-items:center;gap:6px;flex:none}
+#session-loop .sl-tag{display:inline-flex;align-items:center;height:22px;padding:0 8px;border-radius:6px;font-size:12px;font-weight:600;background:var(--surface2);color:var(--text2);white-space:nowrap}
+#session-loop .sl-tag.ok{background:var(--positive-soft);color:var(--positive-text)}
+#session-loop .sl-tag.attn{background:var(--attention-soft);color:var(--attention-text)}
+#session-loop .sl-tag.risk{background:var(--risk-soft);color:var(--risk-text)}
+#session-loop .sl-tag.old{background:var(--risk-soft);color:var(--risk-text)}
+#session-loop .sl-note{margin:6px 0 0;font-size:13px}
+#session-loop .sl-empty{color:var(--text2);font-size:13px;padding:4px 0;margin:0}
+#session-loop .sl-reasons{margin:6px 0 0;padding-left:18px;font-size:13px;color:var(--text2)}
+#session-loop .sl-reasons li{margin:2px 0}
+#session-loop .sl-btn{min-height:32px;padding:0 10px;border:1px solid var(--border);border-radius:8px;background:var(--bg);cursor:pointer;font-size:12px;font-weight:600;color:var(--text);white-space:nowrap}
+#session-loop .sl-btn:hover:not([disabled]){background:var(--soft)}
+#session-loop .sl-btn[disabled]{opacity:.5;cursor:not-allowed}
+#session-loop .sl-link{color:var(--accent-text);font-size:12px;font-weight:600;text-decoration:none;white-space:nowrap}
+#session-loop .sl-link:hover{text-decoration:underline}
+</style>
 </head>
-<body data-mode="3d">
+<body data-mode="build" data-view="workbench" data-ui="v3">
 <div id="app">
-  <header id="appbar">
-    <div class="brand"><h1 id="m-name">加载中…</h1><p id="m-meta" class="sub"></p></div>
-    <div class="seg mode" role="tablist" aria-label="视图">
-      <button role="tab" data-mode="3d" aria-selected="true">3D 展示</button>
-      <button role="tab" data-mode="book" aria-selected="false">拼装图纸</button>
-    </div>
-    <div class="bar-end"></div>
-  </header>
 
-  <div id="view3d">
-    <main id="stage" aria-label="3D 模型">
-      <canvas id="c"></canvas>
-      <button id="btn-reset" class="icon-btn float" aria-label="重置视角" title="重置视角"></button>
-      <div id="infocard" class="card" hidden></div>
-      <div id="stepbar" class="card">
-        <div class="step-row">
+  <!-- ═══════════ 全屏 3D 舞台：整页唯一承载层（UI v3 §2） ═══════════ -->
+  <div id="stage" aria-label="模型工作台">
+    <!-- 共享视口：同一个 WebGL 上下文贯穿工作台、滚动过渡与展示（PRD §10） -->
+    <div id="viewport"><canvas id="c" tabindex="0" role="application" aria-label="3D 模型工作台画布" aria-roledescription="乐高3D交互视口"></canvas></div>
+
+    <!-- 舞台叠图对账层：仅在照片对账激活时出现 -->
+    <div id="photo-overlay" class="photo-overlay" hidden>
+      <canvas id="photo-canvas"></canvas>
+      <div id="subject-box" class="subject-box" hidden>
+        <div class="subject-handle nw" data-handle="nw"></div>
+        <div class="subject-handle ne" data-handle="ne"></div>
+        <div class="subject-handle se" data-handle="se"></div>
+        <div class="subject-handle sw" data-handle="sw"></div>
+        <span class="subject-tag">主体框</span>
+      </div>
+      <div id="wipe-line" class="wipe-line" hidden></div>
+    </div>
+
+    <!-- 零件信息卡（点选零件后出现，挂载纠正表单） -->
+    <div id="infocard" class="card" hidden></div>
+
+    <div id="canvas-a11y-live" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></div>
+    <div id="boot-status" class="boot-status" hidden role="status" aria-live="polite"></div>
+    <div id="stage-empty" class="stage-empty" hidden>
+      <p class="stage-empty-title">还没有零件</p>
+      <p class="stage-empty-hint">从零件库挑选零件，或装入基础砖快速起步</p>
+      <div class="stage-empty-actions">
+        <button type="button" id="stage-empty-open" class="btn primary">打开零件库</button>
+        <button type="button" id="stage-empty-starter" class="btn">装入常用基础砖</button>
+      </div>
+    </div>
+    <div id="axes-hint" class="axes-hint" aria-hidden="true">
+      <span class="ax ax-x">X</span><span class="ax ax-y">Y</span><span class="ax ax-z">Z</span>
+    </div>
+    <div id="marquee" class="marquee" hidden></div>
+  </div>
+
+  <!-- 全局顶部中央三态切换开关：搭建编辑 | 3D 展示 | 图纸预览（全视图同位置零位移） -->
+  <div id="mode-switch-dock" class="mode-switch-dock" role="navigation" aria-label="主视图切换">
+    <div class="seg mode" id="global-mode-seg" role="tablist" aria-label="工作模式" data-active-mode="build">
+      <button role="tab" id="btn-tab-build" data-mode="build" data-display-mode="build" aria-selected="true" title="进入搭建编辑工作台">搭建编辑</button>
+      <button role="tab" id="btn-tab-inspect" data-mode="display" data-display-mode="3d" aria-selected="false" title="进入 3D 展示与照片对账模式">3D 展示</button>
+      <button role="tab" id="btn-tab-book" data-mode="book" data-display-mode="book" aria-selected="false" title="预览并打印拼装图纸">图纸预览</button>
+    </div>
+  </div>
+
+  <!-- ═══════════ 功能浮层：默认不拦截事件 ═══════════ -->
+  <div id="ui-layer">
+
+    <!-- 顶部正常流承载层：顶栏与待选条同在 flex 垂直列中，首帧即零重叠 -->
+    <div id="chrome-top" class="chrome-top">
+      <!-- 顶栏（通栏横置导航栏） -->
+      <header id="topbar">
+        <div class="tb-left">
+          <span class="tb-brand">BrickKit</span>
+          <span class="db-sep" aria-hidden="true"></span>
+          <input id="model-name" class="tb-name" type="text" aria-label="模型名" value="未命名搭建" maxlength="60">
+          <span id="save-state" class="tb-state" role="status" aria-live="polite">
+            <svg viewBox="0 0 24 24" aria-hidden="true" class="ico"><path d="M5 13l4 4L19 7"/></svg><span>已保存</span>
+          </span>
+        </div>
+        <div class="tb-center" aria-hidden="true"></div>
+        <div class="tb-right">
+          <div class="tb-undo">
+            <button id="btn-undo" class="icon-btn" aria-label="撤销" title="撤销 (Ctrl+Z)"><svg viewBox="0 0 24 24"><path d="M9 14l-4-4 4-4M5 10h9a5 5 0 0 1 0 10h-3"/></svg></button>
+            <button id="btn-redo" class="icon-btn" aria-label="重做" title="重做 (Ctrl+Shift+Z)"><svg viewBox="0 0 24 24"><path d="M15 14l4-4-4-4M19 10h-9a5 5 0 0 0 0 10h3"/></svg></button>
+          </div>
+          <button id="btn-play-mode" type="button" data-mode="play" class="btn small" aria-pressed="false" title="试玩模式：直接拖动活动件演示开合">试玩</button>
+          <button id="btn-session" class="btn small" title="打开照片对账与会话面板" style="display:inline-flex;align-items:center;gap:4px">
+            <svg viewBox="0 0 24 24" style="width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:2"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
+            <span>照片</span>
+          </button>
+          <button id="btn-open" class="btn small" title="打开模型文件（.json / .brick.json / 工作台草稿）">打开</button>
+          <button id="btn-save" class="btn small" title="保存草稿 (Ctrl+S)">保存</button>
+          <div class="menu-wrap">
+            <button id="btn-more" class="btn small" aria-haspopup="menu" aria-expanded="false">更多</button>
+            <div id="more-menu" class="menu" role="menu" hidden>
+              <button role="menuitem" data-more="new">新建搭建</button>
+              <div class="menu-sep" role="separator" style="height:1px;background:var(--border,#e2e8f0);margin:4px 0"></div>
+              <button role="menuitem" data-more="sample-60239">示例：60239 警用巡逻车 (v3)</button>
+              <button role="menuitem" data-more="sample-lantern">示例：粉紫灯笼 (v10)</button>
+              <button role="menuitem" data-more="sample-mecha">示例：双足机甲</button>
+              <button role="menuitem" data-more="sample-cottage">示例：林间小屋</button>
+              <button role="menuitem" data-more="sample-trex">示例：霸王龙</button>
+              <button role="menuitem" data-more="sample-31062-bird">示例：31062 机器小鸟</button>
+              <details class="menu-sub">
+                <summary>更多过程稿与历史对照 (7)</summary>
+                <div class="menu-sub-body">
+                  <button role="menuitem" data-more="sample-60239-stage1">过程稿：60239 阶段1（底盘 15 件）</button>
+                  <button role="menuitem" data-more="sample-60239-stage2">过程稿：60239 阶段2（48 件）</button>
+                  <button role="menuitem" data-more="sample-60239-bumper">子组件：60239 前保险杠</button>
+                  <button role="menuitem" data-more="sample-lantern-v9">历史版：粉紫灯笼 v9</button>
+                  <button role="menuitem" data-more="sample-lantern-symmetric">历史版：粉紫灯笼（对称版）</button>
+                  <button role="menuitem" data-more="sample-mecha-reconstructed">历史版：双足机甲（旧重建，含 6 处穿模）</button>
+                  <button role="menuitem" data-more="sample-demo-ext-part">零件示意：扩展件 3 件</button>
+                </div>
+              </details>
+              <div class="menu-sep" role="separator" style="height:1px;background:var(--border,#e2e8f0);margin:4px 0"></div>
+              <button role="menuitem" data-more="export-json">导出模型 JSON</button>
+              <button role="menuitem" data-more="export-ldraw">导出 LDraw</button>
+              <button role="menuitem" data-more="help">快捷键与使用说明</button>
+            </div>
+          </div>
+          <button id="btn-wb-panel-toggle" class="btn small" aria-expanded="true" title="收起或展开右侧搭建栏">收起侧栏</button>
+          <div class="tb-bar-end"></div>
+          <input type="file" id="file" accept=".json,.brick.json,application/json" hidden>
+        </div>
+      </header>
+    </div>
+
+    <!-- 左侧兼容占位（v3 隐藏，保留 DOM 引用） -->
+    <div id="stage-meta-row" class="stage-meta-row">
+      <button id="btn-tree-m" class="float-chip" aria-expanded="false" title="结构">结构</button>
+      <div id="stage-badge" class="stage-badge">搭建模式</div>
+      <div id="quick-tips-pill" class="quick-tips-pill" title="快捷键操作指南">
+        <span class="k-chip">R</span> 旋转 · <span class="k-chip">Del</span> 删除 · <span class="k-chip">L</span> 零件库 · <span class="k-chip">Space</span> 视角 · <span class="k-chip">Esc</span> 取消
+      </div>
+    </div>
+    <button id="btn-props-m" class="float-chip" aria-expanded="false" title="属性" hidden>属性</button>
+
+    <!-- 搭建右侧模块化侧边栏（与 3D 展示侧栏 #panel 对齐同一套架构） -->
+    <aside id="wb-panel" aria-label="搭建侧边栏">
+      <nav class="panel-mod-nav" aria-label="搭建功能模块">
+        <button type="button" class="panel-mod-pill" data-wb-target="wb-tools-sec" aria-current="true">工具</button>
+        <button type="button" class="panel-mod-pill" data-wb-target="wb-tray-sec">待选</button>
+        <button type="button" class="panel-mod-pill" data-wb-target="wb-tree-sec">结构</button>
+        <button type="button" class="panel-mod-pill" data-wb-target="wb-props-sec">属性</button>
+      </nav>
+
+      <section id="wb-tools-sec" class="panel-module">
+        <div class="sec-head">
+          <h2><span class="mod-idx" aria-hidden="true"></span>搭建与视角</h2>
+          <button id="btn-grid" class="btn small wb-grid-btn" aria-expanded="false" aria-haspopup="true" title="网格与坐标设置">网格</button>
+        </div>
+        <div id="mount-toolbar" class="wb-asm-mount"></div>
+        <footer id="statusbar" aria-live="polite">
+          <span id="sb-mode" class="sb-mode">搭建</span>
+          <span class="sb-sep" aria-hidden="true">·</span>
+          <span id="sb-selection" class="sb-sel">未选择</span>
+          <span id="sb-hint" class="sb-hint">左键拖拽旋转视角 · 滚轮缩放 · 单击零件打开操作条</span>
+        </footer>
+      </section>
+
+      <section id="wb-tray-sec" class="panel-module">
+        <div class="sec-head">
+          <h2><span class="mod-idx" aria-hidden="true"></span>待选零件</h2>
+          <span class="sub">拖入舞台搭建</span>
+        </div>
+        <section id="traybar-region" aria-label="待选区"></section>
+      </section>
+
+      <section id="wb-tree-sec" class="panel-module">
+        <div class="sec-head">
+          <h2><span class="mod-idx" aria-hidden="true"></span>模型结构</h2>
+          <button id="btn-tree-show-all" type="button" class="btn small wb-tree-reset" hidden title="恢复显示全部已隐藏模块">全部显示</button>
+          <button id="btn-tree-toggle" class="icon-btn" hidden aria-label="收起结构栏" title="收起结构栏">
+            <svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg>
+          </button>
+        </div>
+        <div id="tree" aria-label="模块与关节">
+          <ul id="tree-list" class="tree-list"></ul>
+          <p id="tree-empty" class="tree-empty" hidden>这个模型没有定义模块，全部零件都在「整个模型」下。</p>
+        </div>
+      </section>
+
+      <section id="wb-props-sec" class="panel-module">
+        <div class="sec-head">
+          <h2><span class="mod-idx" aria-hidden="true"></span>当前选中</h2>
+          <button id="btn-props-toggle" class="icon-btn" hidden aria-label="收起属性栏" title="收起属性栏">
+            <svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>
+          </button>
+        </div>
+        <div id="props" aria-label="当前选中">
+          <div id="props-body" class="props-body"></div>
+        </div>
+      </section>
+    </aside>
+
+    <!-- 舞台浮动装配辅助挂载点 -->
+    <div id="mount-hud" class="wb-asm-mount"></div>
+    <div id="mount-inplace" class="wb-asm-mount"></div>
+    <div id="mount-inspector" class="wb-asm-mount" hidden></div>
+    <div id="mount-paint" class="wb-asm-mount"></div>
+    <div id="mount-joint" class="wb-asm-mount"></div>
+
+    <!-- 拼装步骤 & 爆炸视图统一底部控制条（搭建编辑 & 3D 展示共享统一样式与固定位置） -->
+    <div id="stepbar" class="card" data-bar-mode="step">
+      <div id="mods-wrap" class="step-mods-wrap" hidden>
+        <span class="sub step-mods-lbl">模块</span>
+        <ul id="mods" class="list step-mods-list"></ul>
+      </div>
+      <div class="step-row">
+        <div class="step-main">
           <button id="first" class="icon-btn hide-narrow" aria-label="第一步"></button>
           <button id="prev" class="icon-btn" aria-label="上一步"></button>
           <button id="play" class="icon-btn primary" aria-label="播放"></button>
@@ -32,75 +232,447 @@
           <button id="last" class="icon-btn hide-narrow" aria-label="完整模型"></button>
           <div class="step-label"><span class="step-line"><span id="step-num"></span><span id="step-badge" class="badge" hidden></span></span><span id="step-title" class="sub"></span></div>
         </div>
-        <input type="range" id="step-range" min="0" max="0" value="0" aria-label="拼装步骤">
+        <div class="explode-main">
+          <span id="explode-mode-label" class="explode-dock-title">按零件展开</span>
+          <span id="explode-val" class="sub mono-num">0%</span>
+          <button id="btn-explode-reset" type="button" class="btn small explode-reset-btn" hidden>归零</button>
+        </div>
+        <div class="seg step-dock-tabs" role="group" aria-label="底部控制模式">
+          <button type="button" data-bar-tab="step" aria-pressed="true">步骤</button>
+          <button type="button" data-emode="layer" aria-pressed="false">按零件</button>
+          <button type="button" data-emode="module" aria-pressed="false">按模块</button>
+        </div>
       </div>
-    </main>
-    <aside id="panel">
-      <section>
-        <div class="sec-head"><h2>爆炸图</h2><span id="explode-val" class="sub">0%</span></div>
-        <input type="range" id="explode" min="0" max="100" value="0" aria-label="爆炸程度">
-        <div class="seg" role="group" aria-label="爆炸方式">
-          <button data-emode="layer" aria-pressed="true">按层级</button>
-          <button data-emode="module" aria-pressed="false">按模块</button>
-        </div>
-        <div id="mods-wrap" hidden>
-          <p class="sub hint">点模块可以单独高亮</p>
-          <ul id="mods" class="list"></ul>
-        </div>
-      </section>
-      <section id="mech-section">
-        <h2>可开合设计</h2>
-        <p id="explode-note" class="sub hint" hidden>爆炸图会分离连接部位。查看装配状态下的开合，请先将爆炸程度归零。</p>
-        <ul id="mechs" class="list"></ul>
-      </section>
-      <section>
-        <div class="sec-head"><h2>零件清单</h2><span id="bom-count" class="sub"></span></div>
-        <div class="seg" role="tablist" aria-label="零件范围">
-          <button data-bomtab="step" role="tab">本步</button>
-          <button data-bomtab="all" role="tab">全部</button>
-        </div>
-        <ul id="bom" class="list"></ul>
-      </section>
-      <details id="data-sec">
-        <summary><span class="sum-title">数据与校验</span><span id="check-chip" class="chip"></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary>
-        <div class="details-body">
-          <p id="conf-line" class="conf"></p>
-          <ul id="checks" class="list"></ul>
-          <h3>显示</h3>
-          <label class="opt"><input type="checkbox" id="opt-highlight" checked><span>高亮本步新加的零件</span></label>
-          <label class="opt"><input type="checkbox" id="opt-fade"><span>淡化前面步骤的零件</span></label>
-          <label class="opt"><input type="checkbox" id="opt-status"><span>标出推断和存疑的零件</span></label>
-          <label class="opt" id="opt-geom-wrap" hidden><input type="checkbox" id="opt-geom"><span>LDraw 真实几何</span></label>
-          <div id="legend" hidden>
-            <span><i class="ln attention"></i>推断（照片里看不到）</span>
-            <span><i class="ln risk"></i>存疑（需要人工确认）</span>
-          </div>
-          <h3>文件</h3>
-          <div class="file-actions">
-            <button id="open-file" class="btn">打开模型 JSON</button>
-            <button id="dl-ldraw" class="btn">导出 LDraw</button>
-            <button id="dl-json" class="btn">下载 JSON</button>
-          </div>
-          <p class="sub hint">也可以把 .brick.json 文件直接拖到左边的画面里。</p>
-          <input type="file" id="file" accept=".json,application/json" hidden>
-        </div>
-      </details>
-    </aside>
+      <input type="range" id="step-range" min="0" max="0" value="0" aria-label="拼装步骤">
+      <input type="range" id="explode" min="0" max="100" value="0" aria-label="爆炸程度">
+    </div>
+
+    <!-- 右侧页面滚动区（任务流 A-2）：原生滚动面 -->
+    <div id="scroll-grip" class="scroll-grip fe-auto" role="separator" aria-label="页面滚动区：上下滑动查看展示">
+      <span class="sg-chev" aria-hidden="true">⌃</span>
+      <span class="sg-label">上下滑动<br>查看展示</span>
+      <span class="sg-chev" aria-hidden="true">⌄</span>
+    </div>
+
+    <!-- 页面滚动入口（任务流 A-2） -->
+    <button id="btn-scroll-down" class="scroll-cue" aria-label="上滑或点按进入展示">
+      <span class="sc-arrow" aria-hidden="true">⌄</span>
+      <span class="sc-main">查看展示</span>
+      <span class="sc-sub">上滑或点按</span>
+    </button>
   </div>
 
-  <section id="book" hidden aria-label="拼装图纸">
-    <div id="book-bar">
-      <div class="book-status"><span id="book-status"></span><progress id="book-progress" max="1" value="0" hidden></progress></div>
-      <div class="book-actions">
-        <label class="opt"><input type="checkbox" id="book-fade"><span>淡化已拼好的部分</span></label>
-        <button id="btn-print" class="btn primary" disabled>打印 / 存为 PDF</button>
+  <!-- 网格设置浮层（三向平面开关 / 深浅 / 单位换算） -->
+  <div id="grid-pop" class="grid-pop" role="dialog" aria-label="网格与坐标设置" hidden>
+    <h3>辅助格线</h3>
+    <div class="grid-row" role="group" aria-label="显示平面">
+      <label class="opt"><input type="checkbox" id="grid-xz" checked><span>地面 (XZ)</span></label>
+      <label class="opt"><input type="checkbox" id="grid-xy"><span>背面 (XY)</span></label>
+      <label class="opt"><input type="checkbox" id="grid-yz"><span>侧面 (YZ)</span></label>
+    </div>
+    <div class="grid-row">
+      <span class="sub">明暗</span>
+      <div class="seg" role="group" aria-label="网格明暗">
+        <button data-grid-dark="light" aria-pressed="false">浅</button>
+        <button data-grid-dark="standard" aria-pressed="true">标准</button>
+        <button data-grid-dark="dark" aria-pressed="false">深</button>
       </div>
     </div>
-    <div id="pages"></div>
-  </section>
+    <p id="grid-units" class="sub"></p>
+  </div>
+
+  <!-- 搭建工作台内部结构检查浮层 -->
+  <div id="wb-check-pop" class="grid-pop wb-check-pop" role="dialog" aria-label="模型结构检查" hidden></div>
+
+  <!-- ─────────── 滚动过渡轨道（滚动行程由它提供，不再承载画布） ─────────── -->
+  <section id="scroll-track" aria-hidden="true"></section>
+
+  <!-- ─────────── 展示面板（浮动在同一个全屏舞台上，不另建场景） ─────────── -->
+  <div id="display" aria-label="展示">
+    <div id="display-bar" role="navigation" aria-label="展示导航">
+      <div class="db-left">
+        <button id="btn-back-build" class="btn small" hidden>← 返回搭建</button>
+        <span class="tb-brand db-brand">BrickKit</span>
+        <span class="db-sep" aria-hidden="true"></span>
+        <div class="db-title-group">
+          <span id="display-title" class="db-title">未命名搭建</span>
+          <span id="display-meta" class="sub"></span>
+        </div>
+      </div>
+      <div class="db-center" aria-hidden="true"></div>
+      <div class="db-right">
+        <button id="btn-cutaway" class="btn small" aria-pressed="false" title="切换结构透视图（点选零件可实色高亮）">透视</button>
+        <button id="btn-motion" class="btn small" aria-pressed="false" title="播放或停止行驶流体展示（12 秒无操作也会自动开启）">行驶</button>
+        <button id="btn-light-focus" class="btn small" title="展开并定位到光影控制">光影</button>
+        <span class="db-sep" aria-hidden="true"></span>
+        <button id="btn-open-book" class="btn small" title="在新页面打开拼装图纸">打开图纸</button>
+        <button id="btn-panel-toggle" class="btn small" aria-expanded="true" title="收起或展开右侧展示栏">收起侧栏</button>
+        <div class="bar-end"></div>
+      </div>
+    </div>
+
+    <div id="view3d">
+      <!-- display-stage 只作为「展示构图的目标矩形」度量用，不再是独立画布容器 -->
+      <div id="display-stage" aria-label="3D 展示模型">
+        <button id="btn-reset" class="icon-btn float" aria-label="重置视角" title="重置视角"></button>
+      </div>
+      <aside id="panel">
+        <nav class="panel-mod-nav" aria-label="侧栏功能模块">
+          <button type="button" class="panel-mod-pill" data-panel-target="lighting-sec" aria-current="true">光影</button>
+          <button type="button" class="panel-mod-pill" data-panel-target="bom-sec">清单</button>
+          <button type="button" class="panel-mod-pill" data-panel-target="photo-sec">对账</button>
+          <button type="button" class="panel-mod-pill" data-panel-target="review-wizard-sec" hidden>审核</button>
+        </nav>
+        <section id="step-summary-sec" class="panel-module" hidden>
+          <div class="sec-head"><h2>拼装步骤</h2><span id="step-count" class="sub"></span></div>
+          <p class="sub hint">可在画面底部步骤控制条上切换拼装步骤</p>
+        </section>
+        <section id="lighting-sec" class="panel-module">
+          <div class="sec-head">
+            <h2><span class="mod-idx" aria-hidden="true"></span>光影与舞台</h2>
+            <span id="light-angle-readout" class="sub mono-num">52° / 36°</span>
+          </div>
+          <div class="light-preset-grid" role="group" aria-label="光照预设">
+            <button type="button" class="light-preset-btn" data-light-preset="daylight" aria-pressed="true"><span class="lp-dot lp-daylight"></span>窗边日光</button>
+            <button type="button" class="light-preset-btn" data-light-preset="studio" aria-pressed="false"><span class="lp-dot lp-studio"></span>柔光棚拍</button>
+            <button type="button" class="light-preset-btn" data-light-preset="golden" aria-pressed="false"><span class="lp-dot lp-golden"></span>午后暖阳</button>
+            <button type="button" class="light-preset-btn" data-light-preset="gallery" aria-pressed="false"><span class="lp-dot lp-gallery"></span>展柜聚光</button>
+          </div>
+          <div class="light-sliders">
+            <div class="angle-row">
+              <span class="sub">方位</span>
+              <input type="range" id="light-az" min="0" max="359" value="52" aria-label="光源方位角">
+              <span id="val-light-az" class="val-num">52°</span>
+            </div>
+            <div class="angle-row">
+              <span class="sub">高度</span>
+              <input type="range" id="light-el" min="10" max="85" value="36" aria-label="光源高度角">
+              <span id="val-light-el" class="val-num">36°</span>
+            </div>
+            <div class="angle-row">
+              <span class="sub">强度</span>
+              <input type="range" id="light-int" min="40" max="180" value="100" aria-label="光源强度">
+              <span id="val-light-int" class="val-num">100%</span>
+            </div>
+          </div>
+          <div class="light-toggles">
+            <label class="opt"><input type="checkbox" id="light-shadows" checked><span>实时投影</span></label>
+          </div>
+        </section>
+        <section id="mech-section" class="panel-module">
+          <div class="sec-head"><h2><span class="mod-idx" aria-hidden="true"></span>可开合设计</h2></div>
+          <p id="explode-note" class="sub hint" hidden>爆炸图会分离连接部位。查看装配状态下的开合，请先将爆炸程度归零。</p>
+          <ul id="mechs" class="list"></ul>
+        </section>
+        <section id="bom-sec" class="panel-module">
+          <div class="sec-head"><h2><span class="mod-idx" aria-hidden="true"></span>零件清单</h2><span id="bom-count" class="sub"></span></div>
+          <div class="seg" role="tablist" aria-label="零件范围">
+            <button data-bomtab="step" role="tab">本步</button>
+            <button data-bomtab="all" role="tab">全部</button>
+          </div>
+          <ul id="bom" class="list"></ul>
+        </section>
+        <section id="review-wizard-sec" class="panel-module">
+          <div class="sec-head">
+            <h2><span class="mod-idx" aria-hidden="true"></span>审核向导 (0.3)</h2>
+            <span id="rw-elapsed" class="sub">耗时 00:00</span>
+          </div>
+          <div class="rw-stats-bar">
+            <span id="rw-progress-confirmed" class="sl-tag ok">已确认 0 / 共 0</span>
+            <span id="rw-uncertain-pct" class="sl-tag attn">存疑占比 0%</span>
+          </div>
+          <div class="file-actions rw-nav-row">
+            <button id="rw-prev" class="btn small" type="button">上一件</button>
+            <button id="rw-next" class="btn small" type="button">下一件</button>
+            <label class="opt" style="margin:0 0 0 auto;font-size:12px;"><input type="checkbox" id="rw-isolate" checked><span>聚焦虚化其余件</span></label>
+          </div>
+          <ul id="rw-queue" class="list rw-queue"></ul>
+
+          <div id="rw-active-panel" class="rw-active-panel card" hidden>
+            <div class="sec-head" style="margin-bottom:6px;">
+              <strong id="rw-part-title" style="font-size:13px;"></strong>
+              <span id="rw-part-status" class="sl-tag attn">待审</span>
+            </div>
+
+            <div id="rw-preview-banner" class="rw-preview-banner" hidden>
+              <span id="rw-preview-label"></span>
+              <button id="rw-clear-preview" class="btn small" type="button">还原正式状态</button>
+            </div>
+
+            <h3 style="margin:8px 0 4px;">证据照片联动</h3>
+            <div id="rw-evidence" class="rw-evidence"></div>
+
+            <h3 style="margin:10px 0 4px;">候选方案（点选即时 3D 预览）</h3>
+            <div id="rw-candidates" class="rw-candidates"></div>
+
+            <div class="rw-actions">
+              <button id="rw-accept" class="btn small primary" type="button">接受当前</button>
+              <button id="rw-apply-alt" class="btn small" type="button" disabled>选用候选</button>
+              <button id="rw-flag-error" class="btn small danger" type="button">标记错误 / 需补拍</button>
+            </div>
+          </div>
+
+          <div class="file-actions" style="margin-top:8px;">
+            <button id="rw-export-03" class="btn small" type="button">导出 0.3 模型</button>
+          </div>
+          <p id="rw-summary-msg" class="sub hint" style="margin-top:4px;"></p>
+        </section>
+        <section id="photo-sec" class="panel-module">
+          <div class="sec-head">
+            <button type="button" id="photo-sec-toggle" class="sec-toggle" aria-expanded="false">
+              <span><span class="mod-idx" aria-hidden="true"></span>照片对账</span>
+              <svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
+            </button>
+            <span id="photo-count" class="sub">0 张</span>
+          </div>
+          <input type="file" id="photo-files" accept="image/*,.json,application/json" multiple hidden>
+          <div id="photo-sec-body" class="sec-collapsible is-collapsed">
+            <div class="file-actions">
+              <button id="open-photos" class="btn primary">导入照片 / 清单</button>
+            </div>
+            <p class="sub hint">支持 JPG/PNG/WebP 或 .photos.json，可多选或拖入画面。</p>
+            <p id="photo-sync-hint" class="sub hint" hidden>会话模式：这里导入的照片会同步上传到会话；内容相同的照片不会重复创建。</p>
+
+            <label class="opt"><input type="checkbox" id="opt-ortho"><span>正交对账相机 (Orthographic)</span></label>
+
+            <div id="photo-workbench-body" hidden>
+            <h3>已载入照片</h3>
+            <ul id="photo-list" class="list photo-list"></ul>
+
+            <div id="active-photo-panel" hidden>
+              <h3>机位对齐与微调</h3>
+              <div class="preset-angles">
+                <button class="btn small preset-btn" data-preset="0,0">正 0°</button>
+                <button class="btn small preset-btn" data-preset="90,0">右 90°</button>
+                <button class="btn small preset-btn" data-preset="180,0">背 180°</button>
+                <button class="btn small preset-btn" data-preset="270,0">左 270°</button>
+                <button class="btn small preset-btn" data-preset="0,88">顶 88°</button>
+                <button class="btn small preset-btn" data-preset="0,-85">底 -85°</button>
+              </div>
+              <div class="angle-sliders">
+                <div class="angle-row">
+                  <span class="sub">方位角</span>
+                  <input type="range" id="photo-azimuth" min="0" max="359" value="0">
+                  <span id="val-azimuth" class="val-num">0°</span>
+                </div>
+                <div class="angle-row">
+                  <span class="sub">俯仰角</span>
+                  <input type="range" id="photo-elevation" min="-90" max="90" value="0">
+                  <span id="val-elevation" class="val-num">0°</span>
+                </div>
+              </div>
+
+              <div class="sec-head" style="margin-top:14px">
+                <h3>主体框 (Subject)</h3>
+                <button id="btn-auto-subject" class="btn small">自动提议</button>
+              </div>
+              <p id="subject-info" class="sub" style="font-size:13px;margin:2px 0 8px"></p>
+
+              <h3>舞台叠图对比</h3>
+              <div class="seg" role="group" aria-label="叠图模式">
+                <button data-pmode="blend" aria-pressed="true">半透明</button>
+                <button data-pmode="wipe" aria-pressed="false">卷帘</button>
+                <button data-pmode="diff" aria-pressed="false">差异</button>
+              </div>
+              <div id="ctrl-blend" class="overlay-ctrl">
+                <div class="angle-row">
+                  <span class="sub">透明度</span>
+                  <input type="range" id="photo-opacity" min="0" max="100" value="50">
+                  <span id="val-opacity" class="val-num">50%</span>
+                </div>
+              </div>
+              <div id="ctrl-wipe" class="overlay-ctrl" hidden>
+                <div class="angle-row">
+                  <span class="sub">卷帘线</span>
+                  <input type="range" id="photo-wipe" min="0" max="100" value="50">
+                  <span id="val-wipe" class="val-num">50%</span>
+                </div>
+              </div>
+              <div id="ctrl-diff" class="overlay-ctrl" hidden>
+                <p class="sub hint" style="margin-top:6px">
+                  <span class="legend-chip match"></span>重合&nbsp;&nbsp;
+                  <span class="legend-chip missing"></span>实拍多出/模型缺失&nbsp;&nbsp;
+                  <span class="legend-chip extra"></span>模型多出
+                </p>
+              </div>
+
+              <div class="sec-head" style="margin-top:18px">
+                <h3>实时数值对账</h3>
+                <button id="btn-photo-score" class="btn small primary">重新计算</button>
+              </div>
+              <div id="photo-metrics" class="photo-metrics-card card">
+                <div class="empty sub">点击「重新计算」开始对账</div>
+              </div>
+              <div id="photo-hints" class="photo-hints"></div>
+
+              <div class="file-actions" style="margin-top:16px">
+                <button id="dl-photos" class="btn">导出 .photos.json</button>
+                <button id="copy-cli-cmd" class="btn">复制 CLI 对账命令</button>
+              </div>
+            </div>
+          </div>
+          </div>
+        </section>
+        <section id="session-loop" hidden>
+          <div class="sec-head">
+            <h2>会话闭环</h2>
+            <span id="sl-conn" class="sub">连接中…</span>
+          </div>
+          <p id="sl-state" class="sub">读取会话状态…</p>
+          <p id="sl-state-note" class="sl-note sub" hidden></p>
+          <ul id="sl-state-reasons" class="sl-reasons" hidden></ul>
+
+          <div class="file-actions">
+            <button id="sl-refresh" class="btn small" type="button">刷新会话</button>
+            <button id="sl-reload-model" class="btn small" type="button" hidden>重新载入当前模型</button>
+          </div>
+          <p id="sl-refresh-msg" class="sub hint" hidden></p>
+
+          <p id="sl-delivery" class="sl-note sub" hidden></p>
+
+          <!-- 优化闭环（S10）：轮次/预算/当前最优/采纳与淘汰原因 + 取消与恢复。
+               刻意不在这里暴露 minScoreGain / 逐视角容差等内部参数（PRD FR-10：主界面不堆内部参数）。 -->
+          <h3>自动优化</h3>
+          <p id="sl-opt-summary" class="sub" style="font-size:13px;margin:2px 0 6px"></p>
+          <ul id="sl-opt-decisions" class="sl-list"></ul>
+          <p id="sl-opt-note" class="sl-note sub" hidden></p>
+          <div class="file-actions">
+            <button id="sl-opt-start" class="btn small" type="button">启动优化</button>
+            <button id="sl-opt-cancel" class="btn small" type="button" hidden>取消优化</button>
+          </div>
+          <p id="sl-opt-msg" class="sub hint" hidden></p>
+
+          <h3>照片同步</h3>
+          <p id="sl-photo-summary" class="sub" style="font-size:13px;margin:2px 0 6px"></p>
+          <ul id="sl-photos" class="sl-list"></ul>
+          <p id="sl-photo-msg" class="sub hint" hidden></p>
+
+          <h3>机位（缺 roll 的默认机位不算标定）</h3>
+          <ul id="sl-pose" class="sl-list"></ul>
+
+          <h3>我的纠正</h3>
+          <ul id="sl-corrections" class="sl-list"></ul>
+          <p id="sl-corr-msg" class="sub hint" hidden></p>
+
+          <h3>任务</h3>
+          <p id="sl-task-summary" class="sub" style="font-size:13px;margin:2px 0 6px"></p>
+          <ul id="sl-tasks" class="sl-list"></ul>
+          <p class="sub hint">任务只登记与排队；执行由本机服务或人工触发，页面不会自动重跑。</p>
+
+          <h3>当前版本产物</h3>
+          <p id="sl-artifact-msg" class="sub" style="font-size:13px;margin:2px 0 6px"></p>
+          <ul id="sl-artifacts" class="sl-list"></ul>
+          <p class="sub hint">产物只是文件已生成并登记，不代表视觉/结构验收已通过；验收结论看校验与对账。</p>
+        </section>
+        <details id="data-sec">
+          <summary><span class="sum-title">数据与校验</span><span id="check-chip" class="chip"></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary>
+          <div class="details-body">
+            <p id="conf-line" class="conf"></p>
+            <ul id="checks" class="list"></ul>
+            <h3>显示</h3>
+            <label class="opt"><input type="checkbox" id="opt-highlight" checked><span>高亮本步新加的零件</span></label>
+            <label class="opt"><input type="checkbox" id="opt-fade"><span>淡化前面步骤的零件</span></label>
+            <label class="opt"><input type="checkbox" id="opt-status"><span>标出推断和存疑的零件</span></label>
+            <label class="opt" title="透视检查接缝咬合、垂直通缝、单点悬臂与碰撞"><input type="checkbox" id="opt-xray"><span>力学透视 X-Ray</span><span id="xray-badge" class="xray-badge" hidden>0</span></label>
+            <label class="opt" id="opt-geom-wrap" hidden><input type="checkbox" id="opt-geom"><span>LDraw 真实几何</span></label>
+            <div id="legend" hidden>
+              <span><i class="ln attention"></i>推断（照片里看不到）</span>
+              <span><i class="ln risk"></i>存疑（需要人工确认）</span>
+            </div>
+            <h3>文件</h3>
+            <div class="file-actions">
+              <button id="open-file" class="btn">打开模型 JSON</button>
+              <button id="dl-ldraw" class="btn">导出 LDraw</button>
+              <button id="dl-json" class="btn">下载 JSON</button>
+            </div>
+            <p class="sub hint">也可以把 .brick.json 文件直接拖到左边的画面里。</p>
+          </div>
+        </details>
+      </aside>
+    </div>
+
+    <section id="book" hidden aria-label="拼装图纸">
+      <div id="book-bar">
+        <div class="book-status"><span id="book-status"></span><progress id="book-progress" max="1" value="0" hidden></progress></div>
+        <div class="book-actions">
+          <label class="opt"><input type="checkbox" id="book-fade"><span>淡化已拼好的部分</span></label>
+          <button id="btn-print" class="btn primary" disabled>打印 / 存为 PDF</button>
+        </div>
+      </div>
+      <div id="pages"></div>
+    </section>
+  </div>
+
+  <footer id="footer">
+    <span>BrickKit · 保存在本机</span>
+    <button id="btn-help" class="link">使用说明</button>
+  </footer>
 </div>
+
+<!-- 零件库弹窗（由 UI-Library 渲染进这个容器） -->
+<div id="library-root" class="library-root" role="dialog" aria-modal="true" aria-label="零件库" hidden></div>
+
+<!-- 未保存改动确认 -->
+<div id="confirm-dialog" class="confirm" role="dialog" aria-modal="true" aria-labelledby="confirm-title" hidden>
+  <div class="confirm-card">
+    <h2 id="confirm-title">有未保存的改动</h2>
+    <p class="sub" id="confirm-text">打开另一个文件会丢失当前改动。</p>
+    <div class="confirm-actions">
+      <button class="btn" data-confirm="save">保存草稿后打开</button>
+      <button class="btn" data-confirm="discard">放弃改动并打开</button>
+      <button class="btn primary" data-confirm="cancel">取消</button>
+    </div>
+  </div>
+</div>
+
+<!-- 使用说明 -->
+<div id="help-dialog" class="confirm" role="dialog" aria-modal="true" aria-labelledby="help-title" hidden>
+  <div class="confirm-card help-card">
+    <h2 id="help-title">使用说明</h2>
+    <div class="help-body">
+      <h3>键盘</h3>
+      <dl>
+        <dt>V / G / R / C / I</dt><dd>切换选择 / 移动 / 旋转 / 涂色 / 接口</dd>
+        <dt>L</dt><dd>打开零件库</dd>
+        <dt>R</dt><dd>放置预览或选中时旋转 90°</dd>
+        <dt>Ctrl/⌘+D</dt><dd>复制当前所选零件并放置</dd>
+        <dt>Shift+拖拽</dt><dd>独立断开连接并平移零件</dd>
+        <dt>Enter</dt><dd>确认放置</dd>
+        <dt>Esc</dt><dd>取消 / 关闭</dd>
+        <dt>Tab</dt><dd>切换候选接口（仅放置中）</dd>
+        <dt>Delete / Backspace</dt><dd>删除所选零件</dd>
+        <dt>Ctrl/⌘+S</dt><dd>立即保存工作台草稿</dd>
+        <dt>Ctrl/⌘+Z</dt><dd>撤销</dd>
+        <dt>Shift+Z</dt><dd>重做</dd>
+      </dl>
+      <h3>边界说明</h3>
+      <ul>
+        <li>未连接的零件显示为「暂放」，不计为装配完成。</li>
+        <li>关节运动是几何近似检查，未代替实物验证；球关节与齿轮闭环本轮不支持。</li>
+        <li>草稿与图纸保存在本机浏览器，不上传。</li>
+      </ul>
+    </div>
+    <div class="confirm-actions"><button class="btn primary" data-help="close">知道了</button></div>
+  </div>
+</div>
+
 <div id="toast" role="status" aria-live="polite"></div>
 <!--MODEL-->
+<script>
+try { performance.mark('bk:script-start'); } catch (e) {}
+try {
+  document.body.dataset.boot = 'booting';
+  document.addEventListener('pointerdown', function () {
+    if (document.body.dataset.boot !== 'booting') return;
+    var t = document.getElementById('toast');
+    if (!t || t.classList.contains('show')) return;
+    t.textContent = '模型正在载入…完成后即可操作';
+    t.className = 'show';
+    clearTimeout(window.__bkBootToast);
+    window.__bkBootToast = setTimeout(function () { t.className = ''; }, 1500);
+  }, true);
+} catch (e) {}
+</script>
 <script>//JS</script>
 </body>
 </html>

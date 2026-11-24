@@ -1,0 +1,686 @@
+/* 装配 UI 样式（仅 wb-asm- 前缀；主会话统一 import，不修改 src/viewer/style.css）。
+   规格：docs/workbench-plan/PRD.md §2 统一视觉规格。
+   - 页面 #F5F6F8 / 面板 #FFFFFF / 主文字 #20242B / 次文字 #687180 / 边线 #E0E4EA
+   - 主操作与选中 #3769E8，合法 #1B9367，存疑 #B77915，错误 #D34444
+   - 正文 14px，辅助 12px，区块标题 16px；卡片圆角 12px，弹窗 20px
+   - 控件最小高 36px，触摸目标不低于 44px；选中轮廓 2px，悬停 1px
+   - 禁止大面积渐变 */
+
+/* 变量声明放在所有根元素上：主会话只需把各面板挂进已有容器，不必额外加 scope 类。
+   若主会话愿意，也可以给 stage 加 .wb-asm-scope，让后代统一继承同一套变量。 */
+.wb-asm-card,
+.wb-asm-flash,
+.wb-asm-rail-hint,
+.wb-asm-scope {
+  --wb-asm-text: #20242B;
+  --wb-asm-text2: #687180;
+  --wb-asm-bg: #F5F6F8;
+  --wb-asm-panel: #FFFFFF;
+  --wb-asm-line: #E0E4EA;
+  --wb-asm-primary: #3769E8;
+  --wb-asm-ok: #1B9367;
+  --wb-asm-warn: #B77915;
+  --wb-asm-bad: #D34444;
+  --wb-asm-soft: #F0F3F8;
+  --wb-asm-radius: 12px;
+  --wb-asm-radius-lg: 20px;
+  --wb-asm-shadow: 0 1px 2px rgba(16, 24, 40, .06), 0 8px 24px rgba(16, 24, 40, .10);
+  --wb-asm-touch: 44px;
+  --wb-asm-control: 36px;
+  /* 动画时长与 placement-hud.js 导出的常量保持一致（PRD §5.2：160 / 80 / 120ms） */
+  --wb-asm-t-lift: 160ms;
+  --wb-asm-t-candidate: 80ms;
+  --wb-asm-t-confirm: 120ms;
+  color: var(--wb-asm-text);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.wb-asm-card *,
+.wb-asm-card *::before,
+.wb-asm-card *::after,
+.wb-asm-flash *,
+.wb-asm-rail-hint * { box-sizing: border-box; }
+
+/* 主会话提供的五个挂载容器：只当作覆盖层，不参与排版。
+   建议它们是 stage 的静态子元素（不要给 position），这样各面板的
+   position:absolute 会相对 stage 定位；容器本身不拦截指针。 */
+.wb-asm-mount { pointer-events: none; }
+.wb-asm-mount > * { pointer-events: auto; }
+.wb-asm-mount > .wb-asm-flash { pointer-events: none; }
+
+/* 隐藏态兜底：本文件的 display:flex/grid 会盖过 UA 的 [hidden]，统一在这里补回来 */
+.wb-asm-hud[hidden],
+.wb-asm-inspector[hidden],
+.wb-asm-joints[hidden],
+.wb-asm-paint[hidden],
+.wb-asm-popover[hidden],
+.wb-asm-flash[hidden],
+.wb-asm-danger-confirm[hidden] { display: none !important; }
+
+/* ---------- 基础件 ---------- */
+.wb-asm-card {
+  background: var(--wb-asm-panel);
+  border: 1px solid var(--wb-asm-line);
+  border-radius: var(--wb-asm-radius);
+  box-shadow: var(--wb-asm-shadow);
+  color: var(--wb-asm-text);
+  font: inherit;
+}
+
+.wb-asm-icon { fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+
+.wb-asm-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: var(--wb-asm-touch);
+  padding: 0 14px;
+  border: 1px solid var(--wb-asm-line);
+  border-radius: 10px;
+  background: var(--wb-asm-panel);
+  color: var(--wb-asm-text);
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.wb-asm-btn:hover:not([disabled]) { background: var(--wb-asm-soft); }
+.wb-asm-btn:focus-visible { outline: 2px solid var(--wb-asm-primary); outline-offset: 2px; }
+.wb-asm-btn[disabled] { opacity: .5; cursor: not-allowed; }
+.wb-asm-btn--primary { background: var(--wb-asm-primary); border-color: var(--wb-asm-primary); color: #fff; }
+.wb-asm-btn--primary:hover:not([disabled]) { background: #2D59C9; }
+.wb-asm-btn--ghost { background: transparent; border-color: transparent; color: var(--wb-asm-text2); }
+.wb-asm-btn--ghost:hover:not([disabled]) { background: var(--wb-asm-soft); color: var(--wb-asm-text); }
+.wb-asm-btn--danger { background: var(--wb-asm-bad); border-color: var(--wb-asm-bad); color: #fff; }
+.wb-asm-btn--danger:hover:not([disabled]) { background: #B93636; }
+
+.wb-asm-iconbtn {
+  display: inline-grid;
+  place-items: center;
+  width: var(--wb-asm-touch);
+  height: var(--wb-asm-touch);
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--wb-asm-text);
+  cursor: pointer;
+}
+.wb-asm-iconbtn:hover:not([disabled]) { background: var(--wb-asm-soft); }
+.wb-asm-iconbtn[disabled] { opacity: .4; cursor: not-allowed; }
+.wb-asm-iconbtn:focus-visible { outline: 2px solid var(--wb-asm-primary); outline-offset: 2px; }
+
+.wb-asm-kbd {
+  font: 12px/1 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  padding: 2px 5px;
+  border: 1px solid var(--wb-asm-line);
+  border-radius: 5px;
+  color: var(--wb-asm-text2);
+  background: var(--wb-asm-panel);
+}
+
+.wb-asm-hint { margin: 6px 0 0; color: var(--wb-asm-text2); font-size: 12px; line-height: 1.5; }
+
+.wb-asm-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 0 8px;
+  min-height: 22px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  background: var(--wb-asm-soft);
+  color: var(--wb-asm-text2);
+  white-space: nowrap;
+}
+.wb-asm-tag.is-fixed { background: #EAF1FE; color: #274FA8; }
+.wb-asm-tag.is-joint { background: #F5EFFC; color: #6438A8; }
+.wb-asm-tag.is-ok { background: #E7F5EF; color: #10714F; }
+.wb-asm-tag.is-warn { background: #FBF1DF; color: #8A5B0F; }
+.wb-asm-tag.is-none { background: var(--wb-asm-soft); color: var(--wb-asm-text2); }
+.wb-asm-tag.is-lock { background: #FBE9E9; color: #A93232; }
+
+/* ---------- 左侧工具条 ---------- */
+/* 2026-10-29 修订：工具条显示中文名（原来只有图标 + 单字母快捷键，新手看不懂）。
+   默认只有「选择」「涂色」两个按钮，宽度按「图标 + 文字」算；其余工具
+   （移动/旋转/接口）选中零件后就地出现，或按快捷键进入时才显示。 */
+.wb-asm-rail {
+  position: absolute;
+  left: 16px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  min-width: 44px;
+  padding: 0;
+  z-index: 3;
+}
+
+.wb-asm-tool {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 44px;
+  height: 44px;         /* PRD §2：触摸目标不低于 44px */
+  padding: 0 10px 0 12px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--wb-asm-text2);
+  cursor: pointer;
+  white-space: nowrap;
+}
+.wb-asm-tool:hover { background: var(--wb-asm-soft); color: var(--wb-asm-text); }
+.wb-asm-tool[aria-pressed="true"] { background: #EAF1FE; color: var(--wb-asm-primary); }
+.wb-asm-tool[aria-pressed="true"]::before {
+  content: "";
+  position: absolute;
+  left: -6px;
+  top: 12px;
+  bottom: 12px;
+  width: 3px;
+  border-radius: 2px;
+  background: var(--wb-asm-primary);
+}
+.wb-asm-tool:focus-visible { outline: 2px solid var(--wb-asm-primary); outline-offset: 1px; }
+/* 中文名：工具条的唯一文字标签（快捷键退到提示里，不再挤在这里） */
+.wb-asm-tool-label { font-size: 13px; font-weight: 500; }
+.wb-asm-tool-key {
+  position: absolute;
+  right: 1px;
+  bottom: 2px;
+  font: 10px/1 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  color: inherit;
+  opacity: .75;
+}
+
+.wb-asm-rail-hint {
+  /* PRD §3.3：工具条**上方居中**显示当前工具提示。
+     工具条：left 16px / 宽 44px / 5 个 44px 按钮 = 220px 高，垂直居中。 */
+  position: absolute;
+  left: 38px;
+  top: calc(50% - 118px);
+  transform: translate(-50%, -100%);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  max-width: 200px;
+  border-radius: 8px;
+  background: var(--wb-asm-text);
+  color: #fff;
+  font-size: 12px;
+  pointer-events: none;
+  z-index: 4;
+}
+.wb-asm-rail-hint-text { white-space: nowrap; }
+.wb-asm-rail-hint .wb-asm-kbd { background: rgba(255,255,255,.14); border-color: rgba(255,255,255,.3); color: #fff; }
+
+/* ---------- 右上检查 / 右下视角 / 底部历史 ---------- */
+.wb-asm-check {
+  position: absolute;
+  right: 16px;
+  top: 16px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: var(--wb-asm-touch);
+  padding: 0 14px;
+  z-index: 3;
+  cursor: pointer;
+  font: inherit;
+  color: var(--wb-asm-text);
+}
+.wb-asm-check:hover { background: var(--wb-asm-soft); }
+.wb-asm-check[data-level="warn"] { border-color: #EBD3A2; }
+.wb-asm-check[data-level="error"] { border-color: #EFC0C0; }
+.wb-asm-check-badge {
+  display: inline-grid;
+  place-items: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 10px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #fff;
+  background: var(--wb-asm-text2);
+}
+.wb-asm-check-badge.is-warn { background: var(--wb-asm-warn); }
+.wb-asm-check-badge.is-error { background: var(--wb-asm-bad); }
+
+/* 右下角两件套：视角按钮（右下）+ 常驻撤销/重做（底部右侧）。
+   它们必须共享同一列：历史条在最下，视角条叠在它上方，避免互相压住。 */
+.wb-asm-viewbar {
+  position: absolute;
+  right: 16px;
+  bottom: 72px;
+  display: flex;
+  gap: 2px;
+  padding: 4px;
+  z-index: 3;
+}
+
+.wb-asm-history {
+  position: absolute;
+  right: 16px;
+  bottom: 16px;
+  display: flex;
+  gap: 2px;
+  padding: 4px;
+  z-index: 4;
+}
+
+/* 放置 HUD 出现时，右下两件套整体上移避免重叠。
+   index.js 在 hud 容器上切 .is-open，在工具条容器上切 .wb-asm-toolbar-host/.is-open。 */
+.wb-asm-hud-host.is-open .wb-asm-history { bottom: 156px; }
+.wb-asm-toolbar-host.is-open .wb-asm-viewbar { bottom: 212px; }
+
+/* ---------- 放置 HUD ---------- */
+.wb-asm-hud {
+  position: absolute;
+  left: 50%;
+  bottom: 16px;
+  transform: translateX(-50%);
+  width: min(760px, calc(100% - 32px));
+  padding: 12px 14px;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.wb-asm-hud-head { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.wb-asm-hud-title { display: inline-flex; align-items: center; gap: 6px; font-weight: 650; font-size: 16px; }
+.wb-asm-hud-counter { font-size: 12px; color: var(--wb-asm-text2); font-variant-numeric: tabular-nums; }
+.wb-asm-hud-parent { font-size: 12px; color: var(--wb-asm-text2); }
+.wb-asm-hud-detail { font-size: 12px; color: var(--wb-asm-text2); }
+
+.wb-asm-hud-status {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 24px;
+  font-size: 14px;
+  font-weight: 500;
+}
+/* PRD §5.2：当前候选绿色、占用灰色、冲突红色；状态同时有图标与文字 */
+.wb-asm-hud-status.is-ok { color: var(--wb-asm-ok); }
+.wb-asm-hud-status.is-occupied { color: var(--wb-asm-text2); }
+.wb-asm-hud-status.is-collision { color: var(--wb-asm-bad); }
+.wb-asm-hud-status.is-unsupported { color: var(--wb-asm-text2); }
+.wb-asm-hud-status.is-none { color: var(--wb-asm-text2); }
+
+.wb-asm-hud-nosolution {
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: #FBF1DF;
+  color: #8A5B0F;
+  font-size: 14px;
+}
+
+.wb-asm-hud-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.wb-asm-hud-cont {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: var(--wb-asm-touch);
+  padding: 0 10px;
+  border-radius: 10px;
+  cursor: pointer;
+}
+.wb-asm-hud-cont input { width: 18px; height: 18px; accent-color: var(--wb-asm-primary); margin: 0; }
+
+.wb-asm-hud-loose { margin: 0; font-size: 12px; color: var(--wb-asm-warn); }
+
+/* ---------- 浮层面板的滚动隔离 ----------
+   这些面板都是画在画布上的浮层，页面本身还有一条「搭建 → 展示」的滚动轨道。
+   默认 overscroll-behavior:auto 会把面板滚到底后的惯性**串联**给页面：
+   实测在关节面板上滚 6 格，页面从 0 跳到 1500 并开始进入展示过渡，
+   模型被过渡拉出视野（表现为「取下屋顶后屋顶飞走了」）。
+   面板滚到底就停住，不把滚动交给页面。 */
+.wb-asm-inspector,
+.wb-asm-paint,
+.wb-asm-joints { overscroll-behavior: contain; }
+
+/* ---------- 属性浮层 ---------- */
+.wb-asm-inspector {
+  position: absolute;
+  right: 16px;
+  top: 72px;
+  bottom: 72px;
+  width: 300px;
+  overflow-y: auto;
+  padding: 14px;
+  z-index: 2;
+  display: block;
+}
+.wb-asm-inspector-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+.wb-asm-inspector-kicker { font-size: 12px; font-weight: 600; color: var(--wb-asm-text2); letter-spacing: .04em; }
+
+.wb-asm-ins-header { display: flex; gap: 12px; align-items: flex-start; }
+.wb-asm-ins-thumb {
+  width: 56px;
+  height: 56px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  background: var(--wb-asm-soft);
+  color: var(--wb-asm-text2);
+  font-size: 11px;
+  text-align: center;
+  padding: 4px;
+  overflow: hidden;
+}
+.wb-asm-ins-thumbimg { width: 100%; height: 100%; object-fit: contain; display: block; }
+
+.wb-asm-ins-headtext { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.wb-asm-ins-name { font-size: 16px; font-weight: 650; }
+.wb-asm-ins-sub { font-size: 12px; color: var(--wb-asm-text2); word-break: break-all; }
+
+.wb-asm-ins-section { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--wb-asm-line); }
+.wb-asm-ins-title { margin: 0 0 8px; font-size: 16px; font-weight: 650; }
+
+.wb-asm-ins-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.wb-asm-ins-value { flex: 1; min-width: 0; }
+
+.wb-asm-swatch {
+  display: inline-block;
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  flex: none;
+  background: var(--wb-asm-c, #D0D4DA);
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .16);
+}
+
+.wb-asm-pose { display: flex; flex-direction: column; gap: 8px; }
+.wb-asm-pose-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.wb-asm-field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.wb-asm-field-label { font-size: 12px; color: var(--wb-asm-text2); }
+.wb-asm-input {
+  min-height: var(--wb-asm-control);
+  padding: 0 10px;
+  border: 1px solid var(--wb-asm-line);
+  border-radius: 8px;
+  background: var(--wb-asm-panel);
+  color: var(--wb-asm-text);
+  font: inherit;
+  min-width: 0;
+}
+.wb-asm-input:focus-visible { outline: 2px solid var(--wb-asm-primary); outline-offset: 1px; }
+.wb-asm-field-error { margin: 0; font-size: 12px; color: var(--wb-asm-bad); }
+
+.wb-asm-conns { display: flex; flex-direction: column; gap: 8px; }
+.wb-asm-conn-group { font-size: 12px; font-weight: 600; color: var(--wb-asm-text2); }
+.wb-asm-conn {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  padding: 8px;
+  border-radius: 10px;
+  background: var(--wb-asm-soft);
+}
+.wb-asm-conn-main { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 2px; }
+.wb-asm-conn-title { font-weight: 600; word-break: break-all; }
+.wb-asm-conn-tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+
+.wb-asm-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.wb-asm-disconnect-actions { width: 100%; display: flex; flex-wrap: wrap; gap: 6px; padding-top: 6px; border-top: 1px solid rgba(15, 23, 42, .08); }
+.wb-asm-danger { width: 100%; display: flex; flex-direction: column; gap: 8px; }
+.wb-asm-danger-confirm {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  border-radius: 10px;
+  border: 1px solid #EFC0C0;
+  background: #FDF3F3;
+}
+.wb-asm-danger-text { margin: 0; font-size: 14px; color: #8C2E2E; }
+.wb-asm-danger-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
+.wb-asm-popover {
+  position: absolute;
+  right: 16px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 300px;
+  padding: 14px;
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  border-radius: var(--wb-asm-radius-lg);
+}
+.wb-asm-popover-title { margin: 0; font-weight: 650; }
+.wb-asm-popover-actions { display: flex; flex-direction: column; gap: 6px; }
+
+/* ---------- 涂色色板 ---------- */
+/* 面板本身**不滚动**：flex 纵向三段 = 固定头 / 唯一滚动列表 / 固定操作条。
+   旧实现整块 overflow-y:auto，「应用到所选」是面板 DOM 的最前一段，滚到底就跑到
+   视口上方（实测 y=-350），必须滚回顶部才能点 —— 用户反馈的原话。
+   现在无论列表多长，操作条都钉在面板底部。 */
+.wb-asm-paint {
+  position: absolute;
+  left: 72px;
+  bottom: 16px;
+  width: min(420px, calc(100% - 120px));
+  max-height: min(60%, 520px);
+  padding: 12px;
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  overflow: hidden;              /* 面板不滚；滚动只发生在 .wb-asm-paint-body */
+}
+.wb-asm-paint-head { display: flex; align-items: center; gap: 10px; flex: none; }
+.wb-asm-paint-title { font-size: 16px; font-weight: 650; }
+.wb-asm-paint-head .wb-asm-hint { flex: 1; margin: 0; }
+/* 唯一的滚动区：min-height:0 是 flex 子项能真正滚起来的必要条件 */
+.wb-asm-paint-body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-right: 4px;            /* 给滚动条留位，避免色块被遮住右边缘 */
+}
+.wb-asm-paint-foot {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding-top: 8px;
+  border-top: 1px solid var(--wb-asm-line);   /* 与滚动内容分隔，滚动时不会“糊”在一起 */
+}
+.wb-asm-paint-applied { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; flex: 1 1 auto; min-width: 0; }
+.wb-asm-paint-current { font-variant-numeric: tabular-nums; }
+.wb-asm-paint-cancel { flex: none; }
+.wb-asm-paint-group-label { font-size: 12px; color: var(--wb-asm-text2); margin-bottom: 6px; }
+.wb-asm-swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 6px; }
+.wb-asm-swatch-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  min-height: var(--wb-asm-touch);
+  padding: 6px 8px;
+  border: 1px solid var(--wb-asm-line);
+  border-radius: 10px;
+  background: var(--wb-asm-panel);
+  cursor: pointer;
+  font: inherit;
+  color: var(--wb-asm-text);
+  text-align: left;
+}
+.wb-asm-swatch-btn:hover { background: var(--wb-asm-soft); }
+.wb-asm-swatch-btn.is-active { border-color: var(--wb-asm-primary); box-shadow: inset 0 0 0 1px var(--wb-asm-primary); }
+.wb-asm-swatch-name { font-size: 12px; }
+.wb-asm-swatch-code { font-size: 11px; color: var(--wb-asm-text2); font-variant-numeric: tabular-nums; }
+
+/* ---------- 关节点板 ---------- */
+.wb-asm-joints {
+  position: absolute;
+  right: 16px;
+  top: 72px;
+  width: 300px;
+  max-height: calc(100% - 152px);
+  overflow-y: auto;
+  padding: 14px;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.wb-asm-joints-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.wb-asm-joints-title { margin: 0; font-size: 16px; font-weight: 650; }
+.wb-asm-joints-toolbar { display: flex; flex-wrap: wrap; gap: 6px; }
+.wb-asm-joints-toolbar .wb-asm-btn { min-height: var(--wb-asm-control); padding: 0 10px; font-size: 12px; }
+.wb-asm-joints-note { margin: 0; font-size: 12px; color: var(--wb-asm-warn); }
+.wb-asm-joints-list { display: flex; flex-direction: column; gap: 10px; }
+
+.wb-asm-joint { padding: 10px; border-radius: 10px; background: var(--wb-asm-soft); display: flex; flex-direction: column; gap: 6px; }
+.wb-asm-joint.is-locked { background: #FDF3F3; }
+.wb-asm-joint-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.wb-asm-joint-name { font-weight: 650; }
+.wb-asm-joint-meta { display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; margin: 0; font-size: 12px; }
+.wb-asm-joint-meta dt { color: var(--wb-asm-text2); }
+.wb-asm-joint-meta dd { margin: 0; min-width: 0; word-break: break-all; }
+.wb-asm-joint-reason { margin: 0; font-size: 12px; color: #8C2E2E; }
+.wb-asm-joint-control { display: flex; align-items: center; gap: 8px; }
+.wb-asm-joint-value { font: 12px/1 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; color: var(--wb-asm-text2); min-width: 52px; text-align: right; font-variant-numeric: tabular-nums; }
+.wb-asm-joint-drag { display: flex; gap: 6px; }
+
+.wb-asm-range {
+  -webkit-appearance: none;
+  appearance: none;
+  flex: 1;
+  min-width: 0;
+  height: 24px;
+  background: transparent;
+  cursor: pointer;
+}
+.wb-asm-range::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: #C9D2DE; }
+.wb-asm-range::-moz-range-track { height: 4px; border-radius: 2px; background: #C9D2DE; }
+.wb-asm-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 20px; height: 20px; margin-top: -8px;
+  border: 0; border-radius: 50%; background: #fff;
+  box-shadow: 0 0 0 1px rgba(0,0,0,.14), 0 2px 6px rgba(0,0,0,.16);
+}
+.wb-asm-range::-moz-range-thumb {
+  width: 20px; height: 20px; border: 0; border-radius: 50%; background: #fff;
+  box-shadow: 0 0 0 1px rgba(0,0,0,.14), 0 2px 6px rgba(0,0,0,.16);
+}
+.wb-asm-range[disabled] { cursor: not-allowed; opacity: .45; }
+
+/* ---------- 短提示（无 toast 监听者时的兜底） ---------- */
+.wb-asm-flash {
+  position: absolute;
+  left: 50%;
+  bottom: 120px;
+  transform: translateX(-50%);
+  max-width: min(520px, calc(100% - 32px));
+  padding: 8px 14px;
+  border-radius: 10px;
+  background: var(--wb-asm-text);
+  color: #fff;
+  font-size: 14px;
+  z-index: 8;
+  pointer-events: none;
+}
+.wb-asm-flash.is-bad { background: #A93232; }
+
+/* ---------- 响应式（PRD §9） ---------- */
+/* ≥1200px 桌面基准；768–1199px 属性面板压到 280px */
+@media (max-width: 1199px) {
+  .wb-asm-inspector { width: 280px; }
+  .wb-asm-joints { width: 280px; }
+}
+
+/* <768px：属性为底部抽屉，最高 45vh（不把桌面浮层缩小塞进手机） */
+@media (max-width: 767px) {
+  .wb-asm-inspector {
+    left: 0;
+    right: 0;
+    top: auto;
+    bottom: 0;
+    width: auto;
+    max-height: 45vh;
+    border-radius: var(--wb-asm-radius-lg) var(--wb-asm-radius-lg) 0 0;
+    border-bottom: 0;
+  }
+  .wb-asm-joints {
+    left: 0;
+    right: 0;
+    top: auto;
+    bottom: 0;
+    width: auto;
+    max-height: 45vh;
+    border-radius: var(--wb-asm-radius-lg) var(--wb-asm-radius-lg) 0 0;
+    border-bottom: 0;
+  }
+  /* 窄屏关节面板不许长到盖住模型：
+     旧版 45vh 且默认展开，390×844 下它覆盖屏幕下半部，
+     用户点门其实点在面板上（实测 elementFromPoint 命中 .wb-asm-joints，
+     点活动件出不来方向弧）。
+     收成「默认折叠、点标题展开」的底部卡：折叠时只留标题行，
+     用户先看到模型，需要调关节时再点开。 */
+  .wb-asm-joints:not(.is-open) {
+    bottom: 8px; left: 8px; right: 8px; width: auto;
+    max-height: 48px; overflow: hidden; padding: 6px 12px;
+  }
+  .wb-asm-joints:not(.is-open) .wb-asm-joints-head { cursor: pointer; }
+  .wb-asm-joints:not(.is-open) .wb-asm-joints-toolbar,
+  .wb-asm-joints:not(.is-open) .wb-asm-joints-note,
+  .wb-asm-joints:not(.is-open) .wb-asm-joints-list { display: none; }
+  .wb-asm-joints.is-open { max-height: 45vh; }
+  .wb-asm-rail { left: 8px; padding: 0; }
+  .wb-asm-rail-hint { display: none; }
+  .wb-asm-check { right: 8px; top: 8px; padding: 0 10px; }
+  .wb-asm-check-text { display: none; }
+  .wb-asm-history { right: 8px; bottom: 8px; }
+  .wb-asm-viewbar { right: 8px; bottom: 64px; }
+  .wb-asm-hud-host.is-open .wb-asm-history { bottom: 184px; }
+  .wb-asm-toolbar-host.is-open .wb-asm-viewbar { bottom: 240px; }
+  .wb-asm-hud { bottom: 8px; padding: 10px; }
+  /* 窄屏放置 HUD 压到底部，且不超过半屏：
+     旧版它居中偏下、高度吃掉画布中部（390×844 时覆盖 y=195..517），
+     用户 tap「模型」其实点在了 HUD 上，pointerdown/up 一个都没到 canvas
+     ——表现为「放置时点哪儿都没反应」。修订要求「移到目标位置后单击落位」，
+     前提是模型区域真的能点到。 */
+  .wb-asm-hud { max-height: 38vh; overflow-y: auto; overscroll-behavior: contain; }
+  .wb-asm-hud-head .wb-asm-hud-parent { display: none; }   /* 父件编号进高级，不在窄屏挤占 */
+  /* 窄屏动作区：按钮不再 `flex:1 1 auto` 各占半行（5 个按钮铺出 200px 高、
+     把 HUD 顶到画布中部），改成紧凑等分两行内排完。 */
+  .wb-asm-hud-actions { gap: 6px; }
+  .wb-asm-hud-actions .wb-asm-btn { flex: 1 1 calc(50% - 3px); min-height: 40px; font-size: 13px; padding: 0 8px; }
+  .wb-asm-hud-actions .wb-asm-hud-cont { flex: 1 1 100%; min-height: 36px; }
+  .wb-asm-paint { left: 8px; right: 8px; width: auto; bottom: 8px; max-height: 50vh; }
+  .wb-asm-popover { left: 8px; right: 8px; width: auto; }
+  .wb-asm-flash { bottom: 168px; }
+}
+
+/* 减少动画：关闭过渡，保留信息（PRD §9） */
+@media (prefers-reduced-motion: reduce) {
+  .wb-asm-card,
+  .wb-asm-card *,
+  .wb-asm-card *::before,
+  .wb-asm-card *::after,
+  .wb-asm-scope *,
+  .wb-asm-scope *::before,
+  .wb-asm-scope *::after {
+    transition-duration: .001ms !important;
+    animation-duration: .001ms !important;
+  }
+}
