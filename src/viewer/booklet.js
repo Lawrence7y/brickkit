@@ -1,18 +1,161 @@
 // 拼装图纸：用离屏 WebGL 渲染每一步、零件图、子组件图，排成 A4 横版说明书页面（可打印 / 存为 PDF）。
 import * as THREE from 'three';
-import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import { createStudioEnvironment } from '../editor/env-light.js';
 import { LineSegments2 } from 'three/examples/jsm/lines/LineSegments2.js';
 import { LineSegmentsGeometry } from 'three/examples/jsm/lines/LineSegmentsGeometry.js';
 import { LineMaterial } from 'three/examples/jsm/lines/LineMaterial.js';
 import { cat, colorOf, luminance, partGeometry, baseMatrix, mechMatrix, mechRange, esc } from './geom.js';
-import { bom, PLATE, validate } from '../core/core.js';
+import { buildPartToRestMap } from '../core/geom/angled-subassembly.js';
+import { PLATE, validate } from '../core/core.js';
+import { poseGeometryKey } from '../core/part-pose.js';
+import { providerDistinguishesPose } from './pose-geometry.js';
 
-const VIEW = { az: 32, el: 30 };     // 说明书固定视角：正面偏右、俯视 30°
+const VIEW = { az: 32, el: 30 };     // 说明书默认视角：正面偏右、俯视 30°
 const PPU = 44;                      // 零件图：每格渲染像素
 const MAIN = [1800, 900];            // 步骤主图渲染尺寸
 const MECH_ZH = { hinge: '合页', slide: '滑动', removable: '可取下' };
 const tick = () => new Promise((r) => setTimeout(r, 0));
 const V3 = THREE.Vector3;
+
+// ---------------------------------------------------------------- 逐步零遮挡视角优选
+//
+// 说明书里每步只该看得到「这一步刚装上去的零件」。固定视角做不到：墙一层层往上垒、机翼往外伸，
+// 同一个 az/el 在不同层会被前一层完全挡住。这里给每一步在 4 个候选方位角里挑一个可见率最高的：
+//
+//   可见率 = |本步新增件的前景像素| / |本步新增件无遮挡时的完整投影像素|
+//
+// 计算口径（**两次掩膜渲染，同一条取景路径**）：
+//   ① 渲染 step ≤ k 的全部零件，新增件涂纯白、已有件涂纯黑 → 白像素数 = 新增件真正露出来的面积；
+//   ② 只渲染新增件（同样涂白）→ 全部实体像素数 = 新增件无遮挡时的完整投影面积。
+//   比值越大，说明这一步新增的零件被前面已装的零件挡住得越少。
+//
+// 关于任务书里「1 次渲染即可」的等价说法：只有当新增件能**无视深度**绘制时才成立（那样白像素
+// 同时代表「有新增件」和「新增件没被挡」），但 WebGL 默认深度测试下前景像素会被已有件覆盖，
+// 单次渲染拿不到「无遮挡投影面积」这个分母。这里刻意用两次渲染换取与真实渲染逐像素一致的判据，
+// 并用 360×240 的小画布把代价压到可忽略（实测见报告中 booklet 耗时）。
+export const STEP_AZ = [35, 125, 215, 305];   // 候选方位角（用户规格，不得改动）
+export const STEP_EL = 28;                     // 候选俯角（用户规格，不得改动）
+export const UNDER_EL = -30;                   // 反扣件（snap.under / up=-y）的仰视俯角
+export const HYSTERESIS = 0.02;                // 与上一页视角得分差小于此值时保持不切（防逐页抖动）
+export const FEW_CANDIDATES_AZ = [35, 215];    // 步数很多时的降档候选（用户规格允许的降级路径）
+const DENSE_STEPS = 40;                        // 步数超过这个值就降档（每页 8 次小渲染的预算控制）
+const MASK = [360, 240];                       // 掩膜画布尺寸
+
+/** 可见投影面积占比（纯函数）。分母为 0（本步没有新增件/完全在画外）时返回 0。 */
+export function visibilityRatio(visibleNew, totalNew) {
+  if (!(totalNew > 0) || !(visibleNew > 0)) return 0;
+  return Math.min(1, visibleNew / totalNew);
+}
+
+/** 视角切换提示文案：“↻ 90°”/“↻ 180°”/“↻ 270°”；差 0° 返回 null（不提示）。 */
+export function rotationHint(fromAz, toAz) {
+  if (!Number.isFinite(fromAz) || !Number.isFinite(toAz)) return null;
+  const q = ((Math.round((toAz - fromAz) / 90) % 4) + 4) % 4;
+  return q === 0 ? null : `↻ ${q * 90}°`;
+}
+
+/** 本步是否该切仰视：新增件里有底面反扣件，或所有新增件的 up 都是 -y。 */
+export function isUnderStep(parts) {
+  const list = (parts || []).filter((p) => p && typeof p === 'object');
+  if (!list.length) return false;
+  if (list.some((p) => p.snap?.under === true)) return true;
+  return list.every((p) => p.up === '-y');
+}
+
+/** 候选视角表：反扣步一律仰视（el = -30），其余按用户规格的 4 个方位角 + el = 28。
+ *  dense = true 时降到 2 个方位角（步数很多的模型，每页的掩膜渲染次数减半）。 */
+export function stepViewCandidates(under, dense = false) {
+  const az = dense ? FEW_CANDIDATES_AZ : STEP_AZ;
+  return az.map((a) => ({ az: a, el: under ? UNDER_EL : STEP_EL }));
+}
+
+/** 页面上要不要画旋转提示：只有真实发生方位角切换时才加（首步无参照）。 */
+export function stepViewHint(prevView, view) {
+  if (!prevView || !view) return null;
+  if (prevView.az === view.az && prevView.el === view.el) return null;
+  return rotationHint(prevView.az, view.az);
+}
+
+// ---------------------------------------------------------------- 视觉引导图标（任务 C）
+//
+// 两个图标把「上一页 → 这一页」的镜头动作画出来，读者不用自己比对两张图：
+//   · `flipIconSvg()`：相邻两步 `el` 符号翻转（如 +28 → -30）→ 翻转模型（绕水平轴翻过来看底面）；
+//   · `rotateIconSvg(deg)`：方位角变化 ≥ 60° → 绕竖直轴转 deg 度。
+// **纯 DOM，不额外渲染**：图标只是内联 `<svg>` 字符串，不触发任何 WebGL 调用，
+// 因此 booklet 的渲染次数与耗时不变（cottage 41s / v10 53s 的预算不受影响）。
+// 全部尺寸与颜色写在 svg 自带属性里（不依赖 style.css —— 那份 CSS 属于另一个子代理的边界）。
+
+/** 翻转模型图标：白底圆角框 + 双弧箭头 + 水平翻转轴。 */
+export function flipIconSvg(text = '翻转模型') {
+  return `<svg width="46" height="46" viewBox="0 0 46 46" role="img" aria-label="${esc(text)}" xmlns="http://www.w3.org/2000/svg">`
+    + `<rect x="1" y="1" width="44" height="44" rx="9" fill="#FFFFFF" stroke="#C9D6E4" stroke-width="1.6"/>`
+    // 上下两条反向弧线（绕水平轴翻转的示意）
+    + `<path d="M12 17 A12 8 0 0 1 34 17" fill="none" stroke="#0071E3" stroke-width="2.6" stroke-linecap="round"/>`
+    + `<path d="M34 29 A12 8 0 0 1 12 29" fill="none" stroke="#0071E3" stroke-width="2.6" stroke-linecap="round" opacity="0.55"/>`
+    + `<path d="M34 13 L34 18 L29 18" fill="none" stroke="#0071E3" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>`
+    + `<path d="M12 33 L12 28 L17 28" fill="none" stroke="#0071E3" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" opacity="0.55"/>`
+    // 中间的水平翻转轴
+    + `<path d="M9 23 H37" stroke="#0071E3" stroke-width="1.4" stroke-dasharray="3 3" opacity="0.6"/>`
+    + `</svg>`;
+}
+
+/** 旋转模型图标：白底圆角框 + 双弧箭头；deg 决定第二段弧的方向与文案。 */
+export function rotateIconSvg(deg, text = '旋转模型') {
+  const d = Number.isFinite(deg) ? Math.round(deg) : 90;
+  const arrow = d >= 180
+    // ≥180°：第二段弧画在上半圈，箭头落在左上
+    ? `<path d="M23 9 A14 14 0 0 0 9 23" fill="none" stroke="#0071E3" stroke-width="2.6" stroke-linecap="round" opacity="0.55"/>`
+      + `<path d="M9 23 L9 17 M9 23 L15 23" fill="none" stroke="#0071E3" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" opacity="0.55"/>`
+    // <180°：第二段弧画在下半圈，箭头落在右下
+    : `<path d="M23 37 A14 14 0 0 0 37 23" fill="none" stroke="#0071E3" stroke-width="2.6" stroke-linecap="round" opacity="0.55"/>`
+      + `<path d="M37 23 L37 29 M37 23 L31 23" fill="none" stroke="#0071E3" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" opacity="0.55"/>`;
+  return `<svg width="46" height="46" viewBox="0 0 46 46" role="img" aria-label="${esc(`${text} ${d}°`)}" xmlns="http://www.w3.org/2000/svg">`
+    + `<rect x="1" y="1" width="44" height="44" rx="9" fill="#FFFFFF" stroke="#C9D6E4" stroke-width="1.6"/>`
+    + `<path d="M23 9 A14 14 0 0 1 37 23" fill="none" stroke="#0071E3" stroke-width="2.6" stroke-linecap="round"/>`
+    + `<path d="M37 23 L37 17 M37 23 L31 23" fill="none" stroke="#0071E3" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>`
+    + arrow
+    + `</svg>`;
+}
+
+/**
+ * 本步该画哪个镜头动作图标（纯函数，供单测直接断言）。
+ *   · 首步（无上一页视角）→ null：没有参照就不该提示；
+ *   · `el` 符号翻转（+28 → -30）→ { kind:'flip' }（含首次进仰视 / 仰视回到俯视）；
+ *   · 否则 |Δaz| ≥ 60° → { kind:'rotate', deg }，deg 取 rotationHint 的四舍五入值（90/180/270）；
+ *   · 都不满足 → null（镜头几乎没动，画个图标反而误导）。
+ * 复用已有的 rotationHint（而不是重写角度归一化）：两处对「差多少度」的判断必须永远一致。
+ */
+export function stepViewManeuver(prevView, view) {
+  if (!prevView || !view) return null;
+  const pe = Number(prevView.el), ve = Number(view.el);
+  if (Number.isFinite(pe) && Number.isFinite(ve) && Math.sign(pe) !== Math.sign(ve)) {
+    return { kind: 'flip', text: ve < 0 ? '翻转模型：看底面' : '翻转模型：看顶面' };
+  }
+  const d = Math.abs((((Number(view.az) - Number(prevView.az)) % 360) + 540) % 360 - 180);
+  if (!(d >= 60)) return null;
+  const hint = rotationHint(prevView.az, view.az);
+  const q = hint ? Number((/(\d+)/.exec(hint) || [])[1]) || 90 : 90;
+  return { kind: 'rotate', deg: q, text: `旋转模型 ${q}°` };
+}
+
+/**
+ * 长条零件角标：`[N]` 里的 N 是该件最长边的格数。
+ * 判据与任务规格一致：`max(size) >= 4 && min(size) <= 2`。
+ * 例如 3010（1×4）→ `[4]`；3001（2×4）→ `[4]`；3958（6×6）→ null（两向都 >2，是平板不是长条）。
+ */
+export function longPartLength(def) {
+  if (!def || !Array.isArray(def.size) || def.size.length < 2) return null;
+  const a = Number(def.size[0]), b = Number(def.size[1]);
+  if (!Number.isFinite(a) || !Number.isFinite(b)) return null;
+  const mx = Math.max(a, b), mn = Math.min(a, b);
+  return mx >= 4 && mn <= 2 ? mx : null;
+}
+
+/** 角标 DOM：内联绝对定位（不改 style.css），白底圆角小方框。 */
+export function lengthBadgeHtml(n) {
+  if (!Number.isInteger(n) || n < 4) return '';
+  return `<span class="len-badge" aria-label="长 ${n} 格" style="position:absolute;top:-.4cqw;right:-.4cqw;min-width:2.6cqw;height:2.6cqw;padding:0 .5cqw;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;border-radius:.6cqw;background:#FFFFFF;border:.18cqw solid #9BB4CC;color:#1D1D1F;font-size:max(12px,1.15cqw);font-weight:700;line-height:1;font-variant-numeric:tabular-nums;box-shadow:0 1px 2px rgba(0,0,0,.08)">[${n}]</span>`;
+}
 
 /** Bound notice text per page without dropping long warnings or splitting Unicode characters. */
 export function bookletNoticePages(report) {
@@ -37,7 +180,11 @@ export class Booklet {
     const r = (this.r = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }));
     r.setPixelRatio(1); r.setClearColor(0xffffff, 0); r.toneMapping = THREE.NeutralToneMapping;
     const sc = (this.scene = new THREE.Scene());
-    const pm = new THREE.PMREMGenerator(r); sc.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture; sc.environmentIntensity = 0.75; pm.dispose();
+    try {
+      const env = createStudioEnvironment(r, { preset: 'studio' });
+      sc.environment = env.texture;
+      sc.environmentIntensity = 0.75;
+    } catch { /* fallback to directional lights */ }
     sc.add(new THREE.HemisphereLight(0xffffff, 0xc9ccd2, 1.15));
     const key = new THREE.DirectionalLight(0xffffff, 1.0); key.position.set(-4, 10, 7); sc.add(key);
     this.cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 1, 2000);
@@ -57,18 +204,34 @@ export class Booklet {
     this.lineMats.push(line);
     const m = { solid, line }; this.mats.set(k, m); return m;
   }
-  makeGroup(part, code) {
-    const key = `${part}|${code}`;
-    if (!this.geometryCache.has(key)) this.geometryCache.set(key, this.geometryFor(part, code));
+  /**
+   * 零件图 / 步骤图共用的几何组。
+   *
+   * 缓存键 = poseGeometryKey(part, code, pose)：站姿仍是旧键 `part|color`（默认行为逐字节不变），
+   * 非站姿是 `part|color|pose=<id>`。**丢 pose 就会让坐姿件拿到站姿网格**——这是
+   * docs/60239-single-pass-policy.md §6 记录的图纸姿态缺口，本函数是它的唯一修法点。
+   * geometryFor(part, code, pose) 必须被调用方透传（main.js 的 buildBooklet 已改）。
+   */
+  makeGroup(part, code, pose = null) {
+    const key = poseGeometryKey(part, code, pose);
+    if (!this.geometryCache.has(key)) this.geometryCache.set(key, this.geometryFor(part, code, pose));
     const g = this.geometryCache.get(key), m = this.mat(code, false);
+    // 姿态件拿不到自己的几何 → 中止，绝不把站姿网格画进图纸
+    if (!g) throw new Error(`图纸几何缺失：${key}（几何提供器未返回姿态网格）`);
     const group = new THREE.Group(); group.matrixAutoUpdate = false;
-    let lg = this.lineGeo.get(g.edges);
-    if (!lg) {
-      lg = new LineSegmentsGeometry().setPositions(g.edges.getAttribute('position')?.array || []);
-      this.lineGeo.set(g.edges, lg);
+    const mesh = new THREE.Mesh(g.main, m.solid);
+    group.add(mesh);
+    let lines = null;
+    const posArr = g.edges?.getAttribute?.('position')?.array;
+    if (g.edges && posArr && posArr.length) {
+      let lg = this.lineGeo.get(g.edges);
+      if (!lg) {
+        lg = new LineSegmentsGeometry().setPositions(posArr);
+        this.lineGeo.set(g.edges, lg);
+      }
+      lines = new LineSegments2(lg, m.line);
+      group.add(lines);
     }
-    const mesh = new THREE.Mesh(g.main, m.solid), lines = new LineSegments2(lg, m.line);
-    group.add(mesh, lines);
     if (g.glass) group.add(new THREE.Mesh(g.glass, this.glass));
     const extras = (g.extras || []).map((e) => ({ mesh: new THREE.Mesh(e.geo, this.mat(e.code, false).solid), code: e.code }));
     for (const e of extras) group.add(e.mesh);
@@ -81,12 +244,32 @@ export class Booklet {
     this.model = model; this.plan = plan; this.thumbs = new Map();
     this.geometryFor = geometryFor; this.geometryCache = new Map();
     this.report = report || validate(model, cat);
+    // 姿态预检：任何非站姿实例拿不到**自己的**几何，就在这里明确失败（不生成半套站姿图纸）。
+    // 判据是真实返回值 + 「是否与站姿同一对象」：参数化回退按件号缓存，会静默返回站姿网格，
+    // 只判「非空」会把这种假支持放过（runner 的源码探测也栽在同一处，见导出一致性文档）。
+    this.poseGaps = [];
+    for (const p of model.parts || []) {
+      if (!p || p.pose === undefined || p.pose === null) continue;
+      const key = poseGeometryKey(p.part, p.color, p.pose);
+      if (key === `${p.part}|${p.color}`) continue;   // 站姿（含 stand-v1 别名）
+      const g = this.geometryFor(p.part, p.color, p.pose);
+      const d = providerDistinguishesPose(this.geometryFor, { part: p.part, color: p.color, pose: p.pose });
+      if (!g || !d.ok) this.poseGaps.push({ id: p.id ?? null, part: p.part, pose: p.pose, key, reason: g ? d.reason : 'geometryFor 返回空' });
+    }
+    if (this.poseGaps.length) {
+      throw new Error(`图纸中止：${this.poseGaps.length} 个姿态件缺少自己的几何（${this.poseGaps.slice(0, 3).map((g) => `${g.key}：${g.reason}`).join('；')}${this.poseGaps.length > 3 ? ' …' : ''}）——不得用站姿网格冒充`);
+    }
     const idx = new Map(plan.steps.map((s, i) => [s.n, i]));
     this.attachIdx = new Map([...plan.subs.values()].map((s) => [s.id, idx.get(s.attachStep)]));
     this.objs = [];
+    const subRestMap = buildPartToRestMap({ subassemblies: model?.subassemblies });
+    const subRestTmp = new THREE.Matrix4();
     for (const p of model.parts || []) {
       const def = cat.parts[p.part]; if (!def || !Array.isArray(p.at) || p.at.length !== 3) continue;
-      const o = { p, def, ...this.makeGroup(p.part, p.color), base: baseMatrix(p, def), rank: idx.get(p.step) ?? 0, sub: plan.partSub.get(p.id) || null, mechs: [] };
+      const base = baseMatrix(p, def);
+      const subSpec = subRestMap.get(p.id);
+      if (subSpec) base.premultiply(mechMatrix(subSpec, subSpec.restAngle, subRestTmp));
+      const o = { p, def, ...this.makeGroup(p.part, p.color, p.pose ?? null), base, rank: idx.get(p.step) ?? 0, sub: plan.partSub.get(p.id) || null, mechs: [] };
       this.root.add(o.group); this.objs.push(o);
     }
     const byId = new Map(this.objs.map((o) => [o.p.id, o]));
@@ -103,11 +286,117 @@ export class Booklet {
       for (const mm of o.mechs) M.premultiply(mechMatrix(mm.m, mech[mm.m.id] ?? mm.lo, T));
       M.premultiply(T.makeTranslation(0, (staged(o) ? -this.subMin.get(o.sub) * PLATE : 0) + lift(o), 0));
       o.group.matrix.copy(M); o.group.matrixWorldNeedsUpdate = true;
-      const m = this.mat(o.p.color, !!fade(o)); o.mesh.material = m.solid; o.lines.material = m.line;
+      const m = this.mat(o.p.color, !!fade(o)); o.mesh.material = m.solid; if (o.lines) o.lines.material = m.line;
       for (const e of o.extras) e.mesh.material = this.mat(e.code, !!fade(o)).solid;
       box.union(tmp.copy(o.localBox).applyMatrix4(M));
     }
     return box;
+  }
+
+  // ---------------------------------------------------------------- 掩膜渲染（视角优选专用）
+  /** 掩膜材质：纯色 + 无光照 + 不透明。白色 = 本步新增件，黑色 = 已有件，其余零件隐藏。 */
+  maskMat(color) {
+    this.maskMats = this.maskMats || new Map();
+    if (!this.maskMats.has(color)) {
+      this.maskMats.set(color, new THREE.MeshBasicMaterial({ color, fog: false, toneMapped: false, side: THREE.DoubleSide }));
+    }
+    return this.maskMats.get(color);
+  }
+  /** 把当前场景压成纯色掩膜并渲染，返回「白色像素」数（掩膜口径：纯白 = 本步新增件的实体）。 */
+  renderMask() {
+    const W = MASK[0], H = MASK[1], r = this.r;
+    const savedEnv = this.scene.environment;
+    this.scene.environment = null;              // MeshBasicMaterial 不受环境光影响，关掉只为杜绝任何色偏
+    r.setClearColor(0x000000, 1);
+    r.setSize(W, H, false);
+    r.render(this.scene, this.cam);
+    const white = this.readMaskPixels(W, H);
+    this.scene.environment = savedEnv;
+    r.setClearColor(0xffffff, 0);
+    return white;
+  }
+  /** 读出当前帧里「白色像素」数量（掩膜口径：纯白 = 本步新增件的实体）。 */
+  readMaskPixels(W, H) {
+    const gl = this.r.getContext();
+    const buf = new Uint8Array(W * H * 4);
+    gl.readPixels(0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, buf);
+    let white = 0;
+    for (let i = 0; i < buf.length; i += 4) {
+      if (buf[i] > 127 && buf[i + 1] > 127 && buf[i + 2] > 127) white++;
+    }
+    return white;
+  }
+  /**
+   * 单步单视角的可见率：两次掩膜渲染（见文件头注释）。
+   * show(o) 决定这一帧显示哪些件；isNew(o) 决定哪些件算「本步新增」（涂白）。
+   */
+  measureStep(show, isNew, view) {
+    const box = this.pose({ show });
+    if (box.isEmpty()) return 0;
+    // pose() 已按 show() 设好每个 group 的可见性，先快照下来，两次掩膜都从这份快照出发
+    const vis = new Map(this.objs.map((o) => [o, o.group.visible]));
+    const e = this.orient(box, view);
+    const fit = Math.min((MASK[0] * 0.9) / Math.max(1e-6, e.x1 - e.x0), (MASK[1] * 0.9) / Math.max(1e-6, e.y1 - e.y0));
+    this.setFrustum(e, MASK[0], MASK[1], fit);
+    const white = this.maskMat(0xffffff), black = this.maskMat(0x000000);
+    const paint = (onlyNew) => {
+      for (const o of this.objs) {
+        const on = (vis.get(o) ?? o.group.visible) && (!onlyNew || !!isNew(o));
+        o.group.visible = on;
+        if (!on) continue;
+        const m = isNew(o) ? white : black;
+        o.mesh.material = m;
+        for (const ex of o.extras) ex.mesh.material = m;
+        if (o.lines) o.lines.visible = false;   // 轮廓线会把「已有件挡住新增件」的边界涂黑，污染掩膜计数
+      }
+    };
+    // ① step ≤ k 全部零件：新增件涂白、已有件涂黑
+    paint(false);
+    const visibleNew = this.renderMask();
+    // ② 只显示新增件（同样涂白）：无遮挡的完整投影面积
+    paint(true);
+    const totalNew = this.renderMask();
+    for (const o of this.objs) if (o.lines) o.lines.visible = true;
+    return visibilityRatio(visibleNew, totalNew);
+  }
+  /**
+   * 逐步视角优选：对每一步在候选视角里挑可见率最高的，带滞回（差值 < HYSTERESIS 就沿用上一页视角）。
+   * 返回与 steps 一一对应的 view 数组；结果完全确定性（无随机、无时序依赖）。
+   */
+  pickStepViews(steps, { showAt, newAt }) {
+    const views = [];
+    let prev = null;
+    // 候选集规模随步数自适应：步数很多（> DENSE_STEPS）时降到 2 个方位角，
+    // 这样 80+ 步的模型也能守住 60 s 预算。降档只发生在「步数多」时，结果仍然完全确定。
+    const dense = steps.length > DENSE_STEPS;
+    for (const [i, st] of steps.entries()) {
+      const newParts = (st.parts || []).map((id) => this.objs.find((o) => o.p.id === id)).filter(Boolean);
+      const under = newParts.length ? isUnderStep(newParts.map((o) => o.p)) : false;
+      const candidates = stepViewCandidates(under, dense);
+      const isNew = (o) => newAt(o, i);
+      const show = (o) => showAt(o, i);
+      let best = null, bestScore = -1;
+      for (const view of candidates) {
+        const s = this.measureStep(show, isNew, view);
+        if (s > bestScore + 1e-9) { bestScore = s; best = view; }
+      }
+      // 本步没有新增件（装配步只有子组件整体平移，没有 rank === i 的零件）或所有视角都完全不可见
+      // （零件全被包在已装件里）：沿用上一页视角，不要凭空跳一次镜头。
+      let chosen = (bestScore > 0 && best) ? best : (prev || candidates[0]);
+      if (!under && prev && prev.el !== STEP_EL) chosen = { az: chosen.az, el: STEP_EL };
+      if (under && prev && prev.el === STEP_EL) chosen = { az: chosen.az, el: UNDER_EL };
+      // 滞回：与上一页视角得分差 < HYSTERESIS 时保持上一页（同 az 才算「同一个视角」）
+      if (prev && rotationHint(prev.az, chosen.az) !== null) {
+        const prevCand = candidates.find((v) => v.az === prev.az && v.el === prev.el);
+        if (prevCand) {
+          const prevScore = this.measureStep(show, isNew, prevCand);
+          if (bestScore - prevScore < HYSTERESIS) chosen = prevCand;
+        }
+      }
+      views.push({ ...chosen, under });
+      prev = chosen;
+    }
+    return views;
   }
   orient(box, view = VIEW) {   // 把相机对准包围盒中心，返回包围盒在相机平面上的范围
     const a = (view.az * Math.PI) / 180, e = (view.el * Math.PI) / 180, cam = this.cam;
@@ -153,9 +442,15 @@ export class Booklet {
     this.setFrustum(e, W, H, ppu);
     return { url: this.url(this.draw(W, H, 2.6)), studs: W / PPU };
   }
-  partThumb(part, color) {
-    const k = `${part}|${color}`; if (this.thumbs.has(k)) return this.thumbs.get(k);
-    const t = this.makeGroup(part, color); t.group.matrix.identity();
+  /**
+   * 零件缩略图。pose 参与缓存键与几何查询：
+   *   站姿 → 旧键 `part|color`（既有图纸逐字节不变）；
+   *   非站姿 → `part|color|pose=<id>`，且缩略图必须**画的就是那个姿态**（不能给站姿图配坐姿件）。
+   */
+  partThumb(part, color, pose = null) {
+    const k = poseGeometryKey(part, color, pose);
+    if (this.thumbs.has(k)) return this.thumbs.get(k);
+    const t = this.makeGroup(part, color, pose); t.group.matrix.identity();
     this.root.visible = false; this.scene.add(t.group);
     const res = this.thumbOf(t.localBox.clone());
     this.scene.remove(t.group); this.root.visible = true;
@@ -167,11 +462,30 @@ export class Booklet {
     this.thumbs.set(k, res); return res;
   }
 
+  /**
+   * 清单 / 步骤 callout 的零件行：按 (part, color, pose) 分组。
+   *
+   * 为什么不能直接用 core.bom()：它按 `part|color` 合并，会把「站姿 73200」和「坐姿 73200」
+   * 并成一行、共用一张站姿缩略图 —— 读者按图装配会拿到错的姿态（BOM 件号不变，但图示错）。
+   * 件号/颜色数量口径不变，只是把同一件号的两种姿态拆成两行；站姿行的键与排序沿用 bom()，
+   * 因此「模型里没有非站姿件」时输出与旧实现逐项相同。
+   */
+  invRowsOf(filter = () => true) {
+    const groups = new Map();
+    for (const p of (this.model && this.model.parts) || []) {
+      if (!filter(p) || !cat.parts[p.part]) continue;
+      const key = poseGeometryKey(p.part, p.color, p.pose);
+      const e = groups.get(key) || { part: p.part, color: p.color, pose: p.pose ?? null, key, qty: 0, def: cat.parts[p.part], col: cat.colors?.[String(p.color)] };
+      e.qty++; groups.set(key, e);
+    }
+    return [...groups.values()].sort((a, b) => b.qty - a.qty || String(a.part).localeCompare(String(b.part)) || String(a.pose || '').localeCompare(String(b.pose || '')));
+  }
+
   /** 逐页生成；onPage(html, i, total) 返回 false 时中止 */
   async build({ fade = false } = {}, onPage) {
     const { model, plan } = this, steps = plan.steps, name = model.meta?.name || '未命名模型';
     const subs = [...plan.subs.values()];
-    const invRows = bom(model, cat, (p) => cat.parts[p.part]);
+    const invRows = this.invRowsOf();
     const INV_PER = 24, invPages = Math.max(1, Math.ceil(invRows.length / INV_PER));
     const mechs = this.mechs;
     const noticePages = bookletNoticePages(this.report);
@@ -199,8 +513,24 @@ export class Booklet {
     }
 
     // 每一步
+    //
+    // 视角策略（任务 B）：先一次性为每一步算出候选视角里可见率最高的那个，再逐页渲染。
+    // 只在「本步可见率最高的视角」与「上一页沿用的视角」之间切，且差值 < HYSTERESIS 时沿用
+    // 上一页 —— 说明书翻页时镜头不会每页抖一下。没有任何随机量，同样输入必然选出同样的视角。
+    const stepViews = this.pickStepViews(steps, {
+      showAt: (o, i) => {
+        const st = steps[i];
+        if (st.sub) return o.sub === st.sub && o.rank <= i;
+        return o.rank <= i && (!o.sub || this.attachIdx.get(o.sub) <= i);
+      },
+      // 「本步新增」= rank === i 的零件。子组件步骤里新增件同样带 o.sub，
+      // 所以这里**不能**再用 !o.sub 过滤（否则屋顶/机头这类子组件步的分母恒为 0）。
+      newAt: (o, i) => o.rank === i,
+    });
+    let prevView = null;
     for (const [i, st] of steps.entries()) {
       const cur = (o) => o.rank === i;
+      const view = stepViews[i] || VIEW;
       let box, arrow = null;
       const liftH = st.attach ? Math.max(6, (seriesSub.get(st.attach).max.y - seriesSub.get(st.attach).min.y) * 1.8) : 0;
       if (st.sub) box = this.pose({ show: (o) => o.sub === st.sub && o.rank <= i, staged: () => true, fade: (o) => fade && !cur(o) });
@@ -214,7 +544,7 @@ export class Booklet {
         box = this.pose({ show, lift: (o) => (st.attach && o.sub === st.attach ? liftH : 0), fade: (o) => fade && !cur(o) && !(st.attach && o.sub === st.attach) });
       }
       const series = st.sub ? seriesSub.get(st.sub) : seriesMain;
-      const canvas = this.shot(box, { series, maxZoom: st.sub ? 1.15 : 1.3 });
+      const canvas = this.shot(box, { series, maxZoom: st.sub ? 1.15 : 1.3, view });
       img = arrow ? this.url(drawArrow(canvas, this.px(arrow.from, ...MAIN), this.px(arrow.to, ...MAIN))) : this.url(canvas);
       // 零件 callout
       let callout;
@@ -223,21 +553,44 @@ export class Booklet {
         callout = `<figure class="ci mod"><div class="mini-frame"><img src="${t.url}" style="--w:${t.studs.toFixed(2)}" alt="子组件 ${esc(plan.subs.get(st.attach).label)}"></div><figcaption>1×</figcaption></figure>`;
       } else {
         const ids = new Set(st.parts);
-        callout = bom(model, cat, (p) => ids.has(p.id) && cat.parts[p.part]).map((r) => {
-          const t = this.partThumb(r.part, r.color);
-          return `<figure class="ci"><img src="${t.url}" style="--w:${t.studs.toFixed(2)}" alt="${esc(r.def.zh)} ${esc(colorOf(r.color).zh)}"><figcaption>${r.qty}×</figcaption></figure>`;
+        callout = this.invRowsOf((p) => ids.has(p.id)).map((r) => {
+          // 缩略图带姿态：坐姿件必须画坐姿（否则读者按图示会装成站的）
+          const t = this.partThumb(r.part, r.color, r.pose);
+          // 长条零件角标：缩略图右上角的 `[N]`（N = 最长边格数，如 3010 → [4]）。
+          // 边框用相对定位容器承载，纯内联样式，不改 style.css。
+          const len = longPartLength(r.def);
+          const badge = len ? lengthBadgeHtml(len) : '';
+          const img = `<img src="${t.url}" style="--w:${t.studs.toFixed(2)}" alt="${esc(r.def.zh)} ${esc(colorOf(r.color).zh)}">`;
+          return `<figure class="ci"><div class="ci-thumb" style="position:relative;display:block">${img}${badge}</div><figcaption>${r.qty}×</figcaption></figure>`;
         }).join('');
       }
       const unsure = st.parts.map((id) => model.parts.find((p) => p.id === id)).filter((p) => p && (p.status === 'uncertain' || p.status === 'inferred'));
       const flag = unsure.length ? `<p class="p-flag">本步 ${unsure.length} 个零件为推断或存疑，请对照实物确认</p>` : '';
-      const head = `<div class="p-head"><div class="p-num"><div class="stepnum">${i + 1}</div>${st.title ? `<div class="steptitle">${esc(st.title)}</div>` : ''}</div>${callout ? `<div class="callout">${callout}</div>` : ''}${flag}</div>
-        <div class="p-img"><img src="${img}" alt="第 ${i + 1} 步${st.title ? `：${esc(st.title)}` : ''}"></div>`;
+      // 视角切换提示：方位角变化才提示（仰视切换另给「翻转」标识）
+      const hint = stepViewHint(prevView, view);
+      const underTag = view.under ? '<p class="p-view-flip">↕ 仰视：本步零件装在底面</p>' : '';
+      const turnTag = hint ? `<p class="p-view-turn">${esc(hint)}</p>` : '';
+      // 视觉引导图标（任务 C）：翻转 / 旋转的**图示**，放在零件框下方。
+      // 与文字提示（turnTag / underTag）并存而不是替换——文字说的是「多少度」，图标说的是「怎么转」。
+      const maneuver = stepViewManeuver(prevView, view);
+      const iconTag = maneuver
+        ? `<div class="p-maneuver" data-maneuver="${maneuver.kind}" style="display:flex;align-items:center;gap:.6cqw;align-self:center">`
+          + (maneuver.kind === 'flip' ? flipIconSvg(maneuver.text) : rotateIconSvg(maneuver.deg, '旋转模型'))
+          + `<span style="font-size:max(12px,1.1cqw);color:#6E6E73;white-space:nowrap">${esc(maneuver.text)}</span></div>`
+        : '';
+      const viewTag = (turnTag || underTag || iconTag) ? `<div class="p-view">${turnTag}${underTag}${iconTag}</div>` : '';
+      const rawTitle = String(st.title ?? '').trim();
+      const titleMatch = rawTitle.match(/^第\s*(\d+)\s*步$/);
+      const stepSubtitle = (titleMatch && Number(titleMatch[1]) !== i + 1) ? `第 ${i + 1} 步` : rawTitle;
+      const head = `<div class="p-head"><div class="p-num"><div class="stepnum">${i + 1}</div>${stepSubtitle ? `<div class="steptitle">${esc(stepSubtitle)}</div>` : ''}</div>${callout ? `<div class="callout">${callout}</div>` : ''}${flag}${viewTag}</div>
+        <div class="p-img"><img src="${img}" alt="第 ${i + 1} 步${stepSubtitle ? `：${esc(stepSubtitle)}` : ''}"></div>`;
       let body = head;
       if (st.sub) {
         const sub = plan.subs.get(st.sub), k = sub.steps.indexOf(st.n) + 1;
         body = `<div class="subframe"><div class="sublabel"><span>子组件</span><b>${esc(sub.label)}</b><span class="sub-n">${k} / ${sub.steps.length}</span></div>${head}</div>`;
       }
-      if (!(await emit(`<article class="page step${st.sub ? ' is-sub' : ''}${st.attach ? ' is-attach' : ''}" data-step="${i + 1}">${body}${foot()}</article>`))) return;
+      if (!(await emit(`<article class="page step${st.sub ? ' is-sub' : ''}${st.attach ? ' is-attach' : ''}${view.under ? ' is-under' : ''}" data-step="${i + 1}" data-az="${view.az}" data-el="${view.el}">${body}${foot()}</article>`))) return;
+      prevView = view;
     }
 
     // 可开合设计
@@ -256,8 +609,11 @@ export class Booklet {
     const totalQty = invRows.reduce((a, r) => a + r.qty, 0);
     for (let k = 0; k < invPages; k++) {
       const cells = invRows.slice(k * INV_PER, (k + 1) * INV_PER).map((r) => {
-        const t = this.partThumb(r.part, r.color);
-        return `<figure class="inv"><div class="inv-img"><img src="${t.url}" style="--w:${t.studs.toFixed(2)}" alt="${esc(r.def.zh)}"></div><figcaption><b>${r.qty}×</b><span>${esc(r.part)}</span><span class="inv-c">${esc(r.def.zh)} · ${esc(colorOf(r.color).zh)}</span></figcaption></figure>`;
+        const t = this.partThumb(r.part, r.color, r.pose);
+        // 坐姿行在件号后标注姿态，避免与同件号的站姿行混淆（件号与数量口径不变）
+        const poseTag = r.pose && poseGeometryKey(r.part, r.color, r.pose) !== `${r.part}|${r.color}`
+          ? ` · <span class="inv-pose">${esc(String(r.pose))}</span>` : '';
+        return `<figure class="inv"><div class="inv-img"><img src="${t.url}" style="--w:${t.studs.toFixed(2)}" alt="${esc(r.def.zh)}"></div><figcaption><b>${r.qty}×</b><span>${esc(r.part)}${poseTag}</span><span class="inv-c">${esc(r.def.zh)} · ${esc(colorOf(r.color).zh)}</span></figcaption></figure>`;
       }).join('');
       if (!(await emit(`<article class="page inv-page"><header class="pg-title"><h3>零件清单${invPages > 1 ? ` ${k + 1}/${invPages}` : ''}</h3><p>共 ${totalQty} 个零件 · ${invRows.length} 种</p></header><div class="inv-grid">${cells}</div>${foot()}</article>`))) return;
     }

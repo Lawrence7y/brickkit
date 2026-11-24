@@ -9,7 +9,13 @@ import { localCells, partCenter, PLATE, mergeCatalogParts } from '../core/core.j
 
 // 精选目录优先决定零件身份，实测连接器继承自 LDraw 自动提取目录（见 mergeCatalogParts 注释）。
 // 两处必须用同一个合并函数：查看器与校验器对「这个件怎么扣」的分歧会直接表现为「看图能装、实装不上」。
-export const cat = { parts: mergeCatalogParts(partsLdrawJson.parts, partsJson.parts), colors: colorsJson.colors };
+const _baseParts = mergeCatalogParts(partsLdrawJson.parts, partsJson.parts);
+export const cat = {
+  parts: (typeof window !== 'undefined' && window.__BRICK_CAT_PATCH__)
+    ? { ..._baseParts, ...window.__BRICK_CAT_PATCH__ }
+    : _baseParts,
+  colors: colorsJson.colors,
+};
 export const colorOf = (code) => cat.colors[String(code)] || { hex: '#C8C8C8', zh: `颜色 ${code}` };
 export const luminance = (c) => 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
 
@@ -243,11 +249,13 @@ function technicHolePieces(d, sx, sz, H, hx, hz) {
 function hollowBoxPiece(x0, x1, y0, y1, z0, z1) {
   const sx = x1 - x0, sz = z1 - z0, bH = y1 - y0;
   const yTop = y1 - 0.004;
-  if (bH <= 0.1 || sx <= 0.22 || sz <= 0.22) {
+  // y0=0 贴地子盒即便厚度只有 0.25 片（bH=0.10）也保留底部凹腔，避免车底盘/树桩等底座退化为实心平板
+  const minHollowH = y0 <= 0.01 ? 0.06 : 0.1;
+  if (bH <= minHollowH || sx <= 0.22 || sz <= 0.22) {
     return [box(x0 + G, x1 - G, y0, Math.max(y0 + 0.02, yTop), z0 + G, z1 - G)];
   }
   const parts = [];
-  const t_top = Math.min(0.08, bH * 0.25);
+  const t_top = Math.min(0.08, bH * (bH <= 0.16 ? 0.35 : 0.25));
   const w = 0.08;
   const yCeil = yTop - t_top;
   parts.push(box(x0 + G, x1 - G, yCeil, yTop, z0 + G, z1 - G));
@@ -306,6 +314,81 @@ function hollowMultiBoxes(d, sx, sz, H, hx, hz) {
   return hollowBrickBody(d, sx, sz, H, hx, hz);
 }
 
+/**
+ * 拱形跨中与镂空双端支腿（用于拱门与无 d.boxes 轮拱挡泥板，避免退化为整块实心方砖）。
+ */
+function archedBody(sx, sz, H, hx, hz, axis = 'x') {
+  const parts = [];
+  const yTop = H - 0.004, w = 0.08;
+  const yCrown = Math.max(PLATE, H - PLATE);
+  const ySpring = Math.min(PLATE, yCrown * 0.45);
+  const segs = 12;
+  const buildCurve = (halfSpan) => {
+    const pts = [];
+    for (let s = 0; s <= segs; s++) {
+      const t = (s / segs) * Math.PI;
+      pts.push([-halfSpan * Math.cos(t), ySpring + (yCrown - ySpring) * Math.sin(t)]);
+    }
+    return pts;
+  };
+  if (axis === 'z') {
+    parts.push(
+      ...hollowBoxPiece(-hx, hx, 0, H, -hz, -hz + 1),
+      ...hollowBoxPiece(-hx, hx, 0, H, hz - 1, hz)
+    );
+    const halfSpan = hz - 1;
+    if (halfSpan > 0.05) {
+      const archPts = buildCurve(halfSpan);
+      const spandrelPts = [...archPts, [halfSpan, yTop], [-halfSpan, yTop]];
+      const shape = new THREE.Shape(spandrelPts.map(([z, y]) => new THREE.Vector2(z, y)));
+      const gLeft = new THREE.ExtrudeGeometry(shape, { depth: w, bevelEnabled: false });
+      gLeft.rotateY(-Math.PI / 2);
+      gLeft.translate(-hx + G + w, 0, 0);
+      const gRight = new THREE.ExtrudeGeometry(shape, { depth: w, bevelEnabled: false });
+      gRight.rotateY(-Math.PI / 2);
+      gRight.translate(hx - G, 0, 0);
+      parts.push(clean(gLeft), clean(gRight));
+      parts.push(box(-hx + G + w, hx - G - w, yTop - w, yTop, -halfSpan, halfSpan));
+      const innerDepth = Math.max(0.02, 2 * (hx - G - w));
+      const ribPts = [
+        ...archPts,
+        ...archPts.slice().reverse().map(([az, ay]) => [az, Math.min(yTop, ay + w)]),
+      ];
+      const gVault = new THREE.ExtrudeGeometry(new THREE.Shape(ribPts.map(([z, y]) => new THREE.Vector2(z, y))), { depth: innerDepth, bevelEnabled: false });
+      gVault.rotateY(-Math.PI / 2);
+      gVault.translate(hx - G - w, 0, 0);
+      parts.push(clean(gVault));
+    }
+    return parts;
+  }
+  parts.push(
+    ...hollowBoxPiece(-hx, -hx + 1, 0, H, -hz, hz),
+    ...hollowBoxPiece(hx - 1, hx, 0, H, -hz, hz)
+  );
+  const halfSpan = hx - 1;
+  if (halfSpan > 0.05) {
+    const archPts = buildCurve(halfSpan);
+    const spandrelPts = [...archPts, [halfSpan, yTop], [-halfSpan, yTop]];
+    const shape = new THREE.Shape(spandrelPts.map(([x, y]) => new THREE.Vector2(x, y)));
+    const gFront = new THREE.ExtrudeGeometry(shape, { depth: w, bevelEnabled: false });
+    gFront.translate(0, 0, hz - G - w);
+    const gBack = new THREE.ExtrudeGeometry(shape, { depth: w, bevelEnabled: false });
+    gBack.translate(0, 0, -hz + G);
+    parts.push(clean(gFront), clean(gBack));
+    // 拱顶顶板与弧形下表面内拱壁
+    parts.push(box(-halfSpan, halfSpan, yTop - w, yTop, -hz + G + w, hz - G - w));
+    const innerDepth = Math.max(0.02, 2 * (hz - G - w));
+    const ribPts = [
+      ...archPts,
+      ...archPts.slice().reverse().map(([ax, ay]) => [ax, Math.min(yTop, ay + w)]),
+    ];
+    const gVault = new THREE.ExtrudeGeometry(new THREE.Shape(ribPts.map(([x, y]) => new THREE.Vector2(x, y))), { depth: innerDepth, bevelEnabled: false });
+    gVault.translate(0, 0, -hz + G + w);
+    parts.push(clean(gVault));
+  }
+  return parts;
+}
+
 const cache = new Map();
 /** { main, glass, edges }，本地坐标：占地中心在原点，底面 y=0 */
 export function partGeometry(id) {
@@ -326,6 +409,60 @@ export function partGeometry(id) {
     collar.rotateZ(Math.PI / 2);
     collar.translate(0, 0.2, 0);
     list.push(clean(collar));
+  } else if (d.kind === 'wheel' || d.wheel || d.category === 'wheel' || ((d.kind === 'technic' || d.kind === 'other') && (d.name && (/\b(wheel|tyre|tire|rim)\b/i.test(d.name))))) {
+    // 轮胎与轮毂参数化造型（告别实心长方体方块）
+    const isTyre = d.wheel?.role === 'tyre' || (d.name && /\b(tyre|tire)\b/i.test(d.name));
+    const axis = d.wheel?.axis || (sz < sx ? 'z' : (sx < sz ? 'x' : 'z'));
+    const cy = (d.wheel?.cy !== undefined ? d.wheel.cy : (d.h / 2)) * PLATE;
+    const maxR = Math.max(0.4, (axis === 'z' ? hx : hz));
+    const rOut = Math.max(0.4, Number(d.wheel?.outer) || maxR);
+    const rIn = Math.max(0.15, Number(d.wheel?.bore) || (isTyre ? rOut * 0.65 : 0.24));
+    const depth = Math.max(0.2, (axis === 'z' ? (sz - 2 * G) : (sx - 2 * G)));
+
+    if (isTyre) {
+      const outerC = new THREE.CylinderGeometry(rOut, rOut, depth, 28, 1, true);
+      const innerC = new THREE.CylinderGeometry(rIn, rIn, depth, 24, 1, true);
+      const frontRing = new THREE.RingGeometry(rIn, rOut, 28);
+      const backRing = new THREE.RingGeometry(rIn, rOut, 28);
+      frontRing.translate(0, 0, depth / 2);
+      backRing.rotateX(Math.PI);
+      backRing.translate(0, 0, -depth / 2);
+
+      const tyreGroup = [outerC, innerC, frontRing, backRing];
+      for (const g of tyreGroup) {
+        if (axis === 'z') {
+          g.rotateX(Math.PI / 2);
+          g.translate(0, cy, 0);
+        } else {
+          g.rotateZ(Math.PI / 2);
+          g.translate(0, cy, 0);
+        }
+        list.push(clean(g));
+      }
+    } else {
+      const outerC = new THREE.CylinderGeometry(rOut, rOut, depth, 28, 1, true);
+      const hubR = Math.max(0.2, rIn);
+      const hubIn = 0.12;
+      const hubC = new THREE.CylinderGeometry(hubR, hubR, depth, 16, 1, true);
+      const hubHole = new THREE.CylinderGeometry(hubIn, hubIn, depth, 12, 1, true);
+      const frontFace = new THREE.RingGeometry(hubIn, rOut, 28);
+      frontFace.translate(0, 0, depth / 2);
+      const backRing = new THREE.RingGeometry(rIn, rOut, 28);
+      backRing.rotateX(Math.PI);
+      backRing.translate(0, 0, -depth / 2);
+
+      const rimGroup = [outerC, hubC, hubHole, frontFace, backRing];
+      for (const g of rimGroup) {
+        if (axis === 'z') {
+          g.rotateX(Math.PI / 2);
+          g.translate(0, cy, 0);
+        } else {
+          g.rotateZ(Math.PI / 2);
+          g.translate(0, cy, 0);
+        }
+        list.push(clean(g));
+      }
+    }
   } else if (d.kind === 'brick' || d.kind === 'plate' || d.kind === 'tile' || d.kind === 'jumper' || d.kind === 'technic') {
     list.push(...hollowMultiBoxes(d, sx, sz, H, hx, hz));
     if (d.grille) {
@@ -375,8 +512,12 @@ export function partGeometry(id) {
     const yTop = H - 0.004;
     const t_top = Math.min(0.08, H * 0.25);
     const yCeil = yTop - t_top;
-    const hasUnderside = !(Array.isArray(d.antistudCells) && d.antistudCells.length === 0);
-    if (hasUnderside && yCeil > 0.05) {
+    const hasUnderside = Boolean(d.antistudCenter)
+      || Boolean(d.receptors?.some((r) => r.kind === 'antistud'))
+      || !(Array.isArray(d.antistudCells) && d.antistudCells.length === 0);
+    if (Array.isArray(d.boxes) && d.boxes.length > 1 && (!hasUnderside || sx !== sz || yCeil <= 0.05)) {
+      list.push(...hollowMultiBoxes(d, sx, sz, H, hx, hz));
+    } else if (hasUnderside && yCeil > 0.05) {
       if (sx >= 2 && sz >= 2) {
         // 2x2及以上圆件：外壁中空 + 中心抗凸点管（四边容纳凸点）
         const rWallIn = r - 0.08;
@@ -399,7 +540,10 @@ export function partGeometry(id) {
         const tubeRing = new THREE.RingGeometry(rIn, rOut, 16);
         tubeRing.rotateX(Math.PI / 2);
         tubeRing.translate(0, 0, 0);
-        list.push(clean(outerC), clean(innerWallC), clean(topCap), clean(botRing), clean(tubeOut), clean(tubeIn), clean(tubeRing));
+        const innerCeil = new THREE.CircleGeometry(rWallIn, 28);
+        innerCeil.rotateX(Math.PI / 2);
+        innerCeil.translate(0, yCeil, 0);
+        list.push(clean(outerC), clean(innerWallC), clean(topCap), clean(botRing), clean(tubeOut), clean(tubeIn), clean(tubeRing), clean(innerCeil));
       } else {
         // 1x1 圆件：壁厚 0.08，内腔半径 r - 0.08（约 0.408），可扣合半径 0.3 的标准凸点
         const rIn = Math.max(0.31, r - 0.08);
@@ -413,7 +557,10 @@ export function partGeometry(id) {
         const botRing = new THREE.RingGeometry(rIn, r, 28);
         botRing.rotateX(Math.PI / 2);
         botRing.translate(0, 0, 0);
-        list.push(clean(outerC), clean(innerC), clean(topCap), clean(botRing));
+        const innerCeil = new THREE.CircleGeometry(rIn, 20);
+        innerCeil.rotateX(Math.PI / 2);
+        innerCeil.translate(0, yCeil, 0);
+        list.push(clean(outerC), clean(innerC), clean(topCap), clean(botRing), clean(innerCeil));
       }
     } else {
       const cyl = new THREE.CylinderGeometry(r, r, yTop, 28);
@@ -538,7 +685,7 @@ export function partGeometry(id) {
       if (Array.isArray(d.studCells)) studsOnTop(H - 0.004);
       else list.push(stud(0, 0, H - 0.004));
     }
-  } else if (d.kind === 'cslope') {
+  } else if (d.kind === 'cslope' || (d.category === 'slope' && d.name && /curved/i.test(d.name))) {
     const hasTopStuds = Boolean(d.backStuds || (Array.isArray(d.studCells) && d.studCells.length));
     const lip = 0.18, pts = [[-hz + G, 0], [hz - G, 0], [hz - G, lip]];
     for (let i = 1; i <= 8; i++) {
@@ -548,44 +695,16 @@ export function partGeometry(id) {
     pts.push([-hz + G, H - 0.004]);
     list.push(...hollowSlopeBody(d, sx, sz, H, hx, hz, pts, lip));
     if (hasTopStuds) studsOnTop(H - 0.004);
-  } else if (d.kind === 'arch') {
-    // 两端支腿采用 hollowBoxPiece 镂空底孔腔；跨中采用弧形拱顶下表面凹陷结构
-    list.push(
-      ...hollowBoxPiece(-hx, -hx + 1, 0, H, -hz, hz),
-      ...hollowBoxPiece(hx - 1, hx, 0, H, -hz, hz)
-    );
-    const halfSpan = hx - 1;
-    if (halfSpan > 0.05) {
-      const yTop = H - 0.004, w = 0.08;
-      const yCrown = Math.max(PLATE, H - PLATE);
-      const ySpring = Math.min(PLATE, yCrown * 0.45);
-      const segs = 12;
-      const archPts = [];
-      for (let s = 0; s <= segs; s++) {
-        const t = (s / segs) * Math.PI;
-        const ax = -halfSpan * Math.cos(t);
-        const ay = ySpring + (yCrown - ySpring) * Math.sin(t);
-        archPts.push([ax, ay]);
-      }
-      const spandrelPts = [...archPts, [halfSpan, yTop], [-halfSpan, yTop]];
-      const shape = new THREE.Shape(spandrelPts.map(([x, y]) => new THREE.Vector2(x, y)));
-      const gFront = new THREE.ExtrudeGeometry(shape, { depth: w, bevelEnabled: false });
-      gFront.translate(0, 0, hz - G - w);
-      const gBack = new THREE.ExtrudeGeometry(shape, { depth: w, bevelEnabled: false });
-      gBack.translate(0, 0, -hz + G);
-      list.push(clean(gFront), clean(gBack));
-      // 拱顶顶板与弧形下表面内拱壁
-      list.push(box(-halfSpan, halfSpan, yTop - w, yTop, -hz + G + w, hz - G - w));
-      const innerDepth = Math.max(0.02, 2 * (hz - G - w));
-      const ribPts = [
-        ...archPts,
-        ...archPts.slice().reverse().map(([ax, ay]) => [ax, Math.min(yTop, ay + w)]),
-      ];
-      const gVault = new THREE.ExtrudeGeometry(new THREE.Shape(ribPts.map(([x, y]) => new THREE.Vector2(x, y))), { depth: innerDepth, bevelEnabled: false });
-      gVault.translate(0, 0, -hz + G + w);
-      list.push(clean(gVault));
+  } else if (d.kind === 'arch' || d.arch) {
+    if (Array.isArray(d.boxes) && d.boxes.length > 0 && (sx < 3 || /inverted/i.test(d.name || ''))) {
+      // Z 向半拱（sx<3 如 2339/5843）与倒拱（如 18653/6806/78666）按多盒分级镂空底座生成，避免 X 向双腿重合成实心方块
+      list.push(...hollowMultiBoxes(d, sx, sz, H, hx, hz));
+      studsOnTop(H - 0.004);
+    } else {
+      // 两端支腿采用 hollowBoxPiece 镂空底孔腔；跨中采用弧形拱顶下表面凹陷结构
+      list.push(...archedBody(sx, sz, H, hx, hz, 'x'));
+      studsOnTop(H - 0.004);
     }
-    studsOnTop(H - 0.004);
   } else if (d.kind === 'snot') {
     if (d.recessed) {
       const zMax = hz - 0.2;
@@ -668,7 +787,7 @@ export function partGeometry(id) {
   } else if (d.kind === 'wedge') {
     const pts = d.side === 'L'
       ? [[-hx + G, -hz + G], [hx - G, -hz + G], [hx - G, -hz + 1], [0, hz - G], [-hx + G, hz - G]]
-      : [[-hx + G, -hz + G], [0, -hz + G], [hx - G, hz - 1], [hx - G, hz - G], [-hx + G, hz - G]];
+      : [[-hx + G, -hz + G], [hx - G, -hz + G], [hx - G, hz - G], [0, hz - G], [-hx + G, -hz + 1]];
     const w = 0.08, t_top = Math.min(0.08, H * 0.25), yTop = H - 0.004, yCeil = yTop - t_top;
     // 楔形顶面薄板
     const topPlate = flatPoly(pts, t_top);
@@ -714,63 +833,89 @@ export function partGeometry(id) {
     list.push(...hollowSlopeBody(d, sx, sz, H, hx, hz, pts, lip));
     studsOnTop(H - 0.004);
   } else if (d.kind === 'islope') {
-    const lip = 0.2, w = 0.08;
-    const pts = [[-hz + G, 0], [0, 0], [hz - G, H - lip], [hz - G, H - 0.004], [-hz + G, H - 0.004]];
-    const gLeft = new THREE.ExtrudeGeometry(new THREE.Shape(pts.map(([z, y]) => new THREE.Vector2(z, y))), { depth: w, bevelEnabled: false });
-    gLeft.rotateY(-Math.PI / 2);
-    gLeft.translate(-hx + G + w, 0, 0);
-    const gRight = new THREE.ExtrudeGeometry(new THREE.Shape(pts.map(([z, y]) => new THREE.Vector2(z, y))), { depth: w, bevelEnabled: false });
-    gRight.rotateY(-Math.PI / 2);
-    gRight.translate(hx - G, 0, 0);
-    list.push(clean(gLeft), clean(gRight));
-    const x0 = -hx + G + w, x1 = hx - G - w;
-    if (x1 > x0) {
-      const depthX = x1 - x0;
-      list.push(box(x0, x1, 0, H - 0.004, -hz + G, -hz + G + w));
-      list.push(box(x0, x1, H - 0.004 - w, H - 0.004, -hz + G + w, hz - G));
-      list.push(box(x0, x1, H - lip, H - 0.004 - w, hz - G - w, hz - G));
-      const slopePts = [[0, 0], [hz - G, H - lip], [hz - G - w, H - lip], [-w * 0.7, 0]];
-      const gSlope = new THREE.ExtrudeGeometry(new THREE.Shape(slopePts.map(([z, y]) => new THREE.Vector2(z, y))), { depth: depthX, bevelEnabled: false });
-      gSlope.rotateY(-Math.PI / 2);
-      gSlope.translate(x1, 0, 0);
-      list.push(clean(gSlope));
-      if (sx >= 2) {
-        const pin = new THREE.CylinderGeometry(0.15, 0.15, H - w - 0.05, 12);
-        pin.translate(0, (H - w - 0.05) / 2, -hz + 0.5);
-        list.push(clean(pin));
+    if (Array.isArray(d.boxes) && d.boxes.length > 2) {
+      list.push(...hollowMultiBoxes(d, sx, sz, H, hx, hz));
+      studsOnTop(H - 0.004);
+    } else {
+      const lip = 0.2, w = 0.08;
+      const pts = [[-hz + G, 0], [0, 0], [hz - G, H - lip], [hz - G, H - 0.004], [-hz + G, H - 0.004]];
+      const gLeft = new THREE.ExtrudeGeometry(new THREE.Shape(pts.map(([z, y]) => new THREE.Vector2(z, y))), { depth: w, bevelEnabled: false });
+      gLeft.rotateY(-Math.PI / 2);
+      gLeft.translate(-hx + G + w, 0, 0);
+      const gRight = new THREE.ExtrudeGeometry(new THREE.Shape(pts.map(([z, y]) => new THREE.Vector2(z, y))), { depth: w, bevelEnabled: false });
+      gRight.rotateY(-Math.PI / 2);
+      gRight.translate(hx - G, 0, 0);
+      list.push(clean(gLeft), clean(gRight));
+      const x0 = -hx + G + w, x1 = hx - G - w;
+      if (x1 > x0) {
+        const depthX = x1 - x0;
+        list.push(box(x0, x1, 0, H - 0.004, -hz + G, -hz + G + w));
+        list.push(box(x0, x1, H - 0.004 - w, H - 0.004, -hz + G + w, hz - G));
+        list.push(box(x0, x1, H - lip, H - 0.004 - w, hz - G - w, hz - G));
+        const slopePts = [[0, 0], [hz - G, H - lip], [hz - G - w, H - lip], [-w * 0.7, 0]];
+        const gSlope = new THREE.ExtrudeGeometry(new THREE.Shape(slopePts.map(([z, y]) => new THREE.Vector2(z, y))), { depth: depthX, bevelEnabled: false });
+        gSlope.rotateY(-Math.PI / 2);
+        gSlope.translate(x1, 0, 0);
+        list.push(clean(gSlope));
+        if (sx >= 2) {
+          const pin = new THREE.CylinderGeometry(0.15, 0.15, H - w - 0.05, 12);
+          pin.translate(0, (H - w - 0.05) / 2, -hz + 0.5);
+          list.push(clean(pin));
+        }
       }
+      studsOnTop(H - 0.004);
     }
-    studsOnTop(H - 0.004);
   } else if (d.kind === 'ridge') {
     const lip = 0.2, pts = [[-hz + G, 0], [hz - G, 0], [hz - G, lip], [0.06, H - 0.004], [-0.06, H - 0.004], [-hz + G, lip]];
     list.push(...hollowSlopeBody(d, sx, sz, H, hx, hz, pts, lip));
   } else if (d.kind === 'panel') {
-    list.push(
-      box(-hx + G, hx - G, 0, PLATE, -hz + G, hz - G),
-      box(-hx + G, hx - G, PLATE, H - 0.004, -hz + G, -hz + 0.22),
-      box(-hx + G, -hx + 0.22, PLATE, H - 0.004, -hz + 0.22, hz - G),
-      box(hx - 0.22, hx - G, PLATE, H - 0.004, -hz + 0.22, hz - G)
-    );
+    if (Array.isArray(d.boxes) && d.boxes.length > 1) {
+      list.push(...hollowMultiBoxes(d, sx, sz, H, hx, hz));
+    } else {
+      list.push(
+        ...hollowBrickBody(d, sx, sz, PLATE, hx, hz),
+        box(-hx + G, hx - G, PLATE, H - 0.004, -hz + G, -hz + 0.22),
+        box(-hx + G, -hx + 0.22, PLATE, H - 0.004, -hz + 0.22, hz - G),
+        box(hx - 0.22, hx - G, PLATE, H - 0.004, -hz + 0.22, hz - G)
+      );
+    }
     studsOnTop(H - 0.004);
   } else if (d.kind === 'doorframe') {
-    list.push(box(-hx + G, -hx + 0.25, 0, H, -hz + G, hz - G), box(hx - 0.25, hx - G, 0, H, -hz + G, hz - G));
-    list.push(box(-hx + 0.25, hx - 0.25, H - 0.15, H, -hz + G, hz - G), box(-hx + 0.25, hx - 0.25, H - 0.5, H - 0.15, 0, hz - G));
-    list.push(box(-hx + 0.25, hx - 0.25, 0, 0.3, 0, hz - G));
-    studsOnTop(H);
+    if (Array.isArray(d.boxes) && d.boxes.length > 1) {
+      list.push(...hollowMultiBoxes(d, sx, sz, H, hx, hz));
+      studsOnTop(H - 0.004);
+    } else {
+      list.push(
+        ...hollowBoxPiece(-hx, -hx + 0.25, 0, H, -hz, hz),
+        ...hollowBoxPiece(hx - 0.25, hx, 0, H, -hz, hz),
+        box(-hx + 0.25, hx - 0.25, H - 0.15, H - 0.004, -hz + G, hz - G),
+        box(-hx + 0.25, hx - 0.25, H - 0.5, H - 0.15, 0, hz - G),
+        ...hollowBoxPiece(-hx + 0.25, hx - 0.25, 0, 0.3, 0, hz)
+      );
+      studsOnTop(H - 0.004);
+    }
   } else if (d.kind === 'door') {
-    list.push(box(-1.75, 1.73, 0.35, 7.05, -0.4, -0.1));
-    const h = new THREE.CylinderGeometry(0.12, 0.12, 0.56, 16);
-    h.rotateX(Math.PI / 2);
-    h.translate(1.3, 3.3, -0.25);
-    list.push(clean(h));
-    for (const [x0, x1] of [[-1.45, -0.08], [0.08, 1.45]]) for (const [y0, y1] of [[4.0, 5.3], [5.5, 6.8]]) glass.push(box(x0, x1, y0, y1, -0.43, -0.07));
+    if (id !== '60623' && Array.isArray(d.boxes) && d.boxes.length > 1) {
+      list.push(...hollowMultiBoxes(d, sx, sz, H, hx, hz));
+      studsOnTop(H - 0.004);
+    } else {
+      list.push(box(-1.75, 1.73, 0.35, 7.05, -0.4, -0.1));
+      const h = new THREE.CylinderGeometry(0.12, 0.12, 0.56, 16);
+      h.rotateX(Math.PI / 2);
+      h.translate(1.3, 3.3, -0.25);
+      list.push(clean(h));
+      for (const [x0, x1] of [[-1.45, -0.08], [0.08, 1.45]]) for (const [y0, y1] of [[4.0, 5.3], [5.5, 6.8]]) glass.push(box(x0, x1, y0, y1, -0.43, -0.07));
+    }
+  } else if ((!Array.isArray(d.boxes) || d.boxes.length === 0) && /\bmudguard\b/i.test(d.name || '') && (sx >= 3 || sz >= 3)) {
+    list.push(...archedBody(sx, sz, H, hx, hz, sx >= sz ? 'x' : 'z'));
+    studsOnTop(H - 0.004);
   } else {
     list.push(...hollowMultiBoxes(d, sx, sz, H, hx, hz));
     studsOnTop(H - 0.004);
   }
 
-  // 零件底面外挑凸台（例如 18677 / 2444 底面的销孔凸台，y0 < 0）
-  if (Array.isArray(d.boxes)) {
+  // 零件底面外挑凸台（例如 18677 / 2444 底面的销孔凸台，y0 < 0；bracket 竖臂已由专用分支绘制）
+  if (d.kind !== 'bracket' && Array.isArray(d.boxes)) {
     for (const b of d.boxes) {
       if (b[2] < 0) {
         const bx0 = b[0], bx1 = b[1], by0 = b[2] * PLATE, by1 = b[3] * PLATE, bz0 = b[4], bz1 = b[5];
@@ -831,7 +976,7 @@ export function baseMatrix(p, def) {
 const _t = new THREE.Matrix4(), _r = new THREE.Matrix4();
 /** 可开合设计在取值 v 时的变换（世界坐标，作用在零件基础矩阵之前） */
 export function mechMatrix(m, v, out = new THREE.Matrix4()) {
-  if (m.type === 'hinge') {
+  if (m.type === 'hinge' || m.type === 'subassembly') {
     const pv = new THREE.Vector3(m.pivot[0], m.pivot[1] * PLATE, m.pivot[2]);
     const ax = new THREE.Vector3(m.axis[0], m.axis[1] * PLATE, m.axis[2]).normalize();
     out.makeTranslation(pv.x, pv.y, pv.z).multiply(_r.makeRotationAxis(ax, (v * Math.PI) / 180)).multiply(_t.makeTranslation(-pv.x, -pv.y, -pv.z));
@@ -852,7 +997,8 @@ export function composePartMatrix(o, out, target = false, staged = o.staged) {
   if (staged) _composeOffset.add(o.stageOff);
   if (!target) {
     const easedDrop = 1 - Math.pow(1 - o.drop, 3);
-    _composeOffset.y += (1 - easedDrop) * o.dropH;
+    const distance=(1-easedDrop)*o.dropH;
+    if(o.dropDir)_composeOffset.addScaledVector(o.dropDir,distance);else _composeOffset.y+=distance;
   }
   return out.premultiply(_composeTranslation.makeTranslation(_composeOffset.x, _composeOffset.y, _composeOffset.z));
 }

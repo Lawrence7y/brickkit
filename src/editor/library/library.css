@@ -1,0 +1,599 @@
+/* 零件库 / 详情 / 待选条样式（PRD §2 统一视觉规格）
+ * 前缀：wb-lib-* 库弹窗与网格，wb-detail-* 详情，wb-tray-* 待选条，wb-set-* 设置面板。
+ * 色板与 src/viewer/style.css 的 :root 一致；这里不重定义变量，只使用。
+ */
+
+/* ───────────── 遮罩与弹窗 ───────────── */
+/* .library-root 默认隐藏：它是 #display 之外的浮层容器，只有 open() 时才解除 hidden。
+   注意 display:block 会盖过 [hidden]，所以这里显式把 [hidden] 恢复成 display:none。 */
+.library-root{position:fixed;inset:0;z-index:80;display:block;background:transparent}
+.library-root[hidden]{display:none!important}
+.wb-lib-overlay{position:fixed;inset:0;z-index:80;display:grid;place-items:center;padding:32px}
+.wb-lib-overlay[hidden]{display:none!important}
+/* .wb-lib-root 必须铺满 overlay：它唯一的子元素是绝对定位的 backdrop，
+   自身按内容撑高会得到 0×0，于是居中的弹窗从视口中心向右下溢出一半（1440 宽下按钮跑到 x=1753）。
+   这里显式给满尺寸，并让 grid 负责居中。 */
+.wb-lib-root{position:relative;display:grid;place-items:center;width:100%;height:100%;min-height:0}
+.wb-lib-backdrop{position:absolute;inset:0;background:rgba(24,30,40,.34);backdrop-filter:blur(2px)}
+.wb-lib-dialog{
+  position:relative;display:flex;flex-direction:column;min-height:0;
+  width:min(1120px,calc(100vw - 64px));height:min(760px,calc(100vh - 64px));
+  background:#fff;border-radius:20px;box-shadow:0 24px 72px rgba(16,22,32,.28);
+  overflow:hidden;
+}
+.wb-lib-head{display:flex;align-items:center;gap:12px;padding:16px 20px 10px;flex:none}
+.wb-lib-back{display:none}
+.wb-lib-title{margin:0;font-size:20px;font-weight:650;flex:1}
+.wb-lib-offline-banner{display:flex;align-items:center;gap:8px;margin:0 20px 10px 20px;padding:8px 12px;border-radius:8px;background:rgba(220,140,20,.12);border:1px solid rgba(220,140,20,.35);color:var(--v3-fg-muted,#7c5c10);font-size:12px;line-height:1.4}
+.wb-lib-offline-icon{flex-shrink:0;font-size:14px}
+.wb-lib-offline-text{flex:1}
+.wb-lib-iconbtn{
+  width:36px;height:36px;flex:none;display:grid;place-items:center;border:0;border-radius:10px;
+  background:transparent;cursor:pointer;color:var(--text);
+}
+.wb-lib-iconbtn:hover{background:var(--soft)}
+.wb-lib-iconbtn svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.wb-lib-icon{fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none}
+
+/* ───────────── 搜索 ───────────── */
+.wb-lib-search{position:relative;display:flex;align-items:center;padding:0 20px 12px;flex:none}
+.wb-lib-searchicon,
+.wb-lib-search > .wb-lib-icon{position:absolute;left:32px;width:18px;height:18px;color:var(--text2);pointer-events:none}
+.wb-lib-searchicon svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round}
+.wb-lib-input,.wb-lib-searchinput{
+  width:100%;min-height:40px;padding:0 40px 0 38px;border:1px solid var(--border);border-radius:10px;
+  background:#fff;font-size:14px;color:var(--text);
+}
+.wb-lib-input:focus,.wb-lib-searchinput:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(55,105,232,.14)}
+.wb-lib-clearbtn{
+  position:absolute;right:30px;width:28px;height:28px;display:grid;place-items:center;
+  border:0;border-radius:8px;background:transparent;cursor:pointer;color:var(--text2);
+}
+.wb-lib-clearbtn:hover{background:var(--soft);color:var(--text)}
+.wb-lib-clearbtn svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+
+/* ───────────── 主体：分类 + 网格 ───────────── */
+.wb-lib-main{display:flex;min-height:0;flex:1;border-top:1px solid var(--hair)}
+.wb-lib-cats{
+  width:160px;flex:none;overflow-y:auto;padding:10px;border-right:1px solid var(--hair);background:#FBFCFD;
+}
+.wb-lib-cat{
+  position:relative;
+  display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;min-height:40px;
+  padding:0 10px;border:0;border-radius:8px;background:transparent;cursor:pointer;
+  font-size:14px;color:var(--text);text-align:left;
+}
+.wb-lib-cat:hover{background:var(--soft)}
+/* 选中态（规格 §三）：强调色底 + 左侧竖条标记 + 粗体名称，三者同时存在，不只靠颜色。
+   属性必须与 library-dialog.js 写入的属性一致（aria-pressed）；
+   旧规则匹配 aria-selected 而脚本写 aria-pressed，导致当前分类完全没有可见高亮。
+   左侧竖条用 ::before 绝对定位：不参与 flex 布局，不影响「名称 + 数量」的左右分布。 */
+.wb-lib-cat[aria-pressed=true]{
+  background:var(--accent-soft);color:var(--accent-text);font-weight:700;
+  box-shadow:inset 0 0 0 1px rgba(55,105,232,.18);
+}
+.wb-lib-cat[aria-pressed=true]::before{
+  content:'';position:absolute;left:2px;top:8px;bottom:8px;width:3px;border-radius:2px;
+  background:var(--accent);
+}
+.wb-lib-cat[aria-pressed=true] .wb-lib-cat-label{font-weight:700}
+.wb-lib-cat-label{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wb-lib-cat-count{font-size:12px;color:var(--text2);font-variant-numeric:tabular-nums}
+.wb-lib-cat[aria-pressed=true] .wb-lib-cat-count{color:var(--accent-text);font-weight:600}
+/* 快捷入口（收藏 / 最近使用）与物理分类之间用分隔线 + 小标题隔开，不混成一列 */
+.wb-lib-cats-sep{margin:8px 4px 0;border-top:1px solid var(--hair)}
+.wb-lib-cats-group{margin:6px 0 2px;padding:0 8px;font-size:11px;font-weight:600;color:var(--text2);letter-spacing:.04em}
+.wb-lib-cat.is-shortcut{min-height:34px;font-size:13px}
+
+/* 子分类行：只在当前分类确有子类时出现 */
+.wb-lib-subcats{
+  display:flex;flex-wrap:wrap;align-items:center;gap:6px;
+  padding:8px 16px;border-bottom:1px solid var(--hair);flex:none;
+}
+.wb-lib-subcats[hidden]{display:none!important}
+.wb-lib-subcat{
+  position:relative;min-height:28px;padding:0 10px;border:1px solid var(--border);border-radius:999px;
+  background:#fff;cursor:pointer;font-size:12px;color:var(--text2);white-space:nowrap;
+}
+.wb-lib-subcat:hover{background:var(--soft)}
+.wb-lib-subcat[aria-pressed=true]{
+  border-color:#C6D6FA;background:var(--accent-soft);color:var(--accent-text);font-weight:700;
+}
+.wb-lib-subcat-label{margin-right:6px}
+.wb-lib-subcat-count{font-variant-numeric:tabular-nums;opacity:.8}
+
+/* min-height:0 是必须的：.wb-lib-right 是 flex 子项，默认 min-height:auto 等于内容高度，
+   而内容里的虚拟网格用上下 padding 撑总高（全库 ≈ 51 万 px）。
+   缺这一条时，column 布局下父容器会被这个「内容高度」顶开（审计 ISSUE-05）。 */
+.wb-lib-right{display:flex;flex-direction:column;min-width:0;min-height:0;flex:1}
+.wb-lib-filters{
+  display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:10px 16px;border-bottom:1px solid var(--hair);flex:none;
+}
+.wb-lib-filterlabel{font-size:12px;color:var(--text2)}
+.wb-lib-seg{display:flex;background:var(--surface2);border-radius:8px;padding:2px;gap:2px}
+.wb-lib-segbtn{
+  min-height:30px;padding:0 10px;border:0;border-radius:6px;background:transparent;cursor:pointer;
+  font-size:12px;color:var(--text2);white-space:nowrap;
+}
+.wb-lib-segbtn[aria-pressed=true]{background:#fff;color:var(--text);font-weight:600;box-shadow:0 1px 2px rgba(23,31,45,.08)}
+.wb-lib-select{
+  min-height:32px;padding:0 8px;border:1px solid var(--border);border-radius:8px;background:#fff;font-size:12px;cursor:pointer;
+}
+.wb-lib-count{margin-left:auto;font-size:12px;color:var(--text2);white-space:nowrap}
+.wb-lib-sort{display:flex;align-items:center;gap:6px}
+
+/* 结果标题行（规格 §三）：固定「当前分类 › 子分类 · N件」；搜索时追加关键词与筛选标签 + 清除按钮 */
+.wb-lib-result{
+  display:flex;align-items:center;gap:10px;flex-wrap:wrap;
+  padding:8px 16px;border-bottom:1px solid var(--hair);flex:none;
+}
+.wb-lib-resulttitle{margin:0;font-size:13px;font-weight:650;color:var(--text)}
+.wb-lib-resulttags{display:flex;flex-wrap:wrap;gap:6px}
+.wb-lib-resulttags[hidden]{display:none!important}
+.wb-lib-resulttag{
+  padding:2px 8px;border-radius:999px;background:var(--accent-soft);color:var(--accent-text);
+  font-size:11px;max-width:240px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+.wb-lib-resultclear{
+  display:inline-flex;align-items:center;gap:4px;min-height:28px;padding:0 10px;
+  border:1px solid var(--border);border-radius:999px;background:#fff;cursor:pointer;
+  font-size:12px;color:var(--text2);
+}
+.wb-lib-resultclear[hidden]{display:none!important}
+.wb-lib-resultclear:hover{background:var(--soft);color:var(--text)}
+.wb-lib-resultclear svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+
+.wb-lib-scroll{position:relative;flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:12px 16px 20px}
+/* 虚拟网格把卡片绝对定位在 .wb-lib-canvas 上，画布高度由 JS 写入内联 style。
+   gridhost 只是挂载点，必须参与 flex 高度收缩（min-height:0），否则滚动容器的
+   clientHeight 退化成 0（实测 32px），几千张卡全叠在同一行。 */
+.wb-lib-gridhost{position:relative;display:flex;flex-direction:column;flex:1 1 auto;min-height:0}
+/* 首帧骨架：外壳先出现时的中文状态（修订规格：冷启动给准确骨架 +「正在加载零件」） */
+.wb-lib-skeleton{
+  display:flex;align-items:center;justify-content:center;gap:8px;
+  padding:24px;font-size:13px;color:var(--text2);
+}
+.wb-lib-skeleton-dot{
+  width:8px;height:8px;border-radius:50%;background:var(--accent);
+  animation:wb-lib-pulse 1s ease-in-out infinite;
+}
+@keyframes wb-lib-pulse{0%,100%{opacity:.35;transform:scale(.85)}50%{opacity:1;transform:scale(1)}}
+@media (prefers-reduced-motion:reduce){.wb-lib-skeleton-dot{animation:none;opacity:.8}}
+.wb-lib-spacer{width:100%}
+/* 布局契约（2026-10-29 修订）：**只用 CSS Grid 一种机制**。
+   旧版 canvas 是 position:absolute，卡片也是 position:absolute，而 JS 只写
+   gridTemplateColumns 不给每卡坐标——绝对定位的卡全部落在 (0,0)，
+   1440/1280/390 下前 3 张卡完全重合（1920 实测 861 对相交）。
+   现在 canvas 回到文档流做 grid 容器，卡片 position:relative，坐标全交给网格，
+   JS 不写任何 left/top；总高度仍由上下 padding 占位维持虚拟化。 */
+.wb-lib-canvas{
+  position:relative;display:grid;align-content:start;
+  grid-auto-rows: var(--wb-lib-row-h, 208px);
+  gap: var(--wb-lib-gap, 16px);
+  align-items:stretch;
+}
+
+/* ───────────── 卡片 ───────────── */
+.wb-lib-card{
+  position:relative;display:flex;flex-direction:column;padding:0;border:1px solid var(--border);border-radius:12px;
+  background:#fff;cursor:pointer;overflow:hidden;text-align:left;
+  min-width:0;min-height:0;
+  transition:transform .18s cubic-bezier(0.16, 1, 0.3, 1), border-color .18s ease, box-shadow .18s ease;
+}
+.wb-lib-card:hover{
+  border-color:var(--v3-accent, #9C573B);
+  transform:translateY(-2px);
+  box-shadow:0 4px 12px rgba(60,50,35,.08),0 12px 24px rgba(60,50,35,.06);
+}
+.wb-lib-card:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+/* 详情打开时原卡保留占位（PRD §4.2）：对话框加 is-placeholding，这里必须同样隐藏，
+   否则卡片与详情同时可见，「从卡片放大」的起点看起来还在。 */
+.wb-lib-card.is-source,.wb-lib-card.is-placeholding{visibility:hidden}
+/* 卡片 208px 高的分配（修订规格）：预览区固定 128px，名称两行 34px，
+   编号/尺寸一行 18px，其余留给内边距。固定分配保证网格行高与实际卡片高度一致，
+   滚动窗口计算才不会错位。 */
+.wb-lib-card-frame{
+  position:relative;flex:none;height:128px;display:grid;place-items:center;
+  background:#F7F8FA;border-bottom:1px solid var(--hair);
+  /**
+   * overflow:hidden 是**修遮挡缺陷的关键**（overlapPx 37.8）。
+   *
+   * 实测根因：frame 的高度确实是 128px，但 .wb-lib-card-thumb 是 `height:100%` + `display:grid`，
+   * 在 grid 容器里百分比高度会按**内容**解析（占位符/图片把行高撑到 170.8px），
+   * 而 frame 默认 `overflow:visible` 不裁剪，多出的 42.8px 就压到下面的名称行上
+   * （实测 thumb.bottom 493 = name.top 455 + 37.8 重叠）。
+   * 这里同时做两件事：frame 裁掉溢出；thumb 用绝对定位铺满，彻底脱离内容高度的影响。
+   */
+  overflow:hidden;
+}
+/**
+ * `.wb-lib-card-thumb` 是 **img 本体**（不是包裹层，见 virtual-grid.js 建卡代码），
+ * 所以这里必须按「图片元素」来写，不能当容器用。
+ *
+ * 遮挡缺陷（overlapPx 37.8）的实测根因链：
+ *   1. 旧规则 `width:100%;height:100%` 对 img 无效——img 有固有尺寸，
+ *      `height:100%` 在没有确定高度的父级里会退化成 auto，于是按图片原始比例撑高到 170.8px；
+ *   2. `.wb-lib-card-frame` 默认 `overflow:visible`，多出的部分直接压到下面的名称行上。
+ * 修法：frame 裁切（上面已加 overflow:hidden）+ img 用 inset 绝对定位四边内缩，
+ * 这样尺寸完全由 128px 的 frame 决定，与图片原始尺寸无关。
+ *
+ * 注意 `width:100%;height:100%` **必须保留**（配合 object-fit:contain）：
+ * 只写 inset 而不给宽高时，img 会按**固有尺寸**渲染（实测缩略图只有约 90×90，
+ * 卡片很大但图很小）。给了 100% 才是"铺满可用框、内容等比缩放"。
+ */
+.wb-lib-card-thumb{
+  position:absolute;top:6px;left:6px;right:6px;bottom:6px;
+  width:calc(100% - 12px);height:calc(100% - 12px);
+  max-width:none;max-height:none;
+  object-fit:contain;object-position:center;
+  display:block;
+}
+.wb-lib-card > .wb-lib-card-name{margin-top:5px}
+.wb-lib-card-meta{margin-top:auto}
+.wb-lib-card-thumb img{
+  /* 绝对定位父级下 max-*:100% 才可靠；object-fit:contain 保证等比不裁切 */
+  max-width:100%;max-height:100%;width:auto;height:auto;
+  object-fit:contain;display:block;
+}
+.wb-lib-card-meta{
+  flex:none;display:flex;align-items:baseline;gap:6px;
+  padding:0 10px 9px;min-width:0;line-height:1.2;
+}
+.wb-lib-card-actions{
+  position:absolute;left:6px;right:6px;bottom:6px;z-index:2;
+  display:flex;gap:6px;opacity:0;pointer-events:none;
+  transition:opacity .14s ease;
+}
+.wb-lib-card:hover .wb-lib-card-actions,
+.wb-lib-card:focus-within .wb-lib-card-actions,
+.wb-lib-card:focus-visible .wb-lib-card-actions{opacity:1;pointer-events:auto}
+.wb-lib-card-qbtn{
+  flex:1 1 0;min-height:26px;padding:0 6px;border:1px solid var(--border);border-radius:7px;
+  background:rgba(255,253,248,.96);color:var(--text);font:inherit;font-size:11.5px;font-weight:600;
+  cursor:pointer;box-shadow:0 2px 6px rgba(16,22,32,.12);
+}
+.wb-lib-card-qbtn:hover{background:var(--soft)}
+.wb-lib-card-qbtn.is-primary{background:var(--v3-accent,#9C573B);border-color:var(--v3-accent,#9C573B);color:#fff}
+.wb-lib-card-qbtn.is-primary:hover{background:#8A4B32}
+@media (hover:none){
+  .wb-lib-card-actions{opacity:1;pointer-events:auto}
+}
+.wb-lib-card-id{font-size:11px;color:var(--text2);font-variant-numeric:tabular-nums;white-space:nowrap}
+.wb-lib-card-size{font-size:11px;color:var(--text2);white-space:nowrap;margin-left:auto}
+
+/* 名称：最多两行（修订规格），超长省略；不用 nowrap，否则窄屏只剩半个词 */
+.wb-lib-card > .wb-lib-card-name{
+  flex:none;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;
+  padding:0 10px;min-height:34px;
+  font-size:12px;font-weight:500;color:var(--text);line-height:17px;
+  overflow:hidden;overflow-wrap:anywhere;
+}
+.wb-lib-badge{
+  display:inline-flex;align-items:center;gap:4px;
+  height:22px;padding:0 8px;border-radius:999px;font-size:11px;font-weight:600;background:#fff;
+  border:1px solid var(--border);color:var(--text2);white-space:nowrap;
+}
+.wb-lib-card-frame > .wb-lib-badge{position:absolute;top:6px;right:6px;height:20px;padding:0 6px}
+.wb-lib-badge.is-ok,
+.wb-lib-badge.is-assemble{color:var(--positive-text);border-color:#BFE3D4;background:var(--positive-soft)}
+.wb-lib-badge.is-warn{color:var(--attention-text);border-color:#EEDCBC;background:var(--attention-soft)}
+.wb-lib-badge.is-neutral{color:var(--text2)}
+/* 退化几何（补充规范 §四）：能力徽标在右上，简化外形角标放左上，两者不重叠；
+   宽度只到缩略图上半部，不盖住零件主体，悬停有 title 说明具体缺口。 */
+.wb-lib-card.is-simplified{border-style:dashed}
+.wb-lib-card-simplified{
+  position:absolute;top:6px;left:6px;z-index:1;display:inline-flex;align-items:center;gap:3px;
+  max-width:calc(100% - 96px);height:20px;padding:0 6px;border-radius:999px;
+  font-size:11px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  color:var(--attention-text);background:rgba(255,247,235,.94);border:1px solid #EEDCBC;
+  pointer-events:none;
+}
+.wb-lib-card-simplified svg{flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+.wb-lib-badge.is-simplified{color:var(--attention-text);border-color:#EEDCBC;background:var(--attention-soft)}
+
+/* 占位（几何未就绪）：
+   .wb-lib-ghost 是卡片里的轮廓占位，不给错误替代件 */
+.wb-lib-ghost{
+  width:64%;aspect-ratio:1.25;border-radius:6px;border:1.5px dashed #D7DBE2;background:#F0F2F5;
+}
+.wb-lib-ghost::after{
+  content:'';display:block;width:100%;height:100%;
+  background:repeating-linear-gradient(45deg,transparent 0 5px,rgba(215,219,226,.55) 5px 6px);
+  border-radius:5px;
+}
+/* 飞行动画体（卡片↔详情、详情→待选区）：**必须绝对定位**并在宿主坐标系里按 left/top 摆放。
+   它和上面的 .wb-lib-ghost 是两回事——占位符是文档流里的虚线轮廓，飞行体是定位的整块缩略图。
+   历史上两者共用类名，飞行体被排进弹窗内容流，起终点各偏 432.5px（子代理 B 实测）。 */
+.wb-fly-ghost{
+  position:absolute;z-index:5;pointer-events:none;border-radius:12px;
+  background-color:#F7F8FA;background-repeat:no-repeat;background-position:center;background-size:contain;
+  box-shadow:0 12px 32px rgba(16,22,32,.20);will-change:transform;
+}
+
+/* 空态：放在网格容器内、按文档流占据一段高度（不能 absolute，否则容器高度为 0 时不可见） */
+.wb-lib-empty{
+  grid-column:1 / -1;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;
+  min-height:260px;padding:40px 16px;
+  color:var(--text2);font-size:14px;
+}
+.wb-lib-empty-title{font-size:16px;font-weight:600;color:var(--text)}
+
+/* 进度（可选：目录加载） */
+.wb-lib-progress{height:3px;background:var(--surface2);flex:none}
+.wb-lib-progress-fill{height:100%;width:0;background:var(--accent);transition:width .18s ease}
+
+/* ───────────── 详情 ───────────── */
+.wb-lib-dialog.is-detail .wb-lib-main{opacity:.25;pointer-events:none}
+.wb-lib-dialog.is-detail .wb-lib-search{opacity:.35;pointer-events:none}
+.wb-detail{
+  position:absolute;inset:0;z-index:3;display:flex;flex-direction:column;background:#fff;
+  border-radius:20px;overflow:hidden;
+}
+.wb-detail-head{
+  display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid var(--hair);flex:none;
+}
+.wb-detail-back{display:inline-flex;align-items:center;gap:6px}
+.wb-detail-back svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.wb-detail-headfill{flex:1}
+.wb-detail-body{display:flex;min-height:0;flex:1}
+.wb-detail-preview{
+  position:relative;width:60%;flex:none;display:grid;place-items:center;
+  background:#F7F8FA;border-right:1px solid var(--hair);overflow:hidden;
+}
+.wb-detail-surface{position:absolute;inset:0}
+.wb-detail-surface canvas{display:block;width:100%;height:100%}
+.wb-detail-preview-note{
+  position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+  font-size:13px;color:var(--text2);text-align:center;padding:0 20px;
+}
+.wb-detail-viewbar{position:absolute;left:12px;right:12px;bottom:12px;display:flex;gap:8px;justify-content:center}
+.wb-detail-viewbtn{
+  min-height:34px;padding:0 12px;border:1px solid var(--border);border-radius:999px;background:rgba(255,255,255,.94);
+  cursor:pointer;font-size:12px;color:var(--text);
+}
+.wb-detail-viewbtn[aria-pressed=true]{background:var(--accent-soft);border-color:#C6D6FA;color:var(--accent-text);font-weight:600}
+
+.wb-detail-info{flex:1;min-width:0;overflow-y:auto;padding:16px 18px}
+.wb-detail-infoname{display:flex;flex-direction:column;gap:2px;margin-bottom:12px}
+.wb-detail-name{margin:0;font-size:18px;font-weight:650}
+.wb-detail-subname{font-size:12px;color:var(--text2)}
+.wb-detail-fields{display:grid;grid-template-columns:auto 1fr;gap:7px 14px;margin:0 0 14px;font-size:13px}
+.wb-detail-dt{color:var(--text2);white-space:nowrap}
+.wb-detail-dd{margin:0;min-width:0}
+.wb-detail-muted{color:var(--text2)}
+.wb-detail-code{font-family:"SF Mono",Menlo,Consolas,monospace;font-size:12px;background:var(--soft);border-radius:5px;padding:0 5px}
+.wb-detail-colorchip{display:inline-flex;align-items:center;gap:6px;flex:none}
+.wb-detail-colorchip i{width:14px;height:14px;border-radius:4px;background:var(--c);box-shadow:inset 0 0 0 1px rgba(0,0,0,.14)}
+.wb-detail-colorchip .wb-lib-swatch{width:16px;height:16px;aspect-ratio:1;border-radius:4px;background:var(--wb-lib-c,var(--c));flex:none;cursor:default}
+.wb-detail-colorchip-text{font-size:12px;color:var(--text2);white-space:nowrap}
+.wb-detail-conn{display:flex;flex-wrap:wrap;gap:4px 10px;margin:0;padding:0;list-style:none;font-size:12px}
+.wb-detail-conntotal{margin:6px 0 0;font-size:12px;color:var(--text2)}
+.wb-detail-tags{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}
+.wb-detail-cap{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:600}
+.wb-detail-cap.is-ok{color:var(--positive-text)}
+.wb-detail-cap.is-warn{color:var(--attention-text)}
+.wb-detail-cap.is-neutral{color:var(--text2)}
+.wb-detail-src{margin:12px 0 0;font-size:12px;color:var(--text2)}
+.wb-detail-note-title{font-size:12px;font-weight:650;color:var(--text2);margin:14px 0 4px}
+.wb-detail-note-sub{margin:0;font-size:12px;color:var(--text2)}
+
+.wb-detail-foot{
+  flex:none;display:flex;align-items:center;flex-wrap:wrap;gap:10px 12px;padding:12px 18px;border-top:1px solid var(--hair);background:#fff;
+}
+.wb-detail-colors{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.wb-detail-cbtn{
+  width:20px;height:20px;padding:0;border:0;border-radius:6px;
+  background:var(--wb-lib-c,var(--c,#D0D4DA));cursor:pointer;
+  box-shadow:inset 0 0 0 1px rgba(0,0,0,.18);
+  transition:transform .1s ease, box-shadow .1s ease;
+}
+.wb-detail-cbtn:hover{transform:scale(1.1)}
+.wb-detail-cbtn.is-on{box-shadow:inset 0 0 0 1px rgba(0,0,0,.18), 0 0 0 2px #fff, 0 0 0 3.5px var(--v3-accent,#9C573B)}
+.wb-detail-qty{display:flex;align-items:center;gap:8px}
+.wb-detail-qty-label{font-size:12px;color:var(--text2);white-space:nowrap}
+.wb-detail-qty-input{
+  width:72px;min-height:36px;padding:0 8px;border:1px solid var(--border);border-radius:8px;
+  font-size:14px;font-variant-numeric:tabular-nums;text-align:center;
+}
+.wb-detail-step{display:flex;align-items:center;gap:4px}
+.wb-detail-step button{
+  width:36px;height:36px;display:grid;place-items:center;border:1px solid var(--border);border-radius:8px;
+  background:#fff;cursor:pointer;color:var(--text);
+}
+.wb-detail-step button:hover{background:var(--soft)}
+.wb-detail-footmain{margin-left:auto;display:flex;align-items:center;gap:8px}
+.wb-detail-addnote{margin:0;font-size:12px;color:var(--text2)}
+.wb-detail-add,.wb-detail-build{min-height:40px;padding:0 16px;font-weight:600;display:inline-flex;align-items:center;gap:6px}
+
+/* 文本即时伴随详情卡片淡入（移除多余的 200ms 白屏等待，避免信息栏像没加载） */
+.wb-detail-text-delay{opacity:0;transition:opacity 140ms ease-out}
+.wb-detail.is-in .wb-detail-text-delay,
+.wb-detail.is-textin .wb-detail-text-delay,
+.wb-detail.is-text-ready .wb-detail-text-delay{
+  opacity:1;
+  transition-delay:0ms;
+}
+
+/* ───────────── 飞入动画的克隆体 ───────────── */
+.wb-lib-fly{
+  position:fixed;z-index:120;pointer-events:none;border-radius:10px;
+  box-shadow:0 10px 28px rgba(16,22,32,.20);background:#fff;border:1px solid var(--border);
+  display:grid;place-items:center;overflow:hidden;
+}
+.wb-lib-fly img{max-width:100%;max-height:100%;object-fit:contain}
+.wb-lib-picked{
+  position:fixed;right:20px;bottom:20px;z-index:110;
+}
+.wb-lib-picked-btn{
+  min-height:40px;padding:0 14px;border:1px solid var(--border);border-radius:999px;background:#fff;
+  box-shadow:var(--shadow);cursor:pointer;font-size:13px;font-weight:600;
+}
+.wb-lib-picked.is-bump .wb-lib-picked-btn{animation:wb-bump .36s cubic-bezier(.22,1,.36,1)}
+@keyframes wb-bump{0%{transform:scale(1)}45%{transform:scale(1.09)}100%{transform:scale(1)}}
+
+/* ───────────── 通用按钮（库内） ───────────── */
+.wb-lib-btn{
+  min-height:36px;padding:0 12px;border:1px solid var(--border);border-radius:10px;background:#fff;
+  cursor:pointer;font-size:13px;font-weight:500;
+}
+.wb-lib-btn:hover{background:var(--soft)}
+.wb-lib-btn--ghost{border-color:transparent;background:transparent}
+.wb-lib-btn--ghost:hover{background:var(--soft)}
+.wb-lib-btn--primary{background:var(--ink);border-color:var(--ink);color:#fff}
+.wb-lib-btn--primary:hover{background:#3A4048}
+.wb-lib-btn--danger{color:var(--risk-text);border-color:#F0CFCF}
+.wb-lib-btn--danger:hover{background:var(--risk-soft)}
+.wb-lib-btn[disabled]{opacity:.45;cursor:not-allowed}
+
+/* ───────────── 待选条（112px） ───────────── */
+.wb-tray{display:flex;min-height:0;height:100%;background:#fff}
+.wb-tray-lead{
+  width:128px;flex:none;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:6px;
+  padding:0 12px 0 16px;border-right:1px solid var(--hair);
+}
+.wb-tray-libbtn{
+  display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 12px;border:1px solid var(--border);
+  border-radius:10px;background:#fff;cursor:pointer;font-size:13px;font-weight:600;
+}
+.wb-tray-libbtn:hover{background:var(--soft)}
+.wb-tray-libbtn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.wb-tray-count{font-size:12px;color:var(--text2);font-variant-numeric:tabular-nums}
+
+.wb-tray-body{position:relative;flex:1;min-width:0;display:flex;align-items:center}
+.wb-tray-scroll{flex:1;min-width:0;overflow-x:auto;overflow-y:hidden;scrollbar-width:thin;padding:8px 4px}
+.wb-tray-scroll::-webkit-scrollbar{height:6px}
+.wb-tray-scroll::-webkit-scrollbar-thumb{background:#D7DBE2;border-radius:3px}
+.wb-tray-strip{display:flex;align-items:center;gap:10px;min-height:88px}
+.wb-tray-strip[hidden]{display:none}
+
+.wb-tray-card{
+  position:relative;width:88px;height:88px;flex:none;padding:0;border:1px solid var(--border);border-radius:12px;
+  background:#fff;cursor:pointer;overflow:hidden;display:flex;flex-direction:column;
+  transition:border-color .12s ease, box-shadow .12s ease;
+}
+.wb-tray-card:hover{border-color:#C6CEDA;box-shadow:0 1px 2px rgba(23,31,45,.06),0 6px 14px rgba(23,31,45,.08)}
+.wb-tray-card.is-selected{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+.wb-tray-card.is-exhausted{opacity:.5;cursor:not-allowed}
+.wb-tray-card.is-dragging{opacity:.55;border-color:var(--accent)}
+.wb-tray-card.is-flash{animation:wb-flash .36s cubic-bezier(.22,1,.36,1)}
+@keyframes wb-flash{0%{transform:scale(1)}40%{transform:scale(1.07);border-color:var(--accent)}100%{transform:scale(1)}}
+.wb-tray-thumb{height:60px;flex:none;display:grid;place-items:center;background:#F7F8FA;overflow:hidden}
+.wb-tray-img{max-width:100%;max-height:100%;object-fit:contain;display:block}
+.wb-tray-ph{font-size:11px;color:var(--text2);font-variant-numeric:tabular-nums}
+.wb-tray-num{
+  position:absolute;right:6px;bottom:5px;font-size:11px;font-weight:600;color:var(--text);
+  font-variant-numeric:tabular-nums;background:rgba(255,255,255,.9);border-radius:5px;padding:0 4px;
+}
+.wb-tray-dot{
+  position:absolute;left:6px;bottom:6px;width:12px;height:12px;border-radius:50%;
+  background:var(--c);box-shadow:inset 0 0 0 1px rgba(0,0,0,.16);
+}
+.wb-tray-menu{
+  position:absolute;top:3px;right:3px;width:22px;height:22px;display:grid;place-items:center;
+  border:0;border-radius:6px;background:rgba(255,255,255,.92);cursor:pointer;color:var(--text2);
+  opacity:0;transition:opacity .12s ease;
+}
+.wb-tray-card:hover .wb-tray-menu,.wb-tray-card:focus-within .wb-tray-menu{opacity:1}
+.wb-tray-menu svg{width:14px;height:14px;fill:currentColor;stroke:none}
+
+.wb-tray-arrow{
+  width:32px;height:56px;flex:none;display:grid;place-items:center;border:0;border-radius:8px;
+  background:rgba(255,255,255,.94);cursor:pointer;color:var(--text2);box-shadow:0 1px 4px rgba(23,31,45,.10);
+  margin:0 4px;
+}
+.wb-tray-arrow:hover{color:var(--text)}
+.wb-tray-arrow[disabled]{opacity:.3;cursor:default}
+.wb-tray-arrow svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+.wb-tray-stock{
+  flex:none;min-height:36px;margin-right:12px;padding:0 12px;border:1px solid var(--border);border-radius:999px;
+  background:#fff;cursor:pointer;font-size:12px;color:var(--text2);white-space:nowrap;
+}
+.wb-tray-stock:hover{background:var(--soft)}
+.wb-tray-stock[aria-pressed=true]{background:var(--attention-soft);border-color:#EEDCBC;color:var(--attention-text);font-weight:600}
+
+.wb-tray-empty{
+  flex:1;display:flex;align-items:center;justify-content:center;gap:12px;color:var(--text2);font-size:13px;
+}
+.wb-tray-emptybrick{
+  width:26px;height:18px;border-radius:3px;background:#D7DBE2;position:relative;
+  box-shadow:inset 0 0 0 1px #C6CEDA;
+}
+.wb-tray-emptybrick::before,.wb-tray-emptybrick::after{
+  content:'';position:absolute;top:-4px;width:7px;height:5px;border-radius:2px 2px 0 0;background:#D7DBE2;
+  box-shadow:inset 0 0 0 1px #C6CEDA;
+}
+.wb-tray-emptybrick::before{left:5px}
+.wb-tray-emptybrick::after{right:5px}
+
+/* ───────────── 「设置零件」面板 ───────────── */
+.wb-set{
+  position:absolute;z-index:130;width:288px;max-height:min(420px,calc(100vh - 40px));overflow-y:auto;
+  padding:14px;border:1px solid var(--border);border-radius:14px;background:#fff;box-shadow:0 16px 40px rgba(16,22,32,.20);
+}
+.wb-set-head{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.wb-set-title{margin:0;font-size:16px;font-weight:650;flex:1}
+.wb-set-colors{display:grid;grid-template-columns:repeat(9,1fr);gap:6px;margin-bottom:8px}
+.wb-set-swatch{
+  width:100%;aspect-ratio:1;border:0;border-radius:7px;background:var(--c);cursor:pointer;
+  box-shadow:inset 0 0 0 1px rgba(0,0,0,.16);
+}
+.wb-set-swatch.is-on{box-shadow:inset 0 0 0 1px rgba(0,0,0,.16),0 0 0 2px var(--accent)}
+.wb-lib-swatch{width:100%;aspect-ratio:1;border:0;border-radius:7px;background:var(--wb-lib-c,var(--c));cursor:pointer;box-shadow:inset 0 0 0 1px rgba(0,0,0,.16)}
+.wb-set-colorname{margin:0 0 10px;font-size:12px;color:var(--text2)}
+.wb-set-row{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:38px;font-size:13px}
+.wb-set-qty{width:88px;min-height:34px;padding:0 8px;border:1px solid var(--border);border-radius:8px;text-align:center;font-variant-numeric:tabular-nums}
+.wb-set-stock{margin:4px 0 12px;font-size:12px;color:var(--text2)}
+.wb-set-actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+
+/* ───────────── 响应式 ───────────── */
+@media (max-width:1199px){
+  .wb-lib-cats{width:120px}
+}
+@media (max-width:767px){
+  .wb-lib-overlay{padding:0}
+  /* 100dvh：移动端地址栏收放时 100vh 会大于可视高度，弹窗底部（含关闭按钮所在的标题栏）
+     被推出屏幕。先写 vh 作旧浏览器兜底，再写 dvh 覆盖。 */
+  .wb-lib-dialog{width:100vw;height:100vh;height:100dvh;border-radius:0}
+  /* column 方向必须把整条高度链都钳死：.wb-lib-main 是 column 容器，
+     子项 .wb-lib-right 的自动最小高度是内容高度，而内容里有虚拟网格的
+     上下 padding 占位（4605 行 ≈ 51 万 px）。链上只要有一环缺 min-height:0，
+     滚动容器就会被撑成 515888px，虚拟网格随即认为所有行都在视口内，
+     一次性插入 4605 张卡（审计 ISSUE-05，390×844 实测）。
+     这里显式给每一环 min-height:0 + 由 .wb-lib-scroll 自己滚动。 */
+  .wb-lib-main{flex-direction:column;overflow:hidden}
+  .wb-lib-right{flex:1 1 auto;min-height:0}
+  .wb-lib-gridhost{flex:1 1 auto;min-height:0}
+  .wb-lib-scroll{flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch}
+  .wb-lib-cats{
+    width:auto;flex:none;display:flex;gap:6px;overflow-x:auto;overflow-y:hidden;border-right:0;border-bottom:1px solid var(--hair);
+    padding:8px 12px;background:#fff;
+  }
+  .wb-lib-cat{width:auto;flex:none;min-height:34px;border:1px solid var(--border);border-radius:999px;padding:0 12px}
+  /* 横条里选中态：同样以 aria-pressed 为准（与桌面规则同一属性），边框加深 + 底色 + 竖条 */
+  .wb-lib-cat[aria-pressed=true]{border-color:#C6D6FA}
+  .wb-lib-cat[aria-pressed=true]::before{left:6px;top:6px;bottom:6px;width:3px}
+  .wb-lib-cat[aria-pressed=true] .wb-lib-cat-label{margin-left:6px}
+  .wb-lib-cats-sep{display:none}
+  .wb-lib-cats-group{flex:none;display:flex;align-items:center;margin:0;padding:0 2px;font-size:11px}
+  .wb-lib-cat-count{margin-left:6px}
+  .wb-lib-subcats{padding:6px 12px;overflow-x:auto;flex-wrap:nowrap}
+  .wb-lib-result{padding:6px 12px;gap:6px}
+  .wb-detail-body{flex-direction:column}
+  .wb-detail-preview{width:auto;height:46%;flex:none;border-right:0;border-bottom:1px solid var(--hair)}
+  .wb-detail-info{flex:1;min-height:0}
+  .wb-detail-foot{flex-wrap:wrap}
+  .wb-detail-footmain{margin-left:0;width:100%}
+  .wb-detail-add{flex:1}
+  .wb-tray-lead{width:auto;padding:0 10px}
+  .wb-tray-count{display:none}
+  .wb-tray-card{width:80px;height:80px}
+  .wb-tray-thumb{height:54px}
+  .wb-tray-stock{display:none}
+  .wb-set{width:calc(100vw - 24px);left:12px!important}
+}
+@media (prefers-reduced-motion:reduce){
+  .wb-lib-card,.wb-tray-card,.wb-detail-text-delay,.wb-lib-progress-fill{transition:none}
+  .wb-tray-card.is-flash,.wb-lib-picked.is-bump .wb-lib-picked-btn{animation:none}
+}
