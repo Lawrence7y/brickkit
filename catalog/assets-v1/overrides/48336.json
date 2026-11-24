@@ -1,0 +1,21 @@
+[
+  {
+    "spec": "brickkit-asset-override@2",
+    "partId": "48336",
+    "baseRevision": "r1-curated",
+    "recordedAt": "2026-11-13T12:00:00.000Z",
+    "recordedBy": "worker_m1_1/F04",
+    "reason": "Plate 1 x 2 with Handle on Side 多盒分解：基板与侧向把柄两盒分离，精确表达把柄占用与把柄夹接",
+    "fields": {
+      "collision": {
+        "units": "ldu",
+        "shape": "boxes",
+        "state": "measured",
+        "boxes": [
+          [0, 40, 0, 8, 0, 20],
+          [6, 34, 0, 8, 20, 26]
+        ]
+      }
+    }
+  }
+]

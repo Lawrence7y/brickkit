@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "1.0.0",
+  "schemaVersion": "1.1.0",
   "partId": "60481",
   "revision": "r1-curated",
   "aliases": [],
@@ -9,7 +9,7 @@
   "source": {
     "kind": "catalog-entry",
     "ref": "catalog/parts.json",
-    "sha256": "5c804020d1e491b7b282eb31c4b174ba0472ba2e02d4fcbf8f3d29448c6684fb",
+    "sha256": "9b2fb20f59921809d343f9d6fe0c5ca8078fcd74722b3f9802b5d0fec583ddf3",
     "license": "CC BY 2.0",
     "licenseUrl": "https://library.ldraw.org/license",
     "extractor": "assets-v1/build-definition@1",
@@ -81,21 +81,53 @@
         0,
         48,
         0,
-        20
+        23.33334
+      ],
+      [
+        0,
+        20,
+        0,
+        40,
+        23.33334,
+        26.66666
+      ],
+      [
+        0,
+        20,
+        0,
+        32,
+        26.66666,
+        30
       ],
       [
         0,
         20,
         0,
         24,
+        30,
+        33.33334
+      ],
+      [
+        0,
         20,
+        0,
+        16,
+        33.33334,
+        36.66666
+      ],
+      [
+        0,
+        20,
+        0,
+        8,
+        36.66666,
         40
       ]
     ],
     "evidence": {
       "grade": "inferred",
       "method": "按 kind/size/h 单盒推导",
-      "recordedAt": "2026-11-03T12:08:23.776Z",
+      "recordedAt": "2026-11-21T09:50:44.637Z",
       "recordedBy": "assets-v1/build-definition"
     }
   },
@@ -156,10 +188,15 @@
     },
     "assemble": {
       "state": "measured",
-      "verifiedConnectorTypes": [
+      "connectorTypes": [
         "stud",
         "antistud"
       ],
+      "placeableConnectorTypes": [
+        "stud",
+        "antistud"
+      ],
+      "verifiedConnectorTypes": [],
       "note": "连接器由 .dat/目录实测生成，尚未跑配对夹具，除已列入 fixture 的类型外不得宣称 verified"
     }
   },
@@ -169,9 +206,9 @@
     "evidenceRefs": [
       "catalog/ldraw/parts/60481.dat"
     ],
-    "recordedAt": "2026-11-03T12:08:23.776Z",
+    "recordedAt": "2026-11-21T09:50:44.637Z",
     "recordedBy": "assets-v1/build-definition"
   },
   "_buildWarnings": [],
-  "contentHash": "5c58accaa31c688f64f712bbea7abbaa8426aa28f2554d6603fdcf3e884414b2"
+  "contentHash": "0ab8cc9c51b19e58af21c3a761838a8fa26d4499acc23636f587dd0a071b2f5e"
 }

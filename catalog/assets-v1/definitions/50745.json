@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "1.0.0",
+  "schemaVersion": "1.1.0",
   "partId": "50745",
   "revision": "r1-curated",
   "aliases": [],
@@ -9,7 +9,7 @@
   "source": {
     "kind": "catalog-entry",
     "ref": "catalog/parts.json",
-    "sha256": "5c804020d1e491b7b282eb31c4b174ba0472ba2e02d4fcbf8f3d29448c6684fb",
+    "sha256": "9b2fb20f59921809d343f9d6fe0c5ca8078fcd74722b3f9802b5d0fec583ddf3",
     "license": "CC BY 2.0",
     "licenseUrl": "https://library.ldraw.org/license",
     "extractor": "assets-v1/build-definition@1",
@@ -65,10 +65,10 @@
     "bboxLdu": [
       0,
       80,
-      16,
-      40,
       0,
-      40
+      48,
+      0,
+      48
     ]
   },
   "collision": {
@@ -76,39 +76,192 @@
     "state": "inferred",
     "boxes": [
       [
-        0,
-        80,
-        32,
+        20,
+        60,
+        16,
         40,
         0,
+        20
+      ],
+      [
+        20,
+        60,
+        36,
+        40,
+        20,
         40
       ],
       [
         0,
-        10,
-        16,
-        32,
+        5,
         0,
-        10
+        27.2,
+        40,
+        48
+      ],
+      [
+        5,
+        10,
+        0,
+        34.8,
+        40,
+        48
+      ],
+      [
+        10,
+        15,
+        0,
+        39.2,
+        40,
+        48
+      ],
+      [
+        15,
+        20,
+        25.6,
+        42.4,
+        40,
+        48
+      ],
+      [
+        20,
+        25,
+        31.6,
+        45.2,
+        40,
+        48
+      ],
+      [
+        25,
+        30,
+        34.8,
+        46.4,
+        40,
+        48
+      ],
+      [
+        30,
+        35,
+        37.6,
+        48,
+        40,
+        48
+      ],
+      [
+        35,
+        45,
+        38.8,
+        48,
+        40,
+        48
+      ],
+      [
+        45,
+        50,
+        37.6,
+        48,
+        40,
+        48
+      ],
+      [
+        50,
+        55,
+        34.8,
+        46.4,
+        40,
+        48
+      ],
+      [
+        55,
+        60,
+        31.6,
+        45.2,
+        40,
+        48
+      ],
+      [
+        60,
+        65,
+        25.6,
+        42.4,
+        40,
+        48
+      ],
+      [
+        65,
+        70,
+        0,
+        39.2,
+        40,
+        48
       ],
       [
         70,
-        80,
-        16,
-        32,
+        75,
         0,
-        10
+        34.8,
+        40,
+        48
+      ],
+      [
+        75,
+        80,
+        0,
+        27.2,
+        40,
+        48
+      ],
+      [
+        20,
+        23,
+        32,
+        36,
+        20,
+        40
+      ],
+      [
+        57,
+        60,
+        32,
+        36,
+        20,
+        40
       ]
     ],
+    "coverage": 1,
     "evidence": {
       "grade": "inferred",
-      "method": "目录 boxes 多盒分解（curated-hollow）",
-      "recordedAt": "2026-11-03T12:08:23.776Z",
+      "method": "目录 boxes 多盒分解（ldraw-heightmap）",
+      "recordedAt": "2026-11-21T09:50:44.637Z",
       "recordedBy": "assets-v1/build-definition"
     }
   },
-  "connectorCount": 4,
+  "connectorCount": 6,
   "connectorGroups": [
+    {
+      "t": "antistud",
+      "r": "female",
+      "o": 0,
+      "k": "antistud",
+      "d": "+y",
+      "mp": "stud-antistud-v1",
+      "items": [
+        [
+          30,
+          16,
+          10,
+          1,
+          0
+        ],
+        [
+          50,
+          16,
+          10,
+          1,
+          1
+        ]
+      ]
+    },
     {
       "t": "stud",
       "r": "male",
@@ -156,14 +309,20 @@
     },
     "collide": {
       "state": "inferred",
-      "boxCount": 3,
-      "note": "多盒分解（boxesSource=curated-hollow）；空腔留空由 validate 的 3D 盒检查负责"
+      "boxCount": 19,
+      "note": "多盒分解（boxesSource=ldraw-heightmap）；空腔留空由 validate 的 3D 盒检查负责"
     },
     "assemble": {
       "state": "measured",
-      "verifiedConnectorTypes": [
-        "stud"
+      "connectorTypes": [
+        "stud",
+        "antistud"
       ],
+      "placeableConnectorTypes": [
+        "stud",
+        "antistud"
+      ],
+      "verifiedConnectorTypes": [],
       "note": "连接器由 .dat/目录实测生成，尚未跑配对夹具，除已列入 fixture 的类型外不得宣称 verified"
     }
   },
@@ -173,9 +332,9 @@
     "evidenceRefs": [
       "catalog/ldraw/parts/50745.dat"
     ],
-    "recordedAt": "2026-11-03T12:08:23.776Z",
+    "recordedAt": "2026-11-21T09:50:44.637Z",
     "recordedBy": "assets-v1/build-definition"
   },
   "_buildWarnings": [],
-  "contentHash": "93e727f54fedbc3c9df61553d4938baf4723af0aaeb4efbff1188526907f32d0"
+  "contentHash": "c19381b579146726a17e9b8b008a7d568fd0117f529ef3de37f16e6c2bf4bf5b"
 }

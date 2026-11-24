@@ -1,0 +1,21 @@
+[
+  {
+    "spec": "brickkit-asset-override@2",
+    "partId": "99780",
+    "baseRevision": "r1-curated",
+    "recordedAt": "2026-11-13T12:00:00.000Z",
+    "recordedBy": "worker_m1_1/F04",
+    "reason": "Bracket 1 x 2 - 1 x 2 Up 多盒分解：水平底板与垂直上折竖板分离",
+    "fields": {
+      "collision": {
+        "units": "ldu",
+        "shape": "boxes",
+        "state": "measured",
+        "boxes": [
+          [0, 40, 0, 8, 0, 20],
+          [0, 40, 0, 24, 20, 24]
+        ]
+      }
+    }
+  }
+]

@@ -1,0 +1,20 @@
+[
+  {
+    "interfaceId": "chole#4",
+    "childPartId": "2780",
+    "mate": "positive",
+    "evidenceRef": "catalog/assets-v1/fixtures/2444.json#chole#4:positive-2780",
+    "recordedAt": "2026-11-13T00:00:00.000Z",
+    "recordedBy": "special-connectors-hardening",
+    "note": "正例：2780（Technic Pin）插进 2444 的销孔（chole#4），真实候选引擎必须出解（count>=1）"
+  },
+  {
+    "interfaceId": "chole#4",
+    "childPartId": "3024",
+    "mate": "negative",
+    "evidenceRef": "catalog/assets-v1/fixtures/2444.json#chole#4:negative-3024",
+    "recordedAt": "2026-11-13T00:00:00.000Z",
+    "recordedBy": "special-connectors-hardening",
+    "note": "反例：普通板 3024 凸点无法直接插进 2444 的销孔，真实候选引擎必须拒配（count=0，unsupported-connector top/hole）"
+  }
+]

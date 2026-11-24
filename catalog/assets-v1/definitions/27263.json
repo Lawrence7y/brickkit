@@ -1,15 +1,15 @@
 {
-  "schemaVersion": "1.0.0",
+  "schemaVersion": "1.1.0",
   "partId": "27263",
-  "revision": "r1-extracted",
+  "revision": "r1-curated",
   "aliases": [],
   "name": "Tile  2 x  2 Corner without Corner",
-  "nameZh": "",
+  "nameZh": "切角L形光面板 2×2",
   "category": "tile",
   "source": {
-    "kind": "ldraw-dat",
-    "ref": "catalog/parts-ldraw.json",
-    "sha256": "6f8e5e9932ee5057231bcbb55112e9caa49d4c6182afd9557af13d06659d5ef5",
+    "kind": "catalog-entry",
+    "ref": "catalog/parts.json",
+    "sha256": "9b2fb20f59921809d343f9d6fe0c5ca8078fcd74722b3f9802b5d0fec583ddf3",
     "license": "CC BY 2.0",
     "licenseUrl": "https://library.ldraw.org/license",
     "extractor": "assets-v1/build-definition@1",
@@ -76,22 +76,207 @@
     "state": "inferred",
     "boxes": [
       [
+        8,
+        20,
+        4,
+        8,
+        24,
+        26
+      ],
+      [
+        8,
+        20,
+        4,
+        8,
+        28,
+        30
+      ],
+      [
+        24,
+        36,
+        4,
+        8,
+        24,
+        36
+      ],
+      [
+        6,
+        20,
+        4,
+        8,
+        26,
+        28
+      ],
+      [
+        10,
+        16,
+        4,
+        8,
+        22,
+        24
+      ],
+      [
+        10,
+        16,
+        4,
+        8,
+        30,
+        32
+      ],
+      [
+        18,
+        20,
+        4,
+        8,
+        30,
+        32
+      ],
+      [
+        12,
+        14,
+        4,
+        8,
+        32,
+        34
+      ],
+      [
+        4,
+        16,
+        4,
+        8,
+        4,
+        16
+      ],
+      [
+        14,
+        24,
         0,
+        8,
+        32,
+        36
+      ],
+      [
+        36,
         40,
         0,
         8,
+        24,
+        36
+      ],
+      [
         0,
+        8,
+        0,
+        8,
+        20,
+        22
+      ],
+      [
+        16,
+        40,
+        0,
+        8,
+        20,
+        24
+      ],
+      [
+        16,
+        40,
+        0,
+        8,
+        36,
+        38
+      ],
+      [
+        8,
+        16,
+        4,
+        8,
+        20,
+        22
+      ],
+      [
+        0,
+        20,
+        0,
+        8,
+        0,
+        4
+      ],
+      [
+        0,
+        20,
+        0,
+        8,
+        16,
+        20
+      ],
+      [
+        2,
+        10,
+        0,
+        8,
+        22,
+        24
+      ],
+      [
+        4,
+        8,
+        0,
+        8,
+        24,
+        26
+      ],
+      [
+        20,
+        24,
+        0,
+        8,
+        24,
+        32
+      ],
+      [
+        0,
+        4,
+        0,
+        8,
+        4,
+        16
+      ],
+      [
+        16,
+        20,
+        0,
+        8,
+        4,
+        16
+      ],
+      [
+        16,
+        18,
+        0,
+        8,
+        30,
+        32
+      ],
+      [
+        18,
+        40,
+        0,
+        8,
+        38,
         40
       ]
     ],
+    "coverage": 1,
     "evidence": {
       "grade": "inferred",
-      "method": "按 kind/size/h 单盒推导",
-      "recordedAt": "2026-11-03T12:08:23.776Z",
+      "method": "目录 boxes 多盒分解（ldraw-clipped-fine-columns）",
+      "recordedAt": "2026-11-21T09:50:44.637Z",
       "recordedBy": "assets-v1/build-definition"
     }
   },
-  "connectorCount": 5,
+  "connectorCount": 3,
   "connectorGroups": [
     {
       "t": "antistud",
@@ -118,23 +303,9 @@
         [
           30,
           0,
-          10,
+          30,
           1,
           2
-        ],
-        [
-          30,
-          0,
-          30,
-          1,
-          3
-        ],
-        [
-          20,
-          0,
-          20,
-          1,
-          4
         ]
       ]
     }
@@ -147,26 +318,30 @@
     },
     "collide": {
       "state": "inferred",
-      "boxCount": 1,
-      "note": "按 kind/size/h 生成的单实心盒；凹形件会高估体积（保守，不产生假阴性穿模，但可能误报）"
+      "boxCount": 24,
+      "note": "多盒分解（boxesSource=ldraw-clipped-fine-columns）；空腔留空由 validate 的 3D 盒检查负责"
     },
     "assemble": {
       "state": "measured",
-      "verifiedConnectorTypes": [
+      "connectorTypes": [
         "antistud"
       ],
+      "placeableConnectorTypes": [
+        "antistud"
+      ],
+      "verifiedConnectorTypes": [],
       "note": "连接器由 .dat/目录实测生成，尚未跑配对夹具，除已列入 fixture 的类型外不得宣称 verified"
     }
   },
   "provenance": {
-    "grade": "inferred",
-    "method": "LDraw 官方 .dat 自动提取",
+    "grade": "measured",
+    "method": "精选目录（人工核对 + 官方 .dat 验证）",
     "evidenceRefs": [
       "catalog/ldraw/parts/27263.dat"
     ],
-    "recordedAt": "2026-11-03T12:08:23.776Z",
+    "recordedAt": "2026-11-21T09:50:44.637Z",
     "recordedBy": "assets-v1/build-definition"
   },
   "_buildWarnings": [],
-  "contentHash": "d8b4e01255d7afba5bc5547d9e7f28ce6a5d6c125f0a0f7ce0ed8f1a0d358daa"
+  "contentHash": "6ece532da207511deed3f67127fe40f2dc3d296d7a0ed78c3d8cbc4cb9ff06c9"
 }

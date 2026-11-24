@@ -1,0 +1,146 @@
+[
+  {
+    "interfaceId": "ctop#0",
+    "childPartId": "3001",
+    "mate": "positive",
+    "evidenceRef": "catalog/assets-v1/fixtures/3020.json#ctop#0:positive-3001",
+    "recordedAt": "2026-11-08T00:00:00.000Z",
+    "recordedBy": "catalog-semantics/one-period",
+    "note": "正例：3001 底孔扣到 3020 顶凸点 ctop#0，真实引擎 enumerateCandidates 必须出解（count>=1）"
+  },
+  {
+    "interfaceId": "ctop#0",
+    "childPartId": "11209",
+    "mate": "negative",
+    "evidenceRef": "catalog/assets-v1/fixtures/3020.json#ctop#0:negative-11209",
+    "recordedAt": "2026-11-08T00:00:00.000Z",
+    "recordedBy": "catalog-semantics/one-period",
+    "note": "反例：轮胎 11209（tyre 受体）无法扣到顶凸点，真实引擎必须拒配（count=0，unsupported-connector top/tyre）"
+  },
+  {
+    "interfaceId": "ctop#1",
+    "childPartId": "3001",
+    "mate": "positive",
+    "evidenceRef": "catalog/assets-v1/fixtures/3020.json#ctop#1:positive-3001",
+    "recordedAt": "2026-11-08T00:00:00.000Z",
+    "recordedBy": "catalog-semantics/one-period",
+    "note": "正例：3001 底孔扣到 3020 顶凸点 ctop#1，真实引擎 enumerateCandidates 必须出解（count>=1）"
+  },
+  {
+    "interfaceId": "ctop#1",
+    "childPartId": "11209",
+    "mate": "negative",
+    "evidenceRef": "catalog/assets-v1/fixtures/3020.json#ctop#1:negative-11209",
+    "recordedAt": "2026-11-08T00:00:00.000Z",
+    "recordedBy": "catalog-semantics/one-period",
+    "note": "反例：轮胎 11209（tyre 受体）无法扣到顶凸点，真实引擎必须拒配（count=0，unsupported-connector top/tyre）"
+  },
+  {
+    "interfaceId": "ctop#2",
+    "childPartId": "3001",
+    "mate": "positive",
+    "evidenceRef": "catalog/assets-v1/fixtures/3020.json#ctop#2:positive-3001",
+    "recordedAt": "2026-11-08T00:00:00.000Z",
+    "recordedBy": "catalog-semantics/one-period",
+    "note": "正例：3001 底孔扣到 3020 顶凸点 ctop#2，真实引擎 enumerateCandidates 必须出解（count>=1）"
+  },
+  {
+    "interfaceId": "ctop#2",
+    "childPartId": "11209",
+    "mate": "negative",
+    "evidenceRef": "catalog/assets-v1/fixtures/3020.json#ctop#2:negative-11209",
+    "recordedAt": "2026-11-08T00:00:00.000Z",
+    "recordedBy": "catalog-semantics/one-period",
+    "note": "反例：轮胎 11209（tyre 受体）无法扣到顶凸点，真实引擎必须拒配（count=0，unsupported-connector top/tyre）"
+  },
+  {
+    "interfaceId": "ctop#3",
+    "childPartId": "3001",
+    "mate": "positive",
+    "evidenceRef": "catalog/assets-v1/fixtures/3020.json#ctop#3:positive-3001",
+    "recordedAt": "2026-11-08T00:00:00.000Z",
+    "recordedBy": "catalog-semantics/one-period",
+    "note": "正例：3001 底孔扣到 3020 顶凸点 ctop#3，真实引擎 enumerateCandidates 必须出解（count>=1）"
+  },
+  {
+    "interfaceId": "ctop#3",
+    "childPartId": "11209",
+    "mate": "negative",
+    "evidenceRef": "catalog/assets-v1/fixtures/3020.json#ctop#3:negative-11209",
+    "recordedAt": "2026-11-08T00:00:00.000Z",
+    "recordedBy": "catalog-semantics/one-period",
+    "note": "反例：轮胎 11209（tyre 受体）无法扣到顶凸点，真实引擎必须拒配（count=0，unsupported-connector top/tyre）"
+  },
+  {
+    "interfaceId": "ctop#4",
+    "childPartId": "3001",
+    "mate": "positive",
+    "evidenceRef": "catalog/assets-v1/fixtures/3020.json#ctop#4:positive-3001",
+    "recordedAt": "2026-11-08T00:00:00.000Z",
+    "recordedBy": "catalog-semantics/one-period",
+    "note": "正例：3001 底孔扣到 3020 顶凸点 ctop#4，真实引擎 enumerateCandidates 必须出解（count>=1）"
+  },
+  {
+    "interfaceId": "ctop#4",
+    "childPartId": "11209",
+    "mate": "negative",
+    "evidenceRef": "catalog/assets-v1/fixtures/3020.json#ctop#4:negative-11209",
+    "recordedAt": "2026-11-08T00:00:00.000Z",
+    "recordedBy": "catalog-semantics/one-period",
+    "note": "反例：轮胎 11209（tyre 受体）无法扣到顶凸点，真实引擎必须拒配（count=0，unsupported-connector top/tyre）"
+  },
+  {
+    "interfaceId": "ctop#5",
+    "childPartId": "3001",
+    "mate": "positive",
+    "evidenceRef": "catalog/assets-v1/fixtures/3020.json#ctop#5:positive-3001",
+    "recordedAt": "2026-11-08T00:00:00.000Z",
+    "recordedBy": "catalog-semantics/one-period",
+    "note": "正例：3001 底孔扣到 3020 顶凸点 ctop#5，真实引擎 enumerateCandidates 必须出解（count>=1）"
+  },
+  {
+    "interfaceId": "ctop#5",
+    "childPartId": "11209",
+    "mate": "negative",
+    "evidenceRef": "catalog/assets-v1/fixtures/3020.json#ctop#5:negative-11209",
+    "recordedAt": "2026-11-08T00:00:00.000Z",
+    "recordedBy": "catalog-semantics/one-period",
+    "note": "反例：轮胎 11209（tyre 受体）无法扣到顶凸点，真实引擎必须拒配（count=0，unsupported-connector top/tyre）"
+  },
+  {
+    "interfaceId": "ctop#6",
+    "childPartId": "3001",
+    "mate": "positive",
+    "evidenceRef": "catalog/assets-v1/fixtures/3020.json#ctop#6:positive-3001",
+    "recordedAt": "2026-11-08T00:00:00.000Z",
+    "recordedBy": "catalog-semantics/one-period",
+    "note": "正例：3001 底孔扣到 3020 顶凸点 ctop#6，真实引擎 enumerateCandidates 必须出解（count>=1）"
+  },
+  {
+    "interfaceId": "ctop#6",
+    "childPartId": "11209",
+    "mate": "negative",
+    "evidenceRef": "catalog/assets-v1/fixtures/3020.json#ctop#6:negative-11209",
+    "recordedAt": "2026-11-08T00:00:00.000Z",
+    "recordedBy": "catalog-semantics/one-period",
+    "note": "反例：轮胎 11209（tyre 受体）无法扣到顶凸点，真实引擎必须拒配（count=0，unsupported-connector top/tyre）"
+  },
+  {
+    "interfaceId": "ctop#7",
+    "childPartId": "3001",
+    "mate": "positive",
+    "evidenceRef": "catalog/assets-v1/fixtures/3020.json#ctop#7:positive-3001",
+    "recordedAt": "2026-11-08T00:00:00.000Z",
+    "recordedBy": "catalog-semantics/one-period",
+    "note": "正例：3001 底孔扣到 3020 顶凸点 ctop#7，真实引擎 enumerateCandidates 必须出解（count>=1）"
+  },
+  {
+    "interfaceId": "ctop#7",
+    "childPartId": "11209",
+    "mate": "negative",
+    "evidenceRef": "catalog/assets-v1/fixtures/3020.json#ctop#7:negative-11209",
+    "recordedAt": "2026-11-08T00:00:00.000Z",
+    "recordedBy": "catalog-semantics/one-period",
+    "note": "反例：轮胎 11209（tyre 受体）无法扣到顶凸点，真实引擎必须拒配（count=0，unsupported-connector top/tyre）"
+  }
+]

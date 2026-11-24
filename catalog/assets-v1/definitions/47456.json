@@ -1,19 +1,19 @@
 {
-  "schemaVersion": "1.0.0",
+  "schemaVersion": "1.1.0",
   "partId": "47456",
-  "revision": "r1-extracted",
+  "revision": "r1-curated",
   "aliases": [],
   "name": "Slope Brick Curved  2 x  3 x 0.667 with Fin and 2 Top Studs",
-  "nameZh": "",
+  "nameZh": "弧形斜面砖 2×3×2/3（带鳍与 2 凸点）",
   "category": "slope",
   "source": {
-    "kind": "ldraw-dat",
-    "ref": "catalog/parts-ldraw.json",
-    "sha256": "6f8e5e9932ee5057231bcbb55112e9caa49d4c6182afd9557af13d06659d5ef5",
+    "kind": "catalog-entry",
+    "ref": "catalog/parts.json",
+    "sha256": "9b2fb20f59921809d343f9d6fe0c5ca8078fcd74722b3f9802b5d0fec583ddf3",
     "license": "CC BY 2.0",
     "licenseUrl": "https://library.ldraw.org/license",
     "extractor": "assets-v1/build-definition@1",
-    "note": "LDraw 官方几何自动提取（catalog/ldraw-full）"
+    "note": ""
   },
   "canonicalFrame": {
     "units": "LDU",
@@ -103,16 +103,15 @@
         0,
         40,
         12,
-        14,
+        16,
         60,
         80
       ]
     ],
-    "coverage": 0.87,
     "evidence": {
       "grade": "inferred",
       "method": "目录 boxes 多盒分解（ldraw-heightmap）",
-      "recordedAt": "2026-11-03T12:08:23.776Z",
+      "recordedAt": "2026-11-21T09:50:44.637Z",
       "recordedBy": "assets-v1/build-definition"
     }
   },
@@ -208,22 +207,27 @@
     },
     "assemble": {
       "state": "measured",
-      "verifiedConnectorTypes": [
+      "connectorTypes": [
         "stud",
         "antistud"
       ],
+      "placeableConnectorTypes": [
+        "stud",
+        "antistud"
+      ],
+      "verifiedConnectorTypes": [],
       "note": "连接器由 .dat/目录实测生成，尚未跑配对夹具，除已列入 fixture 的类型外不得宣称 verified"
     }
   },
   "provenance": {
-    "grade": "inferred",
-    "method": "LDraw 官方 .dat 自动提取",
+    "grade": "measured",
+    "method": "精选目录（人工核对 + 官方 .dat 验证）",
     "evidenceRefs": [
       "catalog/ldraw/parts/47456.dat"
     ],
-    "recordedAt": "2026-11-03T12:08:23.776Z",
+    "recordedAt": "2026-11-21T09:50:44.637Z",
     "recordedBy": "assets-v1/build-definition"
   },
   "_buildWarnings": [],
-  "contentHash": "5ba33bcaca51cf103c168f7ab2fc612aea776d910e1b61be79d00b605056163c"
+  "contentHash": "ab0c947ee0d4cdbb7b14ce9120dd71121947c298e077ac8f2dbf1026a93e595c"
 }

@@ -1,0 +1,22 @@
+[
+  {
+    "caseId": "P1-part-under-arch",
+    "base": { "partId": "3307", "at": [0, 0, 0] },
+    "subject": { "partId": "3024", "at": [2.5, 0, 0] },
+    "expect": "no-overlap",
+    "evidenceRef": "catalog/assets-v1/fixtures-collision/3307.json#P1-part-under-arch",
+    "recordedAt": "2026-11-13T12:00:00.000Z",
+    "recordedBy": "worker_m1_1/F04",
+    "note": "正例：3024 摆在 3307 拱门下方中空孔洞内，与两端拱脚及顶部横梁均无相交"
+  },
+  {
+    "caseId": "N1-part-into-pier",
+    "base": { "partId": "3307", "at": [0, 0, 0] },
+    "subject": { "partId": "3024", "at": [0, 0, 0] },
+    "expect": "overlap",
+    "evidenceRef": "catalog/assets-v1/fixtures-collision/3307.json#N1-part-into-pier",
+    "recordedAt": "2026-11-13T12:00:00.000Z",
+    "recordedBy": "worker_m1_1/F04",
+    "note": "反例：3024 侵入 3307 左侧拱脚立柱实体，必须报重叠"
+  }
+]

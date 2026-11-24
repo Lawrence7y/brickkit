@@ -1,0 +1,20 @@
+[
+  {
+    "interfaceId": "ctop#0",
+    "childPartId": "59900",
+    "mate": "positive",
+    "evidenceRef": "catalog/assets-v1/fixtures/4740.json#ctop#0:positive-59900",
+    "recordedAt": "2026-11-08T00:00:00.000Z",
+    "recordedBy": "catalog-migration/S2",
+    "note": "正例：59900（Cone 1x1 with Stop）底孔扣到 4740 中央凸点 ctop#0（stud@LDU(20,8,20)），真实引擎 enumerateCandidates 必须出解（count>=1）——60239 p165/p166 的扣合关系"
+  },
+  {
+    "interfaceId": "ctop#0",
+    "childPartId": "11209",
+    "mate": "negative",
+    "evidenceRef": "catalog/assets-v1/fixtures/4740.json#ctop#0:negative-11209",
+    "recordedAt": "2026-11-08T00:00:00.000Z",
+    "recordedBy": "catalog-migration/S2",
+    "note": "反例：轮胎 11209（tyre 受体）无法扣到 4740 中央凸点，真实引擎必须拒配（count=0，unsupported-connector top/tyre）"
+  }
+]

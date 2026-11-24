@@ -1,0 +1,20 @@
+[
+  {
+    "interfaceId": "cclip#2",
+    "childPartId": "48336",
+    "mate": "positive",
+    "evidenceRef": "catalog/assets-v1/fixtures/63868.json#cclip#2:positive-48336",
+    "recordedAt": "2026-11-13T00:00:00.000Z",
+    "recordedBy": "special-connectors-hardening",
+    "note": "正例：48336（Plate 1 x 2 with Bar Handle）插进 63868 的夹口（cclip#2），真实候选引擎必须出解（count>=1）"
+  },
+  {
+    "interfaceId": "cclip#2",
+    "childPartId": "3023",
+    "mate": "negative",
+    "evidenceRef": "catalog/assets-v1/fixtures/63868.json#cclip#2:negative-3023",
+    "recordedAt": "2026-11-13T00:00:00.000Z",
+    "recordedBy": "special-connectors-hardening",
+    "note": "反例：普通板 3023 凸点无法直接扣进 63868 的夹口，真实候选引擎必须拒配（count=0，unsupported-connector top/clip）"
+  }
+]

@@ -5353,6 +5353,121 @@
       "sha256": "5d34b5bae7e8a8f7c7100d61e8cf2e4c2d7a4758edeee66911d968114bed9cad",
       "bytes": 834,
       "url": "https://library.ldraw.org/library/official/p/1-4ring1.dat"
+    },
+    "p/7-8cyli.dat": {
+      "sha256": "65877ef8bdc2f6162bc5db53d62e6bde48349969e3370afa99623e082d6eee23",
+      "bytes": 2290,
+      "url": "https://library.ldraw.org/library/official/p/7-8cyli.dat"
+    },
+    "p/7-8ring3.dat": {
+      "sha256": "849e7826d2459cd30edb0cf535df0bc2cd772d5b404b038255f17a0c3e152099",
+      "bytes": 1327,
+      "url": "https://library.ldraw.org/library/official/p/7-8ring3.dat"
+    },
+    "p/st4jfil2.dat": {
+      "sha256": "48173ab6312496de4ee5ecc33cc18cbe4fc29ed9c7e6096480d345713437f64d",
+      "bytes": 1478,
+      "url": "https://library.ldraw.org/library/official/p/st4jfil2.dat"
+    },
+    "p/st4jfil3.dat": {
+      "sha256": "54d3c4d736e20df6048b2b4b8cacb4625dde7f9e14eb5e79d9cec44f195d18f4",
+      "bytes": 1526,
+      "url": "https://library.ldraw.org/library/official/p/st4jfil3.dat"
+    },
+    "p/stud16.dat": {
+      "sha256": "effed60632574aa8514b5c408892217b84f51932b54c4441f7b8c8b560badc6e",
+      "bytes": 3301,
+      "url": "https://library.ldraw.org/library/official/p/stud16.dat"
+    },
+    "p/stud16a.dat": {
+      "sha256": "d80bc6ab66c38357311939c47782db7409919c32a67554bc2d45d12c1874184f",
+      "bytes": 3238,
+      "url": "https://library.ldraw.org/library/official/p/stud16a.dat"
+    },
+    "p/stud16od.dat": {
+      "sha256": "b6d7db2ed6cc787d12946ee3dfe28d0fe71a84f32384903c423777132b3b51fe",
+      "bytes": 2402,
+      "url": "https://library.ldraw.org/library/official/p/stud16od.dat"
+    },
+    "p/stud21a.dat": {
+      "sha256": "d83b882f0891af9a51d7dfc04f0ad372372a5f6976afd3924f87b448898c6b4b",
+      "bytes": 2071,
+      "url": "https://library.ldraw.org/library/official/p/stud21a.dat"
+    },
+    "p/stud22a.dat": {
+      "sha256": "e1bba64d8ccec4f0862ebe66e38f7b4fd37bb3ef7668c9a06b0eb1e56b0e85c5",
+      "bytes": 3328,
+      "url": "https://library.ldraw.org/library/official/p/stud22a.dat"
+    },
+    "p/stud23.dat": {
+      "sha256": "10b4d24d10a6c81cd1fd5df67b613a083edef0fc5b4b28848b4262b4240a9554",
+      "bytes": 317,
+      "url": "https://library.ldraw.org/library/official/p/stud23.dat"
+    },
+    "p/stud23d.dat": {
+      "sha256": "19c03228775da6304d563dd5e3222d3b88b3dedb093ff32bade1a8ebacd95e46",
+      "bytes": 344,
+      "url": "https://library.ldraw.org/library/official/p/stud23d.dat"
+    },
+    "p/stud4f1n.dat": {
+      "sha256": "bc4e721d21dcad763a184800c3536729e624b8dd885ba30a2bbb0f4c24ff8d66",
+      "bytes": 727,
+      "url": "https://library.ldraw.org/library/official/p/stud4f1n.dat"
+    },
+    "p/stud4f1s.dat": {
+      "sha256": "2d8eb92c3e19d6ffb7b6f4c5f665fda5505f8a5d8bfc3b676343be565607da9a",
+      "bytes": 935,
+      "url": "https://library.ldraw.org/library/official/p/stud4f1s.dat"
+    },
+    "p/stud4f2n.dat": {
+      "sha256": "6023a07b49f259a845897b387f9717fdec8ab1dd9991fb72e6ad432d8d44f70b",
+      "bytes": 931,
+      "url": "https://library.ldraw.org/library/official/p/stud4f2n.dat"
+    },
+    "p/stud4f2s.dat": {
+      "sha256": "aa5be47ef8f9378136f772d0b9dc8bc0d19c64a75f9b3fe02f823930e9477264",
+      "bytes": 933,
+      "url": "https://library.ldraw.org/library/official/p/stud4f2s.dat"
+    },
+    "p/stud4f3n.dat": {
+      "sha256": "0dcd65c042d5f8078049da60805b5ac16fa4e88d392a63a6bf7c5ef9ceb01e6c",
+      "bytes": 1299,
+      "url": "https://library.ldraw.org/library/official/p/stud4f3n.dat"
+    },
+    "p/stud4f3s.dat": {
+      "sha256": "5e218a012d17e774fb76d9ad7c7aa2acc8fa55273f53d126141b40d951800b1b",
+      "bytes": 1099,
+      "url": "https://library.ldraw.org/library/official/p/stud4f3s.dat"
+    },
+    "p/stud4f4n.dat": {
+      "sha256": "9b48613fec7ae757994222036567be5237b221626b6c68595e28d2e3e6599dfc",
+      "bytes": 1285,
+      "url": "https://library.ldraw.org/library/official/p/stud4f4n.dat"
+    },
+    "p/stud4f4s.dat": {
+      "sha256": "706a11752efc5b0362973df0f60034aae08982942fbef177d665ebd80607172b",
+      "bytes": 1287,
+      "url": "https://library.ldraw.org/library/official/p/stud4f4s.dat"
+    },
+    "p/stud4f5n.dat": {
+      "sha256": "b38375e6b1b2852ff13264bfb23792f0a0b53cbc5155360ce9c30a3ed575ee58",
+      "bytes": 1193,
+      "url": "https://library.ldraw.org/library/official/p/stud4f5n.dat"
+    },
+    "p/stud4h.dat": {
+      "sha256": "ad758cd52c58cadc5ed16cc8d2248e22ef159d3529f25ca8312ce0ba8d131a92",
+      "bytes": 647,
+      "url": "https://library.ldraw.org/library/official/p/stud4h.dat"
+    },
+    "p/stud4oda.dat": {
+      "sha256": "4b4f82c0e33fd715486d7e743648880eb0e1ea6896d37c6b4891716923a6e961",
+      "bytes": 456,
+      "url": "https://library.ldraw.org/library/official/p/stud4oda.dat"
+    },
+    "p/stud4s2.dat": {
+      "sha256": "db268f8902eaa82de5c811f5447b5d4bf7abbad0e4cb8197133287df4858bb1e",
+      "bytes": 1387,
+      "url": "https://library.ldraw.org/library/official/p/stud4s2.dat"
     }
   },
   "missing": {},

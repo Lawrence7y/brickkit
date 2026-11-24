@@ -1,0 +1,20 @@
+[
+  {
+    "interfaceId": "cbar#2",
+    "childPartId": "63868",
+    "mate": "positive",
+    "evidenceRef": "catalog/assets-v1/fixtures/48336.json#cbar#2:positive-63868",
+    "recordedAt": "2026-11-13T00:00:00.000Z",
+    "recordedBy": "special-connectors-hardening",
+    "note": "正例：63868（Plate 1 x 2 with Clip）扣上 48336 的连杆端头（cbar#2），真实候选引擎必须出解（count>=1）"
+  },
+  {
+    "interfaceId": "cbar#2",
+    "childPartId": "3023",
+    "mate": "negative",
+    "evidenceRef": "catalog/assets-v1/fixtures/48336.json#cbar#2:negative-3023",
+    "recordedAt": "2026-11-13T00:00:00.000Z",
+    "recordedBy": "special-connectors-hardening",
+    "note": "反例：普通板 3023 底孔无法扣上 48336 的连杆端头，真实候选引擎必须拒配（count=0，unsupported-connector bar/antistud）"
+  }
+]

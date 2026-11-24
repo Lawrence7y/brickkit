@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "1.0.0",
+  "schemaVersion": "1.1.0",
   "partId": "12622",
   "revision": "r1-extracted",
   "aliases": [],
@@ -9,7 +9,7 @@
   "source": {
     "kind": "ldraw-dat",
     "ref": "catalog/parts-ldraw.json",
-    "sha256": "6f8e5e9932ee5057231bcbb55112e9caa49d4c6182afd9557af13d06659d5ef5",
+    "sha256": "e22aa3485e2ca3a3e1b852245fa4764604c6d7ef73714ce2bee7069baf8ef1c6",
     "license": "CC BY 2.0",
     "licenseUrl": "https://library.ldraw.org/license",
     "extractor": "assets-v1/build-definition@1",
@@ -443,7 +443,7 @@
     "evidence": {
       "grade": "inferred",
       "method": "目录 boxes 多盒分解（ldraw-heightmap）",
-      "recordedAt": "2026-11-03T12:08:23.776Z",
+      "recordedAt": "2026-11-21T09:50:44.637Z",
       "recordedBy": "assets-v1/build-definition"
     }
   },
@@ -1092,10 +1092,14 @@
     },
     "assemble": {
       "state": "measured",
-      "verifiedConnectorTypes": [
+      "connectorTypes": [
         "stud",
         "pin"
       ],
+      "placeableConnectorTypes": [
+        "stud"
+      ],
+      "verifiedConnectorTypes": [],
       "note": "连接器由 .dat/目录实测生成，尚未跑配对夹具，除已列入 fixture 的类型外不得宣称 verified"
     }
   },
@@ -1103,9 +1107,9 @@
     "grade": "inferred",
     "method": "LDraw 官方 .dat 自动提取",
     "evidenceRefs": [],
-    "recordedAt": "2026-11-03T12:08:23.776Z",
+    "recordedAt": "2026-11-21T09:50:44.637Z",
     "recordedBy": "assets-v1/build-definition"
   },
   "_buildWarnings": [],
-  "contentHash": "27626e5fa4abbd799cd2feb479c3062bad6a29620f0fcac18560087717a94343"
+  "contentHash": "affe2e825769f4077bbbd5e5a9c8e251fb09f46f1e760e0fa8cfb3ddb7ba6e67"
 }

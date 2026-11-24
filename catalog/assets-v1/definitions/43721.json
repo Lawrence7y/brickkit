@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "1.0.0",
+  "schemaVersion": "1.1.0",
   "partId": "43721",
   "revision": "r1-curated",
   "aliases": [],
@@ -9,7 +9,7 @@
   "source": {
     "kind": "catalog-entry",
     "ref": "catalog/parts.json",
-    "sha256": "5c804020d1e491b7b282eb31c4b174ba0472ba2e02d4fcbf8f3d29448c6684fb",
+    "sha256": "9b2fb20f59921809d343f9d6fe0c5ca8078fcd74722b3f9802b5d0fec583ddf3",
     "license": "CC BY 2.0",
     "licenseUrl": "https://library.ldraw.org/license",
     "extractor": "assets-v1/build-definition@1",
@@ -64,7 +64,7 @@
     },
     "bboxLdu": [
       0,
-      40,
+      20,
       0,
       24,
       0,
@@ -77,7 +77,7 @@
     "boxes": [
       [
         0,
-        40,
+        20,
         0,
         24,
         0,
@@ -87,7 +87,7 @@
     "evidence": {
       "grade": "inferred",
       "method": "按 kind/size/h 单盒推导",
-      "recordedAt": "2026-11-03T12:08:23.776Z",
+      "recordedAt": "2026-11-21T09:50:44.637Z",
       "recordedBy": "assets-v1/build-definition"
     }
   },
@@ -183,10 +183,15 @@
     },
     "assemble": {
       "state": "measured",
-      "verifiedConnectorTypes": [
+      "connectorTypes": [
         "stud",
         "antistud"
       ],
+      "placeableConnectorTypes": [
+        "stud",
+        "antistud"
+      ],
+      "verifiedConnectorTypes": [],
       "note": "连接器由 .dat/目录实测生成，尚未跑配对夹具，除已列入 fixture 的类型外不得宣称 verified"
     }
   },
@@ -196,9 +201,9 @@
     "evidenceRefs": [
       "catalog/ldraw/parts/43721.dat"
     ],
-    "recordedAt": "2026-11-03T12:08:23.776Z",
+    "recordedAt": "2026-11-21T09:50:44.637Z",
     "recordedBy": "assets-v1/build-definition"
   },
   "_buildWarnings": [],
-  "contentHash": "1dac9d790d0fc9e643a8ce959e36007f48b6cf6d093d0cca0ae2943529da7422"
+  "contentHash": "1dbcf17dda7e95381f5cf7c78fdd6a5d75a2bbdafe479255851b207643cb646d"
 }

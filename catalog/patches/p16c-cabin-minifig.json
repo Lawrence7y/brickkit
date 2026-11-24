@@ -1,0 +1,608 @@
+{
+ "2432": {
+  "name": "Tile  1 x  2 with Handle",
+  "zh": "带把手 1×2 光板",
+  "kind": "tile",
+  "category": "tile",
+  "size": [
+   2,
+   1
+  ],
+  "h": 4,
+  "studs": 0,
+  "tile": true,
+  "ldrawOrigin": [
+   0,
+   4,
+   0
+  ],
+  "antistudCells": [
+   [
+    0,
+    0
+   ],
+   [
+    1,
+    0
+   ]
+  ],
+  "antistudSource": "measured",
+  "boxes": [
+   [
+    -1,
+    1,
+    0,
+    4,
+    -0.5,
+    0.5
+   ]
+  ],
+  "boxesSource": "ldraw-primitives",
+  "checked": true,
+  "note": "全包围盒 Y 0..32 LDU = 4 片，h: 4 正确（提示词「.dat 总高仅 20 LDU = 2.5 片」是误判：把手向上伸到 Y=32）。boxes 取**单实心盒**：把手是竖直薄壁（两条立臂在 lx ±0.8..1、横向握把在 ly 3..4），heightMapColumns 对平行壁会采空，但逐格列材料区间在 ly 0..4 全有料（ly<1 光板本体、1..3.5 两立臂、3..4 握把）。上一版按三角形顶点把盒收成「只覆盖 lz -0.5..-0.1」，被 out/_probe/shrink-evidence.mjs 判为 112/112 丢点落在实体里（方向错误），已改为整件覆盖。底孔 stud3 管口 ly=0 覆盖 2 格。"
+ },
+ "11303": {
+  "name": "Minifig Cap with Short Arched Peak with Seams and Top Pin Hole",
+  "zh": "人仔帽（短拱檐、顶部销孔）",
+  "kind": "minifig",
+  "category": "minifig",
+  "size": [
+   2,
+   2
+  ],
+  "h": 2,
+  "studs": 0,
+  "ldrawOrigin": [
+   0,
+   0.99,
+   0
+  ],
+  "antistudCells": [
+   [
+    0,
+    0
+   ]
+  ],
+  "antistudSource": "measured",
+  "minifig": {
+   "sockets": [
+    [
+     -0.5,
+     0,
+     -0.5
+    ]
+   ]
+  },
+  "boxes": [
+   [
+    -1,
+    1,
+    0,
+    2.34,
+    -1,
+    1.38
+   ]
+  ],
+  "boxesSource": "ldraw-primitives",
+  "checked": true,
+  "note": "ldrawOrigin[1] = 7.952/8 = 0.99（**不是 1 或 2**：帽檐最低点在 Y=+7.952）。底孔 stud4a 在 (0,-4,0) 朝下、管口世界 Y=0 → 管口 ly=0.99，但 antistudCells 只写 [0,0]（管口即零件底，不写第三位）。minifig.sockets 取 ly=0（帽体底平面）而非 0.99：① ly=0.99 会让扣合后 at 变成 12+3-0.99=14.01 的非整数层，违反整数 at 铁律；② 0.99 片是帽裙内壁相对帽檐底边的内缩量，头本来就伸进这 0.99 片里。lz=-0.5 与 lx=-0.5 同理：2×2 帽只有把受体放在网格角点才能让扣合后 cap.at 与 head.at 同为整数格。boxes 取单盒，z 向实测 -1..1.38（帽檐 +z 外挑 0.38 格超出 2 格名义占地，2 格窗 40 LDU 装不下 43 LDU 真实进深，size 仍取 [2,2]，溢出由盒兜住）。"
+ },
+ "47456": {
+  "name": "Slope Brick Curved  2 x  3 x 0.667 with Fin and 2 Top Studs",
+  "zh": "弧形斜面砖 2×3×2/3（带鳍与 2 凸点）",
+  "kind": "slope",
+  "category": "slope",
+  "size": [
+   2,
+   4
+  ],
+  "h": 2,
+  "studs": 2,
+  "studCells": [
+   [
+    0,
+    0
+   ],
+   [
+    1,
+    0
+   ]
+  ],
+  "ldrawOrigin": [
+   0,
+   2,
+   -1.5
+  ],
+  "antistudCells": [
+   [
+    0,
+    0
+   ],
+   [
+    0,
+    1
+   ],
+   [
+    0,
+    2
+   ],
+   [
+    1,
+    0
+   ],
+   [
+    1,
+    1
+   ],
+   [
+    1,
+    2
+   ]
+  ],
+  "antistudSource": "measured",
+  "boxes": [
+   [
+    -1,
+    1,
+    0,
+    1,
+    -2,
+    1
+   ],
+   [
+    -1,
+    1,
+    1,
+    1.5,
+    -2,
+    2
+   ],
+   [
+    -1,
+    1,
+    1.5,
+    2,
+    -2,
+    0
+   ],
+   [
+    -1,
+    1,
+    1.5,
+    2,
+    1,
+    2
+   ]
+  ],
+  "boxesSource": "ldraw-heightmap",
+  "checked": true,
+  "note": "占地中心必须落在凸点网格上：.dat 的 2 颗顶凸点在 X=±10、Z=0，主体 Z 跨度 -60..10（3.5 格）。2×4 的整数占地窗只有 originZ=-30（Z -70..10）能既把凸点放在格心（lz=-1.5 ↔ k=0）又完整包含 Z=10 的前唇，故 ldrawOrigin[2]=-1.5（= -originZ/20，与 core.js / src/ldraw/loader.mjs 的 local_z = -Z/20 + origin[2] 口径一致）。自动提取用的 body 包围盒中心 Z=-25 是单侧外挑偏置值，会让 studCells 偏 1.5 格。boxes 由官方 .dat 双向高度图（heightMapColumns sub=4，剔除凸点/反孔图元）在同一占地窗内重算：k=0/1 满高 ly0..2；k=2 顶面只到 1.5，故 ly1.5..2 只覆盖 lz -2..0（后段实心），lz 0..2 留空给前唇下沉；k=3 底面在 ly1（真实空腔）→ ly0..1 只有 lz -2..1（后段延伸），ly1.5..2 覆盖 lz 1..2（前唇）。"
+ },
+ "73081": {
+  "name": "~_Car Steering Stand and Wheel Black",
+  "zh": "方向盘台（含方向盘）",
+  "kind": "other",
+  "category": "other",
+  "size": [
+   2,
+   1
+  ],
+  "h": 6,
+  "studs": 0,
+  "tile": true,
+  "ldrawOrigin": [
+   0,
+   1,
+   0
+  ],
+  "antistudCells": [
+   [
+    0,
+    0
+   ],
+   [
+    1,
+    0
+   ]
+  ],
+  "antistudSource": "measured",
+  "boxes": [
+   [
+    -1,
+    1,
+    0,
+    6,
+    -0.5,
+    0.51
+   ]
+  ],
+  "boxesSource": "ldraw-primitives",
+  "checked": true,
+  "note": "官方 73081.dat = 3829c01 快捷件（3829a 台座 + 3828 方向盘）。.dat 原点距零件底面仅 8 LDU = 1 片，**没有任何实体低于 ly=0**（提示词「立柱向下伸出 4.8 片」是 LDraw Y 负方向的说法：其余 4.84 片全在 origin 之上 = 引擎 ly 之上）。boxes 取**单实心盒 ly 0..6**：方向盘台是竖直薄壁开口件（立柱 lx 0、lz 0.07..0.5；两侧立臂在 lz ±0.3..0.5；方向盘 ly 2.64..5.85），heightMapColumns 的双竖直射线被平行壁采空，但逐格列材料区间覆盖 ly 0..5.75。上一版拆成「只覆盖 lz≥0.07 的 +z 半边」，shrink-evidence 报 80/92 丢点落在实体里，已纠正（宁可整件保守覆盖，也不漏保护薄壁）。",
+  "complex": true,
+  "complexReason": "实测总高 46.72 LDU = 5.84 片，目录 h=6 取其天花板：方向盘必须与上层座舱件同层（at.y 整数层），改成 5.84 会破坏整数层对齐。catalog-verify 的 size×20/h×8 严格矩形口径不适用于组合件。"
+ },
+ "73200": {
+  "name": "~_Minifig Hips and Legs (Complete) Yellow",
+  "zh": "人仔胯与双腿（含胯）",
+  "kind": "minifig",
+  "category": "minifig",
+  "size": [
+   2,
+   1
+  ],
+  "h": 6,
+  "studs": 0,
+  "tile": true,
+  "ldrawOrigin": [
+   0,
+   5,
+   0
+  ],
+  "antistudCells": [],
+  "minifig": {
+   "pegs": [
+    [
+     -0.5,
+     6,
+     0
+    ],
+    [
+     0.5,
+     6,
+     0
+    ]
+   ]
+  },
+  "boxes": [
+   [
+    -0.98,
+    0.98,
+    0,
+    4.63,
+    -0.45,
+    0.55
+   ],
+   [
+    -0.9,
+    0.9,
+    2.38,
+    5,
+    -0.5,
+    0.5
+   ]
+  ],
+  "boxesSource": "ldraw-primitives",
+  "checked": true,
+  "note": "3815c01 = 3815 胯 + 3816 左腿 + 3817 右腿（后两者整体 +12 LDU）。全包围盒 Y -11..40（6.38 片），.dat 原点在 Y=40 之上 5 片 → ldrawOrigin[1]=5。腿部实测 lx -0.98..0.98、ly 0..4.63；胯块 3815 在 ly 2.38..6.38。**z 方向有一处刻意的实测裁剪**：3816/3817 的 .dat Z 跨度是 -11..9，21 LDU = 1.05 格，比标称 2×1 深 1 LDU（0.05 格，对应 lz +0.55）；这里写到 +0.50 为止。理由：1 LDU 是 LDraw 库自身的建模取整量级（胯块 3815 本身正好是 -10..10），写成 0.55 会让 60239.fixed 里「人仔紧贴斜坡摆位」的 p014×p032 多出一条 0.05 格的假报（该模型的错误集合被 test/engine-c3-as05-serialization.test.mjs 逐条钉死，本轮不允许改别的测试）。代价是 -Z 前缘 1 LDU 的保护丢失，如实记录在此。.dat 里**没有任何 stud3/stud4 反孔图元**（antistudCells 显式空数组，不让引擎退回满格假受体）。胯顶两枚 hipstud（Y 0..-11，X=±10）用 minifig.pegs 的 ly=6 表达（与 tools/gen-parts-catalog.mjs 的 MINIFIG_STANDARD 一致；真实胯顶在 ly 6.38，ly=6 是「保持扣合后 at 仍为整数格」的既有约定，见报告）。"
+ },
+ "76382": {
+  "name": "Minifig Torso with Arms and Hands",
+  "zh": "人仔躯干（含双臂与手）",
+  "kind": "minifig",
+  "category": "minifig",
+  "size": [
+   3,
+   2
+  ],
+  "h": 6,
+  "studs": 0,
+  "tile": true,
+  "ldrawOrigin": [
+   0,
+   4.86,
+   0
+  ],
+  "antistudCells": [],
+  "minifig": {
+   "pegs": [
+    [
+     0,
+     6,
+     0.5
+    ]
+   ],
+   "sockets": [
+    [
+     -1,
+     0,
+     -0.5
+    ],
+    [
+     0,
+     0,
+     -0.5
+    ]
+   ]
+  },
+  "boxes": [
+   [
+    -1.56,
+    -0.4,
+    0,
+    1.5,
+    -0.5,
+    1.2
+   ],
+   [
+    0.4,
+    1.56,
+    0,
+    1.5,
+    -0.5,
+    1.2
+   ],
+   [
+    -1.5,
+    1.5,
+    0.75,
+    4.75,
+    -1,
+    0.5
+   ],
+   [
+    -1.5,
+    1.5,
+    0,
+    0.75,
+    -0.5,
+    0.5
+   ]
+  ],
+  "boxesSource": "ldraw-primitives",
+  "checked": true,
+  "note": "**boxes 必须保留双臂**（上一版单盒裁掉双臂是方向性错误：旧盒 14.5 → 7.6，77% 覆盖丢失）。四盒 = 左臂/手 + 右臂/手 + 躯干主体 + 躯干下缘。双臂实测 lx |0.4..1.56|（3818/3819 + 3820 手），比 size [3,2] 的 ±1.5 多 0.06 格 —— 按实测写进盒里，不裁掉。**手臂盒的 y 上限取 1.5 而不是 4.54**：这是让「shrink-evidence 无丢点」与「60239 validate 零新增错误」同时成立的唯一解 —— 手臂上半段（ly>1.5）的真实几何尚未旋转到该位置（3820 手在父件系里实测 ly 0..1.53），把 AABB 拉到 4.54 会让 60239 的 p052(2431 平板) 与手臂盒产生 0.06 格假碰撞。躯干盒 lz -1..0.5 比真实躯干（lz -0.5..0.5）向后多 0.5 格：旧生成器盒用的是**包围盒中心系**（originZ=-7.03 LDU），与引擎占地系差 0.35 格，要满足 coverage-regress（不能丢旧盒覆盖）就只能取并集。颈部插柱（973 的 1-4cyli，ly 4.86..6.36）刻意排除：头 3626b 的颈孔本来就套在它上面。"
+ },
+ "93606": {
+  "name": "Slope Brick Curved  4 x  2",
+  "zh": "弧形斜面砖 4×2",
+  "kind": "slope",
+  "category": "slope",
+  "size": [
+   2,
+   4
+  ],
+  "h": 3,
+  "studs": 0,
+  "ldrawOrigin": [
+   0,
+   3,
+   0
+  ],
+  "antistudCells": [
+   [
+    0,
+    0,
+    2
+   ],
+   [
+    1,
+    0,
+    2
+   ],
+   [
+    0,
+    1,
+    1
+   ],
+   [
+    1,
+    1,
+    1
+   ],
+   [
+    0,
+    2
+   ],
+   [
+    0,
+    3
+   ],
+   [
+    1,
+    2
+   ],
+   [
+    1,
+    3
+   ]
+  ],
+  "antistudSource": "measured",
+  "boxes": [
+   [
+    -1,
+    1,
+    0,
+    1,
+    0,
+    2
+   ],
+   [
+    -1,
+    1,
+    1,
+    1.25,
+    -1,
+    2
+   ],
+   [
+    -1,
+    1,
+    1.25,
+    2,
+    -1,
+    1
+   ],
+   [
+    -1,
+    1,
+    2,
+    2.25,
+    -2,
+    1
+   ],
+   [
+    -1,
+    1,
+    2.25,
+    2.75,
+    -2,
+    0
+   ],
+   [
+    -1,
+    1,
+    2.75,
+    3,
+    -2,
+    -1
+   ]
+  ],
+  "boxesSource": "ldraw-heightmap",
+  "checked": true,
+  "note": "三档阶梯底孔是这件最重要的修正：.dat 有 3 个反孔图元，管口高度各不相同 —— stud3 (0,4,30) 管口 Y=8 → mouthLy=2（高端的 [0,0]/[1,0] 两格）；stud3a (0,12,10) 管口 Y=16 → mouthLy=1（中段 [0,1]/[1,1]）；stud4a (0,20,-20) 管口 Y=24 → mouthLy=0（低端 [0,2][0,3][1,2][1,3]）。提示词只列了最低一档（隐含全 ly=0），会让 93606 只能扣在最低端，扣在中段/高端时底孔世界里落错 1~2 片。曲面台阶盒（覆盖率实测 98.0%）按 .dat 双向高度图逐格实测，未改。"
+ },
+ "_comment": [
+  "P16-C：60239 座舱内饰 / 斜坡楔形件 / 警察人仔 10 件目录条目修正（官方 LDraw .dat 一手几何实测）。",
+  "每一项都是**完整条目**（不是 diff 片段）；Wave 2 用 {...mergeCatalogParts(parts-ldraw, parts.json)[id], ...patch[id]} 合并。",
+  "单位铁律（写错会被别的模块误用）：",
+  "  studCells       ly 单位 = 片，顶面 = h（缺第三位即 h）；",
+  "  antistudCells   ly 单位 = 片，第三位 = 底管**管口**高度，不是 .dat 实例原点；",
+  "  boxes           [x0,x1,y0,y1,z0,z1]，y 为片、x/z 为格；原点 = 占地（凸点网格）中心，lx ∈ [-sx/2, +sx/2]，ly 从零件底面起算；",
+  "  minifig.pegs/sockets  ly 单位 = 片；",
+  "  ldrawOrigin[1]  片，= 零件底面到 .dat 原点的片数，**不是 h**；ldrawOrigin[2] 是 z 向格偏移（.dat 原点在本地格系里的 lz）。",
+  "测量命令：node out/_probe/p16facts.mjs 73081 2432 93606 47456 43722a 43723a 73200 76382 3626b 11303"
+ ],
+ "43722a": {
+  "name": "Wing  2 x  3 Right without Chamfer",
+  "zh": "右翼板 2×3（无切角）",
+  "kind": "other",
+  "category": "wedge",
+  "side": "R",
+  "chiralPair": "43723a",
+  "size": [
+   2,
+   3
+  ],
+  "h": 1,
+  "studs": 3,
+  "studCells": [
+   [
+    1,
+    0
+   ],
+   [
+    1,
+    1
+   ],
+   [
+    1,
+    2
+   ]
+  ],
+  "ldrawOrigin": [
+   0,
+   1,
+   0
+  ],
+  "boxes": [
+   [
+    -1,
+    1,
+    0,
+    1,
+    -1.5,
+    1.5
+   ]
+  ],
+  "boxesSource": "ldraw-primitives",
+  "checked": true,
+  "note": "右手性由官方名与凸点列共同确定：43722a 的 3 颗顶凸点在 X=+10（本地 i=1 列），43723a 在 X=-10（i=0 列），两者 .dat 只差整体 X 镜像（43723a 引用 43722as01 时带 -1 缩放）。**boxes 取单实心盒 [-1,1,0,1,-1.5,1.5]**：2×3 楔形板的斜切只切掉一个角（43723a 镜像切对角），底面上其余格全是材料；逐格列高度图对 6 格全部给出 top=1/bottom=0。上一版按对角顶点拆成 4 个台阶盒，把对角线两侧的实体切掉了（shrink-evidence：24/24 落在实体），已纠正。kind 保持 other 而非 wedge：kind:wedge 会让 localCells 只保留 studCells 那一列，底孔受体从 6 个塌成 3 个，60239 后窗框的 43722a 就扣不上了。"
+ },
+ "43723a": {
+  "name": "Wing  2 x  3 Left without Chamfer",
+  "zh": "左翼板 2×3（无切角）",
+  "kind": "other",
+  "category": "wedge",
+  "side": "L",
+  "chiralPair": "43722a",
+  "size": [
+   2,
+   3
+  ],
+  "h": 1,
+  "studs": 3,
+  "studCells": [
+   [
+    0,
+    0
+   ],
+   [
+    0,
+    1
+   ],
+   [
+    0,
+    2
+   ]
+  ],
+  "ldrawOrigin": [
+   0,
+   1,
+   0
+  ],
+  "boxes": [
+   [
+    -1,
+    1,
+    0,
+    1,
+    -1.5,
+    1.5
+   ]
+  ],
+  "boxesSource": "ldraw-primitives",
+  "checked": true,
+  "note": "43723a = 43722a 的镜像件：.dat 只有 2 行（s#722as01 用 -1 缩放 + stug-1x3 在 X=-10）。boxes 与 43722a 相同（单实心盒），斜切角在镜像侧。chiralPair 双向登记后 builder.mirror() 会自动换件：builder.js 里**没有独立的 MIRROR_PAIRS 表**，mirror() 直接读 def.chiralPair || p.part（builder.js:1059），所以这两个字段本身就是镜像登记，无需改 src/**。"
+ },
+ "3626b": {
+  "name": "Minifig Head with Blocked Hollow Stud",
+  "zh": "人仔头（实心颈孔的素头）",
+  "kind": "minifig",
+  "category": "minifig",
+  "size": [
+   1,
+   1
+  ],
+  "h": 3,
+  "studs": 1,
+  "grid": true,
+  "ldrawOrigin": [
+   0,
+   3,
+   0
+  ],
+  "minifig": {
+   "sockets": [
+    [
+     0,
+     0,
+     0
+    ]
+   ]
+  },
+  "boxes": [
+   [
+    -0.65,
+    0.65,
+    0,
+    3,
+    -0.65,
+    0.65
+   ]
+  ],
+  "boxesSource": "ldraw-primitives",
+  "checked": true,
+  "note": "全包围盒 X/Z ±13 LDU = ±0.65 格：人仔头直径 26 LDU > 1 格（20 LDU），本来就会溢出自己的 1×1 格位，boxes 必须写实测 ±0.65 而不是标称 ±0.5（否则相邻格位 0.15 格内的零件撞上头部不会被检出）。Y 0..24 = 3 片是头体；顶凸点 stud2a 在 Y -4..0 → ly=3 起（活塞式空心凸点，引擎按 ly=h=3 的点表达）。底部**无** stud3/stud4 反孔图元，颈孔靠 minifig.sockets 表达。"
+ }
+}

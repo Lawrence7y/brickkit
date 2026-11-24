@@ -1,0 +1,21 @@
+[
+  {
+    "spec": "brickkit-asset-override@2",
+    "partId": "60478",
+    "baseRevision": "r1-curated",
+    "recordedAt": "2026-11-13T12:00:00.000Z",
+    "recordedBy": "worker_m1_1/F04",
+    "reason": "Plate 1 x 2 with Handle on End 多盒分解：基板与端头把柄分离",
+    "fields": {
+      "collision": {
+        "units": "ldu",
+        "shape": "boxes",
+        "state": "measured",
+        "boxes": [
+          [0, 20, 0, 8, 0, 40],
+          [2, 18, 0, 8, 40, 46]
+        ]
+      }
+    }
+  }
+]

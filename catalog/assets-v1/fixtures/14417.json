@@ -1,0 +1,20 @@
+[
+  {
+    "interfaceId": "cball#2",
+    "childPartId": "14418",
+    "mate": "positive",
+    "evidenceRef": "catalog/assets-v1/fixtures/14417.json#cball#2:positive-14418",
+    "recordedAt": "2026-11-13T00:00:00.000Z",
+    "recordedBy": "special-connectors-hardening",
+    "note": "正例：14418（Plate 1 x 2 with Socket）卡进 14417 的球头（cball#2），真实候选引擎必须出解（count>=1）"
+  },
+  {
+    "interfaceId": "cball#2",
+    "childPartId": "3024",
+    "mate": "negative",
+    "evidenceRef": "catalog/assets-v1/fixtures/14417.json#cball#2:negative-3024",
+    "recordedAt": "2026-11-13T00:00:00.000Z",
+    "recordedBy": "special-connectors-hardening",
+    "note": "反例：普通板 3024 底孔无法扣进 14417 的侧伸球头，真实候选引擎必须拒配（count=0，unsupported-connector ball/antistud）"
+  }
+]

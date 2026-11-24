@@ -1,0 +1,33 @@
+[
+  {
+    "caseId": "P1-59900-in-bowl",
+    "base": { "partId": "4740", "at": [14, 0, 5] },
+    "subject": { "partId": "59900", "at": [14.5, 1, 5.5] },
+    "expect": "no-overlap",
+    "evidenceRef": "catalog/assets-v1/fixtures-collision/4740.json#P1-59900-in-bowl",
+    "recordedAt": "2026-11-08T00:00:00.000Z",
+    "recordedBy": "catalog-migration/S2",
+    "note": "正例：59900 经 4740 中央凸点连接器扣合立于碗内（与 examples/60239.brick.json p165/p166 完全同参摆位）。4740 生效覆盖盒（overrides/4740.json，LDU 角点帧）换算回世界帧后，与 59900 的 core.partBoxes 真实世界盒必须零重叠——这是覆盖条目存在的目的，必须真实执行（执行器为资产层盒比较器 src/core/assets-v1/collision-fixtures.js，core 引擎不读覆盖盒）"
+  },
+  {
+    "caseId": "N1-3001-through-dish",
+    "base": { "partId": "4740", "at": [0, 0, 0] },
+    "subject": { "partId": "3001", "at": [-1, 0, 0] },
+    "expect": "overlap",
+    "evidenceRef": "catalog/assets-v1/fixtures-collision/4740.json#N1-3001-through-dish",
+    "recordedAt": "2026-11-08T00:00:00.000Z",
+    "recordedBy": "catalog-migration/S2",
+    "note": "反例：3001 与 4740 同层实体共位（水平侵入碟体占用区）→ 生效覆盖盒必须报重叠。防止「把代理掏空到位」的假阴性后门：内腔留空只豁免碗内空腔，实体外壁/锥坡/碟沿不得消失"
+  },
+  {
+    "caseId": "N2-3001-through-dish-engine-pin",
+    "base": { "partId": "4740", "at": [0, 0, 0] },
+    "subject": { "partId": "3001", "at": [-1, 0, 0] },
+    "expect": "overlap",
+    "executor": "core-partboxes",
+    "evidenceRef": "catalog/assets-v1/fixtures-collision/4740.json#N2-3001-through-dish-engine-pin",
+    "recordedAt": "2026-11-08T00:00:00.000Z",
+    "recordedBy": "catalog-migration/S2",
+    "note": "反例（引擎口径回归钉）：同一 3001 共位摆位，4740 用 core 目录自有盒（partBoxes 单盒，不应用覆盖）与 3001 引擎盒比对仍必须报重叠——钉住 core 引擎行为未被资产覆盖迁移悄悄改变（C2 未做，引擎口径不变）"
+  }
+]

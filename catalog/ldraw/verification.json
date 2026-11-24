@@ -1,7 +1,7 @@
 {
-  "generatedAt": "2026-11-03T12:23:07.667Z",
+  "generatedAt": "2026-11-24T03:52:24.664Z",
   "governedBy": {
-    "curatedParts": 198,
+    "curatedParts": 216,
     "strictAuto": false
   },
   "note": "status 说明见 src/ldraw/ldraw.js verifyPart：height-error / side-face-mismatch / side-count-mismatch / side-faces-missing 是目录手写定义与官方几何的硬冲突（精选目录一律 ok=false）；stud-offset = 官方几何含顶部凸点 +4 LDU；round-profile = 圆盘件（wheel）的 h 是外径取整片数、官方 bbox 是轴向厚度，属口径差异而非写错；protrudes/smaller = 实体超出/小于网格占位（信息性）。自动提取件的 h 由包围盒反推，默认不计硬错误。",
@@ -200,6 +200,7 @@
       "11089",
       "11090",
       "11272",
+      "11303",
       "11455",
       "11476",
       "11478",
@@ -604,7 +605,9 @@
       "72853",
       "72869",
       "72892",
+      "73081",
       "73129",
+      "73200",
       "73507",
       "73763",
       "73825",
@@ -622,6 +625,7 @@
       "76289",
       "76307",
       "76324",
+      "76382",
       "76385",
       "76389",
       "76421",
@@ -5737,10 +5741,11 @@
     },
     {
       "id": "2432",
-      "zh": "",
+      "zh": "带把手 1×2 光板",
       "officialDesc": "Tile  1 x  2 with Handle",
       "status": "match",
       "flags": [],
+      "handWritten": true,
       "expected": {
         "x": 40,
         "y": 32,
@@ -25692,7 +25697,7 @@
     },
     {
       "id": "11208",
-      "zh": "六幅螺栓轮辋 14×9.9",
+      "zh": "六幅螺栓轮辋 10×14",
       "officialDesc": "Wheel Rim 10 x 14 with Fake Bolts and  6 Spokes",
       "status": "protrudes",
       "flags": [
@@ -25715,7 +25720,7 @@
     },
     {
       "id": "11209",
-      "zh": "低断面赛车轮胎 14×4",
+      "zh": "低断面赛车轮胎 10/32×14",
       "officialDesc": "Tyre 10/ 32 x 14",
       "status": "protrudes",
       "flags": [
@@ -26094,7 +26099,7 @@
     },
     {
       "id": "11303",
-      "zh": "",
+      "zh": "人仔帽（短拱檐、顶部销孔）",
       "officialDesc": "Minifig Cap with Short Arched Peak with Seams and Top Pin Hole",
       "status": "height-error",
       "flags": [
@@ -26102,6 +26107,8 @@
         "smaller",
         "protrudes"
       ],
+      "handWritten": true,
+      "featureExplained": true,
       "expected": {
         "x": 40,
         "y": 16,
@@ -27806,10 +27813,11 @@
     },
     {
       "id": "15207",
-      "zh": "",
+      "zh": "薄壁护板 1×4×1",
       "officialDesc": "Panel  1 x  4 x  1 with Rounded Corners, Thin Wall",
       "status": "match",
       "flags": [],
+      "handWritten": true,
       "expected": {
         "x": 80,
         "y": 24,
@@ -29507,13 +29515,14 @@
     },
     {
       "id": "18892",
-      "zh": "",
+      "zh": "2×4 带 2×2 凹槽轮轴砖",
       "officialDesc": "Brick  2 x  4 with  2 x  2 x  0.667 Cutout and 2 Wheel Pins",
       "status": "protrudes",
       "flags": [
         "stud-offset",
         "protrudes"
       ],
+      "handWritten": true,
       "expected": {
         "x": 80,
         "y": 24,
@@ -31381,12 +31390,13 @@
     },
     {
       "id": "22889",
-      "zh": "",
+      "zh": "双倒斜砖 6×2（中空，车体凹槽）",
       "officialDesc": "Slope Brick 45  6 x  2 Double Inverted with Open Centre",
       "status": "stud-offset",
       "flags": [
         "stud-offset"
       ],
+      "handWritten": true,
       "expected": {
         "x": 40,
         "y": 24,
@@ -33366,10 +33376,11 @@
     },
     {
       "id": "27263",
-      "zh": "",
+      "zh": "切角L形光面板 2×2",
       "officialDesc": "Tile  2 x  2 Corner without Corner",
       "status": "match",
       "flags": [],
+      "handWritten": true,
       "expected": {
         "x": 40,
         "y": 8,
@@ -33651,10 +33662,11 @@
     },
     {
       "id": "28324",
-      "zh": "",
+      "zh": "汽车底盘 4×12",
       "officialDesc": "Car Base  4 x 12 x  0.667 with Side Flanges",
       "status": "match",
       "flags": [],
+      "handWritten": true,
       "expected": {
         "x": 240,
         "y": 24,
@@ -49697,13 +49709,14 @@
     },
     {
       "id": "47456",
-      "zh": "",
+      "zh": "弧形斜面砖 2×3×2/3（带鳍与 2 凸点）",
       "officialDesc": "Slope Brick Curved  2 x  3 x 0.667 with Fin and 2 Top Studs",
       "status": "smaller",
       "flags": [
         "stud-offset",
         "smaller"
       ],
+      "handWritten": true,
       "expected": {
         "x": 40,
         "y": 16,
@@ -52922,13 +52935,14 @@
     },
     {
       "id": "52107",
-      "zh": "",
+      "zh": "双侧凸点砖 1×2",
       "officialDesc": "Brick  1 x  2 with Studs on Sides",
       "status": "protrudes",
       "flags": [
         "stud-offset",
         "protrudes"
       ],
+      "handWritten": true,
       "expected": {
         "x": 40,
         "y": 24,
@@ -55198,12 +55212,13 @@
     },
     {
       "id": "57783",
-      "zh": "",
+      "zh": "汽车倾斜风挡 3×4×1⅓",
       "officialDesc": "Windscreen  3 x  4 x  1.333",
       "status": "stud-offset",
       "flags": [
         "stud-offset"
       ],
+      "handWritten": true,
       "expected": {
         "x": 80,
         "y": 32,
@@ -63174,12 +63189,14 @@
     },
     {
       "id": "73081",
-      "zh": "",
+      "zh": "方向盘台（含方向盘）",
       "officialDesc": "~_Car Steering Stand and Wheel Black (Obsolete)",
       "status": "height-error",
       "flags": [
         "height-error"
       ],
+      "handWritten": true,
+      "featureExplained": true,
       "expected": {
         "x": 40,
         "y": 48,
@@ -63288,7 +63305,7 @@
     },
     {
       "id": "73200",
-      "zh": "",
+      "zh": "人仔胯与双腿（含胯）",
       "officialDesc": "~_Minifig Hips and Legs (Complete) Yellow (Obsolete)",
       "status": "height-error",
       "flags": [
@@ -63296,6 +63313,8 @@
         "smaller",
         "protrudes"
       ],
+      "handWritten": true,
+      "featureExplained": true,
       "expected": {
         "x": 40,
         "y": 48,
@@ -64692,7 +64711,7 @@
     },
     {
       "id": "76382",
-      "zh": "",
+      "zh": "人仔躯干（含双臂与手）",
       "officialDesc": "Minifig Torso with Arms and Hands",
       "status": "height-error",
       "flags": [
@@ -64700,6 +64719,8 @@
         "protrudes",
         "smaller"
       ],
+      "handWritten": true,
+      "featureExplained": true,
       "expected": {
         "x": 60,
         "y": 48,
@@ -68002,13 +68023,14 @@
     },
     {
       "id": "87609",
-      "zh": "",
+      "zh": "单侧四凸点加高板 2×6×0.667",
       "officialDesc": "Plate  2 x  6 x  0.667 with Four Studs On Side and Four Raised",
       "status": "protrudes",
       "flags": [
         "stud-offset",
         "protrudes"
       ],
+      "handWritten": true,
       "expected": {
         "x": 120,
         "y": 16,
@@ -71524,10 +71546,11 @@
     },
     {
       "id": "93606",
-      "zh": "",
+      "zh": "弧形斜面砖 4×2",
       "officialDesc": "Slope Brick Curved  4 x  2",
       "status": "match",
       "flags": [],
+      "handWritten": true,
       "expected": {
         "x": 40,
         "y": 24,
@@ -79053,7 +79076,7 @@
     },
     {
       "id": "3626b",
-      "zh": "",
+      "zh": "人仔头（实心颈孔的素头）",
       "officialDesc": "Minifig Head with Blocked Hollow Stud",
       "status": "protrudes",
       "flags": [
@@ -79061,6 +79084,7 @@
         "protrudes",
         "protrudes"
       ],
+      "handWritten": true,
       "expected": {
         "x": 20,
         "y": 24,
@@ -81270,12 +81294,13 @@
     },
     {
       "id": "43722a",
-      "zh": "",
+      "zh": "右翼板 2×3（无切角）",
       "officialDesc": "Wing  2 x  3 Right without Chamfer",
       "status": "stud-offset",
       "flags": [
         "stud-offset"
       ],
+      "handWritten": true,
       "expected": {
         "x": 40,
         "y": 8,
@@ -81310,12 +81335,13 @@
     },
     {
       "id": "43723a",
-      "zh": "",
+      "zh": "左翼板 2×3（无切角）",
       "officialDesc": "Wing  2 x  3 Left without Chamfer",
       "status": "stud-offset",
       "flags": [
         "stud-offset"
       ],
+      "handWritten": true,
       "expected": {
         "x": 40,
         "y": 8,

@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "1.0.0",
+  "schemaVersion": "1.1.0",
   "partId": "43722",
   "revision": "r1-curated",
   "aliases": [],
@@ -9,7 +9,7 @@
   "source": {
     "kind": "catalog-entry",
     "ref": "catalog/parts.json",
-    "sha256": "5c804020d1e491b7b282eb31c4b174ba0472ba2e02d4fcbf8f3d29448c6684fb",
+    "sha256": "9b2fb20f59921809d343f9d6fe0c5ca8078fcd74722b3f9802b5d0fec583ddf3",
     "license": "CC BY 2.0",
     "licenseUrl": "https://library.ldraw.org/license",
     "extractor": "assets-v1/build-definition@1",
@@ -76,22 +76,38 @@
     "state": "inferred",
     "boxes": [
       [
-        0,
+        20,
         40,
         0,
         8,
         0,
         60
+      ],
+      [
+        0,
+        20,
+        0,
+        8,
+        0,
+        20
+      ],
+      [
+        10,
+        20,
+        0,
+        8,
+        20,
+        40
       ]
     ],
     "evidence": {
       "grade": "inferred",
       "method": "按 kind/size/h 单盒推导",
-      "recordedAt": "2026-11-03T12:08:23.776Z",
+      "recordedAt": "2026-11-21T09:50:44.637Z",
       "recordedBy": "assets-v1/build-definition"
     }
   },
-  "connectorCount": 11,
+  "connectorCount": 7,
   "connectorGroups": [
     {
       "t": "antistud",
@@ -109,46 +125,25 @@
           0
         ],
         [
-          10,
-          0,
           30,
+          0,
+          10,
           1,
           1
         ],
         [
-          10,
+          30,
           0,
-          50,
+          30,
           1,
           2
         ],
         [
           30,
           0,
-          10,
-          1,
-          3
-        ],
-        [
-          30,
-          0,
-          30,
-          1,
-          4
-        ],
-        [
-          30,
-          0,
           50,
           1,
-          5
-        ],
-        [
-          20,
-          0,
-          30,
-          1,
-          6
+          3
         ]
       ]
     },
@@ -161,32 +156,25 @@
       "mp": "stud-antistud-v1",
       "items": [
         [
-          10,
+          30,
           8,
           10,
           0,
           0
         ],
         [
-          10,
+          30,
           8,
           30,
           0,
           1
         ],
         [
-          10,
-          8,
-          50,
-          0,
-          2
-        ],
-        [
           30,
           8,
           50,
           0,
-          3
+          2
         ]
       ]
     }
@@ -204,10 +192,15 @@
     },
     "assemble": {
       "state": "measured",
-      "verifiedConnectorTypes": [
+      "connectorTypes": [
         "stud",
         "antistud"
       ],
+      "placeableConnectorTypes": [
+        "stud",
+        "antistud"
+      ],
+      "verifiedConnectorTypes": [],
       "note": "连接器由 .dat/目录实测生成，尚未跑配对夹具，除已列入 fixture 的类型外不得宣称 verified"
     }
   },
@@ -217,9 +210,9 @@
     "evidenceRefs": [
       "catalog/ldraw/parts/43722.dat"
     ],
-    "recordedAt": "2026-11-03T12:08:23.776Z",
+    "recordedAt": "2026-11-21T09:50:44.637Z",
     "recordedBy": "assets-v1/build-definition"
   },
   "_buildWarnings": [],
-  "contentHash": "339b32deeea42ef324c08f913c4546cb7e73108fbbcd09c6f0bfece4f1eab969"
+  "contentHash": "6178da13c1ca8c50f2dab2c68491aba7b2ec38942fea9afb834c3bb3aa00cf3e"
 }

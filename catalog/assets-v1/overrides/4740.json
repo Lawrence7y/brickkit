@@ -1,40 +1,1410 @@
 [
   {
+    "spec": "brickkit-asset-override@2",
     "partId": "4740",
     "baseRevision": "r1-curated",
+    "supersedes": {
+      "archive": "overrides/_archive/4740.TaskA-2026-10-26.json",
+      "sha256": "540d1b1a7b9a7b2fc53279f10079d461251b0d7e4e1e2ffe7225b3d478767d16",
+      "author": "A/TaskA-2026-10-26",
+      "recordedAt": "2026-10-26T00:00:00.000Z",
+      "reason": "单位双轨（P6）归一 + 几何重测：旧 9 盒为手工分解，与官方网格实体严重不符（方案 §1.2：四种候选换算下 79.4%–98.5% 实体未覆盖，盒顶 16 LDU 超官方总高 12 LDU），仅单位换算不能收编，须按官方 .dat 重测重分解"
+    },
     "fields": {
       "collision": {
+        "units": "ldu",
         "shape": "boxes",
         "state": "measured",
         "boxes": [
-          [0, 2, 0, 0.5, 0, 2],
-          [0, 2, 0.5, 0.75, 0, 0.6],
-          [0, 2, 0.5, 0.75, 1.4, 2],
-          [0, 0.6, 0.5, 0.75, 0.6, 1.4],
-          [1.4, 2, 0.5, 0.75, 0.6, 1.4],
-          [0, 0.6, 0.75, 2, 0.6, 1.4],
-          [1.4, 2, 0.75, 2, 0.6, 1.4],
-          [0.6, 1.4, 0.75, 2, 0.6, 0.8],
-          [0.6, 1.4, 0.75, 2, 1.2, 1.4]
+          [
+            9,
+            31,
+            0,
+            2,
+            24,
+            31
+          ],
+          [
+            9,
+            31,
+            0,
+            2,
+            9,
+            16
+          ],
+          [
+            24,
+            31,
+            0,
+            2,
+            16,
+            24
+          ],
+          [
+            9,
+            16,
+            0,
+            2,
+            16,
+            24
+          ],
+          [
+            16,
+            18,
+            0,
+            2,
+            16,
+            18
+          ],
+          [
+            22,
+            24,
+            0,
+            2,
+            16,
+            18
+          ],
+          [
+            22,
+            24,
+            0,
+            2,
+            22,
+            24
+          ],
+          [
+            16,
+            18,
+            0,
+            2,
+            22,
+            24
+          ],
+          [
+            4,
+            36,
+            2,
+            4,
+            24,
+            36
+          ],
+          [
+            4,
+            36,
+            2,
+            4,
+            4,
+            16
+          ],
+          [
+            24,
+            36,
+            2,
+            4,
+            16,
+            24
+          ],
+          [
+            4,
+            16,
+            2,
+            4,
+            16,
+            24
+          ],
+          [
+            16,
+            18,
+            2,
+            4,
+            16,
+            18
+          ],
+          [
+            22,
+            24,
+            2,
+            4,
+            16,
+            18
+          ],
+          [
+            22,
+            24,
+            2,
+            4,
+            22,
+            24
+          ],
+          [
+            16,
+            18,
+            2,
+            4,
+            22,
+            24
+          ],
+          [
+            1,
+            39,
+            4,
+            5,
+            31,
+            39
+          ],
+          [
+            1,
+            39,
+            4,
+            5,
+            1,
+            9
+          ],
+          [
+            31,
+            39,
+            4,
+            5,
+            9,
+            31
+          ],
+          [
+            1,
+            9,
+            4,
+            5,
+            9,
+            31
+          ],
+          [
+            9,
+            13,
+            4,
+            5,
+            9,
+            13
+          ],
+          [
+            27,
+            31,
+            4,
+            5,
+            9,
+            13
+          ],
+          [
+            27,
+            31,
+            4,
+            5,
+            27,
+            31
+          ],
+          [
+            9,
+            13,
+            4,
+            5,
+            27,
+            31
+          ],
+          [
+            0,
+            40,
+            5,
+            6,
+            33,
+            40
+          ],
+          [
+            0,
+            40,
+            5,
+            6,
+            0,
+            7
+          ],
+          [
+            33,
+            40,
+            5,
+            6,
+            7,
+            33
+          ],
+          [
+            0,
+            7,
+            5,
+            6,
+            7,
+            33
+          ],
+          [
+            7,
+            11,
+            5,
+            6,
+            7,
+            11
+          ],
+          [
+            29,
+            33,
+            5,
+            6,
+            7,
+            11
+          ],
+          [
+            29,
+            33,
+            5,
+            6,
+            29,
+            33
+          ],
+          [
+            7,
+            11,
+            5,
+            6,
+            29,
+            33
+          ],
+          [
+            0,
+            40,
+            6,
+            8,
+            36,
+            40
+          ],
+          [
+            0,
+            40,
+            6,
+            8,
+            0,
+            4
+          ],
+          [
+            36,
+            40,
+            6,
+            8,
+            4,
+            36
+          ],
+          [
+            0,
+            4,
+            6,
+            8,
+            4,
+            36
+          ],
+          [
+            4,
+            9,
+            6,
+            8,
+            4,
+            9
+          ],
+          [
+            31,
+            36,
+            6,
+            8,
+            4,
+            9
+          ],
+          [
+            31,
+            36,
+            6,
+            8,
+            31,
+            36
+          ],
+          [
+            4,
+            9,
+            6,
+            8,
+            31,
+            36
+          ],
+          [
+            12,
+            28,
+            4,
+            8,
+            24,
+            28
+          ],
+          [
+            12,
+            28,
+            4,
+            8,
+            12,
+            16
+          ],
+          [
+            24,
+            28,
+            4,
+            8,
+            16,
+            24
+          ],
+          [
+            12,
+            16,
+            4,
+            8,
+            16,
+            24
+          ]
         ],
         "evidence": {
           "grade": "measured",
-          "method": "按官方 4740.dat 实测 bbox（x/z ±20 LDU，y -4..8 LDU）与 Inverted Dish 凹面朝上结构分解：底环 + 外壁 + 内环，中央留空（内腔可放 1×1 件）。坐标单位：x/z 为格，y 为片。",
-          "evidenceRefs": ["catalog/ldraw/parts/4740.dat"],
-          "recordedBy": "A/TaskA-2026-10-26"
+          "method": "按官方 4740.dat 图元解析重测：外壁锥坡 r6@0→r20@5.6、r20 直壁至碟沿 y8；漏斗内腔开口朝上（r20@8→r16@5.8→r8@2.7）；毂环 r6..8@2.7..4；中孔 r4@0..2.7；中央套筒 stud4a y4..8 外 r8。量化为 6 环带 × (方环 4 边盒 + 对角补盒) 的 44 盒（LDU 角点帧），逐盒采样证据见 evidence.mesh.perBox；生成/复核工具 tools/catalog-migration-4740-measure.mjs（--check 可逐位复现）",
+          "evidenceRefs": [
+            "catalog/ldraw/parts/4740.dat",
+            "catalog/ldraw/parts/s/4740s01.dat",
+            "catalog/ldraw/verification.json#4740"
+          ],
+          "mesh": {
+            "method": "官方 .dat 图元解析（src/ldraw/ldraw.js trianglesFromText + bboxFromText，512 三角形，bbox 与 catalog/ldraw/verification.json 4740 一致）；实体判定用竖直射线奇偶 + 命中高度 1e-4 LDU 聚类（消除三角化对角边同面双命中），1 LDU 半整数网格全量采样 40×40×8；与解析面方程（外壁锥坡/腔面锥/直壁，见各 band note）互为印证。盒集为解析设计的量化（整数 LDU），采样只做证据不反推设计。",
+            "sampler": {
+              "stepLdu": 1,
+              "offsetHalfLdu": true,
+              "clusterEpsLdu": 0.0001,
+              "frame": "C（LDU 角点，轴 (20,20)），y 基面=零件格底（板0）"
+            },
+            "solidSamples": 3412,
+            "materialCoverage": 0.9812,
+            "voidInsideBoxesFraction": 0.3839,
+            "coverageNote": "材质覆盖 3348/3412=0.9812；残余未覆盖为弧线量化缝隙（对角补盒后仍剩 ~1.9%，宽 1–3 LDU 的弧旁细条，属保守方向的镜像：宁可少盖弧旁材质也不吃漏斗内腔）。盒内虚空占比为方环/圆环量化的保守过覆盖。",
+            "perBox": [
+              {
+                "id": "A-N",
+                "box": [
+                  9,
+                  31,
+                  0,
+                  2,
+                  24,
+                  31
+                ],
+                "band": "A",
+                "solidSamples": 140,
+                "samples": 308,
+                "solidFraction": 0.455,
+                "prims": [
+                  "catalog/ldraw/parts/4740.dat#L24",
+                  "catalog/ldraw/parts/s/4740s01.dat#L17"
+                ],
+                "note": "方环边盒"
+              },
+              {
+                "id": "A-S",
+                "box": [
+                  9,
+                  31,
+                  0,
+                  2,
+                  9,
+                  16
+                ],
+                "band": "A",
+                "solidSamples": 140,
+                "samples": 308,
+                "solidFraction": 0.455,
+                "prims": [
+                  "catalog/ldraw/parts/4740.dat#L24",
+                  "catalog/ldraw/parts/s/4740s01.dat#L17"
+                ],
+                "note": "方环边盒"
+              },
+              {
+                "id": "A-E",
+                "box": [
+                  24,
+                  31,
+                  0,
+                  2,
+                  16,
+                  24
+                ],
+                "band": "A",
+                "solidSamples": 82,
+                "samples": 112,
+                "solidFraction": 0.732,
+                "prims": [
+                  "catalog/ldraw/parts/4740.dat#L24",
+                  "catalog/ldraw/parts/s/4740s01.dat#L17"
+                ],
+                "note": "方环边盒"
+              },
+              {
+                "id": "A-W",
+                "box": [
+                  9,
+                  16,
+                  0,
+                  2,
+                  16,
+                  24
+                ],
+                "band": "A",
+                "solidSamples": 82,
+                "samples": 112,
+                "solidFraction": 0.732,
+                "prims": [
+                  "catalog/ldraw/parts/4740.dat#L24",
+                  "catalog/ldraw/parts/s/4740s01.dat#L17"
+                ],
+                "note": "方环边盒"
+              },
+              {
+                "id": "A-SW",
+                "box": [
+                  16,
+                  18,
+                  0,
+                  2,
+                  16,
+                  18
+                ],
+                "band": "A",
+                "solidSamples": 6,
+                "samples": 8,
+                "solidFraction": 0.75,
+                "prims": [
+                  "catalog/ldraw/parts/4740.dat#L24",
+                  "catalog/ldraw/parts/s/4740s01.dat#L17"
+                ],
+                "note": "方环边盒"
+              },
+              {
+                "id": "A-SE",
+                "box": [
+                  22,
+                  24,
+                  0,
+                  2,
+                  16,
+                  18
+                ],
+                "band": "A",
+                "solidSamples": 6,
+                "samples": 8,
+                "solidFraction": 0.75,
+                "prims": [
+                  "catalog/ldraw/parts/4740.dat#L24",
+                  "catalog/ldraw/parts/s/4740s01.dat#L17"
+                ],
+                "note": "方环边盒"
+              },
+              {
+                "id": "A-NE",
+                "box": [
+                  22,
+                  24,
+                  0,
+                  2,
+                  22,
+                  24
+                ],
+                "band": "A",
+                "solidSamples": 6,
+                "samples": 8,
+                "solidFraction": 0.75,
+                "prims": [
+                  "catalog/ldraw/parts/4740.dat#L24",
+                  "catalog/ldraw/parts/s/4740s01.dat#L17"
+                ],
+                "note": "方环边盒"
+              },
+              {
+                "id": "A-NW",
+                "box": [
+                  16,
+                  18,
+                  0,
+                  2,
+                  22,
+                  24
+                ],
+                "band": "A",
+                "solidSamples": 6,
+                "samples": 8,
+                "solidFraction": 0.75,
+                "prims": [
+                  "catalog/ldraw/parts/4740.dat#L24",
+                  "catalog/ldraw/parts/s/4740s01.dat#L17"
+                ],
+                "note": "方环边盒"
+              },
+              {
+                "id": "B-N",
+                "box": [
+                  4,
+                  36,
+                  2,
+                  4,
+                  24,
+                  36
+                ],
+                "band": "B",
+                "solidSamples": 420,
+                "samples": 768,
+                "solidFraction": 0.547,
+                "prims": [
+                  "catalog/ldraw/parts/4740.dat#L24",
+                  "catalog/ldraw/parts/4740.dat#L25",
+                  "catalog/ldraw/parts/4740.dat#L26",
+                  "catalog/ldraw/parts/s/4740s01.dat#L19",
+                  "catalog/ldraw/parts/s/4740s01.dat#L20"
+                ],
+                "note": "方环边盒"
+              },
+              {
+                "id": "B-S",
+                "box": [
+                  4,
+                  36,
+                  2,
+                  4,
+                  4,
+                  16
+                ],
+                "band": "B",
+                "solidSamples": 420,
+                "samples": 768,
+                "solidFraction": 0.547,
+                "prims": [
+                  "catalog/ldraw/parts/4740.dat#L24",
+                  "catalog/ldraw/parts/4740.dat#L25",
+                  "catalog/ldraw/parts/4740.dat#L26",
+                  "catalog/ldraw/parts/s/4740s01.dat#L19",
+                  "catalog/ldraw/parts/s/4740s01.dat#L20"
+                ],
+                "note": "方环边盒"
+              },
+              {
+                "id": "B-E",
+                "box": [
+                  24,
+                  36,
+                  2,
+                  4,
+                  16,
+                  24
+                ],
+                "band": "B",
+                "solidSamples": 146,
+                "samples": 192,
+                "solidFraction": 0.76,
+                "prims": [
+                  "catalog/ldraw/parts/4740.dat#L24",
+                  "catalog/ldraw/parts/4740.dat#L25",
+                  "catalog/ldraw/parts/4740.dat#L26",
+                  "catalog/ldraw/parts/s/4740s01.dat#L19",
+                  "catalog/ldraw/parts/s/4740s01.dat#L20"
+                ],
+                "note": "方环边盒"
+              },
+              {
+                "id": "B-W",
+                "box": [
+                  4,
+                  16,
+                  2,
+                  4,
+                  16,
+                  24
+                ],
+                "band": "B",
+                "solidSamples": 146,
+                "samples": 192,
+                "solidFraction": 0.76,
+                "prims": [
+                  "catalog/ldraw/parts/4740.dat#L24",
+                  "catalog/ldraw/parts/4740.dat#L25",
+                  "catalog/ldraw/parts/4740.dat#L26",
+                  "catalog/ldraw/parts/s/4740s01.dat#L19",
+                  "catalog/ldraw/parts/s/4740s01.dat#L20"
+                ],
+                "note": "方环边盒"
+              },
+              {
+                "id": "B-SW",
+                "box": [
+                  16,
+                  18,
+                  2,
+                  4,
+                  16,
+                  18
+                ],
+                "band": "B",
+                "solidSamples": 3,
+                "samples": 8,
+                "solidFraction": 0.375,
+                "prims": [
+                  "catalog/ldraw/parts/4740.dat#L24",
+                  "catalog/ldraw/parts/4740.dat#L25",
+                  "catalog/ldraw/parts/4740.dat#L26",
+                  "catalog/ldraw/parts/s/4740s01.dat#L19",
+                  "catalog/ldraw/parts/s/4740s01.dat#L20"
+                ],
+                "note": "方环边盒"
+              },
+              {
+                "id": "B-SE",
+                "box": [
+                  22,
+                  24,
+                  2,
+                  4,
+                  16,
+                  18
+                ],
+                "band": "B",
+                "solidSamples": 3,
+                "samples": 8,
+                "solidFraction": 0.375,
+                "prims": [
+                  "catalog/ldraw/parts/4740.dat#L24",
+                  "catalog/ldraw/parts/4740.dat#L25",
+                  "catalog/ldraw/parts/4740.dat#L26",
+                  "catalog/ldraw/parts/s/4740s01.dat#L19",
+                  "catalog/ldraw/parts/s/4740s01.dat#L20"
+                ],
+                "note": "方环边盒"
+              },
+              {
+                "id": "B-NE",
+                "box": [
+                  22,
+                  24,
+                  2,
+                  4,
+                  22,
+                  24
+                ],
+                "band": "B",
+                "solidSamples": 3,
+                "samples": 8,
+                "solidFraction": 0.375,
+                "prims": [
+                  "catalog/ldraw/parts/4740.dat#L24",
+                  "catalog/ldraw/parts/4740.dat#L25",
+                  "catalog/ldraw/parts/4740.dat#L26",
+                  "catalog/ldraw/parts/s/4740s01.dat#L19",
+                  "catalog/ldraw/parts/s/4740s01.dat#L20"
+                ],
+                "note": "方环边盒"
+              },
+              {
+                "id": "B-NW",
+                "box": [
+                  16,
+                  18,
+                  2,
+                  4,
+                  22,
+                  24
+                ],
+                "band": "B",
+                "solidSamples": 3,
+                "samples": 8,
+                "solidFraction": 0.375,
+                "prims": [
+                  "catalog/ldraw/parts/4740.dat#L24",
+                  "catalog/ldraw/parts/4740.dat#L25",
+                  "catalog/ldraw/parts/4740.dat#L26",
+                  "catalog/ldraw/parts/s/4740s01.dat#L19",
+                  "catalog/ldraw/parts/s/4740s01.dat#L20"
+                ],
+                "note": "方环边盒"
+              },
+              {
+                "id": "C1-N",
+                "box": [
+                  1,
+                  39,
+                  4,
+                  5,
+                  31,
+                  39
+                ],
+                "band": "C1",
+                "solidSamples": 124,
+                "samples": 304,
+                "solidFraction": 0.408,
+                "prims": [
+                  "catalog/ldraw/parts/4740.dat#L25",
+                  "catalog/ldraw/parts/4740.dat#L26",
+                  "catalog/ldraw/parts/s/4740s01.dat#L26"
+                ],
+                "note": "方环边盒"
+              },
+              {
+                "id": "C1-S",
+                "box": [
+                  1,
+                  39,
+                  4,
+                  5,
+                  1,
+                  9
+                ],
+                "band": "C1",
+                "solidSamples": 124,
+                "samples": 304,
+                "solidFraction": 0.408,
+                "prims": [
+                  "catalog/ldraw/parts/4740.dat#L25",
+                  "catalog/ldraw/parts/4740.dat#L26",
+                  "catalog/ldraw/parts/s/4740s01.dat#L26"
+                ],
+                "note": "方环边盒"
+              },
+              {
+                "id": "C1-E",
+                "box": [
+                  31,
+                  39,
+                  4,
+                  5,
+                  9,
+                  31
+                ],
+                "band": "C1",
+                "solidSamples": 112,
+                "samples": 176,
+                "solidFraction": 0.636,
+                "prims": [
+                  "catalog/ldraw/parts/4740.dat#L25",
+                  "catalog/ldraw/parts/4740.dat#L26",
+                  "catalog/ldraw/parts/s/4740s01.dat#L26"
+                ],
+                "note": "方环边盒"
+              },
+              {
+                "id": "C1-W",
+                "box": [
+                  1,
+                  9,
+                  4,
+                  5,
+                  9,
+                  31
+                ],
+                "band": "C1",
+                "solidSamples": 112,
+                "samples": 176,
+                "solidFraction": 0.636,
+                "prims": [
+                  "catalog/ldraw/parts/4740.dat#L25",
+                  "catalog/ldraw/parts/4740.dat#L26",
+                  "catalog/ldraw/parts/s/4740s01.dat#L26"
+                ],
+                "note": "方环边盒"
+              },
+              {
+                "id": "C1-SW",
+                "box": [
+                  9,
+                  13,
+                  4,
+                  5,
+                  9,
+                  13
+                ],
+                "band": "C1",
+                "solidSamples": 10,
+                "samples": 16,
+                "solidFraction": 0.625,
+                "prims": [
+                  "catalog/ldraw/parts/4740.dat#L25",
+                  "catalog/ldraw/parts/4740.dat#L26",
+                  "catalog/ldraw/parts/s/4740s01.dat#L26"
+                ],
+                "note": "方环边盒"
+              },
+              {
+                "id": "C1-SE",
+                "box": [
+                  27,
+                  31,
+                  4,
+                  5,
+                  9,
+                  13
+                ],
+                "band": "C1",
+                "solidSamples": 10,
+                "samples": 16,
+                "solidFraction": 0.625,
+                "prims": [
+                  "catalog/ldraw/parts/4740.dat#L25",
+                  "catalog/ldraw/parts/4740.dat#L26",
+                  "catalog/ldraw/parts/s/4740s01.dat#L26"
+                ],
+                "note": "方环边盒"
+              },
+              {
+                "id": "C1-NE",
+                "box": [
+                  27,
+                  31,
+                  4,
+                  5,
+                  27,
+                  31
+                ],
+                "band": "C1",
+                "solidSamples": 10,
+                "samples": 16,
+                "solidFraction": 0.625,
+                "prims": [
+                  "catalog/ldraw/parts/4740.dat#L25",
+                  "catalog/ldraw/parts/4740.dat#L26",
+                  "catalog/ldraw/parts/s/4740s01.dat#L26"
+                ],
+                "note": "方环边盒"
+              },
+              {
+                "id": "C1-NW",
+                "box": [
+                  9,
+                  13,
+                  4,
+                  5,
+                  27,
+                  31
+                ],
+                "band": "C1",
+                "solidSamples": 10,
+                "samples": 16,
+                "solidFraction": 0.625,
+                "prims": [
+                  "catalog/ldraw/parts/4740.dat#L25",
+                  "catalog/ldraw/parts/4740.dat#L26",
+                  "catalog/ldraw/parts/s/4740s01.dat#L26"
+                ],
+                "note": "方环边盒"
+              },
+              {
+                "id": "C2-N",
+                "box": [
+                  0,
+                  40,
+                  5,
+                  6,
+                  33,
+                  40
+                ],
+                "band": "C2",
+                "solidSamples": 112,
+                "samples": 280,
+                "solidFraction": 0.4,
+                "prims": [
+                  "catalog/ldraw/parts/4740.dat#L26",
+                  "catalog/ldraw/parts/s/4740s01.dat#L15",
+                  "catalog/ldraw/parts/s/4740s01.dat#L26"
+                ],
+                "note": "方环边盒"
+              },
+              {
+                "id": "C2-S",
+                "box": [
+                  0,
+                  40,
+                  5,
+                  6,
+                  0,
+                  7
+                ],
+                "band": "C2",
+                "solidSamples": 112,
+                "samples": 280,
+                "solidFraction": 0.4,
+                "prims": [
+                  "catalog/ldraw/parts/4740.dat#L26",
+                  "catalog/ldraw/parts/s/4740s01.dat#L15",
+                  "catalog/ldraw/parts/s/4740s01.dat#L26"
+                ],
+                "note": "方环边盒"
+              },
+              {
+                "id": "C2-E",
+                "box": [
+                  33,
+                  40,
+                  5,
+                  6,
+                  7,
+                  33
+                ],
+                "band": "C2",
+                "solidSamples": 110,
+                "samples": 182,
+                "solidFraction": 0.604,
+                "prims": [
+                  "catalog/ldraw/parts/4740.dat#L26",
+                  "catalog/ldraw/parts/s/4740s01.dat#L15",
+                  "catalog/ldraw/parts/s/4740s01.dat#L26"
+                ],
+                "note": "方环边盒"
+              },
+              {
+                "id": "C2-W",
+                "box": [
+                  0,
+                  7,
+                  5,
+                  6,
+                  7,
+                  33
+                ],
+                "band": "C2",
+                "solidSamples": 110,
+                "samples": 182,
+                "solidFraction": 0.604,
+                "prims": [
+                  "catalog/ldraw/parts/4740.dat#L26",
+                  "catalog/ldraw/parts/s/4740s01.dat#L15",
+                  "catalog/ldraw/parts/s/4740s01.dat#L26"
+                ],
+                "note": "方环边盒"
+              },
+              {
+                "id": "C2-SW",
+                "box": [
+                  7,
+                  11,
+                  5,
+                  6,
+                  7,
+                  11
+                ],
+                "band": "C2",
+                "solidSamples": 10,
+                "samples": 16,
+                "solidFraction": 0.625,
+                "prims": [
+                  "catalog/ldraw/parts/4740.dat#L26",
+                  "catalog/ldraw/parts/s/4740s01.dat#L15",
+                  "catalog/ldraw/parts/s/4740s01.dat#L26"
+                ],
+                "note": "方环边盒"
+              },
+              {
+                "id": "C2-SE",
+                "box": [
+                  29,
+                  33,
+                  5,
+                  6,
+                  7,
+                  11
+                ],
+                "band": "C2",
+                "solidSamples": 10,
+                "samples": 16,
+                "solidFraction": 0.625,
+                "prims": [
+                  "catalog/ldraw/parts/4740.dat#L26",
+                  "catalog/ldraw/parts/s/4740s01.dat#L15",
+                  "catalog/ldraw/parts/s/4740s01.dat#L26"
+                ],
+                "note": "方环边盒"
+              },
+              {
+                "id": "C2-NE",
+                "box": [
+                  29,
+                  33,
+                  5,
+                  6,
+                  29,
+                  33
+                ],
+                "band": "C2",
+                "solidSamples": 10,
+                "samples": 16,
+                "solidFraction": 0.625,
+                "prims": [
+                  "catalog/ldraw/parts/4740.dat#L26",
+                  "catalog/ldraw/parts/s/4740s01.dat#L15",
+                  "catalog/ldraw/parts/s/4740s01.dat#L26"
+                ],
+                "note": "方环边盒"
+              },
+              {
+                "id": "C2-NW",
+                "box": [
+                  7,
+                  11,
+                  5,
+                  6,
+                  29,
+                  33
+                ],
+                "band": "C2",
+                "solidSamples": 10,
+                "samples": 16,
+                "solidFraction": 0.625,
+                "prims": [
+                  "catalog/ldraw/parts/4740.dat#L26",
+                  "catalog/ldraw/parts/s/4740s01.dat#L15",
+                  "catalog/ldraw/parts/s/4740s01.dat#L26"
+                ],
+                "note": "方环边盒"
+              },
+              {
+                "id": "D-N",
+                "box": [
+                  0,
+                  40,
+                  6,
+                  8,
+                  36,
+                  40
+                ],
+                "band": "D",
+                "solidSamples": 76,
+                "samples": 320,
+                "solidFraction": 0.237,
+                "prims": [
+                  "catalog/ldraw/parts/s/4740s01.dat#L15",
+                  "catalog/ldraw/parts/s/4740s01.dat#L28"
+                ],
+                "note": "方环边盒"
+              },
+              {
+                "id": "D-S",
+                "box": [
+                  0,
+                  40,
+                  6,
+                  8,
+                  0,
+                  4
+                ],
+                "band": "D",
+                "solidSamples": 76,
+                "samples": 320,
+                "solidFraction": 0.237,
+                "prims": [
+                  "catalog/ldraw/parts/s/4740s01.dat#L15",
+                  "catalog/ldraw/parts/s/4740s01.dat#L28"
+                ],
+                "note": "方环边盒"
+              },
+              {
+                "id": "D-E",
+                "box": [
+                  36,
+                  40,
+                  6,
+                  8,
+                  4,
+                  36
+                ],
+                "band": "D",
+                "solidSamples": 76,
+                "samples": 256,
+                "solidFraction": 0.297,
+                "prims": [
+                  "catalog/ldraw/parts/s/4740s01.dat#L15",
+                  "catalog/ldraw/parts/s/4740s01.dat#L28"
+                ],
+                "note": "方环边盒"
+              },
+              {
+                "id": "D-W",
+                "box": [
+                  0,
+                  4,
+                  6,
+                  8,
+                  4,
+                  36
+                ],
+                "band": "D",
+                "solidSamples": 76,
+                "samples": 256,
+                "solidFraction": 0.297,
+                "prims": [
+                  "catalog/ldraw/parts/s/4740s01.dat#L15",
+                  "catalog/ldraw/parts/s/4740s01.dat#L28"
+                ],
+                "note": "方环边盒"
+              },
+              {
+                "id": "D-SW",
+                "box": [
+                  4,
+                  9,
+                  6,
+                  8,
+                  4,
+                  9
+                ],
+                "band": "D",
+                "solidSamples": 21,
+                "samples": 50,
+                "solidFraction": 0.42,
+                "prims": [
+                  "catalog/ldraw/parts/s/4740s01.dat#L15",
+                  "catalog/ldraw/parts/s/4740s01.dat#L28"
+                ],
+                "note": "方环边盒"
+              },
+              {
+                "id": "D-SE",
+                "box": [
+                  31,
+                  36,
+                  6,
+                  8,
+                  4,
+                  9
+                ],
+                "band": "D",
+                "solidSamples": 21,
+                "samples": 50,
+                "solidFraction": 0.42,
+                "prims": [
+                  "catalog/ldraw/parts/s/4740s01.dat#L15",
+                  "catalog/ldraw/parts/s/4740s01.dat#L28"
+                ],
+                "note": "方环边盒"
+              },
+              {
+                "id": "D-NE",
+                "box": [
+                  31,
+                  36,
+                  6,
+                  8,
+                  31,
+                  36
+                ],
+                "band": "D",
+                "solidSamples": 21,
+                "samples": 50,
+                "solidFraction": 0.42,
+                "prims": [
+                  "catalog/ldraw/parts/s/4740s01.dat#L15",
+                  "catalog/ldraw/parts/s/4740s01.dat#L28"
+                ],
+                "note": "方环边盒"
+              },
+              {
+                "id": "D-NW",
+                "box": [
+                  4,
+                  9,
+                  6,
+                  8,
+                  31,
+                  36
+                ],
+                "band": "D",
+                "solidSamples": 21,
+                "samples": 50,
+                "solidFraction": 0.42,
+                "prims": [
+                  "catalog/ldraw/parts/s/4740s01.dat#L15",
+                  "catalog/ldraw/parts/s/4740s01.dat#L28"
+                ],
+                "note": "方环边盒"
+              },
+              {
+                "id": "S-N",
+                "box": [
+                  12,
+                  28,
+                  4,
+                  8,
+                  24,
+                  28
+                ],
+                "band": "S",
+                "solidSamples": 104,
+                "samples": 256,
+                "solidFraction": 0.406,
+                "prims": [
+                  "catalog/ldraw/parts/s/4740s01.dat#L13",
+                  "catalog/ldraw/parts/s/4740s01.dat#L19"
+                ],
+                "note": "方环边盒"
+              },
+              {
+                "id": "S-S",
+                "box": [
+                  12,
+                  28,
+                  4,
+                  8,
+                  12,
+                  16
+                ],
+                "band": "S",
+                "solidSamples": 104,
+                "samples": 256,
+                "solidFraction": 0.406,
+                "prims": [
+                  "catalog/ldraw/parts/s/4740s01.dat#L13",
+                  "catalog/ldraw/parts/s/4740s01.dat#L19"
+                ],
+                "note": "方环边盒"
+              },
+              {
+                "id": "S-E",
+                "box": [
+                  24,
+                  28,
+                  4,
+                  8,
+                  16,
+                  24
+                ],
+                "band": "S",
+                "solidSamples": 72,
+                "samples": 128,
+                "solidFraction": 0.563,
+                "prims": [
+                  "catalog/ldraw/parts/s/4740s01.dat#L13",
+                  "catalog/ldraw/parts/s/4740s01.dat#L19"
+                ],
+                "note": "方环边盒"
+              },
+              {
+                "id": "S-W",
+                "box": [
+                  12,
+                  16,
+                  4,
+                  8,
+                  16,
+                  24
+                ],
+                "band": "S",
+                "solidSamples": 72,
+                "samples": 128,
+                "solidFraction": 0.563,
+                "prims": [
+                  "catalog/ldraw/parts/s/4740s01.dat#L13",
+                  "catalog/ldraw/parts/s/4740s01.dat#L19"
+                ],
+                "note": "方环边盒"
+              }
+            ],
+            "bands": [
+              {
+                "id": "A",
+                "yLdu": [
+                  0,
+                  2
+                ],
+                "ringLdu": [
+                  4,
+                  11
+                ],
+                "diagonalBoxes": true,
+                "note": "底锥坡下段：外壁 r=6+2.5y（0→11 @2），中孔 r=4；证据 4740.dat#24（con1 下半）+ s/4740s01.dat#17（INVERTNEXT cyli r4）"
+              },
+              {
+                "id": "B",
+                "yLdu": [
+                  2,
+                  4
+                ],
+                "ringLdu": [
+                  4,
+                  16
+                ],
+                "diagonalBoxes": true,
+                "note": "底锥坡上段+毂环：外壁 r=11→16，毂环 r6..8@2.7..4 并入（内孔 r4..6 一并覆盖属保守，该区为封闭细腔）；证据 4740.dat#24/25/26 + s/4740s01.dat#17/19/20/24"
+              },
+              {
+                "id": "C1",
+                "yLdu": [
+                  4,
+                  5
+                ],
+                "ringLdu": [
+                  11,
+                  19
+                ],
+                "diagonalBoxes": true,
+                "note": "锥腔段：外壁 r=16@4→18.5@5，腔面 r_c1(y)=8+2.581(y−2.7)（11.35@4→13.16@5）；证据 4740.dat#25/26 + s/4740s01.dat#26（INVERTNEXT con1）"
+              },
+              {
+                "id": "C2",
+                "yLdu": [
+                  5,
+                  6
+                ],
+                "ringLdu": [
+                  13,
+                  20
+                ],
+                "diagonalBoxes": true,
+                "note": "锥腔顶段+直壁起点：外壁 18.5→20@5.6 接 r20 直壁，腔面 13.16@5→15.48@5.6；证据 4740.dat#26 + s/4740s01.dat#15/26"
+              },
+              {
+                "id": "D",
+                "yLdu": [
+                  6,
+                  8
+                ],
+                "ringLdu": [
+                  16,
+                  20
+                ],
+                "diagonalBoxes": true,
+                "note": "漏斗沿：内面 r_f(y)=16+1.667(y−5.6)（16.67@6→20@8 刀口沿），外壁 r=20；证据 s/4740s01.dat#15/28（INVERTNEXT con4）"
+              },
+              {
+                "id": "S",
+                "yLdu": [
+                  4,
+                  8
+                ],
+                "ringLdu": [
+                  4,
+                  8
+                ],
+                "diagonalBoxes": false,
+                "note": "中央套筒（stud4a y4..8，外 r8，孔 r≈6.4 按实心环覆盖属保守，孔<4 区留空）；证据 s/4740s01.dat#13/19。对角区实测 0 实体（采样 0/16），不生成对角补盒"
+              }
+            ],
+            "limitations": [
+              "底面安装管（s/4740s01.dat#L12 stud2a，y −4..0 LDU）不入代理：引擎把零件放在整数格底平面，安装管插入下方凸点空间是合法堆叠；若建模为实体会让 4740 与其下板的合法安装误报 overlap。与引擎既有单盒口径（y 0..8）一致，属显式降维而非漏测。",
+              "套筒孔（r≈6.4）与毂环内孔（r4..6@2.7..4）按保守过覆盖处理（建模为环带实心），宁多报不漏报。",
+              "弧线量化残余：对角补盒后仍有 ~1.9% 材质采样点未被覆盖（1–3 LDU 弧旁细条），direction 偏「少盖」——如需绝对保守可把各带内半径再内缩 ⌊a/√2⌋−1，代价是吃掉更多漏斗内腔（未采用，见 coverageNote）。",
+              "盒级正反例的真实执行在 catalog/assets-v1/fixtures-collision/4740.json（资产层盒比较器）；core 引擎不读覆盖盒（C2 边界），N2 引擎口径回归钉由 core.validate 以引擎自有单盒口径执行。"
+            ]
+          },
+          "recordedAt": "2026-11-08T00:00:00.000Z",
+          "recordedBy": "catalog-migration/S2"
         }
       }
     },
-    "reason": "60239 的雪糕筒 59900（1×1×3）合法坐在 4740 内腔里，但目录单实心盒把内腔也算成实心，导致 3 处 overlap 假阳性。官方 .dat bbox 显示该件是 Inverted Dish（凹面朝上、内部空腔），必须多盒分解才能表达。仅改碰撞盒，不改尺寸、接口、渲染。",
-    "verification": {
-      "fixtures": [
-        "59900 放进 4740 内腔 → 不再误报 overlap（60239 p002/p003, p004/p005）",
-        "4740 与相邻 3001 共占同一空间 → 仍报 overlap（未放宽）"
-      ],
-      "positiveCases": 1,
-      "negativeCases": 1
-    },
-    "author": "A/TaskA-2026-10-26",
-    "recordedAt": "2026-10-26T00:00:00.000Z"
+    "reason": "59900（Cone 1x1 with Stop）经 4740 中央凸点扣合立于碗内腔（60239 p165/p166 同参摆位），目录单实心盒把内腔算成实心。旧 9 盒手工分解与官方实体不符（supersedes.reason），本期按官方 .dat 重测重分解并完成 P6 单位归一（格/片 → LDU 角点帧）。仅改碰撞盒，不改尺寸、接口、渲染。正反例真实执行：fixtures/4740.json（接口配对）与 fixtures-collision/4740.json（盒级 P1/N1）。",
+    "author": "catalog-migration/S2",
+    "recordedAt": "2026-11-08T00:00:00.000Z"
   }
 ]
