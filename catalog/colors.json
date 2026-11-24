@@ -48,6 +48,11 @@
       "zh": "白",
       "hex": "#F4F4F4"
     },
+    "18": {
+      "name": "Light Yellow",
+      "zh": "浅黄",
+      "hex": "#FFD67F"
+    },
     "19": {
       "name": "Tan",
       "zh": "沙色",
@@ -119,6 +124,12 @@
       "hex": "#FCFCFC",
       "alpha": 0.35
     },
+    "57": {
+      "name": "Trans Orange",
+      "zh": "透明橙",
+      "hex": "#F08F1C",
+      "alpha": 0.5
+    },
     "70": {
       "name": "Reddish Brown",
       "zh": "红棕",
@@ -179,6 +190,11 @@
       "zh": "深红",
       "hex": "#720012"
     },
+    "322": {
+      "name": "Medium Azure",
+      "zh": "中天蓝",
+      "hex": "#68C3E2"
+    },
     "378": {
       "name": "Sand Green",
       "zh": "沙绿",
@@ -188,6 +204,11 @@
       "name": "Dark Orange",
       "zh": "深橙",
       "hex": "#91501C"
+    },
+    "494": {
+      "name": "Electric Contact Alloy",
+      "zh": "电触点合金",
+      "hex": "#D0D0D0"
     }
   }
 }

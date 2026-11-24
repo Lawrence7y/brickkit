@@ -160,7 +160,7 @@ add('3660', 'Slope Brick 45 2 x 2 Inverted', '倒斜面砖 45° 2×2（底面仅
 // ================================================================
 add('11477', 'Slope Curved 2 x 1 No Studs', '弧面斜坡 1×2（高2片，无凸点）', 'cslope', [1, 2], 2, { category: 'cslope', antistudCells: [[0, 0]] });
 add('15068', 'Slope Curved 2 x 2 No Studs', '弧面斜坡 2×2（高2片，无凸点）', 'cslope', [2, 2], 2, { category: 'cslope', antistudCells: [[0, 0], [1, 0]] });
-add('47457', 'Slope Brick Curved 2 x 2 x 2/3 Triple with Two Top Studs', '弧面斜砖 2×2×2/3（高2片）', 'cslope', [2, 2], 2, { backStuds: true, category: 'cslope' });
+add('47457', 'Slope Brick Curved 2 x 2 x 2/3 Triple with Two Top Studs', '弧面斜砖 2×2×2/3（高2片）', 'cslope', [2, 2], 2, { backStuds: true, category: 'cslope', ldrawOrigin: [0, 2, -0.5] });
 add('93273', 'Slope Curved 4 x 1 Double No Studs', '双头弧面斜坡 1×4（高2片）', 'cslope', [1, 4], 2, { category: 'cslope', antistudCells: [[0, 1], [0, 2]] });
 add('61678', 'Slope Brick Curved 4 x 1', '长弧面斜坡 1×4（高3片=1砖）', 'cslope', [1, 4], 3, { category: 'cslope', antistudCells: [[0, 0], [0, 1], [0, 2]] });
 add('6091', 'Brick Curved Top 1 x 2 x 1 1/3', '弧顶砖 1×2（高4片，后排单凸点）', 'cslope', [1, 2], 4, { backStuds: true, category: 'cslope' });
@@ -179,8 +179,8 @@ add('24299', 'Wedge Plate 2 x 2 Left', '左楔形翼板 2×2', 'wedge', [2, 2], 
 add('24307', 'Wedge Plate 2 x 2 Right', '右楔形翼板 2×2', 'wedge', [2, 2], 1, { side: 'R', category: 'wedge' });
 add('43723', 'Wedge Plate 3 x 2 Left', '左楔形翼板 2×3', 'wedge', [2, 3], 1, { side: 'L', category: 'wedge' });
 add('43722', 'Wedge Plate 3 x 2 Right', '右楔形翼板 2×3', 'wedge', [2, 3], 1, { side: 'R', category: 'wedge' });
-add('41770', 'Wedge Plate 4 x 2 Left', '左楔形翼板 2×4', 'wedge', [2, 4], 1, { side: 'L', category: 'wedge', antistudCells: [[0, 0], [0, 1], [0, 2], [0, 3], [1, 0]] });
-add('41769', 'Wedge Plate 4 x 2 Right', '右楔形翼板 2×4', 'wedge', [2, 4], 1, { side: 'R', category: 'wedge', antistudCells: [[0, 0], [0, 1], [0, 2], [0, 3], [1, 3]] });
+add('41770', 'Wedge Plate 4 x 2 Left', '左楔形翼板 2×4', 'wedge', [2, 4], 1, { side: 'L', category: 'wedge', studCells: [[0, 0], [0, 1], [0, 2], [0, 3]], antistudCells: [[0, 0], [0, 1], [0, 2], [0, 3], [1, 0]] });
+add('41769', 'Wedge Plate 4 x 2 Right', '右楔形翼板 2×4', 'wedge', [2, 4], 1, { side: 'R', category: 'wedge', studCells: [[0, 0], [0, 1], [0, 2], [0, 3]], antistudCells: [[0, 0], [0, 1], [0, 2], [0, 3], [1, 3]] });
 add('54384', 'Wedge Plate 6 x 3 Left', '左大楔形机翼 3×6', 'wedge', [3, 6], 1, {
   side: 'L', studs: 9,
   studCells: [[0, 0], [0, 1], [0, 2], [0, 3], [0, 4], [0, 5], [1, 0], [1, 1], [1, 2]],
@@ -232,6 +232,7 @@ add('60470', 'Plate 1 x 2 with Horizontal Clips', '侧边双水平夹板 1×2', 
   category: 'hinge', ldrawOrigin: [0, 1, 0],
   clips: [[-0.5, 0.4, 1, '+z'], [0.5, 0.4, 1, '+z']],
   clipsSource: 'ldraw-clip3（官方 60470a.dat：两个 clip3.dat 位于 (±10, 0, -20) LDU）',
+  boxes: [[-1, 1, 0, 1, -0.5, 0.5], [-0.7, -0.3, 0, 1, 0.5, 1.2], [0.3, 0.7, 0, 1, 0.5, 1.2]],
 });
 add('11476', 'Plate 1 x 2 with Horizontal Clip on Side', '侧边单水平夹板 1×2', 'clip', [2, 1], 1, { singleClip: true, category: 'hinge' });
 add('63868', 'Plate 1 x 2 with Clip on End', '端头单水平夹板 1×2（机翼底孔反扣高频件）', 'clip', [1, 2], 1, { endClip: true, category: 'hinge' });
