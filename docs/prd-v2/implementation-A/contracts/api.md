@@ -80,6 +80,24 @@ import {
   （`override-rejected: baseRevision 不匹配`）。
 - 验证脚本：`out/prd-v2/2026-10-26-a/A/contracts/verify-connector-id-authority.mjs`（8/8 通过）。
 
+### 1.1c 带去重后缀的契约 ID 不解析（已知限制，catalog-semantics 一期文档化）
+
+同零件上位置完全重复的接口（如 12622 的 16 组共面凸点）在 `expandConnectorGroups()` 展开时会得到
+`stud-…-b` / `stud-…-c` 这类**带去重后缀的契约 ID**。该形态的 ID **不被装配编译解析**，这是刻意的显式失败：
+
+- `legacyIndexOf()`（compile.js）的契约 ID 路径按「末 3 段 LDU 位置」回查 core 数组；末段是去重后缀
+  （`-b`/`-c`）时位置解析必然失败并返回 `null` → 编译显式报 `unknown-connector`（不是静默回退）。
+- **为什么不剥后缀按位置兜底**：同位置重复接口剥掉后缀后会全部命中同一段 LDU 位置，按位置 findIndex
+  会**静默误指到第一个**接口——对 `12622` 这类件是错误定位，且无任何报错。短名 `c<kind>#<i>` 路径有
+  legacyIndex 兜底、无歧义，契约 ID 路径没有，故一期选择「不解析 + 诊断点名」。
+- **诊断文案**：`unknown-connector` 消息会点名「带去重后缀的契约 ID 不解析（剥后缀按位置匹配会静默
+  误指同位置第一个接口），请改用引擎短名 `c<kind>#<i>` 或未加后缀的唯一位置 ID」。
+- **产出口径**：`enumerateCandidates` 与动作请求使用短名 `c<kind>#<i>`（candidates.js），fixtures 夹具
+  同口径；两者都不产出带后缀的契约 ID，正常链路不会触发本限制。
+- **二期候选（真解析）**：`compileToLegacy`/`validateAssembly` 增可选 `assetsDir|assetIndex` 参数，经
+  `connectorIdMap()` 的 legacyIndex 精确解析同位置重复接口；改动面为 compile.js 新参数 + 两处透传 +
+  夹具更新，超出「仅此函数」范围，故未入一期。
+
 ### 1.2 装配层 `src/core/assembly-v1/compile.js`
 
 ```js
