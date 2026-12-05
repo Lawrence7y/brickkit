@@ -1043,11 +1043,30 @@ export function measureChain(catalogOrParts, portsIn = null, hip = { id: 'hips',
   return { members, links };
 }
 
+/**
+ * 文本源文件的「行尾无关」sha256：按 UTF-8 解码后把 CRLF 归一化为 LF 再取指纹。
+ *
+ * `catalog/parts.json`、`part-pose.js`、`loader.mjs`、`minifig-cavity-boxes.json`
+ * 这类文本文件归 git `text` 管：仓库内按 LF 存储，Windows 检出（`text=auto` /
+ * `core.autocrlf=true`）后工作区是 CRLF。直接对原始字节取 sha256，同一份提交在两个
+ * 平台上会算出不同指纹，`minifig-collision-covers.json` 冻结的哈希就会在 Windows 上
+ * 假报 `collision-cover-stale`，含人仔的整车（如 `examples/60239`）直接无法 validate。
+ * 与 `src/core/assets-v1/index.js` 的 `normSha` 同口径。
+ *
+ * `.dat` 源不适用：它们由 `.gitattributes` 的 `-text` 钉死为仓库原字节，跨平台稳定，
+ * 仍按原始字节计算（见 `createLdrawReader().sources()` 与下面的 `sourceChanged`）。
+ */
+export function sha256Text(bytes) {
+  const text = Buffer.isBuffer(bytes) ? bytes.toString('utf8') : String(bytes);
+  return createHash('sha256').update(Buffer.from(text.split('\r\n').join('\n'), 'utf8')).digest('hex');
+}
+export const sha256TextFile = (file) => sha256Text(fs.readFileSync(file));
+
 let _cachedCavityBoxes = null, _cachedCavityHash = null, _cachedCollisionCovers = null;
 function loadCavityBoxes() {
   if (!_cachedCavityBoxes) {
     const bytes = fs.readFileSync(path.join(HERE, 'minifig-cavity-boxes.json'));
-    _cachedCavityHash = createHash('sha256').update(bytes).digest('hex');
+    _cachedCavityHash = sha256Text(bytes);
     _cachedCavityBoxes = JSON.parse(bytes);
   }
   return _cachedCavityBoxes;
@@ -1056,11 +1075,12 @@ function loadCollisionCovers() {
   if (!_cachedCollisionCovers) {
     loadCavityBoxes();
     const covers = JSON.parse(fs.readFileSync(path.join(HERE, 'minifig-collision-covers.json'), 'utf8'));
-    const poseHash = createHash('sha256').update(fs.readFileSync(path.join(HERE, 'part-pose.js'))).digest('hex');
-    const builderHash = createHash('sha256').update(fs.readFileSync(path.join(HERE, '..', 'ldraw', 'part-pose.mjs'))).digest('hex');
+    const poseHash = sha256TextFile(path.join(HERE, 'part-pose.js'));
+    const builderHash = sha256TextFile(path.join(HERE, '..', 'ldraw', 'part-pose.mjs'));
+    // `.dat` 碎片按原始字节比对：`.gitattributes` 用 `-text` 钉死其仓库字节，跨平台一致。
     const sourceChanged = (covers.sourceHashes ?? []).some(s => createHash('sha256').update(fs.readFileSync(path.join(REPO_ROOT, s.path))).digest('hex') !== s.sha256);
-    const loaderHash = createHash('sha256').update(fs.readFileSync(path.join(HERE, '..', 'ldraw', 'loader.mjs'))).digest('hex');
-    const catalogHash = createHash('sha256').update(fs.readFileSync(path.join(REPO_ROOT, 'catalog', 'parts.json'))).digest('hex');
+    const loaderHash = sha256TextFile(path.join(HERE, '..', 'ldraw', 'loader.mjs'));
+    const catalogHash = sha256TextFile(path.join(REPO_ROOT, 'catalog', 'parts.json'));
     if (covers.version !== 1 || covers.catalogSourceSha256 !== catalogHash || covers.sourceSha256 !== _cachedCavityHash || covers.poseSourceSha256 !== poseHash || covers.poseBuilderSourceSha256 !== builderHash || covers.meshLoaderSha256 !== loaderHash || sourceChanged) {
       throw new MinifigInterfaceError('collision-cover-stale', '碰撞覆盖资料与材料盒或姿态源不一致，请运行 node tools/build-minifig-collision-covers.mjs 重建');
     }

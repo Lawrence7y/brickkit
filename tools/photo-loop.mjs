@@ -125,6 +125,10 @@ export function stageParamsDigest(ctx, stage) {
                 archetype: pick(opts.archetype),
                 dimsBase: pick(opts.dimsBase),
                 dims: pick(opts.dims),
+                aspectXY: pick(opts.aspectXY),
+                expectedDims: opts.expectedDims && typeof opts.expectedDims === 'object'
+                  ? `${opts.expectedDims.xStuds}x${opts.expectedDims.zStuds}x${opts.expectedDims.yPlates}`
+                  : null,
                 whiteRescue: opts.whiteRescue === true,
               }
               : {};
@@ -255,6 +259,8 @@ function buildRunSummary(stage, result) {
     };
   }
   if (result.reconstruction) out.reconstruction = result.reconstruction;
+  // 量纲验收（scaffold 阶段）：必须进 run.json，否则事后只能从 stdout 里翻
+  if (result.scale) out.scale = result.scale;
   // 脚手架是否真的写进了会话模型：`latestReconstruction()` 靠这个字段区分 adopted / 仅占位。
   if (typeof result.adopted === 'boolean') out.adopted = result.adopted;
   if (result.gate) out.gate = result.gate;
@@ -273,7 +279,8 @@ function nextStageOf(stage, result) {
 /** 写进 run.json 的参数只留安全标量（不回传整份模型/诊断）。 */
 function sanitizeParams(opts) {
   const keep = ['init', 'calibrate', 'render', 'adoptScaffold', 'minValidPhotos', 'maxDegraded', 'exportKinds', 'tenant', 'preset', 'bom',
-    'allowCantileverAdjust', 'allowColorCorrection', 'isolateSafeModules', 'reviseMaxActions', 'cantileverMinDelta', 'allowBomStock'];
+    'allowCantileverAdjust', 'allowColorCorrection', 'isolateSafeModules', 'reviseMaxActions', 'cantileverMinDelta', 'allowBomStock',
+    'dims', 'dimsBase', 'aspectXY', 'archetype', 'scaffoldRefModel', 'expectedDims'];
   const out = {};
   for (const k of keep) {
     const v = opts?.[k];
@@ -410,9 +417,17 @@ export async function runCli(argv = [], {
     photos: opts.photos, photoDir: opts.photoDir,
     opts: {
       init: opts.init, calibrate: opts.calibrate, maxCalibrations: opts.maxCalibrations, render: opts.render,
+      // --init 的覆盖放行旗标：必须进白名单，否则 inspect 永远认为用户没确认，护栏拦死无法重扫
+      forceReinit: opts.forceReinit,
       withScaffold: opts.withScaffold, adoptScaffold: opts.adoptScaffold,
       // scaffold 的构型/尺度/掩膜口径（C 阶段接线：任务参数 → ctx.opts → 固定命令表 → CLI）
       archetype: opts.archetype, dimsBase: opts.dimsBase, dims: opts.dims, whiteRescue: opts.whiteRescue,
+      // `aspectXY` / `expectedDims` 是「绝对尺度自洽」与「量纲验收」的输入，必须过白名单；
+      // 白名单漏一项 = 参数在入口被静默丢弃（--dims 带 -m 被丢就是同一类缺陷）。
+      aspectXY: opts.aspectXY, expectedDims: opts.expectedDims, scaffoldRefModel: opts.scaffoldRefModel,
+      // 清单绑定（P3 holdout 框架）：`--dataset`/`--object-id` 的拦截已在 parseArgs 里做完，
+      // 这里只把「这批尺寸锚来自哪份清单的哪个对象」带进 ctx，供状态与报告复述来源。
+      dataset: opts.dataset, objectId: opts.objectId,
       exportKinds: opts.exportKinds, correctionKeys: opts.correctionKeys, spare: opts.spare,
       minValidPhotos: opts.minValidPhotos, maxDegraded: opts.maxDegraded,
       preset: opts.preset, bom: opts.bom, observations: opts.observations,

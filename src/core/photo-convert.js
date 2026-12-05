@@ -8,10 +8,11 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { rgbaToLab, extractPhotoMask, extractPhotoMaskCached, extractRenderMask, createRenderSession, getModelGeometries, labColorClass, COLOR_CLASS_NAMES, frameClipped, rotatePrepared } from './diff.js';
 import { computeModelSpan, solveDimensions, calibratePoses, computeLayerProfile, classifyLayerShape, filterMainForegroundMask } from './convert/layer-profile.js';
-import { angDist } from './convert/subject.js';
 import { solveToIntegerGrid, analyzePartPositionSymmetry, findFreeStuds, analyzeSeamContinuity, detectCentralHole, pickHoleVerdict, generatePrescriptions } from './convert/seam-symmetry.js';
 import { reconstructFromL4Layers } from './convert/l4-layers.js';
 import { runVisualHullDiagnosis } from './convert/vh-diagnose.js';
+import { parseDimsOverride, evaluateSolvedDimsScale } from './convert/scale-gate.js';
+import { classifyAspectPose, elevationFor, pickPreferredPhoto, aggregatePhotoAspects, ORTHO_ELEVATION_DEG } from './convert/photo-aspects.js';
 
 export { angDist, proposeSubject, initPhotoSet } from './convert/subject.js';
 export { computeModelSpan, solveDimensions, calibratePoses, computeLayerProfile, SHAPE_CANDIDATE_PARTS, SHAPE_LABELS, classifyLayerShape } from './convert/layer-profile.js';
@@ -28,10 +29,14 @@ export async function diagnoseConversion(model, catalog, photoSet, photoDir, opt
   const photos = photoSet?.photos || [];
 
   // 1. 收集对账照片的长宽比信息
+  //    机位分桶的判据与三向聚合规则都在 convert/photo-aspects.js：45°/135° 等斜视照片
+  //    单独进 `obliquePhotos` 组，只有 front/side 真的没有轴向照片时才会被兜底采用，
+  //    并在 `sources.<axis>.source` 里显式标注 `oblique-fallback`（详见该模块头注释）。
   const photoAspects = { sources: {} };
   const frontPhotos = [];
   const sidePhotos = [];
   const topPhotos = [];
+  const obliquePhotos = [];
 
   for (const p of photos) {
     if (p.kind !== 'exterior' && p.kind !== 'top' && p.kind !== 'manual' && p.kind !== 'bottom') continue;
@@ -42,7 +47,9 @@ export async function diagnoseConversion(model, catalog, photoSet, photoDir, opt
 
     const fileBuf = fs.readFileSync(fullPath);
     const az = p.azimuth ?? 0;
-    const el = p.elevation ?? (p.kind === 'top' ? 88 : p.kind === 'bottom' ? -88 : 0);
+    // 俯仰角兜底走 elevationFor（全仓唯一实现，详见 convert/photo-aspects.js）。
+    // 抽掩膜与分类共用同一个 el，避免两套兜底各自处理 null/'' 而漂移。
+    const el = elevationFor(p);
     const whiteRescue = Boolean(p.whiteRescue ?? opts.whiteRescue);
     const symmetricRescue = Boolean(p.symmetricRescue ?? opts.symmetricRescue ?? whiteRescue);
     // 走 diff.js 的照片掩膜缓存：同一张照片在 calibratePoses / scorePair 里会被反复抽掩膜，
@@ -93,58 +100,68 @@ export async function diagnoseConversion(model, catalog, photoSet, photoDir, opt
 
       const item = { photo: p, maskInfo, rawMaskInfo, appliedRot90, isClipped, aspect, bw, bh };
 
-      if (Math.abs(el) >= 70) {
+      // 分类只读机位（方位角/俯仰角），不掺任何掩膜结果：同一张照片的分类
+      // 不因掩膜质量变化，`poseClass` 也能被下游（顶/底筛选、斜视兜底的来源说明）复用。
+      // 直接传上面已算好的 `el`（它已经按 kind 兜过底），不让分类函数再做一次同样的推导——
+      // 两份兜底各写一遍迟早漂移（`null`/`''` 的判定尤其容易只在一处修对）。
+      item.poseClass = classifyAspectPose({ azimuth: az, elevation: el });
+      if (item.poseClass === 'top' || item.poseClass === 'bottom') {
         topPhotos.push(item);
-      } else if (angDist(az, 0) <= 25 || angDist(az, 180) <= 25) {
+      } else if (item.poseClass === 'front') {
         frontPhotos.push(item);
-      } else if (angDist(az, 90) <= 25 || angDist(az, 270) <= 25) {
+      } else if (item.poseClass === 'side') {
         sidePhotos.push(item);
       } else {
-        frontPhotos.push(item);
+        obliquePhotos.push(item);
       }
     }
   }
 
-  // 优选未裁切的照片长宽比
-  const pickBestAspect = (list) => {
-    const unclipped = list.filter((it) => !it.isClipped && !it.maskInfo.degraded);
-    return unclipped[0] || list.find((it) => !it.isClipped) || list[0] || null;
-  };
+  // 代表照片（抽掩膜 / 选正交图用）按 photo.id/file 稳定排序取首张，与「长宽比按数值取中位数」
+  // 是两个口径，详见 photo-aspects.js 的 pickPreferredPhoto。
+  const pickRepresentative = (list) => pickPreferredPhoto(list, { allowOblique: true });
 
-  const bestFront = pickBestAspect(frontPhotos);
-  const bestSide = pickBestAspect(sidePhotos);
-  const bestTop = pickBestAspect(topPhotos);
+  const refFront = pickRepresentative(frontPhotos);
+  const refSide = pickRepresentative(sidePhotos);
+  const refTop = pickRepresentative(topPhotos);
 
-  if (bestFront) {
-    photoAspects.targetXY = bestFront.aspect;
-    photoAspects.sources.xy = { photoId: bestFront.photo.id, clipped: bestFront.isClipped };
-  }
-  if (bestSide) {
-    photoAspects.targetZY = bestSide.aspect;
-    photoAspects.sources.zy = { photoId: bestSide.photo.id, clipped: bestSide.isClipped };
-  }
-  if (bestTop) {
-    photoAspects.targetXZ = bestTop.aspect;
-    photoAspects.sources.xz = { photoId: bestTop.photo.id, clipped: bestTop.isClipped };
-  }
+  // 三向目标比例统一由 aggregatePhotoAspects 产出：front/side 缺失时才允许斜视兜底，
+  // top 永不兜底；每个轴都带 source，避免「斜视量的比例」被当成正交视图的测量值。
+  Object.assign(photoAspects, aggregatePhotoAspects({ frontPhotos, sidePhotos, topPhotos, obliquePhotos }));
 
-  const bottomOrtho = pickBestAspect(topPhotos.filter((it) => (it.photo.elevation ?? 0) <= -70));
-  const topOrtho = pickBestAspect(topPhotos.filter((it) => (it.photo.elevation ?? 0) >= 70));
-  const bestOrthoForXz = (bottomOrtho && !bottomOrtho.maskInfo.degraded ? bottomOrtho : null)
+  // 顶/底正交代表照片：按 `poseClass` 分流，不再直接读 `photo.elevation`——
+  // 阈值 70 只在 ORTHO_ELEVATION_DEG 定义一次，且 kind-only 的照片（无 elevation）
+  // 也能正确归位，不会因为 `elevation ?? 0` 而漏进「既不是 top 也不是 bottom」的空档。
+  const bottomOrtho = pickRepresentative(topPhotos.filter((it) => it.poseClass === 'bottom'));
+  const topOrtho = pickRepresentative(topPhotos.filter((it) => it.poseClass === 'top'));
+  const refOrthoForXz = (bottomOrtho && !bottomOrtho.maskInfo.degraded ? bottomOrtho : null)
     || (topOrtho && !topOrtho.maskInfo.degraded ? topOrtho : null)
-    || (bestTop && !bestTop.maskInfo.degraded ? bestTop : null);
+    || (refTop && !refTop.maskInfo.degraded ? refTop : null);
 
   // 1) 三向包围盒比例反解
   const dimensionSolver = solveDimensions(modelSpan, photoAspects, {
     ...opts,
     base: opts.dimsBase ?? opts.base,
-    orthoMask: opts.orthoMask ?? bestOrthoForXz?.maskInfo ?? null,
+    orthoMask: opts.orthoMask ?? refOrthoForXz?.maskInfo ?? null,
   });
   // 反解结果整理为可直接搭建的整数格尺寸（脚手架生成器的输入）
   const solvedDimensions = solveToIntegerGrid(dimensionSolver, photoAspects);
   if (dimensionSolver?.targets?.base) solvedDimensions.base = dimensionSolver.targets.base;
   if (dimensionSolver?.targets?.baseFallback) solvedDimensions.baseFallback = dimensionSolver.targets.baseFallback;
   if (dimensionSolver?.studPitchEstimate) solvedDimensions.studPitchEstimate = dimensionSolver.studPitchEstimate;
+
+  // 绝对尺寸覆盖：CLI `--dims` / MCP `dims` 声明的是**最终产物尺寸**，必须同时驱动
+  // 反解结果的消费方（Visual Hull 雕刻 + 脚手架计划），否则回包写 10x10x30、产物却是
+  // 4x4x15（见 vh-diagnose.js 头注释里的实测证据）。`solvedDimensions` 本身保持
+  // 「照片反解值」不变——它是诊断证据，不能被用户声明覆写。
+  const dimsOverride = parseDimsOverride(opts.dims);
+
+  // 量纲诊断：用「正交图凸点周期」这条独立绝对尺度锚点校验反解尺寸（只比 X/Z；
+  // 锚点不可用时显式 skipped，不冒充通过）。具体判定在 scale-gate.js，facade 只留一行调用。
+  const scaleDiagnosis = evaluateSolvedDimsScale({
+    solvedDimensions,
+    studPitchEstimate: dimensionSolver?.studPitchEstimate || null,
+  });
 
   // 准备渲染会话
   let session = opts.renderSession || null;
@@ -181,7 +198,11 @@ export async function diagnoseConversion(model, catalog, photoSet, photoDir, opt
   }
 
   // 3) 逐层几何宽度剖面 + 颜色分布差异
-  const refHoriz = bestFront || bestSide;
+  //    refHoriz 是层带剖面唯一的水平参考掩膜，必须有值（否则 bands 全成「无剪影轮廓数据」）。
+  //    front -> side -> oblique 是**有意的兜底链**：斜视现在单独成组，不显式续上会让
+  //    「只有斜视照片的模型集」（如 lantern-photos-gt 的 4 张）丢掉参考掩膜。
+  //    它是代表照片（按 id/file 排序取首张），不是长宽比——增删同组照片或改文件名都可能换人。
+  const refHoriz = refFront || refSide || pickRepresentative(obliquePhotos);
   let frontRenderMask = null;
   if (session) {
     try {
@@ -214,9 +235,11 @@ export async function diagnoseConversion(model, catalog, photoSet, photoDir, opt
   });
 
   // 4.5) 顶/底正交图的中央孔洞与 4 重旋转对称检测（脚手架据此决定是否留中央空腔）
+  // 按 `poseClass` 分流（与入组同一口径），不再重复写 70 这个阈值。
   const pickOrtho = (list, sign) => {
-    const only = list.filter((it) => (sign > 0 ? (it.photo.elevation ?? 0) >= 70 : (it.photo.elevation ?? 0) <= -70));
-    return pickBestAspect(only) || only[0] || null;
+    const want = sign > 0 ? 'top' : 'bottom';
+    const only = list.filter((it) => it.poseClass === want);
+    return pickRepresentative(only) || only[0] || null;
   };
   const holeOf = (item) => (item ? detectCentralHole(item.maskInfo, { photoId: item.photo.id }) : null);
   const topItem = pickOrtho(topPhotos, 1);
@@ -235,13 +258,15 @@ export async function diagnoseConversion(model, catalog, photoSet, photoDir, opt
   // 4.6) 层带截面形状识别（P10）：只读本函数已经拿到的掩膜，**不新增任何渲染调用**
   //      （新增 shot 会拖慢 diagnose，并可能因为 session 复用改变既有诊断的数值与耗时基线）。
   //      正交截面取顶/底正交图中「未降级且未被裁切」的那张；竖直剪影取 refHoriz（层带剖面的同一张照片）。
+  //      「哪些顶/底」直接读 `poseClass`（与入组、pickOrtho 同一口径），不再拿 `photo.elevation`
+  //      和 70 比——阈值只在 photo-aspects.js 的 ORTHO_ELEVATION_DEG 定义一次。
   const shapeOrtho = [topItem, bottomItem]
     .filter((it) => it && it.maskInfo && !it.maskInfo.degraded)
     .sort((a, b) => (a.isClipped ? 1 : 0) - (b.isClipped ? 1 : 0))[0] || null;
   const shapeOrthoMask = shapeOrtho ? shapeOrtho.maskInfo : null;
   // 该正交图的视角决定它只能代表「最顶带」还是「最底带」的截面
   const orthoBandSide = shapeOrtho
-    ? ((shapeOrtho.photo.elevation ?? 0) >= 70 ? 'top' : 'bottom')
+    ? (shapeOrtho.poseClass === 'top' ? 'top' : 'bottom')
     : null;
   const refAzimuth = refHoriz?.photo?.azimuth ?? 0;
   for (const b of selectedProfile) {
@@ -275,8 +300,15 @@ export async function diagnoseConversion(model, catalog, photoSet, photoDir, opt
   }
 
   const visualHull = await runVisualHullDiagnosis({
-    model, catalog, frontPhotos, sidePhotos, topPhotos,
-    poseCalibration, selectedProfile, solvedDimensions, opts,
+    // 斜视照片是合法的雕刻视角（VH 只需要 ≥2 条独立视线，不要求正交）：
+    // 旧口径把它们混在 frontPhotos 里一并送进去，现在必须显式带上，
+    // 否则「只有斜视照片的模型集」（examples/lantern.photos.gt 的 4 张）会被判
+    // collinear-views-only 而完全不雕刻。
+    model, catalog, frontPhotos, sidePhotos, topPhotos, obliquePhotos,
+    poseCalibration, selectedProfile, solvedDimensions,
+    dims: dimsOverride,
+    dimsSource: dimsOverride ? 'command-line' : 'dimensionSolver',
+    opts,
   });
 
   let l4Layers = null;
@@ -301,8 +333,10 @@ export async function diagnoseConversion(model, catalog, photoSet, photoDir, opt
     modelSpan,
     dimensionSolver,
     solvedDimensions,
+    ...(dimsOverride ? { dimsOverride } : {}),
+    scaleDiagnosis,
     ...(opts.archetype ? { archetype: opts.archetype } : {}),
-    ...(bestOrthoForXz ? { bottomMaskSingleConnected: (bestOrthoForXz.maskInfo?.fgComponents?.count ?? 1) === 1 } : {}),
+    ...(refOrthoForXz ? { bottomMaskSingleConnected: (refOrthoForXz.maskInfo?.fgComponents?.count ?? 1) === 1 } : {}),
     symmetryDiagnosis,
     seamDiagnosis,
     orthoHole,
@@ -462,9 +496,10 @@ export async function analyzeModelLayers(photoDir, photoSet, opts = {}) {
       });
     }
 
-    // 若为俯视/仰视正交照片 (|el| >= 70)，检测 4-fold 旋转对称性与象限分布
+    // 若为俯视/仰视正交照片（|el| 达到 ORTHO_ELEVATION_DEG，即 70°），检测 4-fold 旋转对称性与象限分布。
+    // 阈值从 photo-aspects.js 引入，与分类/顶底筛选共用同一个常量，不再各写一个 70。
     let topDownSymmetry = null;
-    if (Math.abs(el) >= 70) {
+    if (Math.abs(el) >= ORTHO_ELEVATION_DEG) {
       const cx = (minX + maxX) / 2;
       const cy = (minY + maxY) / 2;
       let q1 = 0, q2 = 0, q3 = 0, q4 = 0;

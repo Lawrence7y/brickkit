@@ -8,7 +8,10 @@
 
 ## 1. package.json 与既有工作区改动
 
-`package.json` scripts（package.json:6-15）：`test` / `test:all` / `build` / `demo` / `validate` / `booklet` / `qa` / `assets:build`。
+`package.json` scripts（package.json:6-15）：`test` / `test:e2e` / `test:all` / `build` / `demo` / `validate` / `booklet` / `qa` / `assets:build`。
+
+> 2026-11-30 更新：`test` 仍只跑 `test/*.test.mjs`；新增 `test:e2e` = `node --test --test-concurrency=1 "test/e2e/**/*.test.mjs"`；
+> `test:all` 改为 `npm run test && npm run test:e2e`（此前为不带路径的 `node --test`，语义含糊且与文档不一致）。
 - `engines.node >= 22.13.0`；本机实测 `node --version` = **v22.22.2（满足）**。
 - 依赖：`@napi-rs/canvas`、`pdfjs-dist`、`three`；devDeps：`esbuild`、`playwright`；optionalDeps：`sharp`；license Apache-2.0。
 - **工作区未提交改动（本会话 `git diff package.json` 实测）**：`test` / `test:all` 增加了 `--test-concurrency=2`。

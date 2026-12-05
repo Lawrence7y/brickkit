@@ -114,7 +114,20 @@ test('M2.1: planScaffold + generateScaffoldCode emits runnable VISUAL_HULL_PARTS
   const plan = planScaffold(diagnosis, { catalog });
   const code = generateScaffoldCode(plan, diagnosis, { modelName: 'hull-scaffold-test' });
   assert.match(code, /VISUAL_HULL_PARTS/);
-  assert.match(code, /if \(VISUAL_HULL_PARTS\.length > 0\)/);
+
+  // 断言口径（2026-11-29 更新）：原先是匹配 `if (VISUAL_HULL_PARTS.length > 0) {` 这一行文本，
+  // 那是**旧实现**的局部防御——它把该判断塞在 else 分支里，导致 Visual Hull 永远被构型模板顶掉。
+  // 现在的实现把 Visual Hull 提到最外层判断（`useVisualHullBranch`），生成的代码直接
+  // `for (const p of VISUAL_HULL_PARTS)` 逐件搭建。这里改为断言真正的行为：
+  //   ① 生成代码存在消费 VISUAL_HULL_PARTS 的循环；
+  //   ② 该分支确实以「实拍优先」的措辞出现，且不是被包在一个永不成立的 else 里。
+  assert.match(code, /for \(const p of VISUAL_HULL_PARTS\)/, '必须生成消费 VISUAL_HULL_PARTS 的循环');
+  assert.match(code, /Visual Hull 体素骨架/, '必须标注这是 Visual Hull 骨架分支');
+  // 反向保护：Visual Hull 分支不得再被 fuselage 模板的 else 包裹（旧 bug 的形态）
+  assert.ok(
+    !/else\s*\{\s*if \(VISUAL_HULL_PARTS/.test(code),
+    'VISUAL_HULL_PARTS 不得再嵌在 else 分支里（那会让构型模板永远顶掉实拍拟合结果）',
+  );
 });
 
 test('M2.2: scoreCpuProjection matches JOINT_W formula & preFilterPosesCpu evaluates 480 poses', () => {

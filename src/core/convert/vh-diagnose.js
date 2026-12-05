@@ -1,8 +1,33 @@
 import { carveVisualHull, fitHullToParts, resolveViewPose, analyzeVisualHullViews, cleanMaskForHull } from '../visual-hull.js';
 import { rotatePrepared, maskBBox } from '../diff.js';
+import { validate } from '../core.js';
+import { parseDimsOverride } from './scale-gate.js';
+import { computeModelSpan } from './layer-profile.js';
+import {
+  VH_VOTE_SEQUENCE,
+  chooseVisualHullCandidate,
+  shouldStopCarving,
+  spanScaleError,
+} from './vh-scale-policy.js';
+
+/** 结构审计码：放宽票选引入的虚假体积通常先在这四类上炸，因此选择候选时它们优先于尺度。 */
+const STRUCTURAL_CODES = new Set([
+  'seam-disconnected',
+  'vertical-through-seam',
+  'cantilever-single-stud',
+  'stud-intrusion',
+]);
 
 /**
  * 在多视角照片诊断中运行 Visual Hull 雕刻、Pose 消费与去重分析。
+ *
+ * `dims` 是**绝对尺寸覆盖**（来自 CLI `--dims` / MCP `dims`）：一旦给出，雕刻网格就用它，
+ * 而不是照片反解的 `solvedDimensions`。
+ *
+ * 为什么必须覆盖：`fitHullToParts` 的产物按网格尺寸缩放，`planScaffold` 又优先复用
+ * `diagnosis.visualHull.parts`；所以如果这里仍用 `solvedDimensions`，`--dims` 只会改到
+ * 脚手架计划的 courses/plates，搭出来的模型却仍是反解尺寸——实测 `--dims 10x10x30`
+ * 回包 `dimensions 10x10x30`，产物只有 4x4x15（cottage 5 视角）。
  */
 export async function runVisualHullDiagnosis({
   model,
@@ -10,16 +35,44 @@ export async function runVisualHullDiagnosis({
   frontPhotos,
   sidePhotos,
   topPhotos,
+  obliquePhotos = [],
   poseCalibration,
   selectedProfile,
   solvedDimensions,
+  dims = null,
+  // 默认必须是 null 而不是 'dimensionSolver'：`caller` 的语义是「dims 从哪来」，
+  // 只有在 dims 真的被采纳时才有意义。旧默认值让 `dimsSource || 'command-line'`
+  // 永远短路成 'dimensionSolver'，命令行的 `--dims` 会被标成照片反解值。
+  dimsSource = null,
   opts = {},
 }) {
+  // 显式降级：`--no-visual-hull` 时连雕刻都不做（旧行为是照常雕刻、由 planScaffold 丢弃，
+  // 白白付出最贵的一步）。语义不变：产物退回模板/色带骨架，reason 具名可查。
+  //
+  // 早退位置刻意放在 `analyzeVisualHullViews` **之后**：`usableViews` / `droppedViews` /
+  // `viewCoverage` 是「照片机位覆盖度」的诊断证据，与是否雕刻无关。旧实现提前返回并把
+  // 这三项清成空/null，等于把「本可以用哪几张照片、丢了哪几张、为什么丢」一并抹掉，
+  // 验收时无法判断降级是旗标导致还是视角不足导致。
+  //
+  // 尺寸校验复用 `parseDimsOverride`（与 CLI `--dims` 同一口径）：旧实现用
+  // `Number(dims[k])` 校验，`null`/`''`/`[]` 都会被 Number() 转成 0 而"通过"，
+  // 于是 `dims: null` 的某些形态能解出 1×1×1 的雕刻网格。parseDimsOverride 对
+  // 这类输入一律返回 null，并额外要求每轴 ≥ 2 格。
+  const dimsOverride = parseDimsOverride(dims);
+  const carveDims = dimsOverride || {
+    xStuds: solvedDimensions.xStuds,
+    yPlates: solvedDimensions.yPlates,
+    zStuds: solvedDimensions.zStuds,
+  };
+  const carveDimsSource = dimsOverride ? (dimsSource || 'command-line') : 'dimensionSolver';
   const effectiveCalibration = Array.isArray(opts.poseCalibration) && opts.poseCalibration.length
     ? opts.poseCalibration
     : poseCalibration;
 
-  const allCandidatePhotos = [...frontPhotos, ...sidePhotos, ...topPhotos].map((it) => {
+  // 斜视视角必须参与雕刻：`analyzeVisualHullViews` 的判据是「≥2 条独立视线」，
+  // 不要求正交机位。把斜视照片排除在外会让「只有 45°/135° 实拍」的模型集退化成
+  // collinear-views-only 而不雕刻（灯笼 GT4 就是这种输入）。
+  const allCandidatePhotos = [...frontPhotos, ...sidePhotos, ...topPhotos, ...obliquePhotos].map((it) => {
     const poseInfo = resolveViewPose(it.photo, effectiveCalibration);
     return { ...it, ...poseInfo };
   });
@@ -52,6 +105,45 @@ export async function runVisualHullDiagnosis({
     };
   });
 
+  // 所有返回分支共用这一份「未雕刻」基字面量：字段集合与形状在一个地方定义，
+  // 下游（planScaffold 读 parts/model/grid）不必按分支判断 `undefined` vs `null`。
+  // 早退分支只覆盖差异字段，不再各自重复罗列一遍（重复必漂移）。
+  const baseResult = {
+    enabled: false,
+    strategyUsed: 'band-fallback',
+    degraded: viewAnalysis.degraded,
+    reason: 'not-run',
+    usableViews: usableViewRecords.map((r) => r.audit),
+    droppedViews: viewAnalysis.droppedViews,
+    viewCoverage: viewAnalysis.viewCoverage,
+    voxelCount: 0,
+    count: 0,
+    fillRatio: 0,
+    fitStats: null,
+    fitFailed: null,
+    parts: null,
+    courses: null,
+    model: null,
+    grid: null,
+    dims: carveDims,
+    dimsSource: carveDimsSource,
+    // 自适应票选的候选审计：未雕刻时恒为空（`selectedAttempt: null` 明确表示"没有选中任何一档"，
+    // 不让下游把 `undefined` 与"选了第 0 档"混为一谈）。
+    carveAttempts: [],
+    selectedAttempt: null,
+  };
+
+  // 早退分支：诊断字段沿用 baseResult（`reason` 标出降级来自旗标，不是视角不足）。
+  if (opts.noVisualHull === true) {
+    return {
+      ...baseResult,
+      degraded: true,
+      reason: 'disabled-by-flag',
+      dims: null,
+      dimsSource: 'disabled-by-flag',
+    };
+  }
+
   const hasNonRect = viewAnalysis.usableViews.some((it) => {
     let area = 0;
     const m = it.maskInfo.mask;
@@ -61,20 +153,11 @@ export async function runVisualHullDiagnosis({
   }) || (selectedProfile && selectedProfile.some((b) => b.widthStuds !== solvedDimensions.xStuds));
 
   let visualHull = {
-    enabled: false,
-    strategyUsed: 'band-fallback',
+    ...baseResult,
     degraded: viewAnalysis.degraded || (hasNonRect && !viewAnalysis.canCarve),
     reason: !viewAnalysis.canCarve
       ? viewAnalysis.reason
       : (!hasNonRect && !opts.visualHull ? 'rectangular-profile-sufficient' : 'not-run'),
-    usableViews: usableViewRecords.map((r) => r.audit),
-    droppedViews: viewAnalysis.droppedViews,
-    viewCoverage: viewAnalysis.viewCoverage,
-    voxelCount: 0,
-    count: 0,
-    fillRatio: 0,
-    fitStats: null,
-    grid: null,
   };
 
   if (viewAnalysis.canCarve && (hasNonRect || opts.visualHull)) {
@@ -88,22 +171,46 @@ export async function runVisualHullDiagnosis({
         h: r.orientedMask.h,
         colorImg: r.orientedMask.rgba || null,
         bbox: r.bbox || undefined,
+        // 只进审计（`carveAudit.views[].photoId`），不参与任何投影/票选计算：
+        // 没有它，候选审计里的逐视角对齐模式只能按数组下标猜是哪张照片。
+        photoId: r.it.photoId ?? null,
       }));
-      const vhDims = {
-        xStuds: solvedDimensions.xStuds,
-        yPlates: solvedDimensions.yPlates,
-        zStuds: solvedDimensions.zStuds,
-      };
-      const vhGrid = carveVisualHull(viewMasks, vhDims, { align: 'bbox' });
-      const voxelCount = vhGrid.count();
-      if (voxelCount > 0) {
-        let fitStats = null;
+      const vhDims = { ...carveDims };
+      // ── 自适应票选：按 严格(null) → 0.8 → 0.6 逐档放宽雕刻，再整体挑候选 ────────
+      // 为什么不能只跑严格档：`carveVisualHull` 的默认 `minVoteRatio` 约等于全票
+      // （(n-0.5)/n），只要有一张照片的像素比其它视角错开半格，整条机翼/悬臂就被削掉
+      // ——实测 mecha 5 视角把声明 `12×6×29` 解成 `4×6×17`，而 `diff` 的掩膜面积归一
+      // 又会给这种"均匀偏小"的产物高分，尺度错误一路无人拦截。
+      //
+      // 选择判据完全交给 `vh-scale-policy.js`（errors → 结构 warning → 尺度误差 → 更严格档），
+      // **绝不按体素数挑**：放宽票选一定让体积单调变大，按体素数选等于永远选最松那档。
+      // `align: 'auto'` 让每个视角按自身的长宽比偏差决定走哪种映射：
+      //   ≤10% → `bbox`（各向异性贴 bbox，能吸收机位误差）；
+      //   >10% → `bbox-uniform`（仍然锚定主体 bbox，但两方向共用同一缩放，不拉伸）。
+      // 绝不能退回整幅 `ndc`：它把网格铺满整张照片，实拍四周的背景留白会把
+      // 边缘体素整段削掉（灯笼 GT4 实测 10×10×36 → 9×10×27 / 6×4×24）。
+      const attempts = [];
+      for (const voteRatio of VH_VOTE_SEQUENCE) {
+        const vhGrid = carveVisualHull(viewMasks, vhDims, {
+          align: 'auto',
+          ...(voteRatio == null ? {} : { minVoteRatio: voteRatio }),
+        });
+        const voxelCount = vhGrid.count();
+        if (voxelCount === 0) continue;
         try {
-          const fitted = fitHullToParts(vhGrid, {
+          // 拟合结果必须整份带出去：`fitHullToParts` 返回 { parts, model, courses, stats }，
+          // 早先这里只留了 stats，把 parts/model 丢在局部作用域里——后果是下游
+          // `planScaffold` 的 `diagnosis.visualHull.parts?.length` 永远为 0，
+          // 于是 Visual Hull 脚手架分支在**任何**输入下都不会触发。
+          const fitResult = fitHullToParts(vhGrid, {
             catalog,
             name: model?.meta?.name || 'Visual Hull Model',
             useSlopes: opts.useSlopes !== false,
             ...(opts.bom ? { bom: opts.bom } : {}),
+            // Track B / B1：零件级精确拟合（默认关闭；显式 `partAccurate === true` 才启用）。
+            // 走的是 `cli diagOpts → diagnoseConversion(opts) → runVisualHullDiagnosis(opts)`
+            // 这条**已存在**的对象透传路径，不改 `photo-convert.js`。
+            ...(opts.partAccurate === true ? { partAccurate: true } : {}),
             ...(opts.edgeGuided ? { edgeGuided: true } : {}),
             ...(opts.edgeGradient ? { edgeGradient: opts.edgeGradient } : {}),
             ...(opts.edgeGuided ? {
@@ -117,10 +224,72 @@ export async function runVisualHullDiagnosis({
               })),
             } : {}),
           });
-          fitStats = fitted.stats;
-        } catch {
-          fitStats = null;
+          const span = computeModelSpan(fitResult.model, catalog);
+          const report = validate(fitResult.model, catalog, { seamAudit: true });
+          const structuralTotal = (report.warnings || []).filter((w) => STRUCTURAL_CODES.has(w.code)).length;
+          const attempt = {
+            order: attempts.length,
+            voteRatio: voteRatio ?? vhGrid.carveAudit?.minVoteRatio ?? null,
+            voxelCount,
+            span,
+            spanError: spanScaleError(span, vhDims),
+            fitResult,
+            grid: vhGrid,
+            validation: { errors: report.errors.length, structuralTotal },
+            audit: vhGrid.carveAudit,
+          };
+          attempts.push(attempt);
+          // 已经「结构干净 + 尺度够准」就别再放宽：再放宽只会引入虚假体积。
+          if (shouldStopCarving(attempt, vhDims)) break;
+        } catch (err) {
+          attempts.push({
+            order: attempts.length,
+            voteRatio: voteRatio ?? vhGrid.carveAudit?.minVoteRatio ?? null,
+            voxelCount,
+            span: null,
+            spanError: null,
+            fitResult: null,
+            grid: vhGrid,
+            validation: { errors: 1, structuralTotal: 0 },
+            error: String(err?.message || err),
+            audit: vhGrid.carveAudit,
+          });
         }
+      }
+
+      if (attempts.length === 0) {
+        // 每一档都雕不出体素：与旧行为一致地退回色带骨架，原因具名可查。
+        visualHull = {
+          ...visualHull,
+          strategyUsed: 'band-fallback',
+          degraded: true,
+          reason: 'empty-voxel-hull',
+        };
+      } else {
+        let chosen = chooseVisualHullCandidate(attempts, vhDims);
+        // Track B / B1 的并列 tie-break（**仅在 partAccurate 开启时生效**，默认路径不变）：
+        // 结构审计码更少、且尺度误差不劣于当前选择的候选优先。
+        // `vh-scale-policy.js` 的既有排序键一个字都没改——这里只是在它选完之后做一次
+        // 「同为尺度合规、但结构更干净」的替换。
+        if (opts.partAccurate === true && attempts.length > 1 && chosen) {
+          const better = attempts
+            .filter((a) => a !== chosen && a.fitResult
+              && (a.validation?.structuralTotal ?? 0) < (chosen.validation?.structuralTotal ?? 0)
+              && (a.spanError ?? Infinity) <= (chosen.spanError ?? Infinity) + 0.02)
+            .sort((a, b) => (a.validation.structuralTotal - b.validation.structuralTotal)
+              || ((a.spanError ?? 0) - (b.spanError ?? 0)))[0];
+          if (better) chosen = better;
+        }
+        // 拟合结果必须整份带出去（parts/model/courses/grid），原因见上方循环内注释。
+        // `fitFailed` 显式区分「拟合抛错」与「拟合成功但 parts 为空」，避免两者被混成同一句"没有 parts"。
+        const fitResult = chosen?.fitResult ?? null;
+        const fitError = chosen
+          ? null
+          : attempts.map((a) => a.error).filter(Boolean).join(' | ') || 'all-visual-hull-candidates-unusable';
+        // 没有可用候选时退回「最严格那一档」的网格，让 `grid` 仍有诊断价值（下游可继续读体素）。
+        const fallbackGrid = attempts[0].grid;
+        const chosenGrid = chosen?.grid ?? fallbackGrid;
+        const chosenVoxelCount = chosen?.voxelCount ?? attempts[0].voxelCount;
         visualHull = {
           enabled: true,
           strategyUsed: 'visual-hull',
@@ -129,18 +298,36 @@ export async function runVisualHullDiagnosis({
           usableViews: usableViewRecords.map((r) => r.audit),
           droppedViews: viewAnalysis.droppedViews,
           viewCoverage: viewAnalysis.viewCoverage,
-          voxelCount,
-          count: voxelCount,
-          fillRatio: vhGrid.fillRatio(),
-          fitStats,
-          grid: vhGrid,
-        };
-      } else {
-        visualHull = {
-          ...visualHull,
-          strategyUsed: 'band-fallback',
-          degraded: true,
-          reason: 'empty-voxel-hull',
+          voxelCount: chosenVoxelCount,
+          count: chosenVoxelCount,
+          fillRatio: chosenGrid.fillRatio(),
+          fitStats: fitResult?.stats ?? null,
+          // 拟合出的零件与成品模型（下游 scaffold 的 Visual Hull 分支据此生成非矩形骨架）。
+          parts: fitResult?.parts ?? null,
+          courses: fitResult?.courses ?? null,
+          model: fitResult?.model ?? null,
+          fitFailed: fitError,
+          grid: chosenGrid,
+          // 本次雕刻实际使用的绝对尺寸与其来源。取值只有两种：
+          //   · `command-line` —— 采纳了调用方传入的 `dims`（CLI `--dims` / MCP `dims`）；
+          //   · `dimensionSolver` —— 回落到照片反解的 `solvedDimensions`。
+          // `--dims` 是否真的贯通到 Visual Hull，靠这两个字段就能直接核对，不必反推产物 bbox。
+          dims: vhDims,
+          dimsSource: carveDimsSource,
+          // 候选审计：每一档用了什么票选阈值、雕出多少体素、产物 span 多大、
+          // 结构校验如何、每张照片各自走了哪种对齐策略（`audit`）。
+          // 尺度错在票选削掉还是拟合吃掉边角，靠这份记录就能直接读出来，不必反推。
+          carveAttempts: attempts.map((a) => ({
+            order: a.order,
+            voteRatio: a.voteRatio,
+            voxelCount: a.voxelCount,
+            span: a.span,
+            spanError: a.spanError,
+            validation: a.validation,
+            error: a.error ?? null,
+            audit: a.audit,
+          })),
+          selectedAttempt: chosen ? chosen.order : null,
         };
       }
     } catch (err) {

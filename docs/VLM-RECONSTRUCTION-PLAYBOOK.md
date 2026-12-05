@@ -23,7 +23,7 @@ BrickKit 不做无约束“端到端黑盒网格生成”，而是把多角度�
 
 ---
 
-## 二、全量 37 个 MCP 工具角色速查表（按阶段分组）
+## 二、全量 39 个 MCP 工具角色速查表（按阶段分组）
 
 > 说明：以下工具名均与 `src/mcp/server.js` 注册清单逐字一致。多数视觉辅助工具支持可选 `includeImage: true` / `includeImages: true` 直接回传标准 MCP `image` 块。
 
@@ -46,7 +46,7 @@ BrickKit 不做无约束“端到端黑盒网格生成”，而是把多角度�
 | `photo_slice` | `photosPath`, `dir`, `bands`, `photoId` | 纯照片阶段提取自底向上各层带宽高轮廓、主色与俯视旋转对称度 |
 | `photo_crop` | `photoPath`, `rect` / `rectNorm`, `showGrid`, `gridStep` | 局部裁切放大实拍图并叠加原图像素网格尺，用于手数凸点数、砖缝层厚与细节 |
 | `convert_diagnose` | `modelPath`, `photosPath`, `dir`, `visualHull`, `l4` | 对照照片反解三向格数、诊断对称群（防风车偏置）、层厚过满/以板代砖与接缝窗口可达性 |
-| `scaffold_generate` | `photosPath`, `dir`, `outPath`, `dims`, `symmetry`, `archetype`, `whiteRescue` | 当主体是规则堆叠或机身-机翼结构时，生成天然无穿模的错缝初稿脚手架脚本 |
+| `scaffold_generate` | `photosPath`, `dir`, `outPath`, `dims`, `symmetry`, `archetype`, `whiteRescue`, `partAccurate` | 当主体是规则堆叠或机身-机翼结构时，生成天然无穿模的错缝初稿脚手架脚本（`partAccurate: true` 启用零件级拟合与摘要） |
 | `grill_scan` | `photosPath`, `modelPath`, `diffReportPath`, `observationsPath` | 按信息增益挑出最值得问用户的 Top 歧义问题（限轮次与题数预算） |
 | `grill_apply` | `observationsPath`, `modelPath`, `answers`, `outObservationsPath` | 将用户回答固化为 `user-confirmed` 真值锁，避免后续迭代推翻已确认事实 |
 
@@ -60,6 +60,7 @@ BrickKit 不做无约束“端到端黑盒网格生成”，而是把多角度�
 | `sample_color` | `photoPath`, `rect`, `wbRect`, `topK` | 从照片选区按白平衡参考框做 CIELAB 主色提取并匹配 Top-3 LDraw 色号 |
 | `color_availability_check` | `availabilityPath` / `availability` / `availabilityCsv`, `modelPath` / `part`, `color` | 校验整模型或单个 `(零件×色号)` 在离线 Rebrickable 表里是否买得到，买不到时给出 Lab 最接近 Top-3 可买色 |
 | `bom_bag_check` | `modelPath`, `bagPath`, `format` | 导入 BrickLink XML / Rebrickable CSV / BrickKit JSON 零件袋，核对超用与剩余件 |
+| `observations_propose_parts` | `observationsPath` / `observations` | 校验 observations v1/v2 并离线生成确定性的候选零件提案、形状提示与缺件告警 |
 
 ### 阶段 3 · 分模块搭骨架与物理约束组装
 
@@ -89,6 +90,7 @@ BrickKit 不做无约束“端到端黑盒网格生成”，而是把多角度�
 |---|---|---|
 | `model_render` | `modelPath`, `preset` (`single`/`four-view`/`six-view`/`custom`), `module`, `partIds`, `mech`, `showGrid` | 渲染 LDraw 多视角或单模块/指定机关开度隔离图，让 VLM 直接目视对比实拍 |
 | `diff_run` | `modelPath`, `photosPath`, `dir`, `mode`, `whiteRescue`, `includeImages`, `maxImages` | 多视角数值对账（须同时满足 `overall.score >= 0.6` 且 `structuralGate.passed === true`）；可附带最低分/否决视角图直传 VLM |
+| `part_f1_gate` | `gtReport` / `gtReportPath`, `ceilings` / `ceilingsPath`, `floors`, `ratios`, `previous` | 执行 Part-only / Part+Color / Connection F1 与可达上界双门禁（缺上界时 fail-closed 返回 `ceiling-missing`） |
 | `region_diagnose` | `modelPath`, `photoPath`, `az`, `el`, `regionNorm`, `whiteRescue`, `includeImage` | 突破外轮廓 IoU 盲区，分 3×3 网格+自定义框计算面内砖缝相似度 `internalEdgeSim` 与 1D 垂直位移 `estimatedShiftY` |
 | `calibrate_pose` | `modelPath`, `photosPath`, `photoId`, `dir` | 单张照片机位反标定，判断实拍方位/俯仰与清单标注是否偏差 >15° |
 | `optimize_run` | `sessionId`, `workRoot`, `maxRounds`, `assumeSymmetry` | 对会话目录执行预算受控的多轮自动试算与 CAS 原子采纳微调 |

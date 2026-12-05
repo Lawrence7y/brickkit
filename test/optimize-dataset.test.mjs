@@ -533,3 +533,55 @@ test('默认开发夹具：优化器视图不暴露留出内容，真值只给�
     assert.equal(p.role, 'appearance');
   }
 });
+
+// ---------------------------------------------------------------- P3：尺寸锚与诚实告警
+
+test('P3 expectedDims 非法必须报错，合法时不改变既有统计', () => {
+  const bad = expectError(dataset([object({ expectedDims: { xStuds: 10, zStuds: 10 } })]), 'expected-dims-invalid');
+  assert.equal(bad.stats.objects, 1);
+  assert.equal(bad.stats.photos, 1);
+  const good = validateDataset(dataset([object({ expectedDims: { xStuds: 10, zStuds: 10, yPlates: 36 } })]));
+  assert.equal(good.ok, true);
+  assert.deepEqual(good.warnings, []);
+});
+
+test('P3 缺 kind / sha256 必须显式告警（结论强度会因此下降，不能静默）', () => {
+  const p = photo();
+  delete p.kind;
+  delete p.sha256;
+  const r = expectWarning(dataset([object({ photos: [p] })]), 'photo-kind-missing');
+  assert.ok(hasCode(r.warnings, 'leakage-check-weakened'), '缺 sha256 必须同时报泄漏检查被弱化');
+  // 不是 error：缺字段不阻断登记，但下游必须知道结论变弱了
+  assert.equal(r.ok, true);
+});
+
+test('P3 字段完整时不产生 kind/sha256 相关告警（避免基线噪音）', () => {
+  const r = validateDataset(dataset([object()]));
+  assert.equal(r.ok, true);
+  assert.ok(!hasCode(r.warnings, 'photo-kind-missing'));
+  assert.ok(!hasCode(r.warnings, 'leakage-check-weakened'));
+});
+
+test('P3 expectedDims null 视为未填（不报错）；字符串尺寸视为录入错误（报错）', () => {
+  const nullDims = validateDataset(dataset([object({ expectedDims: null })]));
+  assert.equal(nullDims.ok, true);
+  const stringDims = expectError(
+    dataset([object({ expectedDims: { xStuds: '10', zStuds: 10, yPlates: 36 } })]),
+    'expected-dims-invalid',
+  );
+  assert.equal(stringDims.stats.objects, 1);
+});
+
+test('P3 默认开发夹具仍 0 error、0 泄漏，且新增 expectedDims 不带来 warning', () => {
+  const manifest = readFixture();
+  const validation = validateDataset(manifest);
+  assert.deepEqual(validation.errors, []);
+  assert.equal(validation.ok, true);
+  // 既有 4 条 mask-not-reviewed（lantern 4 张未审核掩膜）保持不变；不得新增 expectedDims 相关告警
+  assert.deepEqual(
+    validation.warnings.map((w) => w.code).sort(),
+    ['mask-not-reviewed', 'mask-not-reviewed', 'mask-not-reviewed', 'mask-not-reviewed'],
+  );
+  assert.deepEqual(detectGroupLeakage(manifest).leaks, []);
+});
+

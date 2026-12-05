@@ -4,6 +4,7 @@ export * from './snapshot.js';
 export * from './policy.js';
 export * from './receipt.js';
 export * from './dataset.js';
+export * from './holdout.js';
 export * from './sandbox.js';
 export * from './commit.js';
 export * from './evaluate.js';

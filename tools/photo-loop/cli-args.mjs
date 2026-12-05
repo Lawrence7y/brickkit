@@ -6,7 +6,9 @@
 // **原样重导出**，公共 API 与 CLI 行为完全不变。
 
 import fs from 'node:fs';
+import path from 'node:path';
 import { STAGE_ORDER, PhotoLoopError } from './protocol.mjs';
+import { assertOptimizerInputSplit } from '../../src/core/optimize/dataset.js';
 import { optimizeUsage, parseOptimizeFlags } from './optimize-cli.mjs';
 export const USAGE = `用法：node tools/photo-loop.mjs <会话id> <阶段[,阶段…]|all|optimize> [选项]
 
@@ -28,7 +30,9 @@ ${optimizeUsage()}
   --photo-dir <dir>      照片目录（默认 <会话>/photos）
   --preset <name>        拍照分层预设：ortho-minimal, set-bom, full-orbit（默认 full-orbit）
   --bom <file>           BOM 零件清单文件路径或 JSON（配合 set-bom）
-  --init                 没有清单时用 photo-init 生成
+  --init                 没有清单时用 photo-init 生成（已有清单带实测 roll 时会拒绝覆盖，
+                         因为 photo-init 只写 az=0/el=0 且不带 roll，覆盖会静默丢失机位）
+  --force-reinit         配合 --init：显式确认「重扫并覆盖清单」，会丢掉 roll/sha256/subject
   --calibrate            对缺 roll 的照片跑真实 calibratePhoto 并写回清单
   --max-calibrations <n> 标定上限（默认 8）
   --render               diagnose 走渲染口径（revise 的前提）
@@ -36,7 +40,12 @@ ${optimizeUsage()}
   --adopt-scaffold       把脚手架产物写入会话模型（仍是占位骨架，导出会拒绝）
   --archetype <name>     scaffold 构型：auto / tower / fuselage-wing（默认 auto）
   --dims-base <mode>     scaffold 绝对尺度来源：yPlates / xStuds / xz / bottom_xz
-  --dims WxDxH           scaffold 显式尺寸（覆盖反解）
+  --dims WxDxH           scaffold 显式尺寸（覆盖反解，同时驱动 Visual Hull 雕刻）
+  --expected-dims WxDxH  已知的真实尺寸：scaffold 产物必须逐轴落在 ±15% 且体积比 ≥ 0.55（默认口径，见 src/core/convert/scale-gate.js），否则 scale-mismatch
+  --dataset <file>       评测清单（brickkit-eval-dataset/1）：与 --object-id 一起用时，既从对象读取 expectedDims，
+                         也硬拦截 holdout 对象进入优化/修订（holdout 只能走 tools/eval-holdout.mjs）
+  --object-id <id>       --dataset 中被重建的对象 id（必须存在，且 split 必须是 dev）
+  --aspect-xy <num>      scaffold 照片宽/高（自洽基准高度；不传则按实测 targetXY 自动重跑一次）
   --white-rescue         scaffold 用白底修复掩膜（白翼贴白底时必须开）
   --export-kinds <list>  导出子集：viewer,booklet,ldraw（默认全部）
   --corrections <keys>   本次要消费的纠正 key（逗号分隔；只有真被动作触及才写回执）
@@ -98,8 +107,64 @@ export function parseArgs(argv = []) {
   }
   const correctionsRaw = flag('corrections', null);
   const correctionKeys = typeof correctionsRaw === 'string' ? correctionsRaw.split(',').map((s) => s.trim()).filter(Boolean) : [];
+  // 量纲验收：已知真实尺寸（可选项），写成 WxDxH。格式错直接 exit 2，不静默忽略。
+  let expectedDims = null;
+  const expectedRaw = flag('expected-dims', null);
+  if (typeof expectedRaw === 'string') {
+    const m = expectedRaw.match(/^(\d+)[xX×](\d+)[xX×](\d+)$/);
+    if (!m) throw new PhotoLoopError('invalid-expected-dims', `--expected-dims 格式非法：${expectedRaw}（应为 WxDxH，如 10x10x30）`, { status: 2 });
+    expectedDims = { xStuds: Number(m[1]), zStuds: Number(m[2]), yPlates: Number(m[3]) };
+    if (![expectedDims.xStuds, expectedDims.zStuds, expectedDims.yPlates].every((v) => v >= 2)) {
+      throw new PhotoLoopError('invalid-expected-dims', `--expected-dims 每轴必须 ≥ 2：${expectedRaw}`, { status: 2 });
+    }
+  }
   const exportKindsRaw = flag('export-kinds', null);
   const exportKinds = typeof exportKindsRaw === 'string' ? exportKindsRaw.split(',').map((s) => s.trim()).filter(Boolean) : null;
+
+  // —— 评测清单绑定（P3 holdout 框架）——
+  // `--dataset` + `--object-id` 有两个用途，缺一不可：
+  //   1) 输入侧硬拦截：holdout 对象**不许**进入 photo-loop 的优化/修订链路。这条链路会反复
+  //      diff（可能几十轮），一旦吃进留出样本，盲测就永久失效；因此在这里直接抛错
+  //      （status 2 = 用法错误），而不是等到 export 或 optimize 阶段再喊停。
+  //   2) 尺度锚注入：`--expected-dims` 没显式给时，从清单对象的 `expectedDims` 取，
+  //      让「标尺 → expectedDims → scale gate」这条链在 photo-loop 里也能闭环。
+  const datasetPath = typeof flag('dataset', null) === 'string' ? flag('dataset', null) : null;
+  const objectId = typeof flag('object-id', null) === 'string' ? flag('object-id', null) : null;
+  if (datasetPath && !objectId) {
+    throw new PhotoLoopError('dataset-object-id-missing', '--dataset 必须与 --object-id 一起用：只有指名对象才能判定它属于 dev 还是 holdout', { status: 2 });
+  }
+  if (objectId && !datasetPath) {
+    throw new PhotoLoopError('object-id-dataset-missing', '--object-id 必须与 --dataset 一起用：没有清单就无法判定该对象属于 dev 还是 holdout', { status: 2 });
+  }
+  if (datasetPath && objectId) {
+    let dataset = null;
+    try {
+      const raw = fs.readFileSync(path.resolve(datasetPath), 'utf8');
+      dataset = JSON.parse(raw.charCodeAt(0) === 0xfeff ? raw.slice(1) : raw);
+    } catch (err) {
+      throw new PhotoLoopError('dataset-unreadable', `--dataset 读取或解析失败：${datasetPath}（${err.message}）`, { status: 2 });
+    }
+    const guard = assertOptimizerInputSplit(dataset, { objectIds: [objectId] });
+    if (!guard.ok) {
+      const detail = guard.violations.map((v) => `[${v.code}] ${v.target}`).join('；');
+      throw new PhotoLoopError('holdout-exposed', `holdout 对象不得进入 photo-loop 优化/修订；请改用 node tools/eval-holdout.mjs（${detail}）`, { status: 2, details: { violations: guard.violations } });
+    }
+    const object = (Array.isArray(dataset?.objects) ? dataset.objects : []).find((o) => o && o.objectId === objectId);
+    if (!object) {
+      // 清单里没有这个对象：不猜，也不静默当 dev 放行。
+      throw new PhotoLoopError('dataset-object-not-found', `--dataset 中找不到 objectId=${objectId}：无法确认它属于 dev`, { status: 2 });
+    }
+    if (!expectedDims && object.expectedDims) {
+      const d = object.expectedDims;
+      const dims = { xStuds: Number(d.xStuds), zStuds: Number(d.zStuds), yPlates: Number(d.yPlates) };
+      // 清单里的锚点若不合法，宁可报错也不要用半截尺寸去量——那会得出假的「尺度通过」。
+      if (![dims.xStuds, dims.zStuds, dims.yPlates].every((v) => Number.isFinite(v) && v > 0)) {
+        throw new PhotoLoopError('dataset-expected-dims-invalid', `--dataset 对象 ${objectId} 的 expectedDims 非法：${JSON.stringify(d)}`, { status: 2 });
+      }
+      expectedDims = dims;
+    }
+  }
+
   // 逐规则预算（JSON，如 `{"R1":2,"R3":4}`）：不给就按活跃规则数均分。
   let reviseMaxActionsByRule = null;
   const byRuleRaw = flag('revise-max-actions-by-rule', null);
@@ -123,6 +188,9 @@ export function parseArgs(argv = []) {
     bom: typeof flag('bom', null) === 'string' ? flag('bom', null) : null,
     observations: typeof flag('observations', null) === 'string' ? flag('observations', null) : null,
     init: has('init'),
+    // --init 默认拒绝覆盖带实测 roll 的清单（photo-init 不知道机位，覆盖即丢失）；
+    // 这个旗标是唯一放行入口，显式确认"我知道会丢 roll/sha256/subject"。
+    forceReinit: has('force-reinit'),
     calibrate: has('calibrate'),
     maxCalibrations: numeric('max-calibrations', 8),
     render: has('render'),
@@ -132,6 +200,11 @@ export function parseArgs(argv = []) {
     archetype: typeof flag('archetype', null) === 'string' ? flag('archetype', null) : null,
     dimsBase: typeof flag('dims-base', null) === 'string' ? flag('dims-base', null) : null,
     dims: typeof flag('dims', null) === 'string' ? flag('dims', null) : null,
+    expectedDims,
+    // 清单绑定：`expectedDims` 可能就是从 dataset 取来的，回传来源便于状态与报告复述。
+    dataset: datasetPath,
+    objectId,
+    aspectXY: numeric('aspect-xy', null),
     whiteRescue: has('white-rescue'),
     exportKinds,
     correctionKeys,

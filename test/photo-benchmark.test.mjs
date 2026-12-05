@@ -30,7 +30,7 @@ import {
   ROOT, EXIT, collectBindings, verifyBindings, expectationDigest, validateManifestShape,
   compareVersions, assertPhotoCoverage, evaluateProbes, countsOf, compareCounts,
   parseArgs, selectStages, stageNeedsBrowser, detectChromiumSync, runFreeze, shouldSkipForBrowser,
-  checkBindingSlots, REQUIRED_BINDING_TRAILS, loadCatalog,
+  checkBindingSlots, requiredFixedTrails, REQUIRED_BINDING_TRAILS, loadCatalog,
 } from '../bench/run-photo-benchmark.mjs';
 
 const MANIFEST_REL = 'bench/manifests/lantern-gt.v1.json';
@@ -422,6 +422,94 @@ test('阈值探针：chiralMismatch / 缺 positionSim 的行为被如实钉住',
     above: [],
   }]);
   assert.equal(vacuum.ok, true, '缺 positionSim 时 diff.js 会跳过 IoU 检查 —— 基准用这条特征化探针盯住它');
+});
+
+// ------------------------------------------------------------------ 6.5) 绝对尺度（scale gate）
+
+const SCALE_MANIFESTS = [
+  ['bench/manifests/lantern-gt.v1.json', { xStuds: 10, zStuds: 10, yPlates: 36 }],
+  ['bench/manifests/cottage.v1.json', { xStuds: 8, zStuds: 8, yPlates: 29 }],
+  ['bench/manifests/mecha.v1.json', { xStuds: 12, zStuds: 6, yPlates: 29 }],
+];
+
+test('[scale] 三份真实 manifest 必须绑定 scale-gate 源码并登记真值尺寸', () => {
+  for (const [rel, expected] of SCALE_MANIFESTS) {
+    const m = readJSON(rel);
+    assert.ok(m.code?.scaleGate, `${rel} 缺 code.scaleGate：放宽 ±15% / 0.55 阈值时必须能在基准里被点名`);
+    assert.equal(m.code.scaleGate.path, 'src/core/convert/scale-gate.js', `${rel} 的 scaleGate 必须指向真正的 gate 实现`);
+    // 绑定的 blob 必须与工作树一致（否则 verify 会 exit 2；这里是给人看的提前失败）
+    assert.equal(m.code.scaleGate.blob, hashFile(ROOT, m.code.scaleGate.path).blob,
+      `${rel} 的 code.scaleGate.blob 与工作树不符：改动 scale-gate.js 后需要 --freeze 重冻`);
+    assert.ok(m.code.scaleGate.bytes > 0);
+    assert.deepEqual(m.expectation?.scale?.expected, expected, `${rel} 的真值尺寸必须与绑定模型实测一致`);
+    assert.equal(m.expectation.scale.tolerance, 0.15);
+    assert.equal(m.expectation.scale.minVolumeRatio, 0.55);
+  }
+});
+
+test('[scale] 真值尺寸与绑定模型实测一致（不是手抄的期望）', async () => {
+  // 与 runner 的 validate.positive 同一口径：computeModelSpan 对**模型几何**取 bbox。
+  // 这样「真值被写成 8×4×20 之类历史文档数」会立刻失败，而不是等基准跑完才发现。
+  const { computeModelSpan } = await import('../src/core/photo-convert.js');
+  const { loadCatalog } = await import('../bench/run-photo-benchmark.mjs');
+  for (const [rel, expected] of SCALE_MANIFESTS) {
+    const m = readJSON(rel);
+    const cat = loadCatalog(m);
+    const model = readJSON(m.model.path);
+    const span = computeModelSpan(model, cat);
+    assert.deepEqual(
+      { xStuds: span.xStuds, zStuds: span.zStuds, yPlates: span.yPlates },
+      expected,
+      `${rel} 的 expectation.scale.expected 与 ${m.model.path} 实测 bbox 不符`,
+    );
+  }
+});
+
+test('[scale] code.scaleGate 是有条件必填槽位：写了 expectation.scale 就必须绑定，没写不强制', () => {
+  const real = readJSON(MANIFEST_REL);
+  const trails = requiredFixedTrails(real);
+  assert.ok(trails.includes('code.scaleGate'), '真实 manifest 声明了 expectation.scale，必须要求 code.scaleGate');
+  assert.equal(checkBindingSlots(real).ok, true, JSON.stringify(checkBindingSlots(real).problems));
+
+  // 删掉绑定 → 槽位不完整（不能被 freeze 当成「无漂移」刷新掉）
+  const dropped = clone(real);
+  delete dropped.code.scaleGate;
+  const slots = checkBindingSlots(dropped);
+  assert.equal(slots.ok, false);
+  assert.deepEqual(slots.problems.map((p) => p.trail), ['code.scaleGate']);
+
+  // 只测机制的最小夹具（没有 expectation.scale）不该被强制绑定
+  const minimal = clone(real);
+  delete minimal.expectation.scale;
+  delete minimal.code.scaleGate;
+  assert.equal(requiredFixedTrails(minimal).includes('code.scaleGate'), false);
+  assert.equal(checkBindingSlots(minimal).ok, true, '无尺度判定标准时不得强制 code.scaleGate');
+});
+
+test('[scale] validateManifestShape：expectation.scale 形状非法必须拒绝', () => {
+  const base = readJSON(MANIFEST_REL);
+  validateManifestShape(base);
+
+  const noExpected = clone(base); delete noExpected.expectation.scale.expected;
+  assert.throws(() => validateManifestShape(noExpected), /expectation\.scale\.expected/);
+
+  const badAxis = clone(base); badAxis.expectation.scale.expected.zStuds = 1;
+  assert.throws(() => validateManifestShape(badAxis), /expectation\.scale\.expected\.zStuds/);
+
+  const badTol = clone(base); badTol.expectation.scale.tolerance = -0.1;
+  assert.throws(() => validateManifestShape(badTol), /expectation\.scale\.tolerance/);
+
+  const notObj = clone(base); notObj.expectation.scale = '10x10x36';
+  assert.throws(() => validateManifestShape(notObj), /expectation\.scale/);
+});
+
+test('[scale] scale 真值进 expectationDigest：改真值必须显式重冻（与降门槛同等待遇）', () => {
+  const m = readJSON(MANIFEST_REL);
+  const base = expectationDigest(m);
+  const tampered = clone(m);
+  tampered.expectation.scale.expected = { xStuds: 8, zStuds: 8, yPlates: 29 };
+  assert.notEqual(expectationDigest(tampered), base,
+    '把真值改成另一个尺寸必须改变判定标准指纹——否则「换真值迁就产物」可以静默生效');
 });
 
 // ------------------------------------------------------------------ 7) 结构校验 / 版本 / 参数

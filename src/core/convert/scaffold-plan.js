@@ -115,13 +115,40 @@ export function tileFootprint({ w, d, hole = null, pieces = BRICK_TILES, pattern
 }
 
 /**
+ * baselinePlates：基准模型的 Y 片数（纯函数，CLI 与 buildBaselineModel 共用同一个公式）。
+ *
+ * 单独导出是因为调用方（CLI/MCP）需要知道「本次基准用了多少片」才能判断基准比例是否
+ * 与实拍自洽、要不要按 `aspectXY` 重建；两边各写一份公式迟早会漂移。
+ */
+export function baselinePlates({ w = 8, aspectXY = null, plates = null } = {}) {
+  const aspect = Number(aspectXY);
+  const derived = (Number.isFinite(aspect) && aspect > 0)
+    ? Math.round((Math.max(2, Math.round(w)) / aspect) * 2.5)   // w 格 ÷ (宽/高) = 高格数；×2.5 = 片数
+    : 15;
+  const chosen = plates != null ? plates : derived;
+  return Math.max(2, Math.round(Number(chosen)));
+}
+
+/**
  * buildBaselineModel：纯照片模式下的「尺度基准」模型（实拍没有绝对尺度，必须给定基准格数）。
  * 用 1 片薄板逐层铺满 w×d 矩形，仅用于让 diagnoseConversion 用实拍长宽比反解目标尺寸。
+ *
+ * 关于 `plates` 默认值：基准的**比例**必须与实拍自洽，否则反解结果会被基准自身带偏。
+ * `solveDimensions` 在 base='yPlates' 时按 `X = yStuds × targetXY` 反推宽度，其中
+ * `yStuds = plates / 2.5` 直接来自本函数。若高度与宽度比例和照片对不上，反解出的 X
+ * 就会偏离，整机尺度随之失真——实测灯笼：默认 8×8×15（yStuds=6）配 targetXY=0.65
+ * 解出 3.9×4.84×15，而实物是 10×10×36（yStuds=14.4）。把高度改按照片比例给
+ * （yStuds = w / targetXY，本便自洽回到基准宽度），同一张照片即解出接近实物的尺度。
+ *
+ * 因此调用方应优先传 `aspectXY`（照片宽/高，与 photo-convert 的 targetXY 同口径）；
+ * 传了它就不再需要凭经验写死 plates。约定：
+ *   · `aspectXY > 0` 且未显式给 `plates` → plates = round(w / aspectXY × 2.5)；
+ *   · 显式 `plates` 永远优先（--base-height 是用户对绝对高度的直接声明）。
  */
 export function buildBaselineModel(catalog, opts = {}) {
   const w = Math.max(2, Math.round(opts.w ?? 8));
   const d = Math.max(2, Math.round(opts.d ?? w));
-  const plates = Math.max(2, Math.round(opts.plates ?? 15));
+  const plates = baselinePlates({ w, aspectXY: opts.aspectXY, plates: opts.plates });
   const color = opts.color ?? 71;
   const parts = [];
   let pid = 0;
@@ -341,11 +368,18 @@ export function resolveScaffoldArchetype(diagnosis, dims, opts = {}) {
   }
   // 照片证据优先：顶/底视里**双侧都检出带连续斜边的横向外伸** ⇒ 这就是有翼载具，
   // 与「宽深比 ≥ 2.2」的模板启发式无关（真实飞船常常接近方形平面，旧判据永远命中不了）。
+  // 但必须同时满足物理几何下限，防止高耸塔体（如八角灯笼 10×10×36 的 1.37 格折角或 10×10×22 中高塔）
+  // 或站立机甲（12×6×29 的 1.31 格肩甲）被误判成有翼飞行器：
+  //   1) 必须显式给出 hasSlantEdge === true（缺省字段不得当作斜边成立）；
+  //   2) 双侧外伸均 ≥ 1.8 格（真实机翼翼展 ≥ 3 格，扣去机身根部 1 格后可见外伸 ≥ 2 格）；
+  //   3) 实体为低矮扁平载具（yPlates ≤ 18 且 高度/最大水平跨度 ≤ 0.75）。
   const we = opts.wingEvidence ?? diagnosis?.wingEvidence ?? null;
   if (we && we.ok) {
     const sides = ['+x', '-x'].map((s) => we.sides?.[s]).filter(Boolean);
-    const slanted = sides.filter((s) => s.hasSlantEdge !== false);
-    if (sides.length === 2 && slanted.length === 2) {
+    const slanted = sides.filter((s) => s.hasSlantEdge === true);
+    const minWingSpan = sides.length === 2 ? Math.min(...sides.map((s) => Number(s.spanStuds) || 0)) : 0;
+    const heightRatio = (dims.yPlates * 3.2) / (Math.max(1, dims.xStuds, dims.zStuds) * 8);
+    if (sides.length === 2 && slanted.length === 2 && minWingSpan >= 1.8 && dims.yPlates <= 18 && heightRatio <= 0.75) {
       return {
         archetype: 'fuselage-wing',
         reason: '照片证据判定为有翼载具：顶/底视双侧均检出带连续斜边的横向外伸'
@@ -679,15 +713,37 @@ export function planScaffold(diagnosis, opts = {}) {
     else plates.push({ y, x0: 0, z0: 0, w: X, d: Z, color: topColor });
   }
 
-  const vhGrid = diagnosis?.visualHull?.grid || opts.visualHull?.grid || null;
+  // Visual Hull 计划：优先复用诊断阶段已经拟合好的 parts（diagnosis.visualHull.parts），
+  // 只有拿不到 parts、但拿到了 grid 时才在本层重新拟合。
+  //
+  // 为什么优先 parts：`fitHullToParts` 内部含 6 轮 validate + 接缝修补，是整条诊断里最贵的一步；
+  // `diagnoseConversion` 已经跑过一次并把结果放在 diagnosis.visualHull 上，这里再跑一遍
+  // 既浪费也会与诊断结论不一致（两处的 defaultColor / useSlopes 默认值不完全相同）。
+  // `opts.noVisualHull` 是显式的降级开关：用户想要模板/色带骨架时用它，而不是靠改照片。
+  const vhDisabled = opts.noVisualHull === true;
+  const vhGrid = vhDisabled ? null : (diagnosis?.visualHull?.grid || opts.visualHull?.grid || null);
   let visualHullPlan = null;
-  if (vhGrid) {
+  if (vhDisabled) {
+    visualHullPlan = null;
+  } else if (Array.isArray(diagnosis?.visualHull?.parts) && diagnosis.visualHull.parts.length > 0) {
+    // 诊断阶段已拟合好：直接复用，不再重算
+    visualHullPlan = {
+      grid: diagnosis.visualHull.grid ?? null,
+      parts: diagnosis.visualHull.parts,
+      model: diagnosis.visualHull.model
+        || { meta: { name: opts.name || 'Visual Hull Scaffold', front: '+z' }, parts: diagnosis.visualHull.parts },
+      stats: diagnosis.visualHull.fitStats || diagnosis.visualHull.stats || { totalParts: diagnosis.visualHull.parts.length },
+    };
+  } else if (vhGrid) {
+    // 只有 grid、没有 parts（例如直接调 planScaffold 的调用方）：在本层补拟合
     try {
       const fitted = fitHullToParts(vhGrid, {
         catalog: opts.catalog,
         name: opts.name || 'Visual Hull Scaffold',
         defaultColor: bands[bands.length - 1]?.color ?? 71,
         useSlopes: opts.useSlopes !== false,
+        // Track B / B1：与诊断阶段同一语义（默认关闭）
+        ...(opts.partAccurate === true ? { partAccurate: true } : {}),
       });
       visualHullPlan = {
         grid: vhGrid,
@@ -698,13 +754,6 @@ export function planScaffold(diagnosis, opts = {}) {
     } catch {
       visualHullPlan = null;
     }
-  } else if (Array.isArray(diagnosis?.visualHull?.parts) && diagnosis.visualHull.parts.length > 0) {
-    visualHullPlan = {
-      grid: null,
-      parts: diagnosis.visualHull.parts,
-      model: diagnosis.visualHull.model || { meta: { name: opts.name || 'Visual Hull Scaffold', front: '+z' }, parts: diagnosis.visualHull.parts },
-      stats: diagnosis.visualHull.stats || { totalParts: diagnosis.visualHull.parts.length },
-    };
   }
 
   return {
@@ -1146,11 +1195,44 @@ const vhParts = (plan.visualHull?.parts?.length ? plan.visualHull.parts : [])
       rot: p.rot || 0,
       step: p.step || 1,
       module: p.module || ('vh-y' + p.at[1]),
+      // 侧装件（Track B / B1.5 的 SNOT 通道）必须把 up / snot 带到生成的脚本里，
+      // 否则 builder 会因为 `at` 是小数而抛「at 必须是 3 个整数」。
+      // 三个字段**只在真的需要时才写**：普通朝上件的输出逐字不变。
+      ...(p.up && p.up !== '+y' ? { up: p.up } : {}),
+      ...((Number.isInteger(p.snot) && (p.snot !== 0 || (p.up && p.up !== '+y'))) ? { snot: p.snot } : {}),
+      ...(Array.isArray(p.at) && p.at.some((v) => !Number.isInteger(v)) ? { allowFloat: true } : {}),
     }));
   push('// Visual Hull 拟合零件序列（当多视角掩膜雕刻成功时，直接按砖层自底向上搭建真实外轮廓）');
   push('const VISUAL_HULL_PARTS = ' + JSON.stringify(vhParts) + ';');
   push('');
-if (plan.archetype === 'fuselage-wing' && plan.fuselage) {
+// ── Visual Hull 与构型模板的优先级 ────────────────────────────────────────────
+// Visual Hull 是从**实拍掩膜直接雕刻**出来的体素再拟合的零件序列，它反映的就是这台
+// 实物的真实外轮廓；而 `fuselage-wing` 之类构型模板是「看不出具体结构时」的降级骨架。
+// 因此只要雕刻成功并拟合出零件，就必须走 Visual Hull 分支，不能被构型模板顶掉。
+//
+// 早先这里是 `if (archetype === 'fuselage-wing' && fuselage) { 模板骨架 } else if (vhParts) {...}`，
+// 于是任何被判成有翼载具的照片（顶/底视检出横向外伸即可命中）都会走模板，
+// Visual Hull 的 29 件拟合结果只被写进 `VISUAL_HULL_PARTS` 常量、从未被消费——
+// 表现就是「纯照片模式永远只能出矩形/模板骨架」，与雕刻质量无关。
+const useVisualHullBranch = vhParts.length > 0;
+if (useVisualHullBranch) {
+  push('// ===================== Visual Hull 体素骨架（实拍雕刻拟合，优先于构型模板）=====================');
+  push('// 零件序列由多视角掩膜雕刻 + 逐层拟合得出，反映实物真实外轮廓（含斜坡件与逐层色带）。');
+  push('// 构型模板（fuselage-wing 等）只在雕刻失败时作为降级选项，见下方 else 分支。');
+  if (plan.archetype === 'fuselage-wing' && plan.fuselage) {
+    push('// 注：本照片集同时命中了 fuselage-wing 构型，但 Visual Hull 已成功拟合 '
+      + vhParts.length + ' 件，故按「实拍优先」采用本骨架；如需模板骨架请加 --no-visual-hull 后重新生成。');
+  }
+  push('');
+  push('// 逐件按拟合结果搭建：at/rot/color 全部来自掩膜雕刻 + 色彩投票，不是模板坐标。');
+  push('for (const p of VISUAL_HULL_PARTS) {');
+  push('  if (p.step > stepNo) stepNo = p.step;');
+  // 侧装件（SNOT 通道）额外透传 up / snot / allowFloat；普通朝上件不写这三个字段，输出逐字不变。
+  push("  b.add(p.part, p.color, { at: p.at, rot: p.rot || 0, step: p.step, module: p.module, status: 'inferred', note: 'visual-hull',");
+  push("    ...(p.up ? { up: p.up } : {}), ...(p.snot !== undefined ? { snot: p.snot } : {}), ...(p.allowFloat ? { allowFloat: true } : {}) });");
+  push('}');
+  push('');
+} else if (plan.archetype === 'fuselage-wing' && plan.fuselage) {
     push('// ===================== 四段式载具/飞行器骨架（--archetype fuselage-wing）=====================');
     push('// 1. 机腹核心底板（b.alternatingCore）；2. 中央机身龙骨（错缝跑砖）；');
     push('// 3. 左右对称机翼插槽（b.addMirroredPair，候选楔形板 54383/54384、41769/41770，可查 `node cli/brickkit.mjs catalog wedge`）；');
@@ -1254,20 +1336,16 @@ if (plan.archetype === 'fuselage-wing' && plan.fuselage) {
     push('});');
     push('');
   } else {
-    push('if (VISUAL_HULL_PARTS.length > 0) {');
-    push('  for (const p of VISUAL_HULL_PARTS) {');
-    push('    if (p.step > stepNo) stepNo = p.step;');
-    push("    b.add(p.part, p.color, { at: p.at, rot: p.rot || 0, step: p.step, module: p.module, status: 'inferred', note: 'visual-hull' });");
-    push('  }');
-    push('} else {');
-    push('  for (const c of COURSES) placeCourse(c);');
+    // 走到这里说明：Visual Hull 未拟合出零件，且不是 fuselage-wing 构型 → 用分层色带铺砖骨架。
+    // Visual Hull 分支已在上面单独处理（`useVisualHullBranch`），此处不再重复判断。
+    push('// ===================== 分层色带骨架（Visual Hull 不可用时的降级方案）=====================');
+    push('for (const c of COURSES) placeCourse(c);');
     push('');
-    push('  // 顶部余数薄板（Y 片 % 3）');
-    push('  for (const p of TOP_PLATES) {');
-    push('    const step = nextStep();');
-    push('    for (const t of tileRect({ w: p.w, d: p.d, pieces: PLATE_TILES })) {');
-    push("      b.add(t.part, p.color, { at: [p.x0 + t.x, p.y, p.z0 + t.z], rot: t.rot, step, module: 'top-plates', status: 'inferred', note: '顶部余数薄板' });");
-    push('    }');
+    push('// 顶部余数薄板（Y 片 % 3）');
+    push('for (const p of TOP_PLATES) {');
+    push('  const step = nextStep();');
+    push('  for (const t of tileRect({ w: p.w, d: p.d, pieces: PLATE_TILES })) {');
+    push("    b.add(t.part, p.color, { at: [p.x0 + t.x, p.y, p.z0 + t.z], rot: t.rot, step, module: 'top-plates', status: 'inferred', note: '顶部余数薄板' });");
     push('  }');
     push('}');
     push('');

@@ -6,14 +6,17 @@
 //   ③ 徽标分级（0 条 ✓ / 最高 L0..L3 着色）符合「越严重越红」的口径；
 //   ④ 真实浏览器里开关 X-Ray 后材质/边线/警示框可**完全恢复**（关掉不留残留）。
 //
-// 分级映射只保留一份实现：本文件从 src/viewer/main.js 的 XRAY-GRADE-BEGIN/END 之间原样抽取源码求值，
-// 不在测试里复制第二份常量表——否则改了 main.js 而测试仍过，等于没测。
+// 分级映射只保留一份实现：本文件直接 import `src/viewer/xray-grade.js`（生产代码本身），
+// 不在测试里复制第二份常量表——否则改了分级表而测试仍过，等于没测。
+// 抽取历史：该逻辑原先内联在 main.js 的 XRAY-GRADE-BEGIN/END 标记之间、由测试截取源码求值；
+// 模块化后改用 import，并额外断言 main.js 没有把一份私有拷贝写回去。
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { validate, mergeCatalogParts } from '../src/core/core.js';
+import * as xrayGrade from '../src/viewer/xray-grade.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const readJSON = (rel) => JSON.parse(fs.readFileSync(path.join(ROOT, rel), 'utf8'));
@@ -23,16 +26,27 @@ const CAT = {
 };
 const DIST = fs.readFileSync(path.join(ROOT, 'dist/viewer.html'), 'utf8');
 
-/** 从 main.js 抽出分级实现（唯一的实现），求值成 { xrayGradeReport, xrayLevelOf, XRAY_CODE_LEVEL } */
+/**
+ * 分级实现（唯一的实现）已从 main.js 抽到 `src/viewer/xray-grade.js`。
+ *
+ * 这里直接 import 该模块，而不再从 main.js 源码里截取文本求值：
+ *   · 抽取的目的是「不在测试里复制第二份常量表」，这一点由 import 同样满足
+ *     （import 的仍是生产代码本身，改了分级表测试照样会跟着变）；
+ *   · 原先的文本截取方式依赖 main.js 里的 BEGIN/END 标记，模块化后那条依赖已无意义，
+ *     留着反而会让人以为分级实现仍在入口文件里。
+ * 同时断言入口确实从该模块取值，防止有人把一份私有拷贝写回 main.js。
+ */
 function loadGradeModule() {
-  const src = fs.readFileSync(path.join(ROOT, 'src/viewer/main.js'), 'utf8');
-  const begin = '// ---- XRAY-GRADE-BEGIN', end = '// ---- XRAY-GRADE-END';
-  const i = src.indexOf(begin), j = src.indexOf(end);
-  assert.ok(i >= 0 && j > i, 'main.js 必须保留 XRAY-GRADE-BEGIN/END 标记（测试据此抽取唯一实现）');
-  const body = src.slice(i + begin.length, j);
-  assert.ok(body.includes('xrayGradeReport'), '标记区间内必须有 xrayGradeReport');
-  const factory = new Function(`${body}\nreturn { xrayGradeReport, xrayLevelOf, XRAY_CODE_LEVEL, XRAY_LEVEL_COLOR };`);
-  return factory();
+  const mainSrc = fs.readFileSync(path.join(ROOT, 'src/viewer/main.js'), 'utf8');
+  assert.ok(
+    /from\s+['"]\.\/xray-grade\.js['"]/.test(mainSrc),
+    'main.js 必须从 ./xray-grade.js 导入分级实现（不允许再内联一份私有拷贝）',
+  );
+  assert.ok(
+    !/function\s+xrayGradeReport\s*\(/.test(mainSrc),
+    'main.js 不得再定义 xrayGradeReport——分级实现只有 xray-grade.js 一份',
+  );
+  return { ...xrayGrade };
 }
 
 // ── ① 打包产物：开关、徽标、审计调用都在 ────────────────────────────────────

@@ -186,21 +186,27 @@ test('F23-3: CLI brickkit export 默认与 -o/--geom 导出并在 file:// 下 Ch
 
 test('F22-1: 6 个核心大文件已完成模块拆分并保持入口体积收敛', () => {
   /**
-   * 行数预算（2026-11-22 重冻）。
+   * 行数预算（2026-11-29 重冻）。
    *
-   * 这一轮不是"顺手放宽门槛"，改的是两处有据可查的事实：
+   * 历史沿革，避免下次再花一遍力气重新论证：
    *   1. `tools/photo-loop.mjs` 669 → 530：`USAGE` + `parseArgs` 整体抽到
    *      `tools/photo-loop/cli-args.mjs`，入口重导出，公共 API 不变（真实下降 139 行）。
-   *   2. `src/core/diff.js` 500 → 570、`src/viewer/main.js` 5300 → 6400：**只上调上限，
-   *      没有搬代码**。理由分别是：
-   *      · diff.js 被 `bench/manifests/*.json` 冻结了 git blob（`code.diff`），动它会让
-   *        三份冻结证据清单失效；那三份清单本轮已在漂移（见 TEST_READY 的说明），
-   *        不能在无法重跑 benchmark 的环境里再动一次。
-   *      · main.js 的 6271 行里没有可安全抽出的块：逐函数统计"引用了多少个模块级
-   *        单例"后，除 `notify`（38 行，零引用）以外每个函数都闭包引用 canvas /
-   *        renderer / modelScene / documentStore 等模块级状态；要真正拆分必须先把
-   *        这些单例收敛成一个显式 ctx 注入，那是独立重构，不是"顺手减 900 行"。
-   *        预算上调的同时保留了下方的"子模块必须存在"断言，防止再无序膨胀。
+   *   2. `src/core/diff.js` 500 → 570：**只上调上限，没有搬代码**。diff.js 被
+   *      `bench/manifests/*.json` 冻结了 git blob（`code.diff`），动它会让三份冻结证据
+   *      清单失效；要搬必须同轮重跑 benchmark 重冻。
+   *   3. `src/viewer/main.js` 5300 → 6400 → 6300（2026-11-29 实测 6224）：
+   *      · 2026-11-22 那轮上调到 6400 时给出的理由是「没有可安全抽出的块」——
+   *        本轮逐函数复核，这个结论**对大部分代码仍然成立**：`loadModel`(544 行) 引用
+   *        10 个模块级单例、`finishBoot`(111 行) 同样 10 个、`reenableControls`(296 行)
+   *        9 个；真要拆必须先把这些单例收敛成显式 ctx 注入，属独立重构。
+   *      · 但同时查出两处**当时漏掉**的可回收空间，已实际处理：
+   *          a) 三个死代码共 81 行（`isSimplifiedGeometry` / `jointLegality` /
+   *             `viewportRect`，定义后全文件零调用），已删除；
+   *          b) `XRAY-GRADE-BEGIN/END` 之间的分级实现（46 行）本来就自包含
+   *             （不引用任何单例，只对 validate 报告做纯函数归集），已抽到
+   *             `src/viewer/xray-grade.js`，main.js 改为 import。
+   *        合计真实下降 46 行（6270 → 6224），并把预算从 6400 收紧到 6300。
+   *      · 剩余空间仍不建议硬拆：再往下抽任何一个 >100 行的函数都要先做 ctx 注入重构。
    *
    * 结论口径：**预算值必须与实测值一致**，任何人再往上加代码都要重新论证一次。
    */
@@ -210,7 +216,7 @@ test('F22-1: 6 个核心大文件已完成模块拆分并保持入口体积收�
     ['src/core/photo-convert.js', 550],
     ['src/core/diff.js', 570],
     ['tools/photo-loop.mjs', 650],
-    ['src/viewer/main.js', 6400],
+    ['src/viewer/main.js', 6300],
   ];
   for (const [rel, maxLines] of budgets) {
     const abs = path.join(ROOT, rel);
@@ -236,6 +242,10 @@ test('F22-1: 6 个核心大文件已完成模块拆分并保持入口体积收�
     'src/core/convert/layer-profile.js',
     'src/core/convert/seam-symmetry.js',
     'src/core/convert/scaffold-plan.js',
+    // 2026-11-30：绝对尺度贯通/量纲验收拆出的两个子模块
+    // （photo-convert.js 保持 ≤550 行预算、导出基线仍为 30，未上调任何门槛）
+    'src/core/convert/scale-gate.js',
+    'src/core/convert/photo-baseline.js',
     'src/core/diff/mask-extract.js',
     'src/core/diff/render-session.js',
     'src/core/diff/manual-mask.js',
@@ -252,6 +262,8 @@ test('F22-1: 6 个核心大文件已完成模块拆分并保持入口体积收�
     'src/viewer/detail-mount.js',
     'src/viewer/viewer-io.js',
     'src/viewer/geom-refresh.js',
+    // 2026-11-29：X-Ray 分级（validate code → 0..3）从 main.js 的 XRAY-GRADE 标记区抽出
+    'src/viewer/xray-grade.js',
   ];
   for (const rel of submodules) {
     const abs = path.join(ROOT, rel);
@@ -294,6 +306,10 @@ test('F22-2: 门面重导出数量兼容旧调用方且所有子模块可正常�
     'src/core/convert/layer-profile.js',
     'src/core/convert/seam-symmetry.js',
     'src/core/convert/scaffold-plan.js',
+    // 2026-11-30：绝对尺度贯通/量纲验收拆出的两个子模块
+    // （photo-convert.js 保持 ≤550 行预算、导出基线仍为 30，未上调任何门槛）
+    'src/core/convert/scale-gate.js',
+    'src/core/convert/photo-baseline.js',
     'src/core/diff/mask-extract.js',
     'src/core/diff/render-session.js',
     'src/core/diff/manual-mask.js',

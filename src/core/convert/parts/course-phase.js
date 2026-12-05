@@ -1,0 +1,341 @@
+/**
+ * @fileoverview 竖直课程相位与板层定位（B1.2）。
+ *
+ * 背景（计划 §2.6、§2.7、§3 R3/R6）：现有 `fitHullToParts` 把所有课程硬钉在 `y % 3 === 0`，
+ * 并且**只在顶部余数**补 1 片板层（`remainderPlates = Y - 3*⌊Y/3⌋`，灯笼 Y=36 → 0 块）。
+ * 实测真值里：灯笼 72/88、cottage 60/77 的砖层落在 `y % 3 === 1`（= 1 片底板 + 从 y=1 起的砖列），
+ * 且真值有 23 / 8 / 63 件 h=1 的板件（端盖、法兰、裙甲、托板）——这些在旧管线里**结构性丢失**。
+ *
+ * 本模块给出三件事（全部纯函数）：
+ *   · `estimatePhase`  —— 首个砖课程的 y 偏移（0|1|2）。**无证据时恒为 0**（保护默认行为）。
+ *   · `findPlateLayers`—— 结构上必然只有 1 片厚的层（竖直孤立薄层 / 底部外沿法兰）。
+ *   · `segmentCourses` —— 把 0..Y-1 切成 `{y, h, kind}` 课程序列（砖课程 3 片、板课程 1 片）。
+ *
+ * 判据刻意保守：**不得**仅凭「层高 1 片」判板层——实心体里任意相邻 1 片都满足，
+ * 必须有「上下皆空」或「足迹严格外扩」这类结构证据。
+ */
+
+const BRICK_H = 3;
+const PLATE_H = 1;
+
+/**
+ * 足迹游程的默认 Jaccard 阈值。
+ *
+ * 实测（灯笼 / cottage / mecha 三模型）：阈值 0.9 时**几乎每一层**都被判成过渡层
+ * （灯笼 36 片 → 27 个课程、550 件），因为剥壳后的足迹本来就逐层抖动；
+ * 0.7 能把「厚实体的缓慢收窄」（灯笼：相邻层 Jaccard 0.71~1.00）与
+ * 「真薄片层」（mecha：相邻层 Jaccard 0.33~0.67）分开。
+ */
+export const DEFAULT_TRANSITION_JACCARD = 0.7;
+
+function gridDims(grid) {
+  return {
+    X: Math.max(1, Math.round(grid.xStuds ?? grid.dims?.xStuds ?? 1)),
+    Y: Math.max(1, Math.round(grid.yPlates ?? grid.dims?.yPlates ?? 1)),
+    Z: Math.max(1, Math.round(grid.zStuds ?? grid.dims?.zStuds ?? 1)),
+  };
+}
+
+function occ(grid, X, Y, Z, x, y, z) {
+  if (x < 0 || x >= X || y < 0 || y >= Y || z < 0 || z >= Z) return 0;
+  return grid.data[(y * Z + z) * X + x] ? 1 : 0;
+}
+
+/**
+ * 逐层竖直邻接统计。
+ * @returns {Array<{y:number, occ:number, isolated:number, topOnly:number, bottomOnly:number,
+ *   footprint:Uint8Array, cells:number}>}
+ */
+export function analyzeLayers(grid) {
+  const { X, Y, Z } = gridDims(grid);
+  const rows = [];
+  for (let y = 0; y < Y; y++) {
+    const footprint = new Uint8Array(X * Z);
+    let n = 0, isolated = 0, topOnly = 0, bottomOnly = 0;
+    for (let z = 0; z < Z; z++) {
+      for (let x = 0; x < X; x++) {
+        if (!occ(grid, X, Y, Z, x, y, z)) continue;
+        footprint[z * X + x] = 1;
+        n++;
+        const up = occ(grid, X, Y, Z, x, y + 1, z);
+        const dn = occ(grid, X, Y, Z, x, y - 1, z);
+        if (!up && !dn) isolated++;
+        else if (!up) topOnly++;
+        else if (!dn) bottomOnly++;
+      }
+    }
+    rows.push({ y, occ: n, isolated, topOnly, bottomOnly, footprint, cells: n });
+  }
+  return rows;
+}
+
+function footprintCount(fp) {
+  let n = 0;
+  for (let i = 0; i < fp.length; i++) if (fp[i]) n++;
+  return n;
+}
+
+/** A 的足迹是否**严格包含** B 的足迹（A ⊋ B）。 */
+function strictlyContains(a, b) {
+  let extra = 0;
+  for (let i = 0; i < a.length; i++) {
+    if (b[i] && !a[i]) return false;
+    if (a[i] && !b[i]) extra++;
+  }
+  return extra > 0;
+}
+
+/**
+ * 估计首个砖课程的竖直相位（0 | 1 | 2）。
+ *
+ * 只有拿到**证据**才返回非 0：
+ *   · `opts.thicknessMode === 1`（调用方显式声明「底部有 1 片底板」）；
+ *   · `opts.catalogIndex` + `opts.bom` 里存在 h=1 的板件（真实库存里有板，底部就该是板）；
+ *   · 底层足迹**严格包含**上一层足迹（实拍确实有底板外沿 / 法兰）。
+ *
+ * @param {object} grid
+ * @param {object} [opts]
+ * @param {number} [opts.yPlates]
+ * @param {Map<string,number>|null} [opts.bom]
+ * @param {object|null} [opts.catalogIndex]
+ * @param {number} [opts.thicknessMode]
+ * @returns {{phase:number, reason:string, evidence:object}}
+ */
+export function estimatePhase(grid, opts = {}) {
+  const evidence = {
+    thicknessMode: opts.thicknessMode ?? null,
+    bomHasPlates: false,
+    bottomFlange: false,
+  };
+
+  if (Number(opts.thicknessMode) === 1) {
+    return { phase: 1, reason: 'thickness-mode-hint', evidence };
+  }
+
+  const bom = opts.bom instanceof Map ? opts.bom : null;
+  if (bom && opts.catalogIndex && typeof opts.catalogIndex.get === 'function') {
+    for (const [id, qty] of bom.entries()) {
+      if (!(qty > 0)) continue;
+      const entry = opts.catalogIndex.get(id);
+      if (entry && entry.kind === 'plate' && entry.h === PLATE_H) { evidence.bomHasPlates = true; break; }
+    }
+  }
+
+  const layers = analyzeLayers(grid);
+  const bottom = layers[0];
+  const above = layers[1];
+  if (bottom && above && bottom.occ > 0 && above.occ > 0 && strictlyContains(bottom.footprint, above.footprint)) {
+    evidence.bottomFlange = true;
+  }
+
+  if (evidence.bomHasPlates && evidence.bottomFlange) {
+    return { phase: 1, reason: 'bom-plates+bottom-flange', evidence };
+  }
+  if (evidence.bomHasPlates) {
+    return { phase: 1, reason: 'bom-contains-plates', evidence };
+  }
+  if (evidence.bottomFlange) {
+    return { phase: 1, reason: 'bottom-flange', evidence };
+  }
+  return { phase: 0, reason: 'no-evidence', evidence };
+}
+
+/**
+ * 找出结构上必然只有 1 片厚的层。
+ *
+ * 判据（缺一不可）：
+ *   · `isolated-slab`：该层 ≥60% 的占据格**上下皆空**——它只可能是 1 片厚的板/瓦；
+ *   · `base-flange`：y=0 的足迹严格包含 y=1 的足迹（底部外沿比上一层宽，只能是底板/法兰）。
+ *
+ * 全实心体（任意层上下都有料）→ 恒返回 `[]`。
+ *
+ * @returns {Array<{y:number, reason:string, coverage:number}>}
+ */
+export function findPlateLayers(grid, opts = {}) {
+  const minIsolatedRatio = Number.isFinite(Number(opts.minIsolatedRatio))
+    ? Number(opts.minIsolatedRatio)
+    : 0.6;
+  const layers = analyzeLayers(grid);
+  const out = [];
+  for (const row of layers) {
+    if (row.occ === 0) continue;
+    const ratio = row.isolated / row.occ;
+    if (ratio >= minIsolatedRatio) {
+      out.push({ y: row.y, reason: 'isolated-slab', coverage: +ratio.toFixed(4) });
+    }
+  }
+  const bottom = layers[0];
+  const above = layers[1];
+  if (bottom && above && bottom.occ > 0 && above.occ > 0 && strictlyContains(bottom.footprint, above.footprint)) {
+    if (!out.some((r) => r.y === 0)) {
+      out.push({ y: 0, reason: 'base-flange', coverage: +(footprintCount(bottom.footprint) / Math.max(1, bottom.occ)).toFixed(4) });
+    }
+  }
+  return out.sort((a, b) => a.y - b.y);
+}
+
+/**
+ * 找出「足迹突变」的过渡层：与上一层或下一层的足迹 Jaccard 相似度低于阈值。
+ *
+ * 这类层在实物里通常是**法兰 / 裙甲 / 托板**——它们只占 1 片厚，却把上下两段不同截面的
+ * 结构接在一起。用 3 片砖去铺它会凭空多出两片高度并把上下两段错开。
+ *
+ * @param {object} grid
+ * @param {number} [minJaccard=0.9]
+ * @returns {Array<{y:number, reason:string, similarity:number}>}
+ */
+export function findTransitionLayers(grid, minJaccard = DEFAULT_TRANSITION_JACCARD) {
+  const { X, Y, Z } = gridDims(grid);
+  const fp = (y) => {
+    const s = new Set();
+    for (let z = 0; z < Z; z++) for (let x = 0; x < X; x++) if (occ(grid, X, Y, Z, x, y, z)) s.add(z * X + x);
+    return s;
+  };
+  const jaccard = (a, b) => {
+    if (a.size === 0 && b.size === 0) return 1;
+    let inter = 0;
+    for (const k of a) if (b.has(k)) inter++;
+    return inter / Math.max(1, a.size + b.size - inter);
+  };
+  const sets = [];
+  for (let y = 0; y < Y; y++) sets.push(fp(y));
+  const out = [];
+  for (let y = 0; y < Y; y++) {
+    if (sets[y].size === 0) continue;
+    const down = y > 0 ? jaccard(sets[y], sets[y - 1]) : 1;
+    const up = y < Y - 1 ? jaccard(sets[y], sets[y + 1]) : 1;
+    const sim = Math.min(down, up);
+    if (sim < minJaccard) out.push({ y, reason: 'footprint-transition', similarity: +sim.toFixed(4) });
+  }
+  return out;
+}
+
+/** 两层足迹的 Jaccard 相似度（位图口径，零分配）。 */
+function footprintJaccard(a, b) {
+  let inter = 0;
+  let union = 0;
+  for (let i = 0; i < a.length; i++) {
+    const av = a[i] ? 1 : 0;
+    const bv = b[i] ? 1 : 0;
+    if (av && bv) inter++;
+    if (av || bv) union++;
+  }
+  if (union === 0) return 1;
+  return inter / union;
+}
+
+/**
+ * 把 0..Y-1 切成课程序列。
+ *
+ * **为什么不是「足迹一变就把两侧都标成板层」**（旧实现，实测把灯笼 36 片切出 27 个课程、
+ * 550 件）：一个足迹变化的两侧层各被标一次，于是 3 片砖课程被从中间劈开，
+ * 上下两段都被追成 1 片板层。壳层的足迹本来就逐层抖动（雕刻噪声 + 剥壳），
+ * 于是几乎**每一层**都成了板层。
+ *
+ * 现在按**足迹游程（run）**分组：
+ *   · 连续且足迹 Jaccard ≥ `transitionJaccard` 的层归同一个 run；
+ *   · run 长度 ≥ 3 → 从 run 起点按 3 片一组切砖课程，余数（1~2 片）降级成板课程；
+ *   · run 长度 1~2（上下足迹都不同）→ 整段都是板课程（这才是真正的法兰 / 托板 / 薄片层）。
+ *
+ * 另：`opts.phase`（来自 `estimatePhase`）会把砖课程边界对齐到 `y ≡ phase (mod 3)`，
+ * 必要时在 run 头部补 `pad` 片板课程——只有当补完之后还够一个完整砖课程时才补，
+ * 否则宁可不对齐也不浪费层（对齐只是为了与实物的「1 片底板 + 砖列」同相位）。
+ *
+ * @param {object} grid
+ * @param {object} [opts]
+ * @param {number} [opts.yPlates]
+ * @param {number[]} [opts.forcePlateLayers] 强制板层的 y 列表
+ * @param {boolean} [opts.detectTransitions=true] 是否启用足迹游程判据（关闭则全部非空层归一个 run）
+ * @param {number} [opts.transitionJaccard=0.8] 足迹相似度阈值
+ * @param {number} [opts.phase=0] 砖课程相位（0|1|2）
+ * @param {boolean} [opts.splitThinRuns] 把 3 片游程拆成 3 个板课程（缺省：按 `thinRunRatio ≥ 0.5` 自动判）
+ * @param {Map<string,number>|null} [opts.bom]
+ * @param {object|null} [opts.catalogIndex]
+ * @returns {{courses:Array<{y:number,h:number,kind:'brick'|'plate',reason:string}>, phase:number,
+ *   plateLayers:number[]}}
+ */
+export function segmentCourses(grid, opts = {}) {
+  const { Y } = gridDims(grid);
+  const layers = analyzeLayers(grid);
+  const forced = new Set((opts.forcePlateLayers || []).map((v) => Math.round(Number(v))).filter((v) => Number.isFinite(v)));
+  const detected = findPlateLayers(grid, opts);
+  const plateSet = new Set(detected.map((d) => d.y));
+  for (const y of forced) plateSet.add(y);
+
+  const useRuns = opts.detectTransitions !== false;
+  const threshold = Number.isFinite(Number(opts.transitionJaccard))
+    ? Number(opts.transitionJaccard)
+    : DEFAULT_TRANSITION_JACCARD;
+  const phase = Number.isFinite(Number(opts.phase)) ? (((Math.round(Number(opts.phase)) % BRICK_H) + BRICK_H) % BRICK_H) : 0;
+
+  // ① 足迹游程
+  //   · `detectTransitions !== false`：相邻两层足迹 Jaccard ≥ 阈值则归同一个 run。
+  //     比的是**相邻层**（而不是 run 的首层）——否则缓慢收窄的厚实体会被逐层判成新 run。
+  //   · `detectTransitions === false`：所有连续非空层归一个 run（纯 3 片分组）。
+  const runs = [];
+  let prev = null;
+  for (let y = 0; y < Y; y++) {
+    const row = layers[y];
+    if (!row || row.occ === 0) { prev = null; continue; }
+    if (prev && prev.y1 === y - 1 && (!useRuns || footprintJaccard(prev.fp, row.footprint) >= threshold)) {
+      prev.y1 = y;
+      prev.len++;
+      prev.fp = row.footprint;
+      continue;
+    }
+    prev = { y0: y, y1: y, len: 1, fp: row.footprint };
+    runs.push(prev);
+  }
+
+  // ② run → 课程
+  const courses = [];
+  const thinRuns = runs.filter((r) => r.len < BRICK_H).length;
+  const thinRunRatio = runs.length > 0 ? thinRuns / runs.length : 0;
+  // 「薄层建成」的判据：过半的足迹游程不足一个砖课程高。
+  // 实测这个比值在三模型上分不开（灯笼 t=1 是 0.50、mecha t=0 是 0.43），
+  // 所以**默认不自动开**——只有调用方显式 `splitThinRuns: true` 才把 3 片游程拆成 3 个板课程。
+  // 保留这条通路是为了让「薄层模型」可被显式重建，而不是拿一个分不开的统计量去赌。
+  const splitThinRuns = opts.splitThinRuns === true;
+  for (const run of runs) {
+    let y = run.y0;
+    while (y <= run.y1) {
+      if (plateSet.has(y)) {
+        courses.push({ y, h: PLATE_H, kind: 'plate', reason: forced.has(y) ? 'forced' : 'detected' });
+        y += PLATE_H;
+        continue;
+      }
+      // 相位对齐：把砖课程起点推到 y ≡ phase (mod 3)。
+      const pad = (((phase - y) % BRICK_H) + BRICK_H) % BRICK_H;
+      if (pad > 0 && !splitThinRuns) {
+        let free = 0;
+        for (let k = 0; k < pad && y + k <= run.y1 && !plateSet.has(y + k); k++) free++;
+        if (free === pad && (run.y1 - (y + pad) + 1) >= BRICK_H) {
+          for (let k = 0; k < pad; k++) courses.push({ y: y + k, h: PLATE_H, kind: 'plate', reason: `phase-pad-${pad}` });
+          y += pad;
+          continue;
+        }
+      }
+      let h = 0;
+      while (y + h <= run.y1 && h < BRICK_H && !plateSet.has(y + h)) h++;
+      if (h === BRICK_H && splitThinRuns) {
+        for (let k = 0; k < BRICK_H; k++) courses.push({ y: y + k, h: PLATE_H, kind: 'plate', reason: 'thin-run-split' });
+        y += BRICK_H;
+      } else if (h === BRICK_H) {
+        courses.push({ y, h: BRICK_H, kind: 'brick', reason: run.len >= BRICK_H ? 'full-course' : 'run-course' });
+        y += BRICK_H;
+      } else if (h > 0) {
+        // run 尾部余数（1~2 片）：没有任何砖是 1~2 片高的，只能是板课程。
+        for (let k = 0; k < h; k++) {
+          courses.push({ y: y + k, h: PLATE_H, kind: 'plate', reason: `remainder-${h}` });
+        }
+        y += h;
+      } else {
+        y++;
+      }
+    }
+  }
+
+  const firstBrick = courses.find((c) => c.kind === 'brick');
+  const outPhase = firstBrick ? ((firstBrick.y % BRICK_H) + BRICK_H) % BRICK_H : 0;
+  return { courses, phase: outPhase, plateLayers: [...plateSet].sort((a, b) => a - b), thinRunRatio, splitThinRuns };
+}

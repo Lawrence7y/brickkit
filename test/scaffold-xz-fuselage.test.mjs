@@ -231,6 +231,45 @@ test('M7 resolveScaffoldArchetype：高塔保持 tower，扁平宽翼载具 auto
   assert.equal(forcedShip.archetype, 'fuselage-wing');
 });
 
+test('M7 resolveScaffoldArchetype：高耸灯笼/站立机甲的微小折角外伸不得被误判为 fuselage-wing，真扁平飞船仍正常命中', () => {
+  const mkWe = (span) => ({
+    ok: true,
+    sides: {
+      '+x': { spanStuds: span, chordStuds: 1.3, hasSlantEdge: true },
+      '-x': { spanStuds: span, chordStuds: 1.3, hasSlantEdge: true },
+    },
+  });
+  // 灯笼（10×10×36，高耸塔体，仅 1.37 格八角折角）→ 必须保持 tower
+  const lantern = resolveScaffoldArchetype(synthVehicleDiag(10, 10, 36), { xStuds: 10, zStuds: 10, yPlates: 36 }, { wingEvidence: mkWe(1.37) });
+  assert.equal(lantern.archetype, 'tower');
+
+  // 站立机甲（12×6×29，仅 1.31 格肩甲外伸）→ 必须保持 tower
+  const mecha = resolveScaffoldArchetype(synthVehicleDiag(12, 6, 29), { xStuds: 12, zStuds: 6, yPlates: 29 }, { wingEvidence: mkWe(1.31) });
+  assert.equal(mecha.archetype, 'tower');
+
+  // 真实近方形平面飞船（16×16×9，双翼外伸 3.5 格）→ 仍由翼形证据命中 fuselage-wing
+  const ship = resolveScaffoldArchetype(synthVehicleDiag(16, 16, 9), { xStuds: 16, zStuds: 16, yPlates: 9 }, { wingEvidence: mkWe(3.5) });
+  assert.equal(ship.archetype, 'fuselage-wing');
+
+  // 边界负例 1：中高塔（10×10×22，yPlates > 18）即使带 1.8 格斜边外伸也必须保持 tower
+  const midTower = resolveScaffoldArchetype(synthVehicleDiag(10, 10, 22), { xStuds: 10, zStuds: 10, yPlates: 22 }, { wingEvidence: mkWe(1.8) });
+  assert.equal(midTower.archetype, 'tower');
+
+  // 边界负例 2：wingEvidence 缺失 hasSlantEdge（或为 undefined）不得当作斜边成立
+  const missingSlant = resolveScaffoldArchetype(
+    synthVehicleDiag(16, 16, 9),
+    { xStuds: 16, zStuds: 16, yPlates: 9 },
+    { wingEvidence: { ok: true, sides: { '+x': { spanStuds: 3.5 }, '-x': { spanStuds: 3.5 } } } },
+  );
+  assert.equal(missingSlant.archetype, 'tower');
+  const undefSlant = resolveScaffoldArchetype(
+    synthVehicleDiag(16, 16, 9),
+    { xStuds: 16, zStuds: 16, yPlates: 9 },
+    { wingEvidence: { ok: true, sides: { '+x': { spanStuds: 3.5, hasSlantEdge: undefined }, '-x': { spanStuds: 3.5, hasSlantEdge: undefined } } } },
+  );
+  assert.equal(undefSlant.archetype, 'tower');
+});
+
 test('M7 generateScaffoldCode(fuselage-wing)：4 段式脚手架语法合法、可执行、产物通过 validate(--seam-audit) 零错误零警告', () => {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'bk-m7-fw-'));
   for (const [X, Z, Y] of [[16, 8, 9], [11, 8, 9], [8, 6, 6], [18, 10, 12]]) {

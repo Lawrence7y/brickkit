@@ -6,8 +6,15 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { stableHash } from '../../src/core/session-store.js';
 import { checkPhotoTier } from '../../src/core/photo-tiers.js';
-import { ensureDir, loadManifest, existsFile, relPosix, cliLog, parseCliJson, writeJsonAtomic, nowIso, readJsonSafe, manifestDigestOf, currentBindings, mechanismsDigestOf, listRuns, findEvidenceRun, sha256Bytes } from './protocol.mjs';
-import { evaluatePose, evaluateValidate, evaluateDiff, readCorrectionRows, summarizeSession, collectPhotoEvidence, collectObservationCheck, evaluateExportGate, summarizeCorrections, evaluateDeliveryGate } from './gates.mjs';
+import { ensureDir, loadManifest, existsFile, relPosix, cliLog, parseCliJson, writeJsonAtomic, nowIso, readJsonSafe, manifestDigestOf, currentBindings, mechanismsDigestOf, listRuns, findEvidenceRun, sha256Bytes, REPO_ROOT, readRunPartF1, expectedPartF1Binding } from './protocol.mjs';
+import { evaluatePose, evaluateValidate, evaluateDiff, evaluateScale, loadLoopCatalog, readCorrectionRows, summarizeSession, collectPhotoEvidence, collectObservationCheck, evaluateExportGate, summarizeCorrections, evaluateDeliveryGate, readBoundScale, readBoundPartF1 } from './gates.mjs';
+// 零件级门禁（Track B / B2.5）：`evaluateAgainstGroundTruth` 是逐件评测的唯一实现，
+// 不在这里重算零件身份/连接图 F1；上界与门槛判定全部委托 `tools/part-f1-gate.mjs`。
+import { evaluateAgainstGroundTruth, loadDefaultCatalog } from '../eval-gt.mjs';
+import { evaluatePartF1Gate, pickCeilingEntry } from '../part-f1-gate.mjs';
+// computeModelSpan：量纲验收必须量**产物几何**（bbox），不能信脚本自报的 dimensions
+// （后者来自计划层，曾出现「计划写 10x10x30、实际搭出 4x4x15」）。
+import { computeModelSpan } from '../../src/core/photo-convert.js';
 
 /**
  * `inspect`：扫描照片、机位判定、check-photos 覆盖检查。
@@ -33,6 +40,30 @@ export async function stageInspect(ctx, { runId, dir }) {
   }
 
   if (ctx.opts.init || !manifest) {
+    // 护栏：`--init` 会调 photo-init 重扫目录并**整份重写**清单，而 photo-init 不知道
+    // 机位与 sha256（它只写 az=0 / el=0、无 roll）。对一份已经人工标定过的清单来说，
+    // 这等于静默销毁最宝贵的输入——实测踩过：对 examples/lantern.photos.gt.json
+    // 跑一次 `inspect --init`，4 张实测机位（az 225/45/135、roll 270/180）全部被抹成 0/null，
+    // 而工具只说"机位未标定"，不提是自己刚清掉的。
+    //
+    // 因此：已有清单且其中有任何一张带 roll（= 已标定）时，拒绝覆盖，
+    // 并要求显式 `--force-reinit` 才允许重扫。宁可让调用方多写一个旗标，
+    // 也不能让他们在不知情的情况下丢掉机位。
+    if (manifest && ctx.opts.init && !ctx.opts.forceReinit) {
+      const measured = (manifest.photos || []).filter((p) => Number.isFinite(p.roll));
+      if (measured.length) {
+        return {
+          status: 'blocked',
+          code: 'manifest-would-lose-pose',
+          message: `拒绝用 --init 覆盖已有清单：其中 ${measured.length}/${manifest.photos.length} 张带实测 roll`
+            + `（${measured.slice(0, 4).map((p) => p.id).join(', ')}${measured.length > 4 ? ' …' : ''}）。`
+            + 'photo-init 不知道机位与 sha256，覆盖后这些标注会全部丢失。'
+            + '确实要重扫请加 --force-reinit（会丢掉 roll/sha256/subject）。',
+          commands,
+          outputs: [],
+        };
+      }
+    }
     const r = await ctx.runner('photo-init', { dir: ctx.photosDir, out: ctx.manifestFile }, { cwd: ctx.repoRoot, logFile: cliLog(ctx, dir, 'photo-init', commands.length) });
     commands.push({ name: 'photo-init', exitCode: r.exitCode, ms: r.ms });
     if (r.exitCode !== 0) {
@@ -180,6 +211,7 @@ export async function stageScaffold(ctx, { runId, dir }) {
     ...(ctx.opts.archetype ? { archetype: String(ctx.opts.archetype) } : {}),
     ...(ctx.opts.dimsBase ? { dimsBase: String(ctx.opts.dimsBase) } : {}),
     ...(ctx.opts.dims ? { dims: String(ctx.opts.dims) } : {}),
+    ...(ctx.opts.aspectXY != null ? { aspectXY: ctx.opts.aspectXY } : {}),
     ...(ctx.opts.whiteRescue ? { whiteRescue: true } : {}),
   }, { cwd: ctx.repoRoot, timeoutMs: 180000, logFile: cliLog(ctx, dir, 'scaffold', commands.length) });
   commands.push({ name: 'scaffold', exitCode: sc.exitCode, ms: sc.ms });
@@ -209,6 +241,45 @@ export async function stageScaffold(ctx, { runId, dir }) {
     { path: relPosix(ctx.repoRoot, ctx.scaffoldScript), bytes: fs.statSync(ctx.scaffoldScript).size },
     { path: relPosix(ctx.repoRoot, ctx.scaffoldModel), bytes: fs.statSync(ctx.scaffoldModel).size },
   ];
+
+  // ---- 量纲验收（绝对值，不经过 IoU 面积归一）----
+  // 对比对象二选一或二者均用：
+  //   declared —— CLI 回包的 `dimensions`（脚手架自己声称要搭多少格）；
+  //   expected —— `--expected-dims`（调用方已知的真实尺寸，比声明值更强）。
+  // 产物尺寸一律取**模型几何 bbox**（computeModelSpan），不采信脚本自报的 dimensions：
+  // 旧实现里计划写 10x10x30、实际搭出 4x4x15，就是靠“自报值”掩盖过去的。
+  const cliJson = (() => { try { return parseCliJson(sc.stdout); } catch { return null; } })();
+  const declaredDims = cliJson?.dimensions ?? null;
+  let builtDims = null;
+  if (built && Array.isArray(built.parts)) {
+    try {
+      const span = computeModelSpan(built, loadLoopCatalog(ctx.repoRoot));
+      builtDims = { xStuds: span.xStuds, zStuds: span.zStuds, yPlates: span.yPlates };
+    } catch { builtDims = null; }
+  }
+  const expectedDims = ctx.opts.expectedDims && typeof ctx.opts.expectedDims === 'object' ? ctx.opts.expectedDims : null;
+  const scale = evaluateScale({ built: builtDims, declared: declaredDims, expected: expectedDims });
+  writeJsonAtomic(path.join(dir, 'scaffold.scale.json'), {
+    generatedAt: nowIso(),
+    declared: declaredDims,
+    built: builtDims,
+    expected: expectedDims,
+    visualHull: cliJson?.visualHull ?? null,
+    baseline: cliJson?.baseline ?? null,
+    scale,
+  });
+  outputs.push({ path: relPosix(ctx.repoRoot, path.join(dir, 'scaffold.scale.json')), bytes: fs.statSync(path.join(dir, 'scaffold.scale.json')).size });
+  if (!scale.ok) {
+    return {
+      status: 'failed',
+      code: 'scale-mismatch',
+      message: `量纲验收未通过（产物 ${builtDims ? `${builtDims.xStuds}×${builtDims.zStuds}×${builtDims.yPlates}` : '无法测量'}）：${scale.reasons.join('；')}`,
+      commands,
+      outputs,
+      scale,
+    };
+  }
+
   // 脚手架是「占位骨架」：默认**不**写会话模型，避免把 CLI 脚手架冒充实物重建结论。
   let adopted = false;
   if (ctx.opts.adoptScaffold) {
@@ -222,6 +293,7 @@ export async function stageScaffold(ctx, { runId, dir }) {
     outputs,
     reconstruction: 'scaffold-placeholder',
     adopted,
+    scale,
     parts: Array.isArray(built?.parts) ? built.parts.length : null,
     message: adopted
       ? '脚手架已写入会话模型，但它是占位骨架（reconstruction=scaffold-placeholder），导出阶段会拒绝把它当验收产物'
@@ -229,7 +301,14 @@ export async function stageScaffold(ctx, { runId, dir }) {
   };
 }
 
-/** `validate`：0 error + 6 个结构码全 0 才算结构达标。 */
+/**
+ * `validate`：0 error + 6 个结构码全 0 才算结构达标。
+ *
+ * 同一阶段顺带做**量纲验收**（`scale.json`）：validate 通过只说明「模型自洽」，
+ * 不说明「尺寸对」——`pairWith` 的面积归一让均匀偏小的模型照样能过 diff。因此只要调用方
+ * 给了 `--expected-dims`，这里就用**模型几何 bbox**（`computeModelSpan`）对一次绝对尺寸；
+ * 没给锚点时如实记 `available:false`（未执行），不冒充通过，也不阻断结构结论。
+ */
 export async function stageValidate(ctx, { runId, dir }) {
   if (!existsFile(ctx.modelFile)) {
     return { status: 'blocked', code: 'model-missing', message: `会话里没有模型：${relPosix(ctx.repoRoot, ctx.modelFile)}（模型由智能体/Harness 写入，CLI 不代劳）`, commands: [], outputs: [] };
@@ -247,14 +326,183 @@ export async function stageValidate(ctx, { runId, dir }) {
   const evaluation = evaluateValidate(result);
   const outFile = path.join(dir, 'validate.json');
   writeJsonAtomic(outFile, { generatedAt: nowIso(), exitCode: r.exitCode, evaluation, raw: result });
+
+  // ---- 量纲验收（绝对尺度）----
+  // 产物尺寸一律取**模型几何 bbox**，不采信脚本自报的 dimensions（历史缺陷正是「计划写 10x10x30、
+  // 实际搭出 4x4x15」靠自报值掩盖）。锚点只有 `--expected-dims`；无锚点时 available:false。
+  const builtDims = (() => {
+    try {
+      const model = readJsonSafe(ctx.modelFile);
+      if (!model) return null;
+      const span = computeModelSpan(model, loadLoopCatalog(ctx.repoRoot));
+      return { xStuds: span.xStuds, zStuds: span.zStuds, yPlates: span.yPlates };
+    } catch { return null; }
+  })();
+  const expectedDims = ctx.opts.expectedDims && typeof ctx.opts.expectedDims === 'object' ? ctx.opts.expectedDims : null;
+  const scale = evaluateScale({ built: builtDims, expected: expectedDims });
+  const scaleFile = path.join(dir, 'scale.json');
+  writeJsonAtomic(scaleFile, { generatedAt: nowIso(), modelSha: currentBindings(ctx).modelSha, built: builtDims, expected: expectedDims, scale });
+
+  const outputs = [
+    { path: relPosix(ctx.repoRoot, outFile), bytes: fs.statSync(outFile).size },
+    { path: relPosix(ctx.repoRoot, scaleFile), bytes: fs.statSync(scaleFile).size },
+  ];
+  if (scale.available === true && scale.ok === false) {
+    return {
+      status: 'failed',
+      code: 'scale-mismatch',
+      message: `量纲验收未通过（产物 ${builtDims ? `${builtDims.xStuds}×${builtDims.zStuds}×${builtDims.yPlates}` : '无法测量'}）：${scale.reasons.join('；')}`,
+      commands,
+      outputs,
+      evaluation,
+      scale,
+    };
+  }
   return {
     status: 'ok',
     commands,
-    outputs: [{ path: relPosix(ctx.repoRoot, outFile), bytes: fs.statSync(outFile).size }],
+    outputs,
     evaluation,
-    message: evaluation.ok
+    scale,
+    message: (evaluation.ok
       ? `结构校验通过（0 error，6 个结构码全 0；建议项 ${evaluation.advisories.length} 条）`
-      : `结构校验未通过（error ${evaluation.errors}，结构码合计 ${evaluation.structuralTotal}）`,
+      : `结构校验未通过（error ${evaluation.errors}，结构码合计 ${evaluation.structuralTotal}）`)
+      + (scale.available === true
+        ? '；量纲验收通过'
+        : '；量纲验收未执行（无 --expected-dims 锚点，不等于通过）'),
+  };
+}
+
+/**
+ * 解析 Part F1 的**真值绑定**（Track B / B2.5）。
+ *
+ * 绑定只能由调用方显式提供（opts / 上下文 / 会话夹具），**没有仓库级默认真值**：
+ * 自动挑一个仓库样例当真值，等于把“任意会话都对 benchmark 真值打分”，结论毫无意义。
+ *
+ * 支持来源（按优先级）：
+ *   · 真值模型：`opts.truth` / `opts.gt` / `opts.truthModel` / `opts.gtModel` / `opts.partF1Truth` / `ctx.truthFile`；
+ *   · 上界夹具：`opts.ceilings` / `opts.partF1Ceilings` / `ctx.ceilings` / `<sessionDir>/loop/part-f1-ceilings.json`
+ *     （可为路径或已解析对象）；
+ *   · 可选：`opts.partF1Model`（夹具里按模型键匹配）、`opts.partF1Floors` / `opts.partF1Ratios` /
+ *     `opts.partF1Previous` / `opts.partF1RegressionTolerance`。
+ *
+ * @returns {null|{truth:string, truthFile:string|null, fixture:object|null, ceilings:string|null, model:string|null, error:string|null}}
+ *   `null` 表示**没有真值绑定**（调用方必须写 `partF1: null`，不得冒充 0 或通过）。
+ */
+export function resolvePartF1Binding(ctx) {
+  // 路径归一与「当前声明的绑定」口径统一由 `protocol.expectedPartF1Binding` 实现，
+  // 这样 diagnose 阶段写入的 `binding` 与导出门禁读回时的比较口径完全一致。
+  const expected = expectedPartF1Binding(ctx);
+  if (!expected) return null;
+  let fixture = null;
+  let error = null;
+  if (expected.ceilings && expected.ceilings !== 'inline') {
+    fixture = readJsonSafe(path.resolve(ctx.repoRoot || REPO_ROOT, expected.ceilings));
+    if (!fixture) error = `上界夹具无法解析：${expected.ceilings}（按 ceiling-missing 处理）`;
+  } else if (expected.ceilings === 'inline') {
+    fixture = inlineCeilingsOf(ctx);
+  }
+  return {
+    truth: expected.truth,
+    truthFile: expected.truthFile,
+    fixture,
+    ceilings: expected.ceilings,
+    model: expected.model,
+    error,
+  };
+}
+
+/** 取 `opts.ceilings` / `opts.partF1Ceilings` / `ctx.ceilings` / `opts.partF1.ceilings` 里已解析的对象。 */
+function inlineCeilingsOf(ctx) {
+  const opts = ctx?.opts ?? {};
+  const nested = opts.partF1 && typeof opts.partF1 === 'object' && !Array.isArray(opts.partF1) ? opts.partF1 : {};
+  for (const v of [opts.ceilings, opts.partF1Ceilings, nested.ceilings, ctx?.ceilings]) {
+    if (v && typeof v === 'object') return v;
+  }
+  return null;
+}
+
+/**
+ * 取「上一版模型」的 Part F1 观测量（用于 `regression` 失败码）。
+ *
+ * 只认**绑定在不同 modelSha** 上的成功 diagnose run：同模型重跑不是“上次”，拿它比永远 0 落差。
+ * 没有历史时返回 null（回归项不参与判定，绝不用 0 占位）。
+ */
+export function previousPartF1(ctx, { runs = null, modelSha = null } = {}) {
+  const explicit = ctx?.opts?.partF1Previous;
+  if (explicit && typeof explicit === 'object') return explicit;
+  const list = Array.isArray(runs) ? runs : listRuns(ctx.runsDir).runs;
+  let best = null;
+  for (const r of list) {
+    if (r.stage !== 'diagnose' || r.status !== 'ok') continue;
+    const sha = r.bindings?.modelSha ?? null;
+    if (!sha || (modelSha && sha === modelSha)) continue;
+    const prev = readRunPartF1(r);
+    if (!prev) continue;
+    if (!best || String(r.startedAt || '') > String(best.startedAt || '')) {
+      best = { partOnlyF1: prev.partOnlyF1, partColorF1: prev.partColorF1, connF1: prev.connF1, modelSha: sha, startedAt: r.startedAt ?? null, runId: r.runId };
+    }
+  }
+  return best;
+}
+
+/**
+ * 计算零件级指标与门禁（diagnose 阶段用）。
+ *
+ * 语义（与“轮廓双门槛”平行，不互相替代）：
+ *   · 无真值绑定 → 返回 `null`，调用方写 `partF1: null`（**不得**写 0，也不得写 `ok: true`）；
+ *   · 有真值缺上界 → `evaluatePartF1Gate` 如实返回 `ok:false, code:'ceiling-missing'`（fail-closed）；
+ *   · 真值文件不可读 → `gtReport = null`，`evaluatePartF1Gate` 按“观测值缺失”判 `part-only-low`，
+ *     并在 `binding.error` 里说明原因（fail-closed，不静默当成“没绑定”放过）。
+ *
+ * 目录口径：默认用 `loadDefaultCatalog()`（与 `tools/eval-gt.mjs` CLI、`part-reach-ceiling.mjs` 同一份
+ * 合并目录 + minifig 内腔校正）。上界夹具就是用它标定的，换一份目录会让 F1 与门槛不可比。
+ */
+export function evaluatePartF1ForSession(ctx) {
+  const binding = resolvePartF1Binding(ctx);
+  if (!binding) return null;
+  const model = readJsonSafe(ctx.modelFile);
+  const truthModel = readJsonSafe(binding.truthFile);
+  const errors = [binding.error].filter(Boolean);
+  if (!truthModel) errors.push(`真值模型无法解析：${binding.truth}`);
+  let gtReport = null;
+  if (model && truthModel) {
+    try {
+      const cat = ctx.partF1Catalog || loadDefaultCatalog();
+      gtReport = evaluateAgainstGroundTruth(model, truthModel, cat, {});
+    } catch (err) {
+      errors.push(`evaluateAgainstGroundTruth 失败：${String(err?.message || err)}`);
+      gtReport = null;
+    }
+  } else if (!model) {
+    errors.push('会话模型缺失：无法与真值对比');
+  }
+  const entry = binding.fixture ? pickCeilingEntry(binding.fixture, { model: binding.model, truthPath: binding.truthFile }) : null;
+  const verdict = evaluatePartF1Gate({
+    gtReport,
+    ceilings: entry,
+    floors: ctx?.opts?.partF1Floors ?? null,
+    ratios: ctx?.opts?.partF1Ratios ?? null,
+    previous: previousPartF1(ctx, { modelSha: currentBindings(ctx).modelSha }),
+    regressionTolerance: Number.isFinite(ctx?.opts?.partF1RegressionTolerance) ? ctx.opts.partF1RegressionTolerance : 0,
+  });
+  return {
+    partOnlyF1: verdict.observed.partOnlyF1,
+    partColorF1: verdict.observed.partColorF1,
+    connF1: verdict.observed.connF1,
+    gate: { ok: verdict.ok, code: verdict.code, reasons: verdict.reasons, required: verdict.required },
+    // 旁挂审计面：观测值 + 门槛 + 绑定来源（夹具是否匹配到条目、真值是否可读）。
+    observed: verdict.observed,
+    binding: {
+      truth: binding.truth,
+      truthReadable: Boolean(truthModel),
+      ceilings: binding.ceilings,
+      ceilingsMatched: Boolean(entry),
+      ceilingsTier: entry?.tier ?? null,
+      model: binding.model,
+      ...(errors.length ? { errors } : {}),
+    },
+    measuredAt: nowIso(),
   };
 }
 
@@ -279,6 +527,15 @@ export async function stageDiagnose(ctx, { runId, dir }) {
   if (!diag) return { status: 'failed', code: 'diagnose-output', message: `诊断产物无法解析：${outFile}`, commands, outputs: [] };
   const profile = Array.isArray(diag.layerProfile?.profile) ? diag.layerProfile.profile : [];
   const renderMode = profile.some((b) => Number(b.modelMeanRelWidth) > 0);
+  // ---- 零件级还原（Part F1，Track B / B2.5）----
+  // 轮廓/双门槛全绿也可能“零件全错”（计划 §2.2）；这里把逐件 F1 与门禁结论写进诊断产物与 run 摘要。
+  // 没有真值绑定时 `partF1` **必须是 null**——不得写 0（会被读成“已测且为0”），也不得写 `ok:true`。
+  const partF1 = evaluatePartF1ForSession(ctx);
+  const partF1Line = partF1 === null
+    ? '；零件级（Part F1）未评测（无真值绑定，partF1=null，不等于通过）'
+    : (partF1.gate.ok
+      ? `；零件级门禁通过（Part-only ${partF1.partOnlyF1} / Part+Color ${partF1.partColorF1} / Conn ${partF1.connF1}）`
+      : `；零件级门禁未通过 [part-f1-low] ${partF1.gate.code}（${partF1.gate.reasons.join('；')}）`);
   const summary = {
     generatedAt: nowIso(),
     renderMode,
@@ -291,7 +548,12 @@ export async function stageDiagnose(ctx, { runId, dir }) {
       detached: Boolean(diag.seamDiagnosis?.hasDetachedCantilevers),
       throughSeams: Boolean(diag.seamDiagnosis?.hasVerticalThroughSeams),
     },
+    // `null` 是**显式结论**（没有真值绑定），不是“字段缺失”。
+    partF1,
   };
+  // 诊断产物也要带零件级结论（`diagnose.json` 是 convert-diagnose 的产物，这里只追加一个旁挂字段；
+  // 不改写它已有的任何字段，下游 `pickRenderedDiagnose` / revise 的层厚口径完全不受影响）。
+  writeJsonAtomic(outFile, { ...diag, partF1 });
   writeJsonAtomic(path.join(dir, 'diagnose.summary.json'), summary);
   return {
     status: 'ok',
@@ -301,9 +563,9 @@ export async function stageDiagnose(ctx, { runId, dir }) {
       { path: relPosix(ctx.repoRoot, path.join(dir, 'diagnose.summary.json')), bytes: fs.statSync(path.join(dir, 'diagnose.summary.json')).size },
     ],
     diagnose: summary,
-    message: renderMode
+    message: (renderMode
       ? `诊断完成（渲染口径，${summary.prescriptions} 条处方）`
-      : `诊断完成（no-render：modelMeanRelWidth 全 0，层厚处方不可执行）`,
+      : '诊断完成（no-render：modelMeanRelWidth 全 0，层厚处方不可执行）') + partF1Line,
   };
 }
 
@@ -596,6 +858,12 @@ export async function stageExport(ctx, { runId, dir }) {
   // 与 `summarizeSession` 共用 `collectPhotoEvidence`，两条路径不可能再漂移。
   const photoEvidence = collectPhotoEvidence(ctx);
   const observationCheck = collectObservationCheck(ctx, { diffRun });
+  // 量纲验收证据：与 `summarizeSession` 同口径（`readBoundScale`），只认绑定在当前模型版本、
+  // 且锚点与本次 `--expected-dims` 一致的 `scale.json`；锚点换过时按当前模型现算。
+  const scaleEvidence = readBoundScale(ctx, { runs: listRuns(ctx.runsDir).runs, bindings, expectedDims: ctx.opts.expectedDims ?? null });
+  // 零件级还原证据（Track B / B2.5）：与 `summarizeSession` 同口径（`readBoundPartF1`），
+  // 只认绑定在当前模型版本上的 diagnose run。旧模型的 F1 不能替当前模型作证。
+  const partF1Evidence = readBoundPartF1(ctx, { runs: listRuns(ctx.runsDir).runs, bindings });
   const gate = evaluateExportGate({
     pose: status.pose ?? null,
     modelPresent: bindings.modelPresent,
@@ -607,6 +875,8 @@ export async function stageExport(ctx, { runId, dir }) {
     evidence: photoEvidence.evidence,
     requiredPhotoIds: photoEvidence.requiredPhotoIds,
     observationCheck,
+    scale: scaleEvidence.scale,
+    partF1: partF1Evidence.partF1,
   });
   // 正式交付判定（complete:true）独立于「能不能产出文件」：草稿/基准样本可产出，但标 nonFormal。
   // 正式交付判定必须与 `summarizeSession` 同口径：纠正未结算同样不能算正式交付。

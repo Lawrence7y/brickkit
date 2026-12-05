@@ -5,6 +5,7 @@
  */
 
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
@@ -18,14 +19,18 @@ import { searchByDimensions } from '../core/dimension-search.js';
 import { doorInterfaceReport } from '../core/door-interface-report.mjs';
 import { applyMinifigCavityCalibration } from '../core/minifig-native-interfaces.js';
 import { checkObservations } from '../core/observations.js';
+import { validateObservationSet } from '../core/convert/vlm/observation-schema.js';
+import { proposeParts } from '../core/convert/vlm/propose-parts.js';
 import { checkPhotoTier, filterCatalogByBom, PHOTO_TIERS } from '../core/photo-tiers.js';
 import { checkPlan } from '../../tools/extract-plan.mjs';
 import { inspectFromModel } from '../core/actions-v1/state.js';
 import { enumerateCandidates } from '../core/actions-v1/candidates.js';
 import { applyActions } from '../core/actions-v1/apply.js';
 import {
-  initPhotoSet, diagnoseConversion, analyzeModelLayers, generateScaffoldCode, planScaffold, buildBaselineModel,
+  initPhotoSet, diagnoseConversion, analyzeModelLayers, generateScaffoldCode, planScaffold,
 } from '../core/photo-convert.js';
+import { diagnosePhotoOnly } from '../core/convert/photo-baseline.js';
+import { parseDimsOverride } from '../core/convert/scale-gate.js';
 import { reconstructFromL4Layers } from '../core/convert/l4-layers.js';
 import { extractWingEvidence } from '../core/convert/wing-evidence.js';
 import { samplePhotoColor } from '../core/sample-color.js';
@@ -51,6 +56,7 @@ import { createRenderSession, createCpuRenderSession, getModelGeometries } from 
 import { prepareRender, rotatePrepared, pairWith } from '../core/diff/attribution.js';
 import { padMask } from '../core/diff/metrics.js';
 import { listMcpPrompts, getMcpPrompt } from './prompts.js';
+import { evaluatePartF1Gate } from '../../tools/part-f1-gate.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -88,10 +94,57 @@ function validateSchemaArgs(args, schema) {
   return null;
 }
 
-export function createMcpServer({ rootDir = DEFAULT_ROOT } = {}) {
+export function createMcpServer({ rootDir = DEFAULT_ROOT, allowedRoots = [] } = {}) {
   const ROOT = path.resolve(rootDir);
-  const readJSON = (p) => JSON.parse(fs.readFileSync(path.isAbsolute(p) ? p : path.resolve(ROOT, p), 'utf8'));
-  const resolveFile = (p) => (path.isAbsolute(p) ? p : path.resolve(ROOT, p));
+  const SAFE_ROOTS = [ROOT, path.resolve(os.tmpdir()), ...(Array.isArray(allowedRoots) ? allowedRoots.map((r) => path.resolve(r)) : [])];
+  const isWithin = (base, target) => {
+    const rel = path.relative(base, target);
+    return rel === '' || (!rel.startsWith('..') && !path.isAbsolute(rel));
+  };
+  const resolveFile = (p) => {
+    if (typeof p !== 'string' || !p.trim()) throw new Error('文件路径不能为空');
+    const abs = path.isAbsolute(p) ? path.resolve(p) : path.resolve(ROOT, p);
+    if (!SAFE_ROOTS.some((base) => isWithin(base, abs))) {
+      throw new Error(`路径越界：拒绝访问工作区与临时目录之外的路径 (${p})`);
+    }
+    return abs;
+  };
+  const resolvePhotoFile = (file, dir) => {
+    if (typeof file !== 'string' || !file.trim()) return '';
+    const candidate = path.isAbsolute(file) ? file : (dir ? path.join(dir, file) : file);
+    return resolveFile(candidate);
+  };
+  const assertSafePathSegment = (val, label = 'id') => {
+    if (typeof val !== 'string' || !val.trim()) return;
+    if (/[/\\:\0]/.test(val) || val === '.' || val.includes('..')) {
+      throw new Error(`路径越界：${label} 包含非法路径字符 (${val})`);
+    }
+  };
+  const assertSafePhotoSet = (photoSet, dir, outDir = null) => {
+    if (!photoSet || !Array.isArray(photoSet.photos)) return photoSet;
+    const baseDir = dir ? resolveFile(dir) : null;
+    const safeOutDir = outDir ? resolveFile(outDir) : null;
+    for (const p of photoSet.photos) {
+      if (!p || typeof p !== 'object') continue;
+      if (p.id !== undefined) assertSafePathSegment(String(p.id), '照片 id');
+      if (safeOutDir && p.id) {
+        const outFile = path.resolve(safeOutDir, `${p.id}.png`);
+        if (!isWithin(safeOutDir, outFile)) {
+          throw new Error(`路径越界：照片输出路径超出目标目录 (${p.id})`);
+        }
+      }
+      if (p.file) resolvePhotoFile(p.file, baseDir);
+      if (typeof p.foregroundMask === 'string' && p.foregroundMask.trim()) resolvePhotoFile(p.foregroundMask, baseDir);
+      else if (p.foregroundMask && typeof p.foregroundMask === 'object' && p.foregroundMask.file) {
+        resolvePhotoFile(p.foregroundMask.file, baseDir);
+      }
+      for (const k of ['mask', 'maskFile', 'externalMask', 'maskPath']) {
+        if (typeof p[k] === 'string' && p[k].trim()) resolvePhotoFile(p[k], baseDir);
+      }
+    }
+    return photoSet;
+  };
+  const readJSON = (p) => JSON.parse(fs.readFileSync(resolveFile(p), 'utf8'));
 
   const extFile = path.join(ROOT, 'catalog/parts-ldraw.json');
   const ext = fs.existsSync(extFile) ? readJSON(extFile).parts : {};
@@ -428,12 +481,13 @@ export function createMcpServer({ rootDir = DEFAULT_ROOT } = {}) {
         const set = loadPhotoSetInput(args);
         if (!set) return { ok: false, error: '缺少 photoSet 或 photosPath' };
         const dir = args.dir ? resolveFile(args.dir) : null;
+        assertSafePhotoSet(set, dir);
         const model = (args.model || args.modelPath) ? loadModelInput(args) : null;
         const r = checkPhotos(set, model);
         if (dir) {
           const missingFiles = [];
           for (const p of set.photos || []) {
-            const fp = !p.file ? '' : (path.isAbsolute(p.file) ? p.file : path.join(dir, p.file));
+            const fp = resolvePhotoFile(p.file, dir);
             if (!fp || !fs.existsSync(fp)) missingFiles.push(p.id);
           }
           if (missingFiles.length) r.warnings.push({ code: 'file', msg: `找不到照片文件：${missingFiles.join(', ')}` });
@@ -468,7 +522,9 @@ export function createMcpServer({ rootDir = DEFAULT_ROOT } = {}) {
       handler: async (args) => {
         const set = loadPhotoSetInput(args);
         if (!set) return { ok: false, error: '缺少 photoSet 或 photosPath' };
-        return analyzeModelLayers(resolveFile(args.dir), set, {
+        const dir = resolveFile(args.dir);
+        assertSafePhotoSet(set, dir);
+        return analyzeModelLayers(dir, set, {
           bands: Number.isInteger(args.bands) ? args.bands : 7,
           ...(args.photoId ? { photo: args.photoId } : {}),
         });
@@ -606,11 +662,13 @@ export function createMcpServer({ rootDir = DEFAULT_ROOT } = {}) {
       handler: async (args) => {
         const set = loadPhotoSetInput(args);
         if (!set) return { ok: false, error: '缺少 photoSet 或 photosPath' };
+        const dir = args.dir ? resolveFile(args.dir) : null;
+        assertSafePhotoSet(set, dir);
         const bomObj = args.bom || (args.bomPath ? readJSON(args.bomPath) : null);
         if (args.l4 && !args.model && !args.modelPath) {
           return reconstructFromL4Layers({
             photoSet: set,
-            photoDir: args.dir ? resolveFile(args.dir) : null,
+            photoDir: dir,
             bom: bomObj,
             catalog: cat,
           });
@@ -642,8 +700,13 @@ export function createMcpServer({ rootDir = DEFAULT_ROOT } = {}) {
           modelPath: { type: 'string' },
           outPath: { type: 'string' },
           modelOutPath: { type: 'string' },
-          dims: { type: 'string' },
+          dims: { type: 'string', description: '绝对尺寸 WxDxH（宽格 x 深格 x 高片），如 10x10x30。同时驱动 Visual Hull 雕刻与脚手架计划' },
           bands: { type: 'integer' },
+          baseWidth: { type: 'integer', description: '纯照片模式基准 X 格数（显式传入时同时锚定 xz 反解的 X），默认 8' },
+          baseDepth: { type: 'integer', description: '纯照片模式基准 Z 格数，默认同 baseWidth' },
+          baseHeight: { type: 'integer', description: '纯照片模式基准 Y 片数；不传时按 aspectXY 推导（无 aspectXY 则 15）' },
+          aspectXY: { type: 'number', description: '照片宽/高（与诊断 targetXY 同口径）；不传时纯照片模式会先诊断一次并按实测比值重建基准' },
+          noVisualHull: { type: 'boolean', description: '不跑 Visual Hull 雕刻，明确退回构型模板/色带骨架' },
           symmetry: { type: 'string', enum: ['diagonalQuad', 'orthoQuad', 'mirror'] },
           noCap: { type: 'boolean' },
           name: { type: 'string' },
@@ -651,6 +714,7 @@ export function createMcpServer({ rootDir = DEFAULT_ROOT } = {}) {
           bom: { type: 'object' },
           edgeGuided: { type: 'boolean' },
           l4: { type: 'boolean' },
+          partAccurate: { type: 'boolean', description: '零件级精确拟合与摘要，默认关闭' },
           archetype: { type: 'string', enum: ['auto', 'tower', 'fuselage-wing'] },
           dimsBase: { type: 'string', enum: ['auto', 'yPlates', 'xStuds', 'xz', 'bottom_xz'], description: 'auto（默认）= 先用正交图凸点周期定绝对尺度，失败则回退 yPlates 并记录原因' },
           whiteRescue: { type: 'boolean', description: '白底修复掩膜（白翼贴白底时用于掩膜与翼形证据）' },
@@ -659,13 +723,14 @@ export function createMcpServer({ rootDir = DEFAULT_ROOT } = {}) {
       handler: async (args) => {
         const photoSet = readJSON(args.photosPath);
         const dir = resolveFile(args.dir);
+        assertSafePhotoSet(photoSet, dir);
         const bands = Number.isInteger(args.bands) ? args.bands : 5;
         const bomObj = args.bom || (args.bomPath ? readJSON(args.bomPath) : null);
         let dims = null;
         if (args.dims) {
-          const m = String(args.dims).match(/^(\d+)[xX×](\d+)[xX×](\d+)$/);
-          if (!m) return { ok: false, error: `dims 格式非法：${args.dims}（应为 WxDxH）` };
-          dims = { xStuds: Number(m[1]), zStuds: Number(m[2]), yPlates: Number(m[3]) };
+          // 与 CLI 共用同一个解析器：格式容错、缺轴/小于 2 一律报错，不猜默认值。
+          dims = parseDimsOverride(args.dims);
+          if (!dims) return { ok: false, error: `dims 格式非法：${args.dims}（应为 WxDxH，且每轴 ≥ 2）` };
         }
         if (args.l4) {
           const l4 = await reconstructFromL4Layers({
@@ -681,20 +746,46 @@ export function createMcpServer({ rootDir = DEFAULT_ROOT } = {}) {
           if (l4.model) fs.writeFileSync(outAbs, JSON.stringify(l4.model, null, 2) + '\n');
           return { ok: l4.ok, mode: 'l4', modelOut: outAbs, layers: l4.layers, stats: l4.stats };
         }
-        const baseModel = args.modelPath ? readJSON(args.modelPath) : buildBaselineModel(cat, { w: 8, d: 8, plates: 15 });
         // 纯照片模式下与 CLI 共用同一默认：dimsBase 未显式给定时用 'auto'
         // （先用正交图凸点周期定绝对尺度，拿不到可靠周期再由 solveDimensions 回退 yPlates 并记录原因）。
         // 带 -m 参考模型时维持旧默认 yPlates，与 CLI 的 effectiveDimsBase 规则逐字一致。
         const effectiveDimsBase = args.dimsBase ? String(args.dimsBase) : (args.modelPath ? null : 'auto');
-        const diag = await diagnoseConversion(baseModel, cat, photoSet, dir, {
+        // 可选数值参数：null/'' 视为未提供（注意 Number(null) === 0，不能直接 isFinite 判断）。
+        const numArg = (v) => (v == null || v === '' || !Number.isFinite(Number(v)) ? null : Number(v));
+        const diagOpts = {
           bands,
           noRender: true,
           ...(bomObj ? { bom: bomObj } : {}),
           ...(args.edgeGuided ? { edgeGuided: true } : {}),
+          ...(args.partAccurate === true ? { partAccurate: true } : {}),
           ...(effectiveDimsBase ? { dimsBase: effectiveDimsBase } : {}),
           ...(args.archetype ? { archetype: String(args.archetype) } : {}),
-        });
-        if (!args.modelPath) diag.symmetryDiagnosis = null;
+          // 显式基准格数同时锚定 xz 反解；只在真的给了参数时传，默认值不能冒充用户声明。
+          ...(numArg(args.baseWidth) != null ? { baseWidth: numArg(args.baseWidth) } : {}),
+          ...(numArg(args.baseDepth) != null ? { baseDepth: numArg(args.baseDepth) } : {}),
+          // `dims` 是绝对尺寸声明：必须进诊断（Visual Hull 雕刻靠它定网格）。
+          ...(dims ? { dims } : {}),
+          ...(args.noVisualHull === true ? { noVisualHull: true } : {}),
+        };
+        let diag;
+        if (args.modelPath) {
+          diag = await diagnoseConversion(readJSON(args.modelPath), cat, photoSet, dir, diagOpts);
+        } else {
+          // 与 CLI 同一个纯照片入口：基准自洽（aspectXY + 必要时第二次重跑）都在 diagnosePhotoOnly 里，
+          // MCP 不再硬编码 { w:8, d:8, plates:15 }。
+          const r = await diagnosePhotoOnly({
+            catalog: cat,
+            photoSet,
+            photoDir: dir,
+            baseWidth: numArg(args.baseWidth) ?? 8,
+            baseDepth: numArg(args.baseDepth),
+            baseHeight: numArg(args.baseHeight),
+            aspectXY: (numArg(args.aspectXY) != null && numArg(args.aspectXY) > 0) ? numArg(args.aspectXY) : null,
+            dims,
+            diagnose: diagOpts,
+          });
+          diag = r.diag;
+        }
         try { diag.photoLayers = await analyzeModelLayers(dir, photoSet, { bands: Math.max(5, bands) }); } catch {}
         const outAbs = resolveFile(args.outPath);
         const outRel = path.relative(ROOT, outAbs).replace(/\\/g, '/');
@@ -706,6 +797,8 @@ export function createMcpServer({ rootDir = DEFAULT_ROOT } = {}) {
           name: baseName, outRel: modelRel, dims, cap: !args.noCap,
           ...(args.symmetry ? { symmetry: args.symmetry } : {}),
           ...(args.archetype ? { archetype: String(args.archetype) } : {}),
+          ...(args.noVisualHull === true ? { noVisualHull: true } : {}),
+          ...(args.partAccurate === true ? { partAccurate: true } : {}),
         };
         // 与 CLI 同一套主翼证据：MCP 入口也必须让照片决定主翼（否则「CLI 能跑、工具不能跑」）
         const planInfo0 = planScaffold(diag, scaffoldOpts);
@@ -730,8 +823,35 @@ export function createMcpServer({ rootDir = DEFAULT_ROOT } = {}) {
         const fw = planInfo.fuselage?.wings;
         return {
           ok: true, file: outAbs, modelOut: path.resolve(ROOT, modelRel), dimensions: planInfo.dims,
+          // 与 CLI 同名的两个诊断摘要字段，MCP 也能直接核对「绝对尺寸真的进了雕刻」与量纲锚点
+          ...(diag.visualHull ? {
+            visualHull: {
+              enabled: diag.visualHull.enabled === true,
+              strategyUsed: diag.visualHull.strategyUsed ?? null,
+              degraded: diag.visualHull.degraded === true,
+              reason: diag.visualHull.reason ?? null,
+              dims: diag.visualHull.dims ?? null,
+              dimsSource: diag.visualHull.dimsSource ?? null,
+              voxels: diag.visualHull.count ?? 0,
+              parts: Array.isArray(diag.visualHull.parts) ? diag.visualHull.parts.length : 0,
+            },
+          } : {}),
+          ...(diag.scaleDiagnosis ? { scale: diag.scaleDiagnosis } : {}),
+          ...(args.modelPath ? {} : { baseline: diag.baseline }),
           ...(planInfo.archetype ? { archetype: planInfo.archetype, archetypeReason: planInfo.archetypeReason } : {}),
           courses: planInfo.courses.length, bytes: code.length,
+          ...(args.partAccurate === true ? {
+            partAccurate: {
+              enabled: true,
+              familyHistogram: diag.visualHull?.fitStats?.partAccurate?.familyHistogram ?? {},
+              hollowApplied: diag.visualHull?.fitStats?.partAccurate?.hollowApplied ?? false,
+              shellThickness: diag.visualHull?.fitStats?.partAccurate?.shellThickness ?? null,
+              phaseOffset: diag.visualHull?.fitStats?.partAccurate?.phaseOffset ?? null,
+              plateLayers: diag.visualHull?.fitStats?.partAccurate?.plateLayers ?? 0,
+              bom: diag.visualHull?.fitStats?.partAccurate?.bom ?? null,
+              audit: diag.visualHull?.fitStats?.partAccurate?.audit ?? null,
+            },
+          } : {}),
           // 主翼摘要字段与 CLI 的 `wings` 逐字段一致（C 阶段要求三入口语义可对比）
           ...(fw ? {
             wings: {
@@ -904,6 +1024,54 @@ export function createMcpServer({ rootDir = DEFAULT_ROOT } = {}) {
       },
     },
     {
+      name: 'part_f1_gate',
+      description: '执行 Part-only、Part+Color 与 Connection F1 门禁，缺少任一可达上界时 fail-closed。',
+      inputSchema: {
+        type: 'object',
+        properties: {
+          gtReport: { type: 'object' },
+          report: { type: 'object' },
+          gtReportPath: { type: 'string' },
+          ceilings: { type: 'object' },
+          ceilingsPath: { type: 'string' },
+          floors: { type: 'object' },
+          ratios: { type: 'object' },
+          previous: { type: 'object' },
+          regressionTolerance: { type: 'number' },
+        },
+      },
+      handler: async (args) => {
+        const gtReport = args.gtReport || args.report || (args.gtReportPath ? readJSON(args.gtReportPath) : null);
+        const ceilings = args.ceilings || (args.ceilingsPath ? readJSON(args.ceilingsPath) : null);
+        return evaluatePartF1Gate({ ...args, gtReport, ceilings });
+      },
+    },
+    {
+      name: 'observations_propose_parts',
+      description: '校验 observations v1/v2 并离线生成确定性的候选零件提案。',
+      inputSchema: {
+        type: 'object',
+        properties: {
+          observationsPath: { type: 'string' },
+          observations: { type: 'object' },
+        },
+      },
+      handler: async (args) => {
+        const observations = args.observations || (args.observationsPath ? readJSON(args.observationsPath) : null);
+        if (!observations) return { ok: false, errors: [{ code: 'obs-missing', msg: '缺少 observations 或 observationsPath' }], warnings: [], proposals: [], shapeHints: [] };
+        const schema = validateObservationSet(observations);
+        const proposals = proposeParts(observations, cat);
+        return {
+          ok: schema.ok,
+          schema,
+          proposals: proposals.proposals,
+          shapeHints: proposals.shapeHints,
+          errors: schema.errors,
+          warnings: [...schema.warnings, ...proposals.warnings],
+        };
+      },
+    },
+    {
       name: 'observations_check',
       description: '核对 observations.json 与模型 BOM 及 diff 报告的证据一致性（防锚定）。',
       inputSchema: {
@@ -977,9 +1145,12 @@ export function createMcpServer({ rootDir = DEFAULT_ROOT } = {}) {
       handler: async (args) => {
         const m = loadModelInput(args);
         const pset = readJSON(args.photosPath);
+        const dir = resolveFile(args.dir);
         const outDir = resolveFile(args.outDir || 'out/mcp-diff');
+        assertSafePhotoSet(pset, dir, outDir);
+        if (args.photoId) assertSafePathSegment(args.photoId, 'photoId');
         const width = Number.isInteger(args.width) ? args.width : 320;
-        const report = await runDiff(m, catForModel(m), pset, resolveFile(args.dir), {
+        const report = await runDiff(m, catForModel(m), pset, dir, {
           outDir,
           width,
           height: width,
@@ -1008,7 +1179,7 @@ export function createMcpServer({ rootDir = DEFAULT_ROOT } = {}) {
         for (const row of sorted) {
           if (_mcpImages.length >= maxImages) break;
           if (!row?.id) continue;
-          const imgFile = path.join(outDir, `${row.id}.png`);
+          const imgFile = resolveFile(path.join(outDir, `${row.id}.png`));
           if (!fs.existsSync(imgFile)) continue;
           const encoded = await encodePngForMcp(fs.readFileSync(imgFile), { maxBytes: 1000 * 1024 });
           _mcpImages.push(encoded);
@@ -1050,9 +1221,10 @@ export function createMcpServer({ rootDir = DEFAULT_ROOT } = {}) {
         const m = loadModelInput(args);
         const pset = readJSON(args.photosPath);
         const dir = resolveFile(args.dir);
+        assertSafePhotoSet(pset, dir);
         const p = (pset.photos || []).find((x) => x.id === args.photoId);
         if (!p) return { ok: false, error: `照片清单里没有 ${args.photoId}` };
-        const file = p.file && !path.isAbsolute(p.file) ? path.join(dir, p.file) : p.file;
+        const file = resolvePhotoFile(p.file, dir);
         const r = await calibratePhoto(m, catForModel(m), file, {
           subject: p.subject ?? null, foregroundMask: p.foregroundMask ?? null, kind: p.kind, dir, noBrowser: Boolean(args.noBrowser),
         });
@@ -1076,6 +1248,7 @@ export function createMcpServer({ rootDir = DEFAULT_ROOT } = {}) {
         },
       },
       handler: async (args) => {
+        assertSafePathSegment(args.sessionId, 'sessionId');
         const ctx = createLoopContext({
           repoRoot: ROOT,
           workRoot: args.workRoot ? resolveFile(args.workRoot) : ROOT,
@@ -1141,8 +1314,10 @@ export function createMcpServer({ rootDir = DEFAULT_ROOT } = {}) {
       handler: async (args) => {
         const set = loadPhotoSetInput(args);
         if (!set) return { ok: false, error: '缺少 photoSet 或 photosPath' };
+        const dir = args.dir ? resolveFile(args.dir) : null;
+        assertSafePhotoSet(set, dir);
         return preflightPhotoMasks(set, {
-          dir: args.dir ? resolveFile(args.dir) : null,
+          dir,
           photoIds: Array.isArray(args.photoIds) ? args.photoIds : null,
           ...(Number.isFinite(args.minMain) ? { minMain: args.minMain } : {}),
         });
@@ -1170,9 +1345,12 @@ export function createMcpServer({ rootDir = DEFAULT_ROOT } = {}) {
       handler: async (args) => {
         const set = loadPhotoSetInput(args);
         if (!set) return { ok: false, error: '缺少 photoSet 或 photosPath' };
+        const dir = resolveFile(args.dir);
+        const outDir = resolveFile(args.outDir);
+        assertSafePhotoSet(set, dir, outDir);
         const res = await generateExternalMasks(set, {
-          dir: resolveFile(args.dir),
-          outDir: resolveFile(args.outDir),
+          dir,
+          outDir,
           photoIds: Array.isArray(args.photoIds) ? args.photoIds : null,
           writeOverlay: args.writeOverlay !== false,
           force: Boolean(args.force),
@@ -1272,6 +1450,7 @@ export function createMcpServer({ rootDir = DEFAULT_ROOT } = {}) {
       },
       handler: async (args) => {
         const photosSet = loadPhotoSetInput(args);
+        if (photosSet) assertSafePhotoSet(photosSet, null);
         const model = (args.model || args.modelPath) ? loadModelInput(args) : null;
         const diffReport = args.diffReport || (args.diffReportPath ? readJSON(args.diffReportPath) : null);
         const observations = args.observations || (args.observationsPath ? readJSON(args.observationsPath) : null);
@@ -1780,7 +1959,7 @@ export function createMcpServer({ rootDir = DEFAULT_ROOT } = {}) {
     {
       uri: 'brickkit://docs/vlm-playbook',
       name: 'BrickKit VLM 视觉大模型重建编排指南',
-      description: 'docs/VLM-RECONSTRUCTION-PLAYBOOK.md：37 个 MCP 工具分工、六阶段重建循环、提示词模板与排障速查。',
+      description: 'docs/VLM-RECONSTRUCTION-PLAYBOOK.md：39 个 MCP 工具分工、六阶段重建循环、提示词模板与排障速查。',
       mimeType: 'text/markdown',
       read: () => fs.readFileSync(path.join(ROOT, 'docs/VLM-RECONSTRUCTION-PLAYBOOK.md'), 'utf8'),
     },

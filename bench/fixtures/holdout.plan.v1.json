@@ -1,0 +1,10 @@
+{
+  "schema": "brickkit-holdout-plan/1",
+  "id": "holdout.plan.v1",
+  "status": "declared",
+  "note": "尚未采集任何隔离 holdout 实物：families 为空是诚实的 pending 状态，不是遗漏。空方案下 tools/eval-holdout.mjs 只能返回 verdict=holdout-not-collected 并 exit 4；它不会产生任何 part F1 / diff 分数 / scale 结论。采集到真实留出实物后，先在此登记 family（familyId / plannedObjectIds / plannedSourceType / plannedTruthLevel / sealedBy / sealedAt），把 status 改为 collected，并把对象写进独立 holdout 清单，才可能得到 holdout-ready。字段与协议见 docs/holdout-run-protocol.md。",
+  "noteExtra": "禁止把 bench/fixtures/dataset.dev.v1.json 里的任何 dev 对象改标成 holdout，也禁止把已公开的照片/真值模型登记进留出集——跨 family 与跨基准的泄漏都会被 holdoutReadiness / linkBenchManifest 检出。",
+  "families": [],
+  "ledger": "bench/fixtures/holdout.run.v1.ledger.jsonl",
+  "createdAt": "2026-12-03"
+}
