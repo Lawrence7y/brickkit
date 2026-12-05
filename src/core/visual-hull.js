@@ -12,6 +12,9 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { PLATE, validate } from './core.js';
 import { maskBBox } from './diff.js';
+import { evaluateScaleGate } from './convert/scale-gate.js';
+import { computeModelSpan } from './convert/layer-profile.js';
+import { fitPartsAccurate } from './convert/parts/part-accurate-fitter.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -28,6 +31,23 @@ function getDefaultCatalog() {
     }
   }
   return DEFAULT_CATALOG;
+}
+
+/**
+ * 精选目录件号集合（`catalog/parts.json`）。
+ * 无 BOM 的零件级拟合只允许发**精选目录**里的规范件——合并目录里同一形状常有二十多个
+ * 件号（`brick|3|2x4` 实测 29 个），随机挑一个会让 Part F1 直接归零。
+ */
+let CURATED_IDS = null;
+function getCuratedPartIds() {
+  if (!CURATED_IDS) {
+    try {
+      CURATED_IDS = new Set(Object.keys(getDefaultCatalog().parts || {}));
+    } catch {
+      CURATED_IDS = new Set();
+    }
+  }
+  return CURATED_IDS;
 }
 
 let DEFAULT_COLORS = null;
@@ -396,6 +416,72 @@ export class VoxelGrid {
     }
     return rows;
   }
+
+  /**
+   * 3D 形态学开运算（先腐蚀后膨胀），用于剔除雕刻产生的「薄凸斑」。
+   *
+   * 为什么需要：多视角雕刻是「所有视角都说这里可能有料」的交集，边缘处很容易留下
+   * 1 格厚、只在一层里有料的凸斑。这类凸斑在铺砖阶段必然只能放 1 格宽件，
+   * 而那根 1 格宽的柱子沿高度方向与主体只有侧面相贴、没有任何跨缝件扣住，
+   * 于是成为独立的连通分量（seam-disconnected + connectedComponents>1）。
+   *
+   * 开运算的语义正好对：先腐蚀退掉所有「在 6 邻域里有任意方向没料」的格子（薄凸斑被削平），
+   * 再膨胀把剩下的实心区域恢复原尺寸（真正的实体边缘不会被侵蚀掉，因为它四周都有料）。
+   * 3×3×3 全邻域版本会更狠（连正常棱角都削），这里用 **6 邻域**（面相邻），
+   * 只针对「一维厚度」的凸斑，代价最小。
+   *
+   * @param {object} [opts]
+   * @param {boolean} [opts.erode=true]     是否执行腐蚀（仅膨胀用于回填，见 fillDilate）
+   * @param {number}  [opts.minNeighbors=2] 腐蚀时要求的面相邻格数下限（默认 2：至少贴着一个面）
+   * @returns {{removed:number, restored:number}} 统计信息，便于调用方决定是否重试
+   */
+  morphOpen({ erode = true, minNeighbors = 2 } = {}) {
+    const X = this.xStuds, Y = this.yPlates, Z = this.zStuds;
+    const base = this.data;
+    const get = (x, y, z) => (x < 0 || x >= X || y < 0 || y >= Y || z < 0 || z >= Z) ? 0 : base[this.idx(x, y, z)];
+
+    // ① 腐蚀：面相邻格数 < minNeighbors 的实心格视为薄斑
+    let removed = 0;
+    const eroded = base.slice();
+    if (erode) {
+      for (let y = 0; y < Y; y++) {
+        for (let z = 0; z < Z; z++) {
+          for (let x = 0; x < X; x++) {
+            const i = this.idx(x, y, z);
+            if (!base[i]) continue;
+            const n = get(x - 1, y, z) + get(x + 1, y, z)
+              + get(x, y - 1, z) + get(x, y + 1, z)
+              + get(x, y, z - 1) + get(x, y, z + 1);
+            if (n < minNeighbors) { eroded[i] = 0; removed++; }
+          }
+        }
+      }
+    }
+
+    // ② 膨胀：把腐蚀后的实体向外扩 1 格（只补回刚刚被削掉的格子，不新增体积）
+    //    只回填「原本有料、且与被保留下来的料相邻」的格，避免长出雕刻没有的形状。
+    let restored = 0;
+    const out = eroded.slice();
+    if (removed > 0) {
+      const getE = (x, y, z) => (x < 0 || x >= X || y < 0 || y >= Y || z < 0 || z >= Z) ? 0 : eroded[this.idx(x, y, z)];
+      for (let y = 0; y < Y; y++) {
+        for (let z = 0; z < Z; z++) {
+          for (let x = 0; x < X; x++) {
+            const i = this.idx(x, y, z);
+            if (!base[i] || eroded[i]) continue;      // 只要原本有料、且被腐蚀掉的
+            const n = getE(x - 1, y, z) + getE(x + 1, y, z)
+              + getE(x, y - 1, z) + getE(x, y + 1, z)
+              + getE(x, y, z - 1) + getE(x, y, z + 1);
+            if (n >= 2) { out[i] = 1; restored++; }    // 两侧都有支撑才回填，单边凸出仍然削掉
+          }
+        }
+      }
+    }
+
+    this.data = out;
+    // colors/rgbColors 保持原索引不变（被削掉的格不再被读到，膨胀回的格沿用原色）
+    return { removed, restored };
+  }
 }
 
 /**
@@ -734,8 +820,8 @@ export function analyzeVisualHullViews(candidates, opts = {}) {
  *
  * @param {Array<object>} viewMasks - [{ az, el, roll=0, mask, w, h, colorImg?, bbox? }]
  * @param {object} dims - { xStuds, yPlates, zStuds }
- * @param {object} opts - { minVoteRatio, margin=1, pad=0.08, align='bbox', denoiseMask=true }
- * @returns {VoxelGrid}
+ * @param {object} opts - { minVoteRatio, margin=1, pad=0.08, align='bbox'|'ndc'|'auto', denoiseMask=true }
+ * @returns {VoxelGrid} 网格对象上附加 `carveAudit`（本档票选/对齐策略的逐视角审计）
  */
 export function carveVisualHull(viewMasks, dims, opts = {}) {
   const grid = new VoxelGrid(dims);
@@ -757,6 +843,61 @@ export function carveVisualHull(viewMasks, dims, opts = {}) {
     const cam = getCameraProjection(az, el, roll, grid.dims, pad);
     const activeMask = (!v.bbox && denoiseMask) ? cleanMaskForHull(v.mask, v.w, v.h).mask : v.mask;
     const bbox = v.bbox || maskBBox(activeMask, v.w, v.h) || { minX: 0, maxX: v.w - 1, minY: 0, maxY: v.h - 1 };
+
+    // ── 对齐策略：'bbox' / 'bbox-uniform' / 'ndc' ───────────────────────────
+    // `bbox` 把网格投影范围线性映射到掩膜前景 bbox 上，能吸收「相机把主体放偏/放小」的误差，
+    // 但它假设「掩膜 bbox 长宽比 ≈ 网格投影长宽比」。两者差得多时（实测斜视/顶视图常见），
+    // 这个映射会变成一次**各向异性拉伸**，把 X 向机翼整体拉偏半格再交给全票票选削掉。
+    // 这里按长宽比偏差选策略：偏差 ≤ 10% 用 bbox（对机位误差更宽容）；
+    // 偏差更大时**不能**退回整幅 ndc——见下一段。
+    // 阈值用 `|log(ratio)|` 而不是 `|ratio-1|`，让「放大 10%」与「缩小 10%」对称。
+    //
+    // 为什么长宽比偏差大时不能用整幅 `ndc`（2026-12-04 灯笼 GT4 实测）：
+    // `ndc` 把 `[-cam.hw, cam.hw]` 线性映射到 `[0, w-1]`、`[-cam.hh, cam.hh]` 到 `[h-1, 0]`，
+    // 它隐含「主体恰好铺满整张照片」这一前提，并且**完全不看**掩膜的 `bbox`。
+    // 合成渲染图确实如此，但真实手持照片四周有大量背景留白（灯笼 4 张实拍的
+    // 前景 bbox 只占画面 40%~70%），于是网格边缘的体素被投影到背景留白上、票选时被削掉，
+    // 产物从声明的 `10×10×36` 塌成 `9×10×27` / `7×4×24`（Y、Z 轴被整段削掉）。
+    //
+    // 替代方案是 `bbox-uniform`：**仍然锚定主体 bbox**（吸收「主体偏心/偏小」与留白），
+    // 但两个方向共用同一个缩放系数 `s = min(bw/projW, bh/projH)`（内接），
+    // 以网格投影框中心 → bbox 中心做**等比**平移缩放，不引入各向异性拉伸。
+    // 取 `min`（内接）而不是 `max`（外接）：外接会把网格顶到 bbox 之外，边缘体素必然落到
+    // 背景里被削；内接最多让 bbox 较宽的那个方向留一点余量，代价是那一条轴可能被削薄，
+    // 但不会像整幅 ndc 那样把整条轴削掉。
+    const bw0 = bbox.maxX - bbox.minX + 1;
+    const bh0 = bbox.maxY - bbox.minY + 1;
+    const bboxAspect = bw0 / Math.max(1, bh0);
+    const projAspect = (cam.maxXc - cam.minXc) / Math.max(1e-6, cam.maxYc - cam.minYc);
+    const aspectMismatch = Math.abs(Math.log(Math.max(1e-6, bboxAspect) / Math.max(1e-6, projAspect)));
+    const hasTightBox = bbox && (bbox.maxX > bbox.minX) && (bbox.maxY > bbox.minY);
+    const alignMode = align === 'auto'
+      ? (hasTightBox
+        ? (aspectMismatch <= Math.log(1.1) ? 'bbox' : 'bbox-uniform')
+        : 'ndc')
+      : align;
+
+    // `bbox-uniform` 的等比参数（每视角算一次，投影循环里只做一次乘加）：
+    //   scale —— 网格投影框映射到 bbox 的**统一**缩放（像素/世界单位），两个方向共用；
+    //   pcx/pcy —— 网格投影框中心（相机平面坐标）；bcx/bcy —— 掩膜前景 bbox 中心（像素）。
+    let uniform = null;
+    if (alignMode === 'bbox-uniform' && hasTightBox) {
+      const projW = Math.max(1e-6, cam.maxXc - cam.minXc);
+      const projH = Math.max(1e-6, cam.maxYc - cam.minYc);
+      const bw = bbox.maxX - bbox.minX;
+      const bh = bbox.maxY - bbox.minY;
+      const scale = Math.min(bw / projW, bh / projH);
+      if (Number.isFinite(scale) && scale > 0) {
+        uniform = {
+          scale,
+          pcx: (cam.minXc + cam.maxXc) / 2,
+          pcy: (cam.minYc + cam.maxYc) / 2,
+          bcx: (bbox.minX + bbox.maxX) / 2,
+          bcy: (bbox.minY + bbox.maxY) / 2,
+        };
+      }
+    }
+
     return {
       az,
       el,
@@ -767,12 +908,53 @@ export function carveVisualHull(viewMasks, dims, opts = {}) {
       colorImg: v.colorImg || null,
       bbox,
       cam,
+      alignMode: uniform ? 'bbox-uniform' : (alignMode === 'bbox-uniform' ? 'ndc' : alignMode),
+      uniform,
+      aspectMismatch,
+      photoId: v.photoId ?? v.adoptedPose?.photoId ?? null,
     };
   });
+
 
   const X = grid.xStuds;
   const Y = grid.yPlates;
   const Z = grid.zStuds;
+
+  const projectVoxelToView = (vx, vy, vz, view) => {
+    const { cam, w, h, bbox } = view;
+    const dx = vx - cam.cx;
+    const dy = vy - cam.cy;
+    const dz = vz - cam.cz;
+    const xc = dx * cam.u_axis[0] + dy * cam.u_axis[1] + dz * cam.u_axis[2];
+    const yc = dx * cam.v_axis[0] + dy * cam.v_axis[1] + dz * cam.v_axis[2];
+    if (view.alignMode === 'bbox' && bbox && (bbox.maxX > bbox.minX) && (bbox.maxY > bbox.minY)) {
+      const u = (xc - cam.minXc) / Math.max(1e-6, cam.maxXc - cam.minXc);
+      const t = (cam.maxYc - yc) / Math.max(1e-6, cam.maxYc - cam.minYc);
+      return [
+        Math.round(bbox.minX + u * (bbox.maxX - bbox.minX)),
+        Math.round(bbox.minY + t * (bbox.maxY - bbox.minY)),
+      ];
+    }
+    if (view.alignMode === 'bbox-uniform' && view.uniform) {
+      // 等比（各向同性）投影：两个方向共用 `view.uniform.scale`，
+      // 并把网格投影框中心对齐到掩膜前景 bbox 中心——既不拉伸，也不落到背景留白上。
+      const u = view.uniform;
+      return [
+        Math.round(u.bcx + (xc - u.pcx) * u.scale),
+        Math.round(u.bcy - (yc - u.pcy) * u.scale),
+      ];
+    }
+    const ndcX = xc / cam.hw;
+    const ndcY = yc / cam.hh;
+    return [
+      Math.round((ndcX + 1) * 0.5 * (w - 1)),
+      Math.round((1 - ndcY) * 0.5 * (h - 1)),
+    ];
+  };
+
+  // Pass 1：纯几何多视角剪影交集雕刻（保持二值体素占据完全不变）
+  const fallbackRgb = new Int32Array(grid.data.length).fill(-1);
+  const hasAnyColorImg = views.some((v) => v.colorImg);
 
   for (let iy = 0; iy < Y; iy++) {
     const vy = (iy + 0.5) * PLATE;
@@ -782,29 +964,11 @@ export function carveVisualHull(viewMasks, dims, opts = {}) {
         const vx = ix + 0.5;
 
         let votes = 0;
-        const colorVotes = new Map();
+        const colorVotes = hasAnyColorImg ? new Map() : null;
 
         for (const view of views) {
-          const { cam, mask, w, h, bbox, colorImg } = view;
-          const dx = vx - cam.cx;
-          const dy = vy - cam.cy;
-          const dz = vz - cam.cz;
-
-          const xc = dx * cam.u_axis[0] + dy * cam.u_axis[1] + dz * cam.u_axis[2];
-          const yc = dx * cam.v_axis[0] + dy * cam.v_axis[1] + dz * cam.v_axis[2];
-
-          let px, py;
-          if (align === 'bbox' && bbox && (bbox.maxX > bbox.minX) && (bbox.maxY > bbox.minY)) {
-            const u = (xc - cam.minXc) / Math.max(1e-6, cam.maxXc - cam.minXc);
-            const t = (cam.maxYc - yc) / Math.max(1e-6, cam.maxYc - cam.minYc);
-            px = Math.round(bbox.minX + u * (bbox.maxX - bbox.minX));
-            py = Math.round(bbox.minY + t * (bbox.maxY - bbox.minY));
-          } else {
-            const ndcX = xc / cam.hw;
-            const ndcY = yc / cam.hh;
-            px = Math.round((ndcX + 1) * 0.5 * (w - 1));
-            py = Math.round((1 - ndcY) * 0.5 * (h - 1));
-          }
+          const { mask, w, h, colorImg } = view;
+          const [px, py] = projectVoxelToView(vx, vy, vz, view);
 
           let hit = false;
           // Check pixel with small margin
@@ -828,21 +992,21 @@ export function carveVisualHull(viewMasks, dims, opts = {}) {
 
           if (hit) {
             votes++;
-            if (colorImg && px >= 0 && px < w && py >= 0 && py < h) {
+            if (colorVotes && colorImg && px >= 0 && px < w && py >= 0 && py < h && mask[py * w + px] > 0) {
               const stride = colorImg.length === w * h * 4 ? 4 : 3;
               const cIdx = (py * w + px) * stride;
               const a = stride === 4 ? colorImg[cIdx + 3] : 255;
               if (a > 0) {
                 const r = colorImg[cIdx], g = colorImg[cIdx + 1], b = colorImg[cIdx + 2];
-                const colKey = ((r >> 3) << 10) | ((g >> 3) << 5) | (b >> 3);
-                const bucket = colorVotes.get(colKey);
+                const colId = mapRgbToLdrawColor(r, g, b, opts);
+                const bucket = colorVotes.get(colId);
                 if (bucket) {
                   bucket.count++;
                   bucket.r += r;
                   bucket.g += g;
                   bucket.b += b;
                 } else {
-                  colorVotes.set(colKey, { count: 1, r, g, b });
+                  colorVotes.set(colId, { count: 1, r, g, b });
                 }
               }
             }
@@ -852,23 +1016,208 @@ export function carveVisualHull(viewMasks, dims, opts = {}) {
         const voteRatio = votes / views.length;
         if (voteRatio >= minVoteRatio) {
           grid.set(ix, iy, iz, 1);
-          if (colorVotes.size > 0) {
+          if (colorVotes && colorVotes.size > 0) {
+            let bestId = -1;
             let bestBucket = null;
-            for (const bucket of colorVotes.values()) {
-              if (!bestBucket || bucket.count > bestBucket.count) bestBucket = bucket;
+            for (const [colId, bucket] of colorVotes.entries()) {
+              if (!bestBucket || bucket.count > bestBucket.count || (bucket.count === bestBucket.count && colId < bestId)) {
+                bestBucket = bucket;
+                bestId = colId;
+              }
             }
             if (bestBucket) {
               const avgR = Math.round(bestBucket.r / bestBucket.count);
               const avgG = Math.round(bestBucket.g / bestBucket.count);
               const avgB = Math.round(bestBucket.b / bestBucket.count);
-              grid.setRgb(ix, iy, iz, avgR, avgG, avgB);
-              grid.setColor(ix, iy, iz, mapRgbToLdrawColor(avgR, avgG, avgB, opts));
+              fallbackRgb[grid.idx(ix, iy, iz)] = ((avgR & 255) << 16) | ((avgG & 255) << 8) | (avgB & 255);
             }
           }
         }
       }
     }
   }
+
+  // Pass 2：可见性感知的表面颜色投影 + 同层水平优先向内扩散（解决背面/底面无遮挡串色）
+  // 根因：旧实现无深度遮挡检查，导致 views[0]（如灯笼 el=-90 沙绿底板）穿透 36 层把整座粉紫灯笼染成沙绿；
+  // 且旧 5-bit RGB 桶几乎每视角 count=1，永远平票取 views[0]。
+  if (hasAnyColorImg) {
+    const colorViews = views.filter((v) => v.colorImg).map((v) => {
+      const sx = v.cam.dir[0];
+      const sy = v.cam.dir[1] / PLATE;
+      const sz = v.cam.dir[2];
+      const maxS = Math.max(Math.abs(sx), Math.abs(sy), Math.abs(sz), 1e-6);
+      return {
+        view: v,
+        stepX: (sx / maxS) * 0.5,
+        stepY: (sy / maxS) * 0.5,
+        stepZ: (sz / maxS) * 0.5,
+      };
+    });
+    const maxRaySteps = (X + Y + Z) * 3;
+    const isVisible = (ix, iy, iz, cv) => {
+      const ox = ix + 0.5, oy = iy + 0.5, oz = iz + 0.5;
+      for (let k = 1; k <= maxRaySteps; k++) {
+        const jx = Math.floor(ox + k * cv.stepX);
+        const jy = Math.floor(oy + k * cv.stepY);
+        const jz = Math.floor(oz + k * cv.stepZ);
+        if (jx < 0 || jx >= X || jy < 0 || jy >= Y || jz < 0 || jz >= Z) return true;
+        if (jx === ix && jy === iy && jz === iz) continue;
+        if (grid.data[grid.idx(jx, jy, jz)]) return false;
+      }
+      return true;
+    };
+
+    const seeded = [];
+    for (let iy = 0; iy < Y; iy++) {
+      const vy = (iy + 0.5) * PLATE;
+      for (let iz = 0; iz < Z; iz++) {
+        const vz = iz + 0.5;
+        for (let ix = 0; ix < X; ix++) {
+          const idx = grid.idx(ix, iy, iz);
+          if (!grid.data[idx]) continue;
+          const exP = (ix + 1 >= X || !grid.data[grid.idx(ix + 1, iy, iz)]) ? 1 : 0;
+          const exM = (ix - 1 < 0 || !grid.data[grid.idx(ix - 1, iy, iz)]) ? 1 : 0;
+          const eyP = (iy + 1 >= Y || !grid.data[grid.idx(ix, iy + 1, iz)]) ? 1 : 0;
+          const eyM = (iy - 1 < 0 || !grid.data[grid.idx(ix, iy - 1, iz)]) ? 1 : 0;
+          const ezP = (iz + 1 >= Z || !grid.data[grid.idx(ix, iy, iz + 1)]) ? 1 : 0;
+          const ezM = (iz - 1 < 0 || !grid.data[grid.idx(ix, iy, iz - 1)]) ? 1 : 0;
+          if (!(exP || exM || eyP || eyM || ezP || ezM)) continue; // 内部体素留待同层水平 BFS 扩散
+
+          const nx = exP - exM;
+          const ny = eyP - eyM;
+          const nz = ezP - ezM;
+          const nLen = Math.hypot(nx, ny, nz);
+          const vx = ix + 0.5;
+
+          const ldrawVotes = new Map();
+          for (const cv of colorViews) {
+            const { view } = cv;
+            if (!isVisible(ix, iy, iz, cv)) continue;
+            const { cam, mask, w, h, colorImg } = view;
+            const cosAlign = nLen > 0
+              ? (nx * cam.dir[0] + ny * cam.dir[1] + nz * cam.dir[2]) / nLen
+              : 0.5;
+            if (nLen > 0 && cosAlign < -0.15) continue;
+            const [px, py] = projectVoxelToView(vx, vy, vz, view);
+            if (px < 0 || px >= w || py < 0 || py >= h || mask[py * w + px] <= 0) continue;
+            const stride = colorImg.length === w * h * 4 ? 4 : 3;
+            const cIdx = (py * w + px) * stride;
+            const a = stride === 4 ? colorImg[cIdx + 3] : 255;
+            if (a <= 0) continue;
+            const r = colorImg[cIdx], g = colorImg[cIdx + 1], b = colorImg[cIdx + 2];
+            const weight = Math.max(0.1, cosAlign);
+            const colId = mapRgbToLdrawColor(r, g, b, opts);
+            const entry = ldrawVotes.get(colId);
+            if (entry) {
+              entry.w += weight;
+              entry.r += r * weight;
+              entry.g += g * weight;
+              entry.b += b * weight;
+            } else {
+              ldrawVotes.set(colId, { w: weight, r: r * weight, g: g * weight, b: b * weight });
+            }
+          }
+
+          if (ldrawVotes.size > 0) {
+            let bestId = -1;
+            let best = null;
+            for (const [colId, entry] of ldrawVotes.entries()) {
+              if (!best || entry.w > best.w + 1e-9 || (Math.abs(entry.w - best.w) <= 1e-9 && colId < bestId)) {
+                best = entry;
+                bestId = colId;
+              }
+            }
+            if (best && best.w > 0) {
+              const avgR = Math.round(best.r / best.w);
+              const avgG = Math.round(best.g / best.w);
+              const avgB = Math.round(best.b / best.w);
+              grid.setRgb(ix, iy, iz, avgR, avgG, avgB);
+              grid.setColor(ix, iy, iz, bestId);
+              seeded.push(idx);
+            }
+          }
+        }
+      }
+    }
+
+    // Pass 2b：同层水平优先 BFS 把外表面真实色向内腔体素扩散（避免底板色向上渗透）
+    if (seeded.length > 0) {
+      const horizDirs = [[1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1]];
+      const allDirs = [[1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1], [0, 1, 0], [0, -1, 0]];
+      const runBfs = (initialQueue, dirs) => {
+        const q = initialQueue.slice();
+        let head = 0;
+        while (head < q.length) {
+          const cur = q[head++];
+          const ix = cur % X;
+          const rem = (cur - ix) / X;
+          const iz = rem % Z;
+          const iy = (rem - iz) / Z;
+          const cCol = grid.colors[cur];
+          const cRgb = grid.rgbColors[cur];
+          for (const [dx, dy, dz] of dirs) {
+            const nx = ix + dx, ny = iy + dy, nz = iz + dz;
+            if (nx < 0 || nx >= X || ny < 0 || ny >= Y || nz < 0 || nz >= Z) continue;
+            const nIdx = grid.idx(nx, ny, nz);
+            if (!grid.data[nIdx] || grid.colors[nIdx] >= 0) continue;
+            grid.colors[nIdx] = cCol;
+            grid.rgbColors[nIdx] = cRgb;
+            q.push(nIdx);
+          }
+        }
+        return q;
+      };
+      const afterHoriz = runBfs(seeded, horizDirs);
+      runBfs(afterHoriz, allDirs);
+    }
+
+    // 兜底：若存在完全无可见表面种子的孤立占据体素，回退 Pass 1 采样色
+    for (let i = 0; i < grid.data.length; i++) {
+      if (!grid.data[i] || grid.colors[i] >= 0) continue;
+      const packed = fallbackRgb[i];
+      if (packed >= 0) {
+        const r = (packed >> 16) & 255;
+        const g = (packed >> 8) & 255;
+        const b = packed & 255;
+        grid.rgbColors[i] = packed;
+        grid.colors[i] = mapRgbToLdrawColor(r, g, b, opts);
+      }
+    }
+  }
+
+  // ── 雕刻后处理：默认**不做**形态学开运算（实测无益且有害）─────────────────
+  // 曾尝试用 `morphOpen` 削掉「1 格厚凸斑」，指望消除铺砖后的 1 格宽孤柱。实测结论：
+  //   · minNeighbors=2 的 6 邻域判据削不掉它们——那根柱子沿竖直方向是连续的，
+  //     面邻数足够，被判为"已有支撑"；
+  //   · 改成"水平邻 <= 1"的单维判据会命中 34 格（占总体素 18%），过于激进，
+  //     直接改变实拍轮廓；
+  //   · 手工把 x=3 列的窄区整段删掉再拟合：连通分量 2 → 3（更差），voxels 185 → 178。
+  // 也就是说 x=3 的窄区不是雕刻噪声，而是掩膜三视图交会的真实输出。
+  // 真正的瓶颈在铺砖阶段（同层贪心先占公共列导致孤立窄柱 + 平台内部误放弧面斜坡），
+  // 不在雕刻——已由 `isCurvedBevel` 外边界护栏与 `reseatDetachedLayers` 跨缝种子重铺解决。
+  // 因此这里保持不做形态学处理；`morphOpen()` 作为诊断工具保留，
+  // 需要对比实验时显式传 `opts.morphOpen === true`。
+  if (opts.morphOpen === true) {
+    grid.morphOpen({ minNeighbors: opts.morphMinNeighbors ?? 2 });
+  }
+
+  // 雕刻审计：把「这一档用了什么票选阈值、每张照片各自走了哪种对齐策略、偏差多大」留在网格上。
+  // 下游（vh-diagnose 的候选审计、scale gate 诊断、photo-loop 的 scaffold.scale.json）据此
+  // 才能区分「尺度错是照片机位问题」还是「尺度错是票选削掉的」，不用反推。
+  grid.carveAudit = {
+    minVoteRatio,
+    align,
+    viewCount: views.length,
+    voxelCount: grid.count(),
+    views: views.map((v) => ({
+      photoId: v.photoId,
+      az: v.az,
+      el: v.el,
+      roll: v.roll,
+      alignMode: v.alignMode,
+      aspectMismatch: +Number(v.aspectMismatch ?? 0).toFixed(4),
+    })),
+  };
 
   return grid;
 }
@@ -1183,7 +1532,12 @@ export function tileRegion(mask2D, W, D, candidates, pattern = 'A', seamCtx = nu
   const edgeGrad = seamCtx?.edgeGradient || null;
   const xGrad = edgeGrad?.xGrad || null;
   const zGrad = edgeGrad?.zGrad || null;
-  const useScoring = Boolean(bomBudget || xGrad || zGrad);
+  // 评分路径现在恒定启用：`scoreCandidate` 已把三类目标统一进一个标量——
+  //   避开上层砖缝（hits*100）、对齐色彩/纹理边界（crossGrad/boundaryGrad）、
+  //   跨过孤立窄条以维持连通（bridges*60）。
+  // 早先只在有 bom/edgeGradient 时才走评分，其余走「第一个不撞缝的候选」，
+  // 那条路径完全不看连通性，于是 1 格宽孤柱无从避免。恒开评分不改变任何既有权重。
+  const useScoring = true;
 
   const canPlace = (pw, pd, x, z) => {
     if (x + pw > W || z + pd > D) return false;
@@ -1204,9 +1558,60 @@ export function tileRegion(mask2D, W, D, candidates, pattern = 'A', seamCtx = nu
     return hits;
   };
 
+  // ── 连接性奖励（防止 1 格宽孤柱）─────────────────────────────────────────────
+  // 逐层独立铺砖时，若某一列/行在掩膜里只有 1 格宽，它必然被一个 1 格宽的件占满，
+  // 而 1 格宽的件无法横跨到邻列，于是在「这一列 × 全部层」方向上形成一根与主体
+  // 只有侧面相贴的孤柱——整根柱子会成为独立的连通分量（实测灯笼：x=3 列，
+  // connectedComponents=2，seam-disconnected 报 x=3 处侧面相贴）。
+  //
+  // 修法不是删掉那根柱子（那会损失实拍轮廓），而是**优先让更宽的件把它和邻列一起占掉**：
+  // 当某个候选件跨过一条"孤立窄条边界"时给负分（越大越好），使其排在纯窄件之前。
+  // 这与 `hits*100`（避开上层砖缝）方向一致：两者都是「让这一层的件尽量横跨」。
+  const colWidth = new Uint8Array(W);   // 每一列在当前层掩膜里的料格数
+  for (let cx = 0; cx < W; cx++) {
+    let w = 0;
+    for (let cz = 0; cz < D; cz++) if (mask2D[cz][cx]) w++;
+    colWidth[cx] = w;
+  }
+  /**
+   * 该候选件跨过了多少条「相对孤立」的列/行边界（跨过即可把窄条并进主体）。
+   *
+   * 「孤立」的判据要宽松一点：只看 `=== 1` 会漏掉真实情形——实测灯笼 x=3 列有 2 格料
+   * （z=1,2），按 `===1` 不算窄，但它依然是根 1 格宽的柱子（沿 z 只有 2 格，
+   * 任何沿 x 方向的件都无法落在它上面而不越界）。判据改为「本列料格数 ≤ 2 且邻列更多」：
+   * 这正好刻画「这列撑不起一件 2 格宽的件，必须靠横向件把它带走」。
+   */
+  /**
+   * 窄条判据：只针对**列**（沿 z 方向料格少、且邻列更宽）。
+   *
+   * 为什么不把"行窄"也算进来：实测灯笼 y=9 层 rowWidth = [2,4,4,3,2]，
+   * 首尾两行都只有 2 格，若也算窄，排序会把 (1,0) 这类主体起点也提到最前，
+   * 宽件照样先被它占掉，反而让 x=3 更没机会（实测 seam 从 2 涨到 4）。
+   * 「孤立 1 格宽竖柱」才是真正会造成独立连通分量的形态，它的标志是**列**窄，
+   * 因为柱子沿 z 延伸、只能靠沿 x 展宽的件带走。
+   */
+  const isNarrowCol = (cx) => {
+    if (cx < 0 || cx >= W || colWidth[cx] === 0) return false;
+    const left = cx > 0 ? colWidth[cx - 1] : 0;
+    const right = cx + 1 < W ? colWidth[cx + 1] : 0;
+    return colWidth[cx] <= 2 && (left > colWidth[cx] || right > colWidth[cx]);
+  };
+  const countBridges = (pw, pd, x, z) => {
+    let n = 0;
+    if (pw >= 2) {
+      // 件沿 x 展宽：统计它覆盖到的、属于窄列的格子
+      for (let dx = 0; dx < pw; dx++) {
+        if (!isNarrowCol(x + dx)) continue;
+        for (let dz = 0; dz < pd; dz++) if (mask2D[z + dz][x + dx]) n++;
+      }
+    }
+    return n;
+  };
+
   const scoreCandidate = (cand, x, z) => {
     const [part, pw, pd] = cand;
     const hits = countSeamHits(pw, pd, x, z);
+    const bridges = countBridges(pw, pd, x, z);
     let crossGrad = 0;
     let boundaryGrad = 0;
     if (xGrad) {
@@ -1221,7 +1626,9 @@ export function tileRegion(mask2D, W, D, candidates, pattern = 'A', seamCtx = nu
     }
     const bomLeft = bomBudget ? (bomBudget.get(part) || 0) : null;
     const bomPenalty = bomBudget ? (bomLeft > 0 ? 0 : 500) : 0;
-    return hits * 100 + bomPenalty + crossGrad * 12 - boundaryGrad * 4 - (pw * pd) * 1.5;
+    // `bridges * 60`：跨过一条孤立窄条的价值高于「多占一格」的收益（后者系数 1.5），
+    // 但低于「避开上层砖缝」（hits*100）——连通性优先，但砖缝错开仍是硬要求。
+    return hits * 100 + bomPenalty + crossGrad * 12 - boundaryGrad * 4 - bridges * 60 - (pw * pd) * 1.5;
   };
 
   const markPlaced = (part, pw, pd, rot, x, z) => {
@@ -1244,9 +1651,15 @@ export function tileRegion(mask2D, W, D, candidates, pattern = 'A', seamCtx = nu
     for (let z = 0; z < D; z++) zOrder.push(z);
   }
 
-  for (const z of zOrder) {
-    const xStart = (pattern === 'B' && (z % 2 === 1) && W > 1) ? 0 : 0;
-    for (let x = xStart; x < W; x++) {
+  // ── 遍历顺序：维持「z 优先、x 递增」的自然顺序 ──────────────────────────────
+  // 曾尝试把「窄列及左邻列」的格子提到最前，指望宽件先把孤柱带走；实测适得其反：
+  // 排序打乱了原有的「大件先并、余格补小块」节奏，单层件数从 5 涨到 9（严重碎片化），
+  // 整模 seam 从 2 涨到 10。连通性问题的正解在别处（见 repairModelSeamsAndConnectivity
+  // 的单调护栏），不该用牺牲铺砖质量的顺序手段去换。
+  const cells = [];
+  for (const z of zOrder) for (let x = 0; x < W; x++) if (mask2D[z][x]) cells.push({ x, z });
+  for (const { x, z } of cells) {
+    {
       if (!mask2D[z][x] || covered[z][x]) continue;
 
       if (useScoring) {
@@ -1290,8 +1703,20 @@ export function tileRegion(mask2D, W, D, candidates, pattern = 'A', seamCtx = nu
       if (pick) {
         markPlaced(pick[0], pick[1], pick[2], pick[3], x, z);
       } else {
-        const unit = candidates[candidates.length - 1];
-        markPlaced(unit[0], 1, 1, 0, x, z);
+        // 兜底：用候选集里**真正最小的件**填这一格，按候选元组自带的 (w,d) 记账。
+        //
+        // 原实现是 `const unit = candidates[candidates.length - 1]; markPlaced(unit[0], 1, 1, 0, x, z)`——
+        // 直接假定「候选集末尾那个就是 1×1」。这个假定在默认候选表里成立（末尾是 3005），
+        // 但只要调用方过滤过候选（例如重铺时剔除 1 格宽件以逼出跨缝件），末尾就会是
+        // 3021(3×2) / 3002(3×2) 这类大件，却仍按 1×1 记账 —— 覆盖表只标 1 格，
+        // 实际件占 6 格，后续件落进它的实体范围，生成脚本组装时直接抛 3D 穿模。
+        // 注意：这里的 (w,d) 取自候选元组，与 `canPlace` / `countSeamHits` 的口径一致；
+        // rot 只用于生成代码时的朝向，不改占用格数（tileRegion 全程如此）。
+        let unit = candidates[0];
+        for (const cand of candidates) if (cand[1] * cand[2] < unit[1] * unit[2]) unit = cand;
+        // 只有真正 1×1 的件才能安全兜底；更大的件会撑破这一格、与邻居实体重叠，
+        // 宁可留空让上层判「未覆盖」也不要静默穿模。
+        if (unit[1] === 1 && unit[2] === 1) markPlaced(unit[0], 1, 1, 0, x, z);
       }
     }
   }
@@ -1338,10 +1763,13 @@ function fitCourseSlopes(voxelGrid, courseMask, coveredBySlopes, {
     for (const [cx, cz] of cells) coveredBySlopes[cz][cx] = 1;
   };
 
-  const isCurvedBevel = (ox, oz, ix, iz) => {
+  const isCurvedBevel = (ox, oz, ix, iz, dirOuterX, dirOuterZ) => {
     // 2-plate curved slope applies only when upper course is completely absent on BOTH cells
     // (11477/15068 have no top studs) and outer cell drops before the top plate (yStart + 2 empty).
+    // Exterior-boundary guard matching isLinearStep: never carve a downward slope facing into an occupied cell.
     if (hasNextCourse && (nextOccAt(ox, oz) >= 2 || nextOccAt(ix, iz) >= 2)) return false;
+    const fx = ox + dirOuterX, fz = oz + dirOuterZ;
+    if (fx >= 0 && fx < X && fz >= 0 && fz < Z && courseMask[fz][fx]) return false;
     const outerTopEmpty = !voxelGrid.get(ox, yStart + 2, oz);
     const outerLowOcc = voxelGrid.get(ox, yStart, oz) && voxelGrid.get(ox, yStart + 1, oz);
     const innerTopOcc = voxelGrid.get(ix, yStart + 2, iz);
@@ -1380,7 +1808,7 @@ function fitCourseSlopes(voxelGrid, courseMask, coveredBySlopes, {
         if (!canUseCells(cells)) continue;
 
         const lin = isLinearStep(x, z, ix, iz, dx, dz) && isLinearStep(x + tx, z + tz, ix + tx, iz + tz, dx, dz);
-        const cur = !lin && isCurvedBevel(x, z, ix, iz) && isCurvedBevel(x + tx, z + tz, ix + tx, iz + tz);
+        const cur = !lin && isCurvedBevel(x, z, ix, iz, dx, dz) && isCurvedBevel(x + tx, z + tz, ix + tx, iz + tz, dx, dz);
         if (!lin && !cur) continue;
 
         const ax = Math.min(x, ix, x + tx, ix + tx);
@@ -1409,7 +1837,7 @@ function fitCourseSlopes(voxelGrid, courseMask, coveredBySlopes, {
         if (!canUseCells(cells)) continue;
 
         const lin = isLinearStep(x, z, ix, iz, dx, dz);
-        const cur = !lin && isCurvedBevel(x, z, ix, iz);
+        const cur = !lin && isCurvedBevel(x, z, ix, iz, dx, dz);
         if (!lin && !cur) continue;
 
         const ax = Math.min(x, ix);
@@ -1460,6 +1888,327 @@ function partRect(p, cat) {
 }
 
 /**
+ * Collects X/Z internal seam coordinates for a layer's parts on a W×D grid.
+ */
+function collectLayerPartSeams(layerParts, cat, W, D) {
+  const mask = Array.from({ length: D }, () => new Uint8Array(W));
+  const rects = [];
+  for (const p of layerParts) {
+    const r = partRect(p, cat);
+    if (!r) continue;
+    rects.push({ part: p.part, x: r.x0, z: r.z0, w: r.w, d: r.d, rot: p.rot || 0 });
+    for (let z = Math.max(0, r.z0); z < Math.min(D, r.z1); z++) {
+      for (let x = Math.max(0, r.x0); x < Math.min(W, r.x1); x++) mask[z][x] = 1;
+    }
+  }
+  return collectLayerSeams(rects, mask, W, D);
+}
+
+/**
+ * Generates candidate complete tilings for a layer's flatMask:
+ * plain pattern A/B (with adjacent seam avoidance) plus bridge-seeded tilings
+ * straddling any flagged problem seam / detached-component boundary edge.
+ */
+function buildReseatTilings(flatMask, flatParts, problemIds, cat, W, D, candsA, candsB, seamCtxBase) {
+  const targetCells = flatMask.reduce((acc, row) => acc + row.reduce((s, v) => s + v, 0), 0);
+  if (targetCells === 0) return [];
+
+  const isFullCoverage = (tiles) => {
+    if (!Array.isArray(tiles) || tiles.length === 0) return false;
+    let covCount = 0;
+    const cov = Array.from({ length: D }, () => new Uint8Array(W));
+    for (const t of tiles) {
+      if (t.x < 0 || t.z < 0 || t.x + t.w > W || t.z + t.d > D) return false;
+      for (let dz = 0; dz < t.d; dz++) {
+        for (let dx = 0; dx < t.w; dx++) {
+          if (!flatMask[t.z + dz][t.x + dx] || cov[t.z + dz][t.x + dx]) return false;
+          cov[t.z + dz][t.x + dx] = 1;
+          covCount++;
+        }
+      }
+    }
+    return covCount === targetCells;
+  };
+
+  const unique = new Map();
+  const addVariant = (tiles) => {
+    if (!isFullCoverage(tiles)) return;
+    const key = tiles
+      .map((t) => `${t.part}@${t.x},${t.z},${t.w}x${t.d},${t.rot}`)
+      .sort()
+      .join('|');
+    if (!unique.has(key)) unique.set(key, tiles);
+  };
+
+  const cloneCtx = () => {
+    if (!seamCtxBase) return null;
+    const out = { ...seamCtxBase };
+    if (seamCtxBase.bomBudget) out.bomBudget = new Map(seamCtxBase.bomBudget);
+    return out;
+  };
+
+  // 1) Plain A / B tilings (with adjacent-layer seam avoidance & edge gradients)
+  for (const [cands, pat] of [[candsA, 'A'], [candsB, 'B']]) {
+    if (!cands.length) continue;
+    try { addVariant(tileRegion(flatMask, W, D, cands, pat, cloneCtx())); } catch { /* skip */ }
+    if (seamCtxBase) {
+      try { addVariant(tileRegion(flatMask, W, D, cands, pat, null)); } catch { /* skip */ }
+    }
+  }
+
+  // 2) Bridge-seeded tilings across detached / seam-flagged edges inside flatMask
+  const owner = Array.from({ length: D }, () => new Array(W).fill(null));
+  for (const p of flatParts) {
+    const r = partRect(p, cat);
+    if (!r) continue;
+    for (let z = Math.max(0, r.z0); z < Math.min(D, r.z1); z++) {
+      for (let x = Math.max(0, r.x0); x < Math.min(W, r.x1); x++) {
+        if (flatMask[z][x]) owner[z][x] = p.id;
+      }
+    }
+  }
+
+  const edges = [];
+  const seenCuts = new Set();
+  for (let z = 0; z < D; z++) {
+    for (let x = 0; x < W; x++) {
+      const aId = owner[z][x];
+      if (!aId) continue;
+      for (const [nx, nz, axis] of [[x + 1, z, 'x'], [x, z + 1, 'z']]) {
+        if (nx >= W || nz >= D) continue;
+        const bId = owner[nz][nx];
+        if (!bId || aId === bId) continue;
+        if (!problemIds.has(aId) && !problemIds.has(bId)) continue;
+        const cutKey = `${axis}:${axis === 'x' ? nx : nz}:${aId < bId ? aId + '|' + bId : bId + '|' + aId}`;
+        if (seenCuts.has(cutKey)) continue;
+        seenCuts.add(cutKey);
+        edges.push({ x1: x, z1: z, x2: nx, z2: nz, axis });
+      }
+    }
+  }
+
+  for (const edge of edges.slice(0, 6)) {
+    const cands = edge.axis === 'x' ? candsA : candsB;
+    for (const [part, pw, pd, rot] of cands) {
+      if (edge.axis === 'x' && pw < 2) continue;
+      if (edge.axis === 'z' && pd < 2) continue;
+      for (let bx = Math.max(0, edge.x2 - pw + 1); bx <= Math.min(W - pw, edge.x1); bx++) {
+        for (let bz = Math.max(0, edge.z2 - pd + 1); bz <= Math.min(D - pd, edge.z1); bz++) {
+          let fits = true;
+          for (let dz = 0; dz < pd && fits; dz++) {
+            for (let dx = 0; dx < pw; dx++) {
+              if (!flatMask[bz + dz][bx + dx]) { fits = false; break; }
+            }
+          }
+          if (!fits) continue;
+          const remMask = flatMask.map((row) => row.slice());
+          for (let dz = 0; dz < pd; dz++) {
+            for (let dx = 0; dx < pw; dx++) remMask[bz + dz][bx + dx] = 0;
+          }
+          for (const [restCands, pat] of [[candsA, 'A'], [candsB, 'B']]) {
+            if (!restCands.length) continue;
+            const ctx = cloneCtx();
+            if (ctx?.bomBudget) {
+              const cur = ctx.bomBudget.get(part) || 0;
+              if (cur > 0) ctx.bomBudget.set(part, cur - 1);
+            }
+            let rest = [];
+            try { rest = tileRegion(remMask, W, D, restCands, pat, ctx); } catch { continue; }
+            addVariant([{ part, x: bx, z: bz, w: pw, d: pd, rot }, ...rest]);
+          }
+        }
+      }
+      if (unique.size >= 32) break;
+    }
+    if (unique.size >= 32) break;
+  }
+
+  return Array.from(unique.values());
+}
+
+/**
+ * 断连层重铺：当修补后仍存在连通分量 > 1 或局部接缝断连时，
+ * 针对涉及问题件（及受相邻层砖缝影响的邻层）做「跨缝种子铺砖 + 相邻层错缝传播」，
+ * 仅在严格改善校验分且不恶化 BOM 守恒时采纳。
+ *
+ * @returns 新的 parts 数组（未改善时原样返回）
+ */
+function reseatDetachedLayers(parts, cat, voxelGrid, {
+  X, Z, yPlates, colorBuf = null, defaultColor = 71,
+  edgeGuided = false, externalEdgeGuide = null,
+  bomInitial = null, bomAllowedParts = null, partStatus = 'inferred',
+} = {}) {
+  if (!cat?.parts || Object.keys(cat.parts).length === 0) return parts;
+  if (!voxelGrid || !parts?.length) return parts;
+
+  const mkModel = (list) => ({
+    meta: { name: 'seat-check' },
+    parts: list.map((p, i) => ({ ...p, id: p.id || `s${i + 1}` })),
+  });
+  const bomDeficitOf = (list) => {
+    if (!bomInitial) return 0;
+    const used = new Map();
+    for (const p of list) used.set(p.part, (used.get(p.part) || 0) + 1);
+    let deficit = 0;
+    for (const [part, count] of used.entries()) {
+      const cap = bomInitial.get(part) || 0;
+      if (count > cap) deficit += count - cap;
+    }
+    return deficit;
+  };
+
+  const evalState = (list) => {
+    const v = validate(mkModel(list), cat, { seamAudit: true });
+    const float = (v.errors || []).filter((e) =>
+      e.code === 'floating' || e.code === 'unconnected' || e.code === 'support'
+      || e.code === 'overlap' || e.code === 'stud-intrusion'
+    ).length;
+    const seamWarnings = (v.warnings || []).filter((w) =>
+      w.code === 'seam-disconnected' || w.code === 'vertical-through-seam' || w.code === 'cantilever-single-stud'
+    );
+    const scattered = (v.warnings || []).find((w) => w.code === 'scattered-parts');
+    const comps = v.stats?.connectedComponents ?? 1;
+    const bomDeficit = bomDeficitOf(list);
+    const problemIds = new Set(scattered?.parts || []);
+    for (const w of seamWarnings) {
+      for (const id of (w.parts || w.ids || [])) problemIds.add(id);
+    }
+    const total = float * 1000 + bomDeficit * 200 + Math.max(0, comps - 1) * 100 + seamWarnings.length * 10;
+    return { float, bomDeficit, seam: seamWarnings.length, comps, total, problemIds };
+  };
+
+  let best = parts.map((p, i) => ({ ...p, at: [...p.at], id: p.id || `s${i + 1}` }));
+  let bestState = evalState(best);
+  if (bestState.comps <= 1 && bestState.seam === 0 && bestState.float === 0) return parts;
+
+  const filterCands = (list) => list.filter((cand) => !bomAllowedParts || bomAllowedParts.has(cand[0]));
+  const brickA = filterCands(BRICK_CANDIDATES_A);
+  const brickB = filterCands(BRICK_CANDIDATES_B);
+  const plateA = filterCands(PLATE_CANDIDATES_A);
+  const plateB = filterCands(PLATE_CANDIDATES_B);
+  const activeColorBuf = colorBuf || buildDenoisedColorBuffer(voxelGrid);
+  const touchedNeighborYs = new Set();
+
+  for (let pass = 0; pass < 3; pass++) {
+    if (bestState.comps <= 1 && bestState.seam === 0 && bestState.float === 0) break;
+    let improved = false;
+
+    const layerYs = [...new Set(best.map((p) => p.at[1]))].sort((a, b) => a - b);
+    // Prioritize layers directly involved in seam warnings / detached components
+    layerYs.sort((ya, yb) => {
+      const ca = best.filter((p) => p.at[1] === ya && bestState.problemIds.has(p.id)).length;
+      const cb = best.filter((p) => p.at[1] === yb && bestState.problemIds.has(p.id)).length;
+      return (cb - ca) || (ya - yb);
+    });
+
+    for (const y of layerYs) {
+      const layerParts = best.filter((p) => p.at[1] === y);
+      const hasProblem = layerParts.some((p) => bestState.problemIds.has(p.id));
+      if (!hasProblem && !touchedNeighborYs.has(y)) continue;
+      touchedNeighborYs.delete(y);
+      const hasPlate = layerParts.some((p) => (cat.parts?.[p.part]?.h ?? 3) === 1 && cat.parts?.[p.part]?.kind === 'plate');
+      const layerH = hasPlate ? 1 : 3;
+      const flatKind = hasPlate ? 'plate' : 'brick';
+      const candsA = hasPlate ? plateA : brickA;
+      const candsB = hasPlate ? plateB : brickB;
+      if (!candsA.length && !candsB.length) continue;
+
+      const flatParts = layerParts.filter((p) => {
+        const def = cat.parts?.[p.part];
+        return def && def.kind === flatKind && (def.h ?? 3) === layerH;
+      });
+      if (!flatParts.length) continue;
+
+      const preserved = layerParts.filter((p) => !flatParts.includes(p));
+      const flatMask = Array.from({ length: Z }, () => new Uint8Array(X));
+      for (const p of flatParts) {
+        const r = partRect(p, cat);
+        if (!r) continue;
+        for (let z = Math.max(0, r.z0); z < Math.min(Z, r.z1); z++) {
+          for (let x = Math.max(0, r.x0); x < Math.min(X, r.x1); x++) flatMask[z][x] = 1;
+        }
+      }
+
+      const prevLayerParts = best.filter((p) => {
+        const h = cat.parts?.[p.part]?.h ?? 3;
+        return p.at[1] + h === y;
+      });
+      const prevLayerSeams = prevLayerParts.length
+        ? collectLayerPartSeams(prevLayerParts, cat, X, Z)
+        : null;
+      const edgeGradient = edgeGuided
+        ? computeInternalSeamGradients(voxelGrid, activeColorBuf, y, y + layerH, externalEdgeGuide)
+        : null;
+
+      let bomRem = null;
+      if (bomInitial) {
+        bomRem = new Map(bomInitial);
+        for (const p of best) {
+          if (p.at[1] === y && flatParts.includes(p)) continue;
+          const cur = bomRem.get(p.part) || 0;
+          if (cur > 0) bomRem.set(p.part, cur - 1);
+        }
+      }
+
+      const seamCtxBase = (prevLayerSeams || bomRem || edgeGradient) ? {
+        ...(prevLayerSeams ? { avoidXSeams: prevLayerSeams.xSeams, avoidZSeams: prevLayerSeams.zSeams } : {}),
+        ...(bomRem ? { bomBudget: bomRem } : {}),
+        ...(edgeGradient ? { edgeGradient } : {}),
+      } : null;
+
+      const variants = buildReseatTilings(
+        flatMask, flatParts, bestState.problemIds, cat, X, Z, candsA, candsB, seamCtxBase
+      );
+      if (!variants.length) continue;
+
+      const others = best.filter((p) => p.at[1] !== y);
+      const courseColor = resolveCourseColor(activeColorBuf, voxelGrid, y, y + layerH, defaultColor);
+
+      for (const tiles of variants) {
+        const reseated = tiles.map((t, i) => ({
+          part: t.part,
+          color: resolvePlacementColor(activeColorBuf, voxelGrid, t.x, y, y + layerH, t.z, t.w, t.d, courseColor),
+          at: [t.x, y, t.z],
+          rot: t.rot,
+          step: flatParts[0]?.step ?? 1,
+          status: partStatus,
+          id: `r${y}_${i + 1}`,
+        }));
+        const cand = [...others, ...preserved, ...reseated].map((p, i) => ({
+          ...p,
+          id: 'c' + String(i + 1).padStart(3, '0'),
+        }));
+        if (!cand.length) continue;
+
+        const sc = evalState(cand);
+        if (sc.total < bestState.total) {
+          best = cand;
+          bestState = sc;
+          improved = true;
+          touchedNeighborYs.add(y + layerH);
+          if (y >= 3) touchedNeighborYs.add(y - 3);
+          if (bestState.comps <= 1 && bestState.seam === 0 && bestState.float === 0) break;
+        }
+      }
+      if (bestState.comps <= 1 && bestState.seam === 0 && bestState.float === 0) break;
+    }
+    if (!improved) break;
+  }
+
+  if (bestState.total >= evalState(parts).total) return parts;
+
+  best.sort((a, b) => (a.at[1] - b.at[1]) || (a.at[2] - b.at[2]) || (a.at[0] - b.at[0]));
+  const yToStep = new Map();
+  let seq = 0;
+  best.forEach((p, i) => {
+    if (!yToStep.has(p.at[1])) yToStep.set(p.at[1], ++seq);
+    p.step = yToStep.get(p.at[1]);
+    p.id = `p${String(i + 1).padStart(3, '0')}`;
+  });
+  return best;
+}
+
+/**
  * Post-fitting repair loop using validate(model, cat, { seamAudit: true }):
  * 1) Bridges collinear pairs spanning flagged vertical-through-seam / seam-disconnected planes.
  * 2) Re-splits stacked identical bricks (e.g. 4+2 -> 3+3) when merging across seam exceeds 4 studs.
@@ -1483,6 +2232,28 @@ function repairModelSeamsAndConnectivity(parts, cat, opts = {}) {
   normalizeIdsAndSteps(curParts);
   if (!cat || !cat.parts || Object.keys(cat.parts).length === 0) return curParts;
 
+  // ── 单调改进护栏 ─────────────────────────────────────────────────────────────
+  // 每轮只接受「让问题数严格减少」的改动，其余一律回滚。
+  //
+  // 为什么必须这样：原实现每轮只要还有 seam 就继续合并/拆件，从不比较改动前后的好坏。
+  // 实测灯笼：原始拟合 2 个 seam-disconnected，修补后变成 11 个 + 1 个 vertical-through-seam
+  // ——修补把本来没问题的布局改坏了。原因是 `bridge`/`re-split` 只保证了「这一对相邻件
+  // 能合并成一个合法件」，但合并会改变整层的错缝关系，可能让原本扣住的邻近件失去跨缝件。
+  // seam 数是个天然的可比指标，用它做接受/回滚判据，改动只能是净收益。
+  const score = (partsNow) => {
+    const v = validate({ meta: { name: 'repair-score' }, parts: partsNow }, cat, { seamAudit: true });
+    const float = (v.errors || []).filter((e) => e.code === 'floating' || e.code === 'unconnected' || e.code === 'support').length;
+    const seam = (v.warnings || []).filter((w) =>
+      w.code === 'seam-disconnected' || w.code === 'vertical-through-seam' || w.code === 'cantilever-single-stud'
+    ).length;
+    const comps = v.stats?.connectedComponents ?? 1;
+    // 排序键：先压浮空（硬错误），再压 seam 数，最后压连通分量数
+    return { float, seam, comps, total: float * 1000 + seam * 10 + Math.max(0, comps - 1) };
+  };
+  let bestScore = score(curParts);
+  // 当前最优快照：每轮改动通过单调护栏后刷新；改动变差时整体回滚到它。
+  let snapshot = curParts.map((p) => ({ ...p, at: [...p.at] }));
+
   for (let pass = 0; pass < 6; pass++) {
     const val = validate({ meta: { name: 'repair-check' }, parts: curParts }, cat, { seamAudit: true });
     const floatingErrors = (val.errors || []).filter((e) =>
@@ -1500,8 +2271,12 @@ function repairModelSeamsAndConnectivity(parts, cat, opts = {}) {
     // 1. Bridge flagged seams by merging or re-splitting abutting plain bricks/plates
     if (seamWarnings.length > 0) {
       const targetIds = new Set();
+      // 审计码的零件清单字段是 `parts`（见 src/core/audit/seam-core.js 的 `parts: [...runParts]`）。
+      // 早先这里读 `w.ids`，恒为 undefined → targetIds 永远为空 → 下面的 `targetIds.size > 0`
+      // 判断失效，修补循环退化成「遍历所有件找可合并对」，既慢又抓不到真正的接缝对。
+      // 兼容读取：优先 `parts`，回落到 `ids`（旧字段名）。
       for (const w of seamWarnings) {
-        for (const id of w.ids || []) targetIds.add(id);
+        for (const id of (w.parts || w.ids || [])) targetIds.add(id);
       }
 
       outerLoop:
@@ -1566,8 +2341,10 @@ function repairModelSeamsAndConnectivity(parts, cat, opts = {}) {
     // 2. Remove genuinely floating parts if connectivity error persists and nothing else mutated
     if (!mutated && (floatingErrors.length > 0 || (val.stats?.connectedComponents > 1))) {
       const badIds = new Set();
+      // 同 1 处：validate 的错误条目用 `parts`，不是 `ids`。读错字段会让这段清理永不触发，
+      // 悬空件只能靠外层再判一次连通性，白白多跑几轮。
       for (const e of floatingErrors) {
-        for (const id of e.ids || []) badIds.add(id);
+        for (const id of (e.parts || e.ids || [])) badIds.add(id);
       }
       if (badIds.size > 0 && badIds.size < curParts.length) {
         curParts = curParts.filter((p) => !badIds.has(p.id));
@@ -1577,6 +2354,16 @@ function repairModelSeamsAndConnectivity(parts, cat, opts = {}) {
 
     if (!mutated) break;
     normalizeIdsAndSteps(curParts);
+
+    // 单调护栏：本轮改动必须让总分严格变好，否则丢弃整轮、回滚到上一轮快照。
+    // 这样修补只会在"确实减少 seam / 浮空 / 断连"时生效，不会把好布局改坏。
+    const nextScore = score(curParts);
+    if (nextScore.total >= bestScore.total) {
+      curParts = snapshot;
+      break;
+    }
+    bestScore = nextScore;
+    snapshot = curParts.map((p) => ({ ...p, at: [...p.at] }));
   }
 
   return curParts;
@@ -1602,6 +2389,25 @@ export function fitHullToParts(voxelGrid, opts = {}) {
   const cat = rawCat?.parts ? rawCat : { parts: rawCat || {} };
 
   const partStatus = opts.status || 'inferred';
+
+  // ── 零件级精确拟合分派（Track B / B1）──────────────────────────────────────
+  // `partAccurate` 缺省 false：**默认路径逐位不变**（既有 12 条 visual-hull 契约测试与
+  // W4.3 全部走原路径）。只有显式 `=== true` 才分派到 `src/core/convert/parts/` 的拟合器。
+  if (opts.partAccurate === true) {
+    return fitPartsAccurate(voxelGrid, {
+      catalog: cat,
+      name,
+      dims: { xStuds: X, zStuds: Z, yPlates: Y },
+      bom: opts.bom ?? null,
+      defaultColor,
+      partStatus,
+      preferredIds: getCuratedPartIds(),
+      ...(opts.shellThickness != null ? { shellThickness: opts.shellThickness } : {}),
+      ...(opts.forcePlateLayers ? { forcePlateLayers: opts.forcePlateLayers } : {}),
+      ...(opts.thicknessMode != null ? { thicknessMode: opts.thicknessMode } : {}),
+    });
+  }
+
   const colorBuf = buildDenoisedColorBuffer(voxelGrid);
   const bomBudget = normalizeBomInventory(opts.bom);
   const bomInitial = bomBudget ? new Map(bomBudget) : null;
@@ -1772,13 +2578,45 @@ export function fitHullToParts(voxelGrid, opts = {}) {
     });
   }
 
-  const repairedParts = opts.repair === false
-    ? parts
-    : repairModelSeamsAndConnectivity(parts, cat, { bomAllowedParts: bomInitial ? new Set(bomInitial.keys()) : null });
-  if (repairedParts.length > 0) {
-    const minY = Math.min(...repairedParts.map((p) => p.at[1]));
+  // ── 修补顺序：先重铺（reseat）→ 再修补（repair）→ 最后再重铺一次 ────────────────
+  // 为什么把 `reseatDetachedLayers` 提到 `repairModelSeamsAndConnectivity` **之前**：
+  //   · repair 只在「同层相邻件合并 / 拆件」这一维度上工作，无法解决
+  //     「某层的一列自成一格宽、与主体只侧面相贴」的情形（那需要改另一件的占位）；
+  //   · 原顺序（repair → reseat）意味着 repair 是在**尚未重铺**的布局上做的：
+  //     它为了凑跨缝件而合并/拆分的那些件，随后会被 reseat 整层重铺掉，白做一轮，
+  //     更糟的是 repair 的单调护栏可能已经回滚到一个「重铺后本可以更好」的中间态。
+  //   · 新顺序让 repair 面对的是 reseat 已经收拾干净的布局；两者都启用时，
+  //     repair 之后**再**跑一次 reseat，接住 repair 合并/拆件后新冒出来的断连。
+  //
+  // `repair: false` 仍是「完全不做后处理」的开关（既有调用方靠它拿原始铺砖结果，
+  // 例如 test/w4-perception-and-l4.test.mjs 的砖缝梯度用例）：关掉它就既不 repair 也不 reseat，
+  // 否则重铺会把 edge-guided 切好的两块 1x2 又并回一根 1x4。
+  // `reseatDetachedLayers: false` 只关重铺、保留 repair，与旧行为一致。
+  const postProcess = opts.repair !== false;
+  const reseatEnabled = postProcess && opts.reseatDetachedLayers !== false;
+  const reseatOpts = {
+    X, Z, yPlates: Y,
+    colorBuf,
+    defaultColor,
+    edgeGuided,
+    externalEdgeGuide,
+    bomInitial,
+    bomAllowedParts: bomInitial ? new Set(bomInitial.keys()) : null,
+    partStatus,
+  };
+  const reseatedFirst = reseatEnabled
+    ? reseatDetachedLayers(parts, cat, voxelGrid, reseatOpts)
+    : parts;
+  const repairedParts = postProcess
+    ? repairModelSeamsAndConnectivity(reseatedFirst, cat, { bomAllowedParts: bomInitial ? new Set(bomInitial.keys()) : null })
+    : reseatedFirst;
+  const finalParts = reseatEnabled
+    ? reseatDetachedLayers(repairedParts, cat, voxelGrid, reseatOpts)
+    : repairedParts;
+  if (finalParts.length > 0) {
+    const minY = Math.min(...finalParts.map((p) => p.at[1]));
     if (minY > 0) {
-      for (const p of repairedParts) p.at = [p.at[0], p.at[1] - minY, p.at[2]];
+      for (const p of finalParts) p.at = [p.at[0], p.at[1] - minY, p.at[2]];
       for (const c of courses) c.y -= minY;
     }
   }
@@ -1786,7 +2624,7 @@ export function fitHullToParts(voxelGrid, opts = {}) {
   let bomUsage = null;
   if (bomInitial) {
     const used = {};
-    for (const p of repairedParts) used[p.part] = (used[p.part] || 0) + 1;
+    for (const p of finalParts) used[p.part] = (used[p.part] || 0) + 1;
     const provided = Object.fromEntries(bomInitial);
     const remaining = {};
     const deficits = {};
@@ -1811,7 +2649,7 @@ export function fitHullToParts(voxelGrid, opts = {}) {
       deficits,
       surplus,
       conservationRate: totalProvided > 0
-        ? Math.round((matched / Math.max(totalProvided, repairedParts.length)) * 1000) / 1000
+        ? Math.round((matched / Math.max(totalProvided, finalParts.length)) * 1000) / 1000
         : 1,
     };
   }
@@ -1826,26 +2664,45 @@ export function fitHullToParts(voxelGrid, opts = {}) {
         fillRatio: voxelGrid.fillRatio(),
       },
     },
-    parts: repairedParts,
+    parts: finalParts,
   };
 
   let finalBricks = 0, finalPlates = 0, finalSlopes = 0;
-  for (const p of repairedParts) {
+  for (const p of finalParts) {
     const def = cat.parts?.[p.part];
     if (def?.kind === 'slope' || def?.kind === 'cslope') finalSlopes++;
     else if (def?.h === 1) finalPlates++;
     else finalBricks++;
   }
 
+  // ── span 不变式：产物实测尺寸 vs 本次雕刻的目标网格尺寸 ────────────────────────
+  // 这是**不经过任何面积归一**的绝对尺度口径（`diff` 的 IoU 会按掩膜面积缩放，
+  // 均匀偏小的产物照样拿高分，见 convert/scale-gate.js 头注释里的实测证据）。
+  // 把 gate 结果直接挂在 stats 上，下游（vh-diagnose 的候选审计 / CLI scaleGate）
+  // 才能区分「尺度错在票选削掉」还是「尺度错在拟合吃掉边角」，不必反推。
+  const builtSpan = computeModelSpan({ parts: finalParts }, cat);
+  const targetSpan = { xStuds: X, zStuds: Z, yPlates: Y };
+  const spanGate = evaluateScaleGate({
+    label: 'visual-hull-span',
+    reconstructed: builtSpan,
+    expected: targetSpan,
+  });
+
   const stats = {
     totalVoxels: voxelGrid.count(),
-    totalParts: repairedParts.length,
+    totalParts: finalParts.length,
     brickCount: finalBricks,
     plateCount: finalPlates,
     slopeCount: finalSlopes,
     edgeGuided,
+    spanInvariant: {
+      built: { xStuds: builtSpan.xStuds, zStuds: builtSpan.zStuds, yPlates: builtSpan.yPlates },
+      target: targetSpan,
+      ok: spanGate.ok,
+      reasons: spanGate.reasons,
+    },
     ...(bomUsage ? { bomUsage } : {}),
   };
 
-  return { parts: repairedParts, model, courses, stats };
+  return { parts: finalParts, model, courses, stats };
 }

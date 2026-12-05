@@ -1,0 +1,107 @@
+{
+  "schema": "brickkit-part-f1-ceilings/1",
+  "note": "可达上界夹具（Track B / B2.1）：由 tools/part-reach-ceiling.mjs 产出，是 Part F1 门禁与 eval-gt --ceilings 的唯一真源。上界高不代表已达标——它只说明「同一份产出体素理论上最多能对多少件」。",
+  "generatedAt": "2026-12-04T16:20:14.760Z",
+  "algorithm": {
+    "search": {
+      "dx": 6,
+      "dy": 8,
+      "dz": 6
+    },
+    "reachBox": "真值件：partBoxes 并集 AABB（含 up 侧装朝向）被产出体素完全覆盖",
+    "occupancy": "产出侧：partBoxes 逐盒展开的实体积（空心件腔体留空），后写覆盖先写",
+    "color": "覆盖该 AABB 的全部体素里多数颜色 === 真值该件颜色（同票取小色号）",
+    "conn": "2·induced/(induced+gtEdges)，边集口径复用 tools/eval-gt.mjs 的 extractConnectionGraphs",
+    "rounding": "上界保留 3 位小数（与计划 §2.10 表同口径）"
+  },
+  "familyTiers": {
+    "B1a": [
+      "rect",
+      "slope",
+      "round"
+    ],
+    "B1b": [
+      "rect",
+      "slope",
+      "round",
+      "tile",
+      "ridge",
+      "door"
+    ],
+    "B1c": [
+      "rect",
+      "slope",
+      "round",
+      "tile",
+      "ridge",
+      "door",
+      "jumper",
+      "clip"
+    ],
+    "B2": "all"
+  },
+  "reproduce": [
+    "node cli/brickkit.mjs scaffold --photos examples/lantern.photos.gt.json --dir examples/lantern-photos-gt --dims 10x10x36 -o out/_trackb_baseline/gen-lantern.mjs",
+    "node out/_trackb_baseline/gen-lantern.mjs   # cottage / mecha 同理，见计划 §1 第 3 步",
+    "node tools/part-reach-ceiling.mjs --truth examples/lantern.reconstructed.v10.brick.json --occupancy out/_trackb_baseline/lantern.scaffold.brick.json --tier B1a --model lantern --out bench/fixtures/part-f1-ceilings.v1.json"
+  ],
+  "models": {
+    "lantern": {
+      "tier": "B1a",
+      "truth": "examples/lantern.reconstructed.v10.brick.json",
+      "occupancy": "out/_trackb_baseline/lantern.scaffold.brick.json",
+      "available": true,
+      "gtParts": 88,
+      "reach": 84,
+      "reachColor": 6,
+      "gtEdges": 112,
+      "inducedEdges": 100,
+      "partOnlyMax": 0.977,
+      "partColorMax": 0.128,
+      "connMax": 0.943,
+      "shift": [
+        0,
+        0,
+        -1
+      ]
+    },
+    "cottage": {
+      "tier": "B1b",
+      "truth": "examples/cottage.brick.json",
+      "occupancy": "out/_trackb_baseline/cottage.scaffold.brick.json",
+      "available": true,
+      "gtParts": 77,
+      "reach": 66,
+      "reachColor": 31,
+      "gtEdges": 203,
+      "inducedEdges": 96,
+      "partOnlyMax": 0.923,
+      "partColorMax": 0.574,
+      "connMax": 0.642,
+      "shift": [
+        0,
+        -1,
+        0
+      ]
+    },
+    "mecha": {
+      "tier": "B2",
+      "truth": "examples/mecha.brick.json",
+      "occupancy": "out/_trackb_baseline/mecha.scaffold.brick.json",
+      "available": true,
+      "gtParts": 87,
+      "reach": 57,
+      "reachColor": 16,
+      "gtEdges": 481,
+      "inducedEdges": 191,
+      "partOnlyMax": 0.792,
+      "partColorMax": 0.311,
+      "connMax": 0.568,
+      "shift": [
+        5,
+        1,
+        2
+      ]
+    }
+  }
+}

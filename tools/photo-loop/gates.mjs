@@ -7,7 +7,11 @@ import path from 'node:path';
 import { deriveCorrectionEffectiveness, resolveInheritedFlags, summarizeEffectiveness } from '../../src/core/correction-effectiveness.js';
 import { checkObservations } from '../../src/core/observations.js';
 import { mergeCatalogParts } from '../../src/core/core.js';
-import { classifyPhotoPose, POSE_CRITICAL_KINDS, STRUCTURAL_CODES, DIFF_THRESHOLD, loadManifest, readJsonSafe, currentBindings, mechanismsDigestOf, existsFile, sha256Bytes, REPO_ROOT, listRuns, findEvidenceRun, tamperedEvidenceRuns, nowIso, LOOP_PROTOCOL, writeJsonAtomic } from './protocol.mjs';
+import { evaluateScaleBundle, normalizeDims } from '../../src/core/convert/scale-gate.js';
+// computeModelSpan：量纲验收必须量**产物几何**（bbox），不能信脚本自报的 dimensions
+// （后者来自计划层，曾出现「计划写 10x10x30、实际搭出 4x4x15」）。
+import { computeModelSpan } from '../../src/core/photo-convert.js';
+import { classifyPhotoPose, POSE_CRITICAL_KINDS, STRUCTURAL_CODES, DIFF_THRESHOLD, loadManifest, readJsonSafe, currentBindings, mechanismsDigestOf, existsFile, sha256Bytes, REPO_ROOT, listRuns, findEvidenceRun, tamperedEvidenceRuns, nowIso, LOOP_PROTOCOL, writeJsonAtomic, readRunPartF1, expectedPartF1Binding } from './protocol.mjs';
 
 const isScoredKind = (p) => ['exterior', 'bottom', 'detail', 'manual'].includes(p?.kind);
 const isClosed = (p) => !p?.state || p.state === 'closed';
@@ -114,10 +118,34 @@ export function evaluateDiff(report, { minValidPhotos = 1, maxDegraded = 0, thre
 }
 
 /**
- * 五值状态判定。优先级：机位 → 证据 → 验证失败 → 完成 → 待确认。
- * `exportGate` 由 `evaluateExportGate()` 产出（导出前置全齐才算 completed）。
+ * 量纲/规模门禁（与 `evaluateDiff` 并列，专治「diff 通过但模型明显偏小」）。
+ *
+ * 为什么不能只靠 diff：`pairWith` 打分前会按掩膜**面积比**把渲染掩膜缩放
+ * （`src/core/diff/attribution.js`），均匀偏小的模型缩放后轮廓几乎重合，
+ * `overall.score` 照样过门槛。实测 `scaffold --dims 10x10x30` 回包 `dimensions 10x10x30`，
+ * 脚本产物却只有 4×4×15，diff 仍高分——单靠 IoU 无法发现。
+ *
+ * 这里比的是**未归一化的绝对尺寸**：
+ *   · `declared`（脚手架自己声明的 dims）—— 总是可得，用于揭发「声明与产物不符」；
+ *   · `expected`（用户 `--expected-dims` 或参考模型实测尺寸）—— 有则更强。
+ * 实现**直接委托** `evaluateScaleBundle`（`src/core/convert/scale-gate.js`），不重写阈值逻辑；
+ * 早先这里自己拼一遍 `evaluateScaleGate`，CLI/基准各处再各拼一遍，口径就漂了。
+ *
+ * 语义：无任何可比的声明/期望时返回 `available:false` 且 `ok:true`（不阻断流程），
+ * 但要明确标出「未执行量纲验收」，不得把 `available:false` 读成「已通过」。
  */
-export function deriveLoopState({ pose, evidence, validation, diff, exportGate, corrections } = {}) {
+export function evaluateScale(options = {}) {
+  return evaluateScaleBundle(options);
+}
+
+/**
+ * 五值状态判定。优先级：机位 → 证据 → 验证失败 → 尺度失败 → 完成 → 待确认。
+ * `exportGate` 由 `evaluateExportGate()` 产出（导出前置全齐才算 completed）。
+ *
+ * `scale` 是 `evaluateScale` 的组合结果。只有「有锚点（`available:true`）且不通过」才拦——
+ * 没有锚点（`available:false`）时按「未执行量纲验收」放行流程，但绝不能被读成「尺度已核验」。
+ */
+export function deriveLoopState({ pose, evidence, validation, diff, scale = null, exportGate, corrections } = {}) {
   const reasons = [];
   if (pose && pose.passed !== true) {
     return { state: 'pose-unknown', reasons: ['机位未标定：photo-init 的默认 az=0 不算校准通过（缺 roll）'] };
@@ -130,6 +158,13 @@ export function deriveLoopState({ pose, evidence, validation, diff, exportGate, 
     return { state: 'validation-failed', reasons };
   }
   if (diff && diff.ok === false) return { state: 'validation-failed', reasons: diff.reasons };
+  // 尺度失败**复用** `validation-failed`，不新造 `scale-failed` 状态：`LOOP_STATES` 是五值冻结枚举
+  // （`tools/photo-loop/protocol.mjs`，`test/photo-loop.test.mjs` 逐字断言），加第六值要同时改
+  // protocol / viewer 文案映射 / 该断言三处，属于另一轮的状态语义变更。理由里点名「量纲验收」，
+  // 调用方据此可以区分是哪一类失败。
+  if (scale && scale.available === true && scale.ok === false) {
+    return { state: 'validation-failed', reasons: [`量纲验收未通过：${(scale.reasons || []).join('；')}`] };
+  }
   // 产品语义（本轮）：`completed` = 「可以当当前最终结果交付」。
   // 只要还有**未处理的 open/queued/running** 纠正，或「applied 但产出的模型不是当前版本」，
   // 就不能宣称 completed —— 那会把「用户提的意见还没落地」写成「全部完成」。
@@ -299,7 +334,7 @@ export function collectPhotoEvidence(ctx) {
  * 「正式交付必须 complete:true」由 `evaluateDeliveryGate` 单独表达（见下），两者互不替代。
  */
 const _loopCatalogCache = new Map();
-function loadLoopCatalog(repoRoot = REPO_ROOT) {
+export function loadLoopCatalog(repoRoot = REPO_ROOT) {
   const key = path.resolve(repoRoot || REPO_ROOT);
   if (_loopCatalogCache.has(key)) return _loopCatalogCache.get(key);
   const curated = readJsonSafe(path.join(key, 'catalog/parts.json'));
@@ -313,10 +348,93 @@ function loadLoopCatalog(repoRoot = REPO_ROOT) {
 }
 
 /**
+ * 当前模型版本的量纲验收证据：优先认**绑定在当前模型版本**的 validate run 写出的 `scale.json`。
+ *
+ * 旧模型上量出来的尺寸不能给当前模型作证，所以证据必须按 `findEvidenceRun(runs,'validate',bindings)`
+ * 定位。另外 `--expected-dims` 换值时 validate run 可能被复用（参数没进 validate 的输入指纹），
+ * 因此这里再核对一次「证据里的 expected 是否就是本次的锚点」。
+ *
+ * 不一致时不拿旧锚点的结论冒充：**按当前模型现算**一次（`computeModelSpan` + `evaluateScaleBundle`），
+ * 并在结果里标 `source:'recomputed'`，让调用方知道这条结论不是来自 run 证据。
+ *
+ * @returns {{scale: object|null, reason?: string, source?: 'run'|'recomputed'}}
+ */
+export function readBoundScale(ctx, { runs = null, bindings = null, expectedDims = null } = {}) {
+  const list = Array.isArray(runs) ? runs : listRuns(ctx.runsDir).runs;
+  const bind = bindings || currentBindings(ctx);
+  const want = normalizeDims(expectedDims);
+  const label = (d) => (d ? `${d.xStuds}x${d.zStuds}x${d.yPlates}` : 'none');
+  const run = findEvidenceRun(list, 'validate', bind);
+  const recorded = run ? readJsonSafe(path.join(run.dir, 'scale.json')) : null;
+  const scale = recorded?.scale ?? null;
+  if (scale && label(normalizeDims(scale.expected)) === label(want)) return { scale, run, source: 'run' };
+
+  // 证据缺失或锚点已变：按当前模型现算。没有锚点时 recompute 只会得到 `available:false`（未执行），
+  // 这与「没量过」是同一件事，本来就该如实显示——但它要读整份模型算 bbox，代价不低，
+  // 所以「没有锚点又没有存量证据」直接返回 null（结论同样是「未执行」），不做无谓的几何计算。
+  const reason = !run ? 'no-validate-run' : (!scale ? 'no-scale-evidence' : `scale-anchor-changed:${label(normalizeDims(scale.expected))}→${label(want)}`);
+  if (!want && !scale) return { scale: null, reason, source: 'recomputed' };
+  try {
+    const model = readJsonSafe(ctx.modelFile);
+    if (!model) return { scale: null, reason, source: 'recomputed' };
+    const span = computeModelSpan(model, loadLoopCatalog(ctx.repoRoot || REPO_ROOT));
+    const built = { xStuds: span.xStuds, zStuds: span.zStuds, yPlates: span.yPlates };
+    return { scale: evaluateScaleBundle({ built, expected: expectedDims }), reason, source: 'recomputed' };
+  } catch {
+    return { scale: null, reason: `${reason};recompute-failed`, source: 'recomputed' };
+  }
+}
+
+/**
  * 汇总观察清单防锚定检查（F18）：
  * 读取 `<sessionDir>/observations.json`、`loop/observations.json` 或 `ctx.opts.observations`，
  * 联动 diff 报告跑 `checkObservations` 以捕获 `obs-poisoned-evidence` / `obs-diff-model-mismatch`。
  */
+/**
+ * 当前模型版本的 **Part F1 证据**：只认绑定在当前模型（+照片/清单）版本上的 diagnose run。
+ *
+ * 为什么必须绑定：零件级 F1 是「这份产出相对真值模型」的量。拿旧模型的诊断结论给当前模型作证，
+ * 等于用上一版的重建结果挡住（或放行）这一版导出。与 `readBoundScale` / `findEvidenceRun` 同口径。
+ *
+ * 语义（三态，不得合并）：
+ *   · `partF1 === null`      → 没有**可用结论**（没跑 diagnose、没绑定真值、或旧记录没有该字段）；
+ *   · `partF1.gate.ok === true/false` → 有结论，由 `evaluateExportGate` 决定是否放行；
+ *   · `partF1.gate === null` → 只有观测值没有判定（异常输入），按「不可判」fail-closed。
+ *
+ * @returns {{partF1: object|null, runId: string|null, run: object|null, reason: string}}
+ */
+export function readBoundPartF1(ctx, { runs = null, bindings = null } = {}) {
+  const list = Array.isArray(runs) ? runs : listRuns(ctx.runsDir).runs;
+  const bind = bindings || currentBindings(ctx);
+  // 本次**声明的**真值/上界绑定。诊断 run 的复用指纹不含它（门面冻结，不能改指纹），
+  // 所以这里必须自己比对：记录里的 truth 与本次声明不一致 → 旧结论不得替新绑定作证。
+  const expected = expectedPartF1Binding(ctx);
+  let reason = 'no-diagnose-run';
+  for (const r of list) {
+    if (r.stage !== 'diagnose' || r.status !== 'ok') continue;
+    if (!r.bindings) continue;
+    if (bind.modelSha && r.bindings.modelSha !== bind.modelSha) continue;
+    if (bind.photoHash && r.bindings.photoHash && r.bindings.photoHash !== bind.photoHash) continue;
+    const raw = r?.summary?.diagnose?.partF1 ?? r?.summary?.partF1 ?? null;
+    const partF1 = readRunPartF1(r);
+    if (!partF1) { reason = 'part-f1-absent'; continue; }
+    const recorded = raw?.binding && typeof raw.binding === 'object' ? raw.binding : null;
+    if (expected && recorded) {
+      const truthChanged = typeof recorded.truth === 'string' && recorded.truth && recorded.truth !== expected.truth;
+      // `inline` 夹具无法按路径比对，不当过期（避免把“同一份夹具换成对象传入”误判）。
+      const ceilingsChanged = Boolean(expected.ceilings && expected.ceilings !== 'inline')
+        && typeof recorded.ceilings === 'string' && recorded.ceilings && recorded.ceilings !== 'inline'
+        && recorded.ceilings !== expected.ceilings;
+      if (truthChanged || ceilingsChanged) {
+        reason = 'part-f1-binding-stale';
+        continue;
+      }
+    }
+    return { partF1, runId: r.runId, run: r, reason: 'ok' };
+  }
+  return { partF1: null, runId: null, run: null, reason };
+}
+
 export function collectObservationCheck(ctx, { diffRun = null, model = null, diffReport = null } = {}) {
   let obsSet = null;
   if (ctx?.opts?.observations && typeof ctx.opts.observations === 'object') {
@@ -343,7 +461,7 @@ export function collectObservationCheck(ctx, { diffRun = null, model = null, dif
 
 export function evaluateExportGate({
   pose, modelPresent, reconstruction, validateRun, diffRun, validation, diff, bindings,
-  evidence = null, requiredPhotoIds = null, observationCheck = null,
+  evidence = null, requiredPhotoIds = null, observationCheck = null, scale = null, partF1 = null,
 }) {
   const reasons = [];
   if (!modelPresent) reasons.push('缺少会话模型（模型由智能体写入，CLI 不代劳）');
@@ -378,11 +496,73 @@ export function evaluateExportGate({
     const poisoned = observationCheck.errors.filter((e) => e?.code === 'obs-poisoned-evidence' || e?.code === 'obs-diff-model-mismatch');
     for (const err of poisoned) reasons.push(`观察清单证据阻断 [${err.code}]：${err.msg}`);
   }
+  // 量纲验收（绝对尺度）：diff 的面积归一掩盖不了「整体偏小」，所以它是独立前置。
+  // 只有「有锚点且不通过」才拦；无锚点（available:false）按未执行处理，不冒充通过也不阻断。
+  if (scale?.available === true && scale.ok === false) {
+    reasons.push(`尺度验收未通过：${(scale.reasons || []).join('；')}`);
+  }
+  // 零件级还原（Part F1，Track B / B2.5）：轮廓/双门槛全绿也可能「零件全错」（计划 §2.2 的靶心）。
+  //
+  // 三条语义：
+  //   1) 未传 / `null` → **不参与判定**，旧行为逐字不变（没有真值绑定的会话不应被零件门禁挡）；
+  //   2) 传了且 `ok === true` → 放行（只登记 `checks`，不编理由）；
+  //   3) 传了但 `ok` 不是 `true`（含 `false` 与缺失）→ **fail-closed 拒导出**。
+  //      理由里必须同时出现 `part-f1-low`（机器可匹配的固定标记）与具体原因码
+  //      （`part-only-low` / `part-color-low` / `conn-low` / `regression` / `ceiling-missing`），
+  //      否则人工只能看到“低于门槛”而不知道是哪一维。
+  const pf = normalizePartF1Input(partF1);
+  const partF1Check = {
+    present: pf !== null,
+    ok: pf ? (typeof pf.ok === 'boolean' ? pf.ok : null) : null,
+    code: pf ? pf.code : null,
+    reasons: pf ? pf.reasons : [],
+    required: pf ? pf.required : null,
+    observed: pf ? pf.observed : null,
+  };
+  if (pf && pf.ok !== true) {
+    const code = pf.code ?? 'unverified';
+    const detail = pf.reasons.length ? `：${pf.reasons.join('；')}` : '：没有可读的原因（报告缺少 reasons）';
+    reasons.push(`零件级还原低于门槛 [part-f1-low] 原因码 ${code}${detail}`);
+  }
   return {
     passed: reasons.length === 0,
     reasons,
     validateRunId: validateRun?.runId ?? null,
     diffRunId: diffRun?.runId ?? null,
+    ...(scale ? { scale: { available: scale.available === true, ok: scale.ok === true, reasons: scale.reasons || [] } } : {}),
+    // 机器审计面：逐项判定结论（不以 `reasons` 的字符串为唯一真相）。
+    checks: { partF1: partF1Check },
+  };
+}
+
+/**
+ * 导出前置的 `partF1` 入参归一：兼容三种写法
+ *   · 门禁 verdict 直传：`{ ok, code, reasons }`；
+ *   · 带观测值的包裹：`{ partOnlyF1, partColorF1, connF1, gate: { ok, code, reasons } }`（`stageDiagnose` 的产物）；
+ *   · `null` / `undefined` / 空对象：返回 null（不参与判定）。
+ * `ok` 缺失时保留 `null`（不填 `true`），由调用方 fail-closed。
+ */
+function normalizePartF1Input(input) {
+  if (!input || typeof input !== 'object' || Array.isArray(input)) return null;
+  const gate = input.gate && typeof input.gate === 'object' && !Array.isArray(input.gate) ? input.gate : input;
+  const hasOk = typeof gate.ok === 'boolean';
+  const hasCode = typeof gate.code === 'string' && gate.code;
+  const observed = input.observed && typeof input.observed === 'object' ? input.observed : input;
+  const pickNum = (k) => (typeof observed?.[k] === 'number' && Number.isFinite(observed[k]) ? observed[k] : null);
+  const observedOut = { partOnlyF1: pickNum('partOnlyF1'), partColorF1: pickNum('partColorF1'), connF1: pickNum('connF1') };
+  const reasons = Array.isArray(gate.reasons) ? gate.reasons.map((r) => String(r)) : [];
+  const required = gate.required && typeof gate.required === 'object' ? { ...gate.required } : null;
+  // 既没有判定也没有原因时什么都不归：避免「空对象」被当“未通过”误挡。
+  if (!hasOk && !hasCode && !reasons.length) {
+    const anyObserved = Object.values(observedOut).some((v) => v !== null);
+    if (!anyObserved) return null;
+  }
+  return {
+    ok: hasOk ? gate.ok : null,
+    code: hasCode ? gate.code : null,
+    reasons,
+    required,
+    observed: observedOut,
   };
 }
 
@@ -475,15 +655,24 @@ export function summarizeSession(ctx, { stage = null, extra = {} } = {}) {
   const reviseRun = findLatestRevisionRun(runs, bindings);
   const validation = validateRun ? readJsonSafe(path.join(validateRun.dir, 'validate.json'))?.evaluation ?? null : null;
   const diff = diffRun ? readJsonSafe(path.join(diffRun.dir, 'diff.summary.json'))?.evaluation ?? null : null;
+  // 量纲验收只认**绑定在当前模型版本**上的 scale.json：旧模型上量出来的尺寸不能拿来给当前模型作证。
+  // 锚点（`--expected-dims`）变过时同样作废——否则「换个真值」会继续拿上一轮尺度的结论。
+  const scaleEvidence = readBoundScale(ctx, { runs, bindings, expectedDims: ctx?.opts?.expectedDims ?? null });
+  const scale = scaleEvidence.scale;
   const tampered = tamperedEvidenceRuns(runs);
   const reconstruction = latestReconstruction(runs, { bindings });
   const observationCheck = collectObservationCheck(ctx, { diffRun });
+  // 零件级还原证据（Track B / B2.5）：只认绑定在当前模型版本上的 diagnose run。
+  // 找不到就是 null（「没有零件级结论」），不得读成 0 或通过。
+  const partF1Evidence = readBoundPartF1(ctx, { runs, bindings });
   const gate = evaluateExportGate({
     pose, modelPresent: existsFile(ctx.modelFile), reconstruction, validateRun, diffRun,
     validation: validation || null, diff: diff || null, bindings,
     evidence,
     requiredPhotoIds,
     observationCheck,
+    scale,
+    partF1: partF1Evidence.partF1,
   });
   // 交付判定独立于导出判定：complete:true 才算普通照片重建的**正式交付**。
   // GT 基准样本只有 4 张（14 个机位里的 4 个），因此它永远 nonFormal——这是刻意保留的
@@ -492,7 +681,7 @@ export function summarizeSession(ctx, { stage = null, extra = {} } = {}) {
   const corrections = summarizeCorrections(ctx, runs);
   const delivery = evaluateDeliveryGate({ exportGate: gate, evidence, corrections, observationCheck });
   const derived = deriveLoopState({
-    pose, evidence, validation: validation || null, diff: diff || null, exportGate: gate, corrections,
+    pose, evidence, validation: validation || null, diff: diff || null, scale, exportGate: gate, corrections,
   });
 
   const reviseSummary = reviseRun?.summary?.revise || null;
@@ -516,6 +705,17 @@ export function summarizeSession(ctx, { stage = null, extra = {} } = {}) {
     evidence,
     validate: validateRun ? { runId: validateRun.runId, at: validateRun.endedAt, ...validation } : null,
     diff: diffRun ? { runId: diffRun.runId, at: diffRun.endedAt, ...diff } : null,
+    // 量纲验收摘要（来自绑定的 validate run 的 scale.json）：
+    // `available:false` 要如实显示成「未执行量纲验收」，不能被读成「尺度已核验」。
+    scale,
+    // 零件级还原摘要（Track B / B2.5）：`{ partOnlyF1, partColorF1, connF1, gate }` 或 `null`。
+    // 旧 status.json 没有该字段，读取方必须把缺字段当 null（见 `protocol.normalizePartF1`）。
+    // 这里是**当前模型版本**的诊断结论；旧模型的 F1 不得给新版模型作证（readBoundPartF1 按 bindings 过滤）。
+    partF1: partF1Evidence.partF1,
+    partF1RunId: partF1Evidence.runId,
+    // 为什么没有结论（`no-diagnose-run` / `part-f1-absent` / `part-f1-binding-stale` / `ok`）。
+    // `part-f1-binding-stale` 特别要写明：换了真值/上界但没重跑 diagnose 时，旧结论被拒用。
+    partF1Reason: partF1Evidence.reason,
     // 审查 B7：把 receipts / unresolved 也带进状态，页面不必去翻 run.json。
     revise: reviseRun ? {
       runId: reviseRun.runId, at: reviseRun.endedAt, ...(reviseSummary || {}),
@@ -545,7 +745,7 @@ export function summarizeSession(ctx, { stage = null, extra = {} } = {}) {
       poseState: pose.state,
     },
     artifacts: extra.artifacts ?? latestArtifacts(runs),
-    nextActions: nextActionsFor(derived.state, { pose, evidence, validation, diff, gate }),
+    nextActions: nextActionsFor(derived.state, { pose, evidence, validation, diff, gate, scale, partF1: partF1Evidence }),
   };
   writeJsonAtomic(ctx.statusFile, status);
   return status;
@@ -731,7 +931,7 @@ export function summarizeCorrections(ctx, runs) {
   };
 }
 
-function nextActionsFor(state, { pose, evidence, validation, diff, gate }) {
+function nextActionsFor(state, { pose, evidence, validation, diff, gate, scale = null, partF1 = null }) {
   const actions = [];
   if (state === 'pose-unknown') {
     actions.push('补齐机位：对每张 exterior 照片填 roll，或跑 photo-loop inspect --calibrate（真实 calibratePhoto 标定）');
@@ -744,9 +944,22 @@ function nextActionsFor(state, { pose, evidence, validation, diff, gate }) {
   if (state === 'validation-failed') {
     if (validation && validation.ok === false) actions.push('按 validate 的 error/结构码修模型后重跑 validate');
     if (diff && diff.ok === false) actions.push('按 diff/report.json 的逐视角分数迭代模型，再重跑 diff');
+    // 量纲验收（绝对尺度）失败：这不是「再跑一次」能解决的，必须补锚或改尺寸。
+    // 无锚点（available:false）时**不**给这条动作——「没量过」不是缺陷，只是未执行。
+    if (scale?.available === true && scale.ok === false) {
+      actions.push('量纲验收未通过：补齐真实尺寸锚（--expected-dims 或清单对象的 expectedDims / 同框 1×2 标尺照），再按 scale.reasons 的逐轴误差调整模型');
+    }
   }
   if (state === 'pending-confirmation') {
     for (const r of gate?.reasons ?? []) actions.push(`待办：${r}`);
+    // 零件级结论缺失/过期时给出具体原因，不只给「待确认」：
+    //   · binding-stale → 换了真值/上界但命中旧诊断复用，必须 `--force` 重跑 diagnose；
+    //   · absent / no-run → 还没跑过带真值绑定的 diagnose。
+    if (partF1 && partF1.reason === 'part-f1-binding-stale') {
+      actions.push('零件级证据与本次声明的真值/上界不一致（diagnose 命中了旧 run 复用）：请带 --force 重跑 diagnose，再重跑 export');
+    } else if (partF1 && (partF1.reason === 'part-f1-absent' || partF1.reason === 'no-diagnose-run') && partF1.partF1 === null) {
+      actions.push('没有当前模型版本的零件级（Part F1）结论：跑 diagnose（带 --truth/--ceilings 真值绑定）后再 export');
+    }
     actions.push('跑 validate → diagnose --render → diff，全部通过后 export');
   }
   if (state === 'completed') actions.push('可导出：photo-loop <session> export（或经任务 API 跑 photo-export，产物按任务版本登记）');

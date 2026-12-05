@@ -9,7 +9,10 @@ import { evaluateAgainstGroundTruth } from '../tools/eval-gt.mjs';
 import { DATASET_SCHEMA, assertOptimizerInputSplit } from '../src/core/optimize/dataset.js';
 import {
   createTierTracer, classifyFailureStage, BudgetExceededError, runTierBenchmark,
+  FAILURE_STAGES, runPlaybookSuiteBenchmark, isSelfCompare, PLAYBOOK_SUITE_SAMPLES,
 } from '../tools/bench-model-tiers.mjs';
+import { runHoldout } from '../tools/eval-holdout.mjs';
+import { evaluatePartF1Gate, pickCeilingEntry } from '../tools/part-f1-gate.mjs';
 
 const ROOT = process.cwd();
 const readJSON = (rel) => JSON.parse(fs.readFileSync(path.join(ROOT, rel), 'utf8'));
@@ -202,4 +205,472 @@ test('W5.2b: S15 多档位模型固定预算评测与 MCP 工具链追踪 (bench
   // 外部 VLM 档位必须诚实标 pending，不得伪造数据
   const vlmTiers = bench.tiers.filter((x) => x.status === 'pending-live-llm-api');
   assert.equal(vlmTiers.length, 3);
+});
+
+// ---------------------------------------------------------------- P3：holdout 输入侧拦截
+
+test('P3 档位评测带 --dataset 时，holdout 输入必须在 MCP 前被拒', async () => {
+  // 失败分类表必须包含 holdout-exposed：它既不是 tool-error，也不是 budget-exceeded，
+  // 否则会被读成「工具链偶发失败，重跑可能就好了」。
+  assert.ok(FAILURE_STAGES.includes('holdout-exposed'));
+
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'bk-tier-holdout-'));
+  try {
+    const dsPath = path.join(dir, 'dataset.json');
+    fs.writeFileSync(dsPath, JSON.stringify({
+      schema: DATASET_SCHEMA, id: 'holdout-test', createdAt: '2026-12-03',
+      objects: [{
+        objectId: 'hold-cottage', familyId: 'cottage-holdout', sourceType: 'real-photo',
+        capturedAt: '2026-12-03', split: 'holdout',
+        photos: [{
+          id: 'p1', file: 'photos/p1.png', kind: 'exterior', azimuth: 0, elevation: 0,
+          roll: 0, poseSource: 'measured', sha256: 'a'.repeat(64), maskReviewed: true, role: 'appearance',
+        }],
+        // 真值模型就是套组里会打开的 cottage 模型：这一条必须被拦
+        truth: { level: 'part-bom', source: 'test', modelPath: 'examples/cottage.brick.json' },
+      }],
+    }));
+    const bench = await runPlaybookSuiteBenchmark({ datasetPath: dsPath });
+    assert.equal(bench.ok, false);
+    assert.equal(bench.failureStage, 'holdout-exposed');
+    assert.equal(bench.tiers.length, 0, '被拒时不得产生任何档位数据（跑了就等于泄漏了一次）');
+    assert.ok(bench.violations.some((v) => v.code === 'holdout-model-exposed' && v.target === 'examples/cottage.brick.json'));
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('P3 档位评测的 --dataset 只含 dev 时照常放行（拦截不能误伤正常基准）', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'bk-tier-dev-'));
+  try {
+    const dsPath = path.join(dir, 'dataset.json');
+    fs.writeFileSync(dsPath, JSON.stringify({
+      schema: DATASET_SCHEMA, id: 'dev-test', createdAt: '2026-12-03',
+      objects: [{
+        objectId: 'cottage-dev', familyId: 'cottage', sourceType: 'synthetic-render',
+        capturedAt: '2026-12-03', split: 'dev',
+        photos: [{
+          id: 'p1', file: 'photos/p1.png', kind: 'exterior', azimuth: 0, elevation: 0,
+          roll: 0, poseSource: 'measured', sha256: 'b'.repeat(64), maskReviewed: true, role: 'appearance',
+        }],
+        truth: { level: 'part-bom', source: 'test', modelPath: 'examples/cottage.brick.json' },
+      }],
+    }));
+    // 走到真正的评测：只要能进 MCP，说明 guard 放行了。这里不关心分数，只关心没被拦。
+    const bench = await runPlaybookSuiteBenchmark({ datasetPath: dsPath, maxCallsPerSample: 4, maxTimeMs: 60000 });
+    assert.notEqual(bench.failureStage, 'holdout-exposed');
+    assert.ok(Array.isArray(bench.samples) && bench.samples.length > 0, '放行后必须真的跑了样本');
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('P3 eval-holdout 的 pending 路径不会因为「跑过一次」就变成通过', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'bk-evalholdout-pending-'));
+  try {
+    const dsPath = path.join(dir, 'ds.json');
+    const planPath = path.join(dir, 'plan.json');
+    const ledgerPath = path.join(dir, 'ledger.jsonl');
+    const reportPath = path.join(dir, 'report.json');
+    fs.writeFileSync(dsPath, JSON.stringify({
+      schema: DATASET_SCHEMA, id: 'dev-only', createdAt: '2026-12-03',
+      objects: [{
+        objectId: 'o-dev', familyId: 'fam-dev', sourceType: 'real-photo', capturedAt: '2026-12-03', split: 'dev',
+        photos: [{
+          id: 'p1', file: 'photos/p1.png', kind: 'exterior', azimuth: 0, elevation: 0,
+          roll: 0, poseSource: 'measured', sha256: 'c'.repeat(64), maskReviewed: true, role: 'appearance',
+        }],
+        truth: { level: 'appearance-only', source: 'visual-only' },
+      }],
+    }));
+    fs.writeFileSync(planPath, JSON.stringify({ schema: 'brickkit-holdout-plan/1', id: 'p', status: 'declared', families: [] }));
+
+    const first = await runHoldout({ datasetPath: dsPath, planPath, ledgerPath, reportPath, runId: 'r1', predPath: dsPath });
+    const second = await runHoldout({ datasetPath: dsPath, planPath, ledgerPath, reportPath, runId: 'r1', predPath: dsPath });
+    assert.equal(first.exitCode, 4);
+    assert.equal(second.exitCode, 4);
+    assert.equal(first.report.verdict, 'holdout-not-collected');
+    assert.equal(second.report.verdict, 'holdout-not-collected');
+    assert.equal(fs.existsSync(ledgerPath), false, 'pending 路径永远不写 ledger，重复跑也不会被记成一次评估');
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+
+// ---------------------------------------------------------------- B2.2：partOnly 别名
+
+test('W5.1b: partIdentity 同时给出 colorAgnostic 与 partOnly 别名（同一份数字）', () => {
+  const gt = makeTruthTower();
+  const r = evaluateAgainstGroundTruth(gt, gt, CAT, {});
+  assert.equal(r.partIdentity.partOnly.f1, r.partIdentity.colorAgnostic.f1);
+  assert.equal(r.partIdentity.partOnly.precision, r.partIdentity.colorAgnostic.precision);
+  assert.equal(r.partIdentity.partOnly.recall, r.partIdentity.colorAgnostic.recall);
+  assert.equal(r.partIdentity.partOnly.tp, r.partIdentity.colorAgnostic.tp);
+  // 别名必须是同一对象引用：分别重算两遍必然漂移
+  assert.equal(r.partIdentity.partOnly, r.partIdentity.colorAgnostic);
+});
+
+test('W5.1b: 零件对、颜色全错时 partOnly = 1 而 strict < 1（别名不能"顺手"把颜色也放宽）', () => {
+  const gt = makeTruthTower();
+  const recolored = {
+    ...gt,
+    parts: gt.parts.map((p) => ({ ...p, color: p.color === 1 ? 2 : 1 })),
+  };
+  const r = evaluateAgainstGroundTruth(recolored, gt, CAT, {});
+  assert.equal(r.partIdentity.partOnly.f1, 1);
+  assert.equal(r.partIdentity.colorAgnostic.f1, 1);
+  assert.equal(r.partIdentity.strict.f1, 0);
+});
+
+// ---------------------------------------------------------------- B2.3：套组自比缺陷
+
+test('P4: 套组规格表不得含自比（每条有 gt 的样本必须 pred ≠ gt，且没有 gt 的必须给 pendingReason）', () => {
+  for (const spec of PLAYBOOK_SUITE_SAMPLES) {
+    if (spec.gtPath) {
+      assert.notEqual(spec.predPath, spec.gtPath, `${spec.id} 的 pred 与 gt 是同一路径（自比，F1 恒为 1）`);
+      assert.ok(fs.existsSync(path.join(ROOT, spec.predPath)), `${spec.id} 的 pred ${spec.predPath} 不存在`);
+      assert.ok(fs.existsSync(path.join(ROOT, spec.gtPath)), `${spec.id} 的 gt ${spec.gtPath} 不存在`);
+      // 内容也不能相同：mecha 那对就是两份不同路径、parts 逐字相同的文件
+      assert.equal(
+        isSelfCompare(readJSON(spec.predPath), readJSON(spec.gtPath), spec.predPath, spec.gtPath),
+        false,
+        `${spec.id} 的 pred 与 gt 内容逐字相同（自比）`,
+      );
+    } else {
+      assert.ok(typeof spec.pendingReason === 'string' && spec.pendingReason.length > 0,
+        `${spec.id} 没有真值时必须写明 pendingReason，不许静默留一条 F1 恒为 1 的假绿样本`);
+    }
+  }
+});
+
+test('P4: isSelfCompare 认得出「同路径」「不同路径但 parts 逐字相同」两种自比', () => {
+  const a = readJSON('examples/mecha.brick.json');
+  const b = readJSON('examples/mecha.reconstructed.brick.json');
+  assert.equal(isSelfCompare(a, b), true, 'mecha 那对内容相同，必须判为自比');
+  assert.equal(isSelfCompare(a, a), true);
+  assert.equal(isSelfCompare(a, readJSON('examples/cottage.brick.json')), false);
+  // 坐标挪 1 格就不再是自比（签名含 at）
+  const moved = { ...a, parts: a.parts.map((p) => ({ ...p, at: [p.at[0] + 1, p.at[1], p.at[2]] })) };
+  assert.equal(isSelfCompare(a, moved), false);
+});
+
+test('P4: lantern 的真值改为 v10（v9 已被推翻），且 reconstruction 与 v10 内容是同一份', () => {
+  const spec = PLAYBOOK_SUITE_SAMPLES.find((s) => s.id === 'lantern');
+  assert.ok(spec, 'lantern 样本必须存在');
+  assert.equal(spec.gtPath, 'examples/lantern.reconstructed.v10.brick.json');
+  assert.notEqual(spec.gtPath, 'examples/lantern.reconstructed.v9.brick.json', 'v9 已被 v10 推翻，不得再当真值');
+  // reconstructed（非 v10 后缀的那份）与 v10 逐字相同 → 拿它当 pred 仍是自比，所以选了 symmetric 那份
+  assert.equal(
+    isSelfCompare(readJSON('examples/lantern.reconstructed.brick.json'), readJSON('examples/lantern.reconstructed.v10.brick.json')),
+    true,
+    'lantern.reconstructed.brick.json 与 v10 内容相同，不能当 pred',
+  );
+  assert.equal(
+    isSelfCompare(readJSON(spec.predPath), readJSON(spec.gtPath), spec.predPath, spec.gtPath),
+    false,
+    'lantern 的 pred( symmetric ) 与 gt( v10 ) 必须是真正不同的两份',
+  );
+});
+
+test('P4: 套组必须回包 part-only F1 与连接 F1，且门禁结论与数字一致', async () => {
+  const bench = await runPlaybookSuiteBenchmark({ maxCallsPerSample: 6, maxTimeMs: 60000 });
+  assert.ok(Number.isFinite(bench.meanPartOnlyF1), 'meanPartOnlyF1 必须是有限数');
+  assert.ok(Number.isFinite(bench.meanGraphF1), 'meanGraphF1 必须是有限数');
+  assert.ok(Array.isArray(bench.evaluatedSamples) && Array.isArray(bench.pendingSamples));
+  assert.equal(bench.evaluatedSamples.length + bench.pendingSamples.length, bench.samples.length,
+    '每个样本要么被评过、要么明确 pending，不许两边都不算');
+  assert.deepEqual(bench.selfCompareSamples, [], '套组里不得出现自比样本');
+
+  for (const s of bench.samples || []) {
+    if (s.pendingTruthModel) {
+      assert.equal(s.gt.partOnlyF1, null, `${s.id}: pending 样本的分数必须是 null，不得写 0 或 1`);
+      assert.equal(s.gt.graphF1, null, `${s.id}: pending 样本的连接 F1 必须是 null`);
+      assert.equal(s.failureStage, 'pending-truth-model', `${s.id}: pending 样本必须标 pending-truth-model`);
+      assert.equal(s.partF1Gate, undefined, `${s.id}: pending 样本不得给出门禁结论（没数就没有结论）`);
+      continue;
+    }
+    assert.ok(Number.isFinite(s.gt.partOnlyF1), `${s.id}: 评过的样本必须回包 partOnlyF1`);
+    assert.ok(Number.isFinite(s.gt.graphF1), `${s.id}: 评过的样本必须回包 graphF1`);
+    // 既有阈值口径不动：strictF1 < 0.8 → part-id-error
+    if (s.gt.strictF1 < 0.8) assert.equal(s.failureStage, 'part-id-error', `${s.id}: failureStage 与 strictF1 不自洽`);
+    if (s.partF1Gate) {
+      assert.equal(typeof s.partF1Gate.ok, 'boolean');
+      if (!s.partF1Gate.ok) assert.ok(s.partF1Gate.code, `${s.id}: 门禁不通过必须给 code`);
+    }
+  }
+
+  // 门禁汇总必须带上"评过几条"：ok:true 而 evaluated 只占少数不等于套组全绿
+  assert.equal(bench.partF1Gate.evaluated, bench.evaluatedSamples.length);
+  assert.deepEqual(bench.partF1Gate.notEvaluated, bench.pendingSamples);
+
+  // `--pred-dir` 是新增的可选模式：不传时既有回包口径必须竞字段不变（新增字段只能在 predDir 模式下出现）
+  assert.equal(Object.prototype.hasOwnProperty.call(bench, 'predDir'), false, '默认模式不得输出 predDir');
+  for (const s of bench.samples) {
+    assert.equal(Object.prototype.hasOwnProperty.call(s, 'predSource'), false, `${s.id}: 默认模式不得输出 predSource`);
+    assert.equal(Object.prototype.hasOwnProperty.call(s.gt, 'partColorF1'), false, `${s.id}: 默认模式不得输出 gt.partColorF1`);
+    assert.equal(Object.prototype.hasOwnProperty.call(s.gt, 'connF1'), false, `${s.id}: 默认模式不得输出 gt.connF1`);
+  }
+});
+
+test('P4: 套组汇总的均值只在「真的评过」的样本上取（pending 不得稀释成 0）', async () => {
+  const bench = await runPlaybookSuiteBenchmark({ maxCallsPerSample: 6, maxTimeMs: 60000 });
+  const evaluated = bench.samples.filter((s) => !s.pendingTruthModel);
+  assert.ok(evaluated.length > 0, '至少要有 1 条真评样本，否则这条断言没有意义');
+  const manualMean = +(evaluated.reduce((s, x) => s + x.gt.partOnlyF1, 0) / evaluated.length).toFixed(4);
+  assert.equal(bench.meanPartOnlyF1, manualMean, 'pending 样本不得进分母（否则均值被稀释成"看起来跑崩了"）');
+  assert.equal(bench.evaluatedCount, evaluated.length);
+  assert.equal(bench.sampleCount, bench.samples.length);
+});
+
+// ---------------------------------------------------------------- B2.4：eval-dataset --part-f1
+
+test('P4: eval-dataset --part-f1 能对一份 eval-gt 报告给出 ok/code（人类可读 + JSON）', (t) => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'bk-partf1-'));
+  t.after(() => fs.rmSync(tmp, { recursive: true, force: true }));
+  const reportPath = path.join(tmp, 'report.json');
+  fs.writeFileSync(reportPath, JSON.stringify({
+    truthPath: 'examples/lantern.reconstructed.v10.brick.json',
+    partIdentity: { strict: { f1: 0.02 }, colorAgnostic: { f1: 0.05 }, partOnly: { f1: 0.05 } },
+    connectionGraph: { overall: { f1: 0.001 } },
+  }));
+
+  const out = JSON.parse(execFileSync(process.execPath, [
+    path.join(ROOT, 'tools/eval-dataset.mjs'), 'bench/fixtures/dataset.dev.v1.json',
+    '--part-f1', reportPath, '--json',
+  ], { cwd: ROOT, encoding: 'utf8' }));
+  assert.ok(out.partF1, 'payload 必须带 partF1');
+  assert.equal(out.partF1.ok, false);
+  assert.equal(out.partF1.code, 'part-only-low', '低分报告必须被判 part-only-low');
+  assert.equal(out.partF1.ceilingMatched, true, 'truthPath 能匹配到夹具条目');
+  assert.ok(out.partF1.required.partOnlyMin > 0.3, 'lantern 上界 0.977 × 0.40 应当高于下限');
+
+  // --strict 下不通过必须 exit 1
+  let exitCode = 0;
+  try {
+    execFileSync(process.execPath, [
+      path.join(ROOT, 'tools/eval-dataset.mjs'), 'bench/fixtures/dataset.dev.v1.json',
+      '--part-f1', reportPath, '--json', '--strict',
+    ], { cwd: ROOT, encoding: 'utf8' });
+  } catch (err) {
+    exitCode = err.status;
+  }
+  assert.equal(exitCode, 1, '--strict 且 Part 门禁不通过 → exit 1');
+});
+
+test('P4: eval-dataset --part-f1 缺上界 → ceiling-missing 且 --strict exit 1（不得"跳过"）', (t) => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'bk-partf1-missing-'));
+  t.after(() => fs.rmSync(tmp, { recursive: true, force: true }));
+  const reportPath = path.join(tmp, 'report.json');
+  // 满分报告 + 匹配不到的上界 → 仍然必须不通过
+  fs.writeFileSync(reportPath, JSON.stringify({
+    truthPath: 'examples/no-such-truth.brick.json',
+    partIdentity: { strict: { f1: 1 }, colorAgnostic: { f1: 1 }, partOnly: { f1: 1 } },
+    connectionGraph: { overall: { f1: 1 } },
+  }));
+
+  let exitCode = 0;
+  let out = null;
+  try {
+    const raw = execFileSync(process.execPath, [
+      path.join(ROOT, 'tools/eval-dataset.mjs'), 'bench/fixtures/dataset.dev.v1.json',
+      '--part-f1', reportPath, '--json', '--strict',
+    ], { cwd: ROOT, encoding: 'utf8' });
+    out = JSON.parse(raw);
+  } catch (err) {
+    exitCode = err.status;
+    out = JSON.parse(err.stdout || '{}');
+  }
+  assert.equal(out.partF1?.ok, false, '满分报告缺上界也不得判通过');
+  assert.equal(out.partF1?.code, 'ceiling-missing');
+  assert.equal(exitCode, 1);
+});
+
+test('P4: eval-dataset --part-f1 的 --floors 能覆盖默认下限，非法值 exit 2', (t) => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'bk-partf1-floors-'));
+  t.after(() => fs.rmSync(tmp, { recursive: true, force: true }));
+  const reportPath = path.join(tmp, 'report.json');
+  fs.writeFileSync(reportPath, JSON.stringify({
+    truthPath: 'examples/lantern.reconstructed.v10.brick.json',
+    partIdentity: { strict: { f1: 0.5 }, colorAgnostic: { f1: 0.6 }, partOnly: { f1: 0.6 } },
+    connectionGraph: { overall: { f1: 0.3 } },
+  }));
+
+  const ok = JSON.parse(execFileSync(process.execPath, [
+    path.join(ROOT, 'tools/eval-dataset.mjs'), 'bench/fixtures/dataset.dev.v1.json',
+    '--part-f1', reportPath, '--json',
+  ], { cwd: ROOT, encoding: 'utf8' }));
+  assert.equal(ok.partF1.ok, true, '0.6 / 0.5 / 0.3 应当越过默认门槛');
+
+  const raised = JSON.parse(execFileSync(process.execPath, [
+    path.join(ROOT, 'tools/eval-dataset.mjs'), 'bench/fixtures/dataset.dev.v1.json',
+    '--part-f1', reportPath, '--floors', '0.9,0.9,0.9', '--json',
+  ], { cwd: ROOT, encoding: 'utf8' }));
+  assert.equal(raised.partF1.ok, false);
+  assert.equal(raised.partF1.required.partOnlyMin, 0.9, '--floors 必须抬高门槛');
+  assert.equal(raised.partF1.code, 'part-only-low');
+
+  let exitCode = 0;
+  try {
+    execFileSync(process.execPath, [
+      path.join(ROOT, 'tools/eval-dataset.mjs'), 'bench/fixtures/dataset.dev.v1.json',
+      '--part-f1', reportPath, '--floors', '0.9,0.9', '--json',
+    ], { cwd: ROOT, encoding: 'utf8' });
+  } catch (err) {
+    exitCode = err.status;
+  }
+  assert.equal(exitCode, 2, '--floors 不是三个数 → 用法错误 exit 2');
+});
+
+// ---------------------------------------------------------------- B2.2：eval-gt --ceilings
+
+test('P4: eval-gt --ceilings 回包 partF1Gate，不通过时 exit 1；不给 --ceilings 时回包逐字段不变', (t) => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'bk-evalgt-ceilings-'));
+  t.after(() => fs.rmSync(tmp, { recursive: true, force: true }));
+  const predPath = path.join(tmp, 'pred.json');
+  fs.writeFileSync(predPath, JSON.stringify(makeTruthTower()));
+
+  // 不给 --ceilings：没有 partF1Gate（既有回包只多了 `truthPath` 这一个"这是谁的真值"标注）
+  const plain = JSON.parse(execFileSync(process.execPath, [
+    path.join(ROOT, 'tools/eval-gt.mjs'), predPath, '--gt', 'examples/lantern.reconstructed.v10.brick.json',
+  ], { cwd: ROOT, encoding: 'utf8' }));
+  assert.equal(plain.partF1Gate, undefined);
+  assert.equal(plain.truthPath, 'examples/lantern.reconstructed.v10.brick.json');
+  assert.ok(plain.partIdentity.partOnly, 'partOnly 别名在任何调用路径下都要有');
+
+  // 给了 --ceilings 但对不上真值 → ceiling-missing + exit 1（满分也不放行）
+  let exitCode = 0;
+  let gated = null;
+  try {
+    const raw = execFileSync(process.execPath, [
+      path.join(ROOT, 'tools/eval-gt.mjs'), predPath, '--gt', 'examples/lantern.reconstructed.v10.brick.json',
+      '--ceilings', path.join(ROOT, 'bench/fixtures/part-f1-ceilings.v1.json'),
+    ], { cwd: ROOT, encoding: 'utf8' });
+    gated = JSON.parse(raw);
+  } catch (err) {
+    exitCode = err.status;
+    gated = JSON.parse(err.stdout || '{}');
+  }
+  assert.equal(gated.truthPath, 'examples/lantern.reconstructed.v10.brick.json');
+  assert.equal(gated.ceilingsSource.matched, true);
+  assert.equal(gated.partF1Gate.ok, false, '四件塔 vs 88 件灯笼，绝不可能过门禁');
+  assert.equal(exitCode, 1);
+});
+
+test('P4: 真实上界条目必须能被 pickCeilingEntry 从真值路径反查到（三模型齐全）', () => {
+  const fixture = JSON.parse(fs.readFileSync(path.join(ROOT, 'bench/fixtures/part-f1-ceilings.v1.json'), 'utf8'));
+  const cases = [
+    ['examples/lantern.reconstructed.v10.brick.json', 'B1a'],
+    ['examples/cottage.brick.json', 'B1b'],
+    ['examples/mecha.brick.json', 'B2'],
+  ];
+  for (const [truth, tier] of cases) {
+    const entry = pickCeilingEntry(fixture, { truthPath: truth });
+    assert.ok(entry, `${truth} 必须在夹具里有上界条目`);
+    assert.equal(entry.tier, tier);
+    // 拿真实的 "零件全错" 报告跑门禁，必须诚实报不通过
+    const v = evaluatePartF1Gate({
+      gtReport: {
+        partIdentity: { strict: { f1: 0.0 }, colorAgnostic: { f1: 0.13 }, partOnly: { f1: 0.13 } },
+        connectionGraph: { overall: { f1: 0.0 } },
+      },
+      ceilings: entry,
+    });
+    assert.equal(v.ok, false);
+    assert.ok(['part-only-low', 'part-color-low', 'conn-low'].includes(v.code));
+  }
+});
+
+// ---------------------------------------------------------------- B2.2b：--pred-dir 独立产物逐件评测
+
+test('P4b: --pred-dir 独立产物加载 / .brick.json 约定 / 自比拒绝 / 缺失保持 pending / 门禁透传', async (t) => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'bk-preddir-'));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+
+  // 1) 真·独立产物：lantern 的 pa 产物（与 v10 真值不是同一份文件）→ 必须走真评测
+  fs.copyFileSync(
+    path.join(ROOT, 'examples/lantern.reconstructed.symmetric.brick.json'),
+    path.join(dir, 'lantern.pa.brick.json'),
+  );
+  // 2) `<id>.brick.json` 约定的回落 + 自比拒绝：把 cottage 的参考模型原样复制成「重建产物」。
+  //    文件名命中不算独立产物——内容与真值 parts 逐字相同，必须被 isSelfCompare 拦下。
+  fs.copyFileSync(path.join(ROOT, 'examples/cottage.brick.json'), path.join(dir, 'cottage.brick.json'));
+  // 3) 60239 / mecha 在目录里没有产物 → 必须继续诚实标 pending-truth-model
+
+  const ceilingsPath = path.join(ROOT, 'bench/fixtures/part-f1-ceilings.v1.json');
+  const bench = await runPlaybookSuiteBenchmark({
+    predDir: dir, ceilingsPath, maxCallsPerSample: 6, maxTimeMs: 60000,
+  });
+
+  // 报告级证据块：目录 + 哪几条真从目录里拿到了产物
+  assert.equal(typeof bench.predDir, 'string');
+  assert.ok(bench.predDir.split('/').pop() === path.basename(dir), `predDir 应指回传入目录：${bench.predDir}`);
+  assert.deepEqual([...bench.predDirSamples].sort(), ['cottage', 'lantern']);
+
+  // ── 独立产物：真评 + 三个 KPI + 门禁透传
+  const lantern = bench.samples.find((s) => s.id === 'lantern');
+  assert.equal(lantern.predSource, 'pred-dir');
+  assert.equal(lantern.predFile, 'lantern.pa.brick.json', '.pa.brick.json 优先于 .brick.json');
+  assert.ok(lantern.pred.endsWith('lantern.pa.brick.json'), `pred 必须指向目录里的产物：${lantern.pred}`);
+  assert.equal(lantern.gt.gtPath, 'examples/lantern.reconstructed.v10.brick.json', '独立产物 + truthPath 才算非自比评测');
+  assert.equal(lantern.pendingTruthModel, false);
+  assert.equal(lantern.selfCompare, undefined);
+  assert.notEqual(lantern.failureStage, 'pending-truth-model');
+  for (const key of ['partOnlyF1', 'partColorF1', 'connF1']) {
+    assert.ok(Number.isFinite(lantern.gt[key]), `lantern 的 gt.${key} 必须是真评出来的数`);
+  }
+  // 两个新别名与既有字段同源同值：分别重算两遍必然漂移
+  assert.equal(lantern.gt.partColorF1, lantern.gt.strictF1);
+  assert.equal(lantern.gt.connF1, lantern.gt.graphF1);
+  // 既有阈值口径一行未改：strictF1 < 0.8 → part-id-error
+  if (lantern.gt.strictF1 < 0.8) assert.equal(lantern.failureStage, 'part-id-error');
+
+  // ── 门禁透传：lantern 的上界条目被 pickCeilingEntry 按真值路径命中，门槛按 max(floor, ratio×ceiling) 算
+  const entry = readJSON('bench/fixtures/part-f1-ceilings.v1.json').models.lantern;
+  const round4 = (v) => Math.round(v * 10000) / 10000;
+  assert.ok(lantern.partF1Gate, '有 ceilings 时评过的样本必须透出 partF1Gate');
+  assert.equal(lantern.partF1Gate.observed.partOnlyF1, lantern.gt.partOnlyF1, '门禁看的必须是与回包同一份数字');
+  assert.equal(lantern.partF1Gate.required.partOnlyMin, round4(Math.max(0.3, 0.4 * entry.partOnlyMax)));
+  assert.equal(lantern.partF1Gate.required.partColorMin, round4(Math.max(0.2, 0.22 * entry.partColorMax)));
+  assert.equal(lantern.partF1Gate.ok, lantern.gt.partOnlyF1 >= lantern.partF1Gate.required.partOnlyMin
+    && lantern.gt.partColorF1 >= lantern.partF1Gate.required.partColorMin
+    && lantern.gt.connF1 >= lantern.partF1Gate.required.connMin);
+
+  // ── 自比拒绝：文件存在且文件名命中，但内容就是真值 → 不给分、不给门禁结论
+  const cottage = bench.samples.find((s) => s.id === 'cottage');
+  assert.equal(cottage.selfCompare, true, '把真值复制进 --pred-dir 必须判自比');
+  assert.equal(cottage.predSource, 'pred-dir');
+  assert.equal(cottage.pendingTruthModel, true);
+  assert.equal(cottage.failureStage, 'pending-truth-model');
+  assert.equal(cottage.gt.partOnlyF1, null, '自比样本不得有分（哪怕 F1 恒为 1）');
+  assert.equal(cottage.gt.partColorF1, null);
+  assert.equal(cottage.gt.connF1, null);
+  assert.equal(cottage.partF1Gate, undefined, '没数就没有门禁结论');
+
+  // ── 缺失产物：文件不存在 → 退回规格表自带 pred，继续 pending，不退化成"跑过了"
+  for (const id of ['60239', 'mecha']) {
+    const s = bench.samples.find((x) => x.id === id);
+    assert.equal(s.predSource, 'suite-default', `${id}: 目录里没有产物时必须退回规格表自带 pred`);
+    assert.equal(s.pendingTruthModel, true);
+    assert.equal(s.failureStage, 'pending-truth-model');
+    assert.equal(s.gt.partOnlyF1, null);
+    assert.equal(s.gt.partColorF1, null);
+    assert.equal(s.gt.connF1, null);
+    assert.equal(s.partF1Gate, undefined);
+    assert.ok(typeof s.pendingReason === 'string' && s.pendingReason.length > 0, `${id}: 保持 pending 必须写理由`);
+  }
+  assert.deepEqual([...bench.evaluatedSamples].sort(), ['lantern']);
+  assert.deepEqual([...bench.selfCompareSamples].sort(), ['cottage']);
+  assert.equal(bench.ok, false, '样本里出现自比时报告不得自称 ok（自比是假绿，不是通过情况之一）');
+
+  // ── partF1Gate 的 fail-closed 透传：`--ceilings -` 表示"没有上界" → ceiling-missing，分数仍照实
+  const noCeil = await runPlaybookSuiteBenchmark({
+    predDir: dir, ceilingsPath: '-', maxCallsPerSample: 6, maxTimeMs: 60000,
+  });
+  const lanternNoCeil = noCeil.samples.find((s) => s.id === 'lantern');
+  assert.ok(lanternNoCeil.partF1Gate, '没有上界时也必须给出门禁结论（fail-closed）');
+  assert.equal(lanternNoCeil.partF1Gate.ok, false);
+  assert.equal(lanternNoCeil.partF1Gate.code, 'ceiling-missing');
+  assert.equal(lanternNoCeil.gt.partOnlyF1, lantern.gt.partOnlyF1, '上界缺失不得改变分数，只改变门禁结论');
+  assert.ok(noCeil.partF1Gate.failing.some((x) => x.id === 'lantern' && x.code === 'ceiling-missing'));
 });

@@ -18,9 +18,12 @@ import { fileURLToPath } from 'node:url';
 
 import { createSessionStore } from '../src/core/session-store.js';
 import {
-  collectPhotoEvidence, createLoopContext, currentBindings, evaluateDeliveryGate, evaluateExportGate,
-  manifestDigestOf, mechanismsDigestOf, runStage, summarizeSession, writeJsonAtomic,
+  collectPhotoEvidence, createLoopContext, currentBindings, deriveLoopState, evaluateDeliveryGate, evaluateExportGate,
+  listRuns, manifestDigestOf, mechanismsDigestOf, runStage, summarizeSession, writeJsonAtomic,
 } from '../tools/photo-loop.mjs';
+// `readBoundScale` 只经子模块导出：`tools/photo-loop.mjs` 的导出符号数被 M4 预算精确钉死（73），
+// 不为了一个测试内省函数去动那个门面。
+import { readBoundScale } from '../tools/photo-loop/gates.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const quietLog = { log() {}, warn() {}, error() {} };
@@ -301,6 +304,107 @@ test('[B5] stageExport：草稿允许产出但消息必须写「非正式交付�
     // run.json 里也要有 delivery
     const runFile = path.join(layout.runsDir, res.runId, 'run.json');
     assert.equal(readJson(runFile).summary.delivery.formal, false);
+  } finally { fs.rmSync(root, { recursive: true, force: true }); }
+});
+
+/* ---------------------------------------------------------------- 量纲验收进入交付门禁 */
+
+test('[scale] export gate 拒绝 available=true 且 scale.ok=false 的模型', () => {
+  const base = {
+    pose: { passed: true }, modelPresent: true, reconstruction: 'real',
+    validateRun: { runId: 'v' }, diffRun: { runId: 'd' },
+    validation: okValidation, diff: okDiff,
+    bindings: { modelSha: 'a', photoHash: 'b' },
+  };
+  // 前提：不放 scale 时这份夹具是可以通过的（否则下面断言不到 scale 的作用）
+  assert.equal(evaluateExportGate(base).passed, true);
+
+  const failed = evaluateExportGate({ ...base, scale: { available: true, ok: false, reasons: ['宽(X, 格) 实测 8 与期望 10 相差 20.0% > 容差 15%'] } });
+  assert.equal(failed.passed, false);
+  assert.ok(failed.reasons.some((r) => r.includes('尺度')), JSON.stringify(failed.reasons));
+  assert.deepEqual(failed.scale, { available: true, ok: false, reasons: ['宽(X, 格) 实测 8 与期望 10 相差 20.0% > 容差 15%'] });
+
+  // 通过的量纲验收不额外加理由
+  const passed = evaluateExportGate({ ...base, scale: { available: true, ok: true, reasons: [] } });
+  assert.equal(passed.passed, true);
+  assert.deepEqual(passed.reasons, []);
+
+  // available:false（无锚点）既不阻断也不能被读成「尺度已核验」
+  const noAnchor = evaluateExportGate({ ...base, scale: { available: false, ok: true, reasons: [] } });
+  assert.equal(noAnchor.passed, true, '无锚点时不得阻断既有流程');
+  assert.equal(noAnchor.scale.available, false, '状态里必须如实保留 available:false');
+});
+
+test('[scale] deriveLoopState：available=true 且 ok=false → validation-failed（理由点名尺度）', () => {
+  const common = {
+    pose: { passed: true },
+    evidence: { missing: [] },
+    validation: okValidation,
+    diff: okDiff,
+  };
+  const failed = deriveLoopState({ ...common, scale: { available: true, ok: false, reasons: ['整体偏小'] } });
+  assert.equal(failed.state, 'validation-failed');
+  assert.ok(failed.reasons.some((r) => r.includes('量纲') && r.includes('整体偏小')), JSON.stringify(failed.reasons));
+
+  // 无锚点 / 通过都不改判定（这里没有 exportGate，落到 pending-confirmation）
+  for (const scale of [{ available: false, ok: true, reasons: [] }, { available: true, ok: true, reasons: [] }, null]) {
+    const s = deriveLoopState({ ...common, scale });
+    assert.equal(s.state, 'pending-confirmation', `scale=${JSON.stringify(scale)} 不应改变状态`);
+  }
+  // 既有调用方不传 scale 时行为完全不变
+  assert.equal(deriveLoopState(common).state, 'pending-confirmation');
+});
+
+test('[scale] summarizeSession 读取绑定 validate run 的 scale.json 并写进 status', async () => {
+  const root = tmpRoot('scale');
+  try {
+    const { layout } = makeSession(root, 'scale');
+    const ctx = createLoopContext({ repoRoot: ROOT, workRoot: root, sessionId: 'scale', opts: {} });
+    const bindings = currentBindings(ctx);
+    // 一个「结构通过但尺寸偏小」的 validate run：scale.json 是真实产物文件，不是手写进 status 的
+    writeRunWithDigests(layout, 'v-scale', 'validate', bindings, {
+      'validate.json': { evaluation: okValidation },
+      'scale.json': {
+        scale: { available: true, ok: false, built: { xStuds: 8, zStuds: 8, yPlates: 20 }, reasons: ['宽(X, 格) 实测 8 与期望 10 相差 20.0% > 容差 15%'] },
+      },
+    });
+    writeRunWithDigests(layout, 'd-ok', 'diff', bindings, { 'diff.summary.json': { evaluation: okDiff } });
+    writeCheck(layout, ctx, { complete: true, total: 4, have: [], missing: [], warnings: [], missingFiles: [] });
+
+    const status = summarizeSession(ctx, { stage: null });
+    assert.equal(status.scale.available, true);
+    assert.equal(status.scale.ok, false);
+    assert.equal(status.exportGate.passed, false, '尺度失败必须拦住导出');
+    assert.ok(status.exportGate.reasons.some((r) => r.includes('尺度验收未通过')), JSON.stringify(status.exportGate.reasons));
+    assert.equal(status.loopState, 'validation-failed');
+    // 落盘的 status.json 同样带 scale（页面/HTTP 读它）
+    assert.equal(readJson(layout.statusFile).scale.ok, false);
+  } finally { fs.rmSync(root, { recursive: true, force: true }); }
+});
+
+test('[scale] readBoundScale：锚点换过就作废，按当前模型现算（不拿旧锚点的结论冒充）', () => {
+  const root = tmpRoot('scale-anchor');
+  try {
+    const { layout } = makeSession(root, 'scale-anchor');
+    const ctx = createLoopContext({ repoRoot: ROOT, workRoot: root, sessionId: 'scale-anchor', opts: {} });
+    const bindings = currentBindings(ctx);
+    writeRunWithDigests(layout, 'v-a', 'validate', bindings, {
+      'validate.json': { evaluation: okValidation },
+      'scale.json': { scale: { available: true, ok: true, expected: { xStuds: 10, zStuds: 10, yPlates: 36 }, reasons: [] } },
+    });
+
+    // ① 锚点相同 → 直接用 run 证据
+    const same = readBoundScale(ctx, { runs: listRuns(layout.runsDir).runs, bindings, expectedDims: { xStuds: 10, zStuds: 10, yPlates: 36 } });
+    assert.equal(same.source, 'run');
+    assert.equal(same.scale.ok, true);
+
+    // ② 锚点换成一个明显更大的真值 → 旧证据必须作废，按当前模型（两块 2×2 的小模型）现算并失败
+    const changed = readBoundScale(ctx, { runs: listRuns(layout.runsDir).runs, bindings, expectedDims: { xStuds: 20, zStuds: 20, yPlates: 60 } });
+    assert.equal(changed.source, 'recomputed');
+    assert.match(String(changed.reason), /scale-anchor-changed/);
+    assert.equal(changed.scale.available, true, '有锚点就必须真的量一次');
+    assert.equal(changed.scale.ok, false, '2×2 小板对 20×20×60 真值必须判失败');
+    assert.deepEqual(changed.scale.expected, { xStuds: 20, zStuds: 20, yPlates: 60 });
   } finally { fs.rmSync(root, { recursive: true, force: true }); }
 });
 

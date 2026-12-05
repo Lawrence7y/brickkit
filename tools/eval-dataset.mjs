@@ -4,37 +4,80 @@
 // 用法：
 //   node tools/eval-dataset.mjs <dataset.json> [--json] [--strict]
 //   node tools/eval-dataset.mjs <dataset.json> --optimizer-view <objectId> [--split dev|holdout] [--json]
+//   node tools/eval-dataset.mjs <dataset.json> --check-inputs <spec.json> [--strict] [--json]
+//   node tools/eval-dataset.mjs <dataset.json> --holdout-status <plan.json> [--report <out.json>] [--json]
+//   node tools/eval-dataset.mjs <dataset.json> --part-f1 <eval-gt报告.json> [--ceilings <夹具>] [--floors a,b,c] [--strict]
 //
 //   --strict                 有 error 或 leakage 时退出码 1，否则 0
 //   --json                   只输出 JSON（不混任何人类可读文本）
 //   --optimizer-view <id>    打印 optimizerView 结果（优化器可见照片 / 被扣留照片 / 精简真值）
 //   --split dev|holdout      optimizer-view 的请求分组，默认 dev
+//   --check-inputs <file>    把「即将喂给优化器的 objectId/photoId/modelPath」拿去跑 holdout 硬拦截
+//   --holdout-status <plan>  读 holdout 方案（brickkit-holdout-plan/1）并给出 readiness；
+//                            **不会**把它读成通过：未采集时 state=declared / verdict=holdout-not-collected
+//   --part-f1 <report>       对一份 `tools/eval-gt.mjs` 的报告跑 Part 级 F1 门禁
+//                            （`tools/part-f1-gate.mjs`），把 verdict 写进 --report 与人类可读摘要。
+//                            **缺上界一律 fail-closed（ceiling-missing）**，绝不"跳过"。
+//   --ceilings <fixture>     Part 级上界夹具（缺省 bench/fixtures/part-f1-ceilings.v1.json）
+//   --floors a,b,c           Part 级绝对下限，顺序 partOnlyMin,partColorMin,connMin（缺省 0.3,0.2,0.1）
+//   --report <file>          把 validation / leakage / coverage / scaleAnchors（含 --holdout-status 时的
+//                            readiness、--part-f1 时的 partF1）写成 JSON 文件，便于 CI 与人工复核留档
 //
 // 本工具只读取清单并做纯数据判定，不执行任何外部命令。
 import fs from 'node:fs';
 import path from 'node:path';
 import { DATASET_SCHEMA, SPLITS, detectGroupLeakage, optimizerView, summarizeCoverage, validateDataset, assertOptimizerInputSplit } from '../src/core/optimize/dataset.js';
+import { holdoutReadiness, summarizeScaleAnchors, validateHoldoutPlan } from '../src/core/optimize/holdout.js';
+import { evaluatePartF1Gate, pickCeilingEntry, DEFAULT_FLOORS } from './part-f1-gate.mjs';
+
+const DEFAULT_CEILINGS = 'bench/fixtures/part-f1-ceilings.v1.json';
 
 const USAGE = `用法：
   node tools/eval-dataset.mjs <dataset.json> [--json] [--strict]
   node tools/eval-dataset.mjs <dataset.json> --optimizer-view <objectId> [--split dev|holdout] [--json]
+  node tools/eval-dataset.mjs <dataset.json> --check-inputs <spec.json> [--strict] [--json]
+  node tools/eval-dataset.mjs <dataset.json> --holdout-status <plan.json> [--report <out.json>] [--json]
+  node tools/eval-dataset.mjs <dataset.json> --part-f1 <eval-gt报告.json> [--ceilings <夹具>] [--floors a,b,c] [--strict]
 
 选项：
   --strict                 有 error 或 leakage 时退出码 1，否则 0
   --json                   只输出 JSON
   --optimizer-view <id>    打印优化器可见范围（照片 / 被扣留照片 / 精简真值）
   --split dev|holdout      optimizer-view 的请求分组，默认 dev
+  --check-inputs <file>    对「即将喂给优化器的输入」做 holdout 硬拦截（{"objectIds":[],"photoIds":[],"modelPaths":[]}）
+  --holdout-status <plan>  holdout 方案就绪判定（未采集 → holdout-not-collected，绝不冒充通过）
+  --part-f1 <report>       对 eval-gt 报告做 Part 级 F1 门禁（缺上界 → ceiling-missing，绝不冒充通过）
+  --ceilings <fixture>     Part 级上界夹具，缺省 ${DEFAULT_CEILINGS}
+  --floors a,b,c           Part 级绝对下限 partOnlyMin,partColorMin,connMin，缺省 0.3,0.2,0.1
+  --report <file>          把 validation/leakage/coverage/scaleAnchors(/readiness/partF1) 写成 JSON
   --help                   打印本用法
+
+退出码：
+  0  校验完成（不加 --strict 时永远 0：本工具默认只报告、不拦截）
+  1  --strict 下存在 error / 分组泄漏 / 留出泄漏、holdout 方案与清单交叉验证不一致（state=invalid），
+     或 --part-f1 的 Part 级门禁不通过
+  2  用法错误（参数缺失、无法识别的参数、文件无法解析）
+
+注意：holdout「未采集」（plan.status=declared）**不会**让 --strict 返回 1 —— 那是 pending 不是错误，
+它的专属退出码 4 由 tools/eval-holdout.mjs 表达。
 
 示例：
   node tools/eval-dataset.mjs bench/fixtures/dataset.dev.v1.json --strict
-  node tools/eval-dataset.mjs bench/fixtures/dataset.dev.v1.json --optimizer-view lantern-real-gt4 --json`;
+  node tools/eval-dataset.mjs bench/fixtures/dataset.dev.v1.json --optimizer-view lantern-real-gt4 --json
+  node tools/eval-dataset.mjs bench/fixtures/dataset.dev.v1.json \\
+    --holdout-status bench/fixtures/holdout.plan.v1.json --report out/dataset.status.json --json
+  node tools/eval-dataset.mjs bench/fixtures/dataset.dev.v1.json \\
+    --part-f1 out/lantern.eval.json --ceilings bench/fixtures/part-f1-ceilings.v1.json --strict`;
 
-const VALUE_FLAGS = new Set(['optimizer-view', 'split', 'check-inputs']);
+const VALUE_FLAGS = new Set(['optimizer-view', 'split', 'check-inputs', 'holdout-status', 'report', 'part-f1', 'ceilings', 'floors']);
 const BOOL_FLAGS = new Set(['json', 'strict', 'help']);
 
 const parseArgs = (argv) => {
-  const options = { file: null, json: false, strict: false, help: false, optimizerView: null, split: 'dev', unknown: [] };
+  const options = {
+    file: null, json: false, strict: false, help: false,
+    optimizerView: null, split: 'dev', checkInputs: null, holdoutStatus: null, report: null,
+    partF1: null, ceilings: null, floors: null, unknown: [],
+  };
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i];
     if (!arg.startsWith('--')) {
@@ -52,6 +95,11 @@ const parseArgs = (argv) => {
       i += 1;
       if (name === 'split') options.split = value;
       else if (name === 'check-inputs') options.checkInputs = value;
+      else if (name === 'holdout-status') options.holdoutStatus = value;
+      else if (name === 'report') options.report = value;
+      else if (name === 'part-f1') options.partF1 = value;
+      else if (name === 'ceilings') options.ceilings = value;
+      else if (name === 'floors') options.floors = value;
       else options.optimizerView = value;
       continue;
     }
@@ -166,30 +214,142 @@ const main = () => {
   const validation = validateDataset(manifest);
   const leakage = detectGroupLeakage(manifest);
   const coverage = summarizeCoverage(manifest);
+  const scaleAnchors = summarizeScaleAnchors(manifest);
   let inputGuard = null;
   if (options.checkInputs) {
     const spec = JSON.parse(fs.readFileSync(path.resolve(process.cwd(), options.checkInputs), 'utf8'));
     inputGuard = assertOptimizerInputSplit(manifest, spec);
   }
+  // holdout 方案就绪判定：这是**独立**于 dataset 校验的一层结论。
+  // 关键语义：`verdict` 只可能是 holdout-not-collected 或 holdout-ready，且后者要求方案 status=collected
+  // 且 dataset 交叉验证一致。读了方案文件本身不构成任何通过证据。
+  let holdout = null;
+  if (options.holdoutStatus) {
+    let plan = null;
+    let planError = null;
+    try {
+      const raw = fs.readFileSync(path.resolve(process.cwd(), options.holdoutStatus), 'utf8');
+      plan = JSON.parse(raw.charCodeAt(0) === 0xfeff ? raw.slice(1) : raw);
+    } catch (err) {
+      planError = err;
+    }
+    if (planError) {
+      console.error(`读取或解析 holdout 方案失败：${options.holdoutStatus}\n  ${planError.message}`);
+      process.exit(2);
+    }
+    holdout = {
+      plan: options.holdoutStatus,
+      planValidation: validateHoldoutPlan(plan),
+      readiness: holdoutReadiness(manifest, plan),
+    };
+  }
+
+  // Part 级 F1 门禁（B2.4）：对一个**已存在的** eval-gt 报告做判定，不重跑评测。
+  // 三处 fail-closed：报告读不出（exit 2，参数/文件问题）、上界缺失（ceiling-missing）、缺观测值。
+  let partF1 = null;
+  if (options.partF1) {
+    let gtReport = null;
+    try {
+      const raw = fs.readFileSync(path.resolve(process.cwd(), options.partF1), 'utf8');
+      gtReport = JSON.parse(raw.charCodeAt(0) === 0xfeff ? raw.slice(1) : raw);
+    } catch (err) {
+      console.error(`读取或解析 eval-gt 报告失败：${options.partF1}\n  ${err.message}`);
+      process.exit(2);
+    }
+    let fixture = null;
+    const ceilingsFile = options.ceilings || DEFAULT_CEILINGS;
+    try {
+      const raw = fs.readFileSync(path.resolve(process.cwd(), ceilingsFile), 'utf8');
+      fixture = JSON.parse(raw.charCodeAt(0) === 0xfeff ? raw.slice(1) : raw);
+    } catch (err) {
+      // 夹具读不出**不是**退出码 2（用法没错），而是 ceiling-missing：门禁照旧 fail-closed。
+      fixture = null;
+      if (!options.json) console.error(`提示：上界夹具不可读（${ceilingsFile}）：${err.message}`);
+    }
+    const entry = fixture ? pickCeilingEntry(fixture, {
+      // eval-gt CLI 会把真值路径写进回包的 `truthPath`；手工准备的报告可能没有，此时退回 null
+      // （门禁随后以 `ceiling-missing` fail-closed，不会误判为通过）。
+      truthPath: typeof gtReport?.truthPath === 'string' ? gtReport.truthPath : null,
+    }) : null;
+    const floors = options.floors ? parseFloors(options.floors) : null;
+    if (options.floors && floors === null) {
+      console.error(`--floors 解析失败：只接受 "partOnlyMin,partColorMin,connMin" 三个 0..1 的数（收到 ${options.floors}）`);
+      process.exit(2);
+    }
+    partF1 = {
+      report: options.partF1,
+      ceilings: ceilingsFile,
+      ceilingMatched: Boolean(entry),
+      ...evaluatePartF1Gate({ gtReport, ceilings: entry, ...(floors ? { floors } : {}) }),
+    };
+  }
+
+  const payload = {
+    dataset: { id: manifest.id ?? null, schema: manifest.schema ?? null, createdAt: manifest.createdAt ?? null },
+    validation: { ok: validation.ok, errorCount: validation.errors.length, warningCount: validation.warnings.length, errors: validation.errors, warnings: validation.warnings, stats: validation.stats },
+    leakage,
+    coverage,
+    scaleAnchors,
+    ...(holdout ? { holdout } : {}),
+    ...(inputGuard ? { inputGuard } : {}),
+    ...(partF1 ? { partF1 } : {}),
+  };
+
+  if (options.report) {
+    const reportFile = path.resolve(process.cwd(), options.report);
+    fs.mkdirSync(path.dirname(reportFile), { recursive: true });
+    fs.writeFileSync(reportFile, `${JSON.stringify({ generatedAt: new Date().toISOString(), ...payload }, null, 2)}\n`, 'utf8');
+    if (!options.json) console.log(`报告已写入：${options.report}`);
+  }
 
   if (options.json) {
-    console.log(JSON.stringify({
-      dataset: { id: manifest.id ?? null, schema: manifest.schema ?? null, createdAt: manifest.createdAt ?? null },
-      validation: { ok: validation.ok, errorCount: validation.errors.length, warningCount: validation.warnings.length, errors: validation.errors, warnings: validation.warnings, stats: validation.stats },
-      leakage,
-      coverage,
-      ...(inputGuard ? { inputGuard } : {}),
-    }, null, 2));
+    console.log(JSON.stringify(payload, null, 2));
   } else {
     printHuman(manifest, validation, leakage, coverage);
+    console.log(`尺度锚：${scaleAnchors.withExpectedDims}/${scaleAnchors.total} 个对象有 expectedDims（${scaleAnchors.undocumented} 个没有写来源说明）`);
+    if (holdout) {
+      const r = holdout.readiness;
+      console.log(`holdout 就绪：state=${r.state} · verdict=${r.verdict}（方案 ${holdout.plan}，status=${r.planStatus ?? '缺失'}）`);
+      console.log(`  holdout 对象 ${r.holdoutObjects} 个 · 计划对象 ${r.plannedObjectIds.length} 个`);
+      for (const reason of r.reasons) console.log(`  - ${reason}`);
+      if (r.verdict !== 'holdout-ready') {
+        console.log('  说明：holdout 尚未采集时只能报 holdout-not-collected；一次性评估请用 node tools/eval-holdout.mjs（exit 4 = 未采集）。');
+      }
+    }
     if (inputGuard && !inputGuard.ok) {
       console.log(`优化器输入拦截：发现 ${inputGuard.violations.length} 条留出泄漏风险`);
       for (const v of inputGuard.violations) console.log(`  [${v.code}] ${v.target}：${v.detail}`);
     }
+    if (partF1) {
+      console.log(`Part F1 门禁：${partF1.ok ? '通过' : `未通过（${partF1.code}）`}（报告 ${partF1.report}，上界 ${partF1.ceilings}${partF1.ceilingMatched ? '' : ' · 未匹配到条目'}）`);
+      console.log(`  Part-only F1 ${fmt(partF1.observed.partOnlyF1)} / 门槛 ${fmt(partF1.required.partOnlyMin)}`
+        + ` · Part+Color F1 ${fmt(partF1.observed.partColorF1)} / 门槛 ${fmt(partF1.required.partColorMin)}`
+        + ` · Connection F1 ${fmt(partF1.observed.connF1)} / 门槛 ${fmt(partF1.required.connMin)}`);
+      for (const reason of partF1.reasons) console.log(`  - ${reason}`);
+    }
   }
 
-  const blocking = validation.errors.length > 0 || leakage.leaks.length > 0 || (inputGuard ? !inputGuard.ok : false);
+  const blocking = validation.errors.length > 0 || leakage.leaks.length > 0 || (inputGuard ? !inputGuard.ok : false)
+    // plan 交叉验证失败（state=invalid）属于「数据坏了」：--strict 下与 error/泄漏同级。
+    // pending（declared / 未采集）**不**进这一项——它不是错误，由 eval-holdout 的 exit 4 表达。
+    || (holdout ? holdout.readiness.state === 'invalid' : false)
+    // Part 级门禁不通过（含 ceiling-missing）：--strict 下同样是阻断。
+    // 它与 holdout pending 不同——pending 是「还没采集」，而 Part F1 不达标是「采集到了但还原错了」，
+    // 属于必须阻断的结论；ceiling-missing 也阻断，因为没有上界就无法声称达标。
+    || (partF1 ? !partF1.ok : false);
+  // 退出码口径：holdout pending **不**用 1 表达（1 是「数据坏了」）；未采集由 eval-holdout 的 exit 4 专属表达。
   process.exit(options.strict && blocking ? 1 : 0);
 };
+
+/** `--floors a,b,c` → `{ partOnlyMin, partColorMin, connMin }`；任一非法返回 null（由调用方报用法错误）。 */
+function parseFloors(text) {
+  const parts = String(text).split(',').map((s) => s.trim());
+  if (parts.length !== 3) return null;
+  const nums = parts.map((s) => (s === '' ? NaN : Number(s)));
+  if (nums.some((n) => !Number.isFinite(n) || n < 0 || n > 1)) return null;
+  return { partOnlyMin: nums[0], partColorMin: nums[1], connMin: nums[2] };
+}
+
+const fmt = (v) => (v === null || v === undefined ? '缺' : Number(v).toFixed(4));
 
 main();

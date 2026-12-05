@@ -1,0 +1,1945 @@
+/**
+ * @fileoverview 零件级精确拟合器（B1.5）—— `opts.partAccurate === true` 时的唯一入口。
+ *
+ * 编排顺序（计划 §8 Task B1.5 Step 3）：
+ *   `carveShell`（剥壳）→ `segmentCourses` / `estimatePhase`（课程相位与板层）
+ *   → `classifySurfaceCells`（表面格 → round / tile / slope / plate 家族）
+ *   → 逐课程「目录索引取候选 → 错缝评分铺砌 → BOM 硬过滤（兜底也过滤）」
+ *   → `validate` 闭环（只接受不恶化的改动：合并跨缝件 / 换模式重铺）
+ *   → span 不变式 + `stats.partAccurate`。
+ *
+ * 与默认路径（`fitHullToParts`）的关系：**完全独立**。默认路径逐位不变；
+ * 只有 `opts.partAccurate === true` 时 `visual-hull.js` 才分派到本模块。
+ *
+ * 硬约束（计划 §5.2 不变式）：
+ *   1. 零 3D 穿模（`validate` 把关）；
+ *   2. 单一刚体连通（每件都通过「至少一颗凸点坐在下层件上」硬规则 + 最大连通块兜底）；
+ *   3. BOM 模式 `outsideBom === 0`（**没有任何斜坡 / 兜底通道绕过库存**）；
+ *   4. `parts.every(p => p.status === 'inferred')`；
+ *   5. `computeModelSpan(model)` 与目标 `dims` 逐轴一致（±15% + 体积比 ≥0.55）。
+ *
+ * 禁止事项（计划 §7）：不读真值模型、不硬编码任何具体模型的零件清单；
+ * 全部决策只来自体素网格、照片颜色、目录几何与调用方传入的 `--bom`。
+ */
+
+import { validate, partBoxes, partConnectors } from '../../core.js';
+import { computeModelSpan } from '../layer-profile.js';
+import { evaluateScaleGate } from '../scale-gate.js';
+import {
+  buildCatalogIndex,
+  buildBomIndex,
+  bomFamilyCandidates,
+  CANONICAL_BY_SHAPE,
+} from './part-catalog-index.js';
+import { carveShell, bboxFillRatio, fillPinholes } from './hollow-shell.js';
+import { estimatePhase, segmentCourses } from './course-phase.js';
+import { classifySurfaceCells } from './surface-classifier.js';
+import { solveSnotChannel } from './snot-channel.js';
+
+/** 结构审计码（与 `vh-diagnose.js` 的 `STRUCTURAL_CODES` 同集合）。 */
+const STRUCTURAL_CODES = new Set([
+  'seam-disconnected',
+  'vertical-through-seam',
+  'cantilever-single-stud',
+  'stud-intrusion',
+]);
+
+const MAX_PART_DIM = 8;
+/** 无 BOM 时的最大件尺寸：与既有 BRICK_CANDIDATES_A / PLATE_CANDIDATES_A 同口径（最长 4 格）。 */
+const PLAIN_MAX_DIM = 4;
+const PLAIN_MAX_AREA = Infinity;
+/** 板层允许更大的件：底板/端盖本来就是大块薄板（真值里 8×8 / 8×6 板都存在）。 */
+const PLAIN_PLATE_MAX_DIM = 8;
+
+/** 剥壳厚度阶梯：结构审计不干净时逐档回退（计划 §10 的「保守模式」）。 */
+const SHELL_LADDER = [1, 2, 0];
+
+function normalizeCatalog(raw) {
+  if (!raw) return { parts: {} };
+  return raw.parts ? raw : { parts: raw };
+}
+
+function occ(grid, x, y, z) {
+  const X = grid.xStuds, Y = grid.yPlates, Z = grid.zStuds;
+  if (x < 0 || x >= X || y < 0 || y >= Y || z < 0 || z >= Z) return 0;
+  return grid.data[(y * Z + z) * X + x] ? 1 : 0;
+}
+
+/** 课程掩膜：h=3 取「3 片里占 ≥2 片」，h=1 取「该片有料」。 */
+function courseMask(grid, yStart, h) {
+  const X = grid.xStuds, Y = grid.yPlates, Z = grid.zStuds;
+  const need = h >= 3 ? 2 : 1;
+  const rows = Array.from({ length: Z }, () => new Uint8Array(X));
+  let count = 0;
+  for (let z = 0; z < Z; z++) {
+    for (let x = 0; x < X; x++) {
+      let n = 0;
+      for (let py = yStart; py < Math.min(Y, yStart + h); py++) if (occ(grid, x, py, z)) n++;
+      if (n >= need) { rows[z][x] = 1; count++; }
+    }
+  }
+  return { rows, count };
+}
+
+/** 一件零件在当前课程里的支撑情况：返回「被下层件顶住」的格数。 */
+function supportedCells(support, x, z, w, d) {
+  let n = 0;
+  for (let dz = 0; dz < d; dz++) {
+    for (let dx = 0; dx < w; dx++) {
+      if (support[z + dz]?.[x + dx]) n++;
+    }
+  }
+  return n;
+}
+
+/**
+ * 逐课程铺砌。
+ *
+ * 评分沿用既有 `tileRegion` 的口径（错缝 100 > 连通桥接 60 > 面积 1.5），
+ * 差别只有三处：
+ *   · **BOM 是硬过滤**（库存为 0 的候选直接跳过，不走 500 分软惩罚）；
+ *   · **支撑是硬约束**（候选必须至少有一颗凸点坐在下层件上，否则整模会悬空）；
+ *   · **悬空风险格优先铺**（下层比本层窄的悬挑只能靠跨到有支撑邻格的件带走）。
+ *
+ * @returns {{placements:Array<{part,x,z,w,d,rot}>, uncovered:Array<[number,number]>}}
+ */
+function tileCourse(mask, W, D, candidates, pattern, ctx = {}) {
+  const covered = Array.from({ length: D }, () => new Uint8Array(W));
+  if (ctx.preCovered) {
+    for (let z = 0; z < D; z++) for (let x = 0; x < W; x++) if (ctx.preCovered[z]?.[x]) covered[z][x] = 1;
+  }
+  const placements = [];
+  const uncovered = [];
+  const avoidX = ctx.avoidXSeams || null;
+  const avoidZ = ctx.avoidZSeams || null;
+  const bom = ctx.bomBudget || null;
+  const support = ctx.support || null;
+  const volumeQuota = Number.isFinite(ctx.volumeQuota) ? ctx.volumeQuota : Infinity;
+  let placedVolume = 0;
+  const xGrad = ctx.edgeGradient?.xGrad || null;
+  const zGrad = ctx.edgeGradient?.zGrad || null;
+
+  // 精确的顶部凸点分布判定：
+  //   · 无任何整格顶凸点的件（tile / cslope / ridge / jumper）：整件上方必须全空
+  //     （jumper 15573 的顶凸点在半格中心，整格件压上去会被顶住报 stud-intrusion）；
+  //   · 局部有顶凸点的斜坡（slope：3037 / 3039 / 3040b）：只有**斜坡无凸点那一侧**上方必须空，
+  //     高侧那一排顶凸点允许承托下一层斜坡或屋脊——这样人字屋顶才能逐层搭到顶！
+  const STUDLESS_KINDS = new Set(['tile', 'cslope', 'ridge', 'jumper']);
+  const canPlace = (pw, pd, x, z) => {
+    if (x + pw > W || z + pd > D) return false;
+    for (let dz = 0; dz < pd; dz++) {
+      for (let dx = 0; dx < pw; dx++) {
+        if (!mask[z + dz][x + dx] || covered[z + dz][x + dx]) return false;
+      }
+    }
+    return true;
+  };
+
+  const countSeamHits = (pw, pd, x, z) => {
+    // 统计候选件的**四条边所在平面**压在上层砖缝上的加权次数（每个平面只计一次）。
+    //
+    // 早先按「逐行/逐列」累加：大件（2×4）的 z 向边会被 4 列各计一次，
+    // 于是「越大越容易撞缝」——实测把铺砌推向 1×1/1×2 碎片（mecha 单层 43 格铺出 33 件）。
+    // 去重后仍然保留「件的边界落在砖缝平面上」这个判据（垂直通缝的真正来源），
+    // 但不再对大件施加尺寸惩罚。
+    //
+    // `avoidX` / `avoidZ` 可以是 Set（权重 1）或 Map（平面 → 权重）。后者用于
+    // 「连续两层都出现的缝」加重惩罚：只避上一层时，两层交替避让仍然会拼出一条
+    // ≥6 片的共面竖缝（BOM 模式实测 12 片）。
+    const weightOf = (set, plane) => (set instanceof Map ? (set.get(plane) || 0) : (set.has(plane) ? 1 : 0));
+    let hits = 0;
+    if (avoidX) {
+      if (x > 0 && weightOf(avoidX, x) > 0) {
+        for (let dz = 0; dz < pd; dz++) if (mask[z + dz]?.[x - 1]) { hits += weightOf(avoidX, x); break; }
+      }
+      if (x + pw < W && weightOf(avoidX, x + pw) > 0) {
+        for (let dz = 0; dz < pd; dz++) if (mask[z + dz]?.[x + pw]) { hits += weightOf(avoidX, x + pw); break; }
+      }
+    }
+    if (avoidZ) {
+      if (z > 0 && weightOf(avoidZ, z) > 0) {
+        for (let dx = 0; dx < pw; dx++) if (mask[z - 1]?.[x + dx]) { hits += weightOf(avoidZ, z); break; }
+      }
+      if (z + pd < D && weightOf(avoidZ, z + pd) > 0) {
+        for (let dx = 0; dx < pw; dx++) if (mask[z + pd]?.[x + dx]) { hits += weightOf(avoidZ, z + pd); break; }
+      }
+    }
+    return hits;
+  };
+
+  const colWidth = new Uint8Array(W);
+  for (let cx = 0; cx < W; cx++) {
+    let w = 0;
+    for (let cz = 0; cz < D; cz++) if (mask[cz][cx]) w++;
+    colWidth[cx] = w;
+  }
+  const isNarrowCol = (cx) => {
+    if (cx < 0 || cx >= W || colWidth[cx] === 0) return false;
+    const left = cx > 0 ? colWidth[cx - 1] : 0;
+    const right = cx + 1 < W ? colWidth[cx + 1] : 0;
+    return colWidth[cx] <= 2 && (left > colWidth[cx] || right > colWidth[cx]);
+  };
+  const countBridges = (pw, pd, x, z) => {
+    let n = 0;
+    if (pw >= 2) {
+      for (let dx = 0; dx < pw; dx++) {
+        if (!isNarrowCol(x + dx)) continue;
+        for (let dz = 0; dz < pd; dz++) if (mask[z + dz][x + dx]) n++;
+      }
+    }
+    return n;
+  };
+
+  const areaWeight = Number.isFinite(Number(ctx.areaWeight)) ? Number(ctx.areaWeight) : 1.5;
+  const surfaceBonus = Number.isFinite(Number(ctx.surfaceBonus)) ? Number(ctx.surfaceBonus) : 250;
+  const scoreCandidate = (cand, x, z) => {
+    const pw = cand.w, pd = cand.d;
+    const hits = countSeamHits(pw, pd, x, z);
+    const bridges = countBridges(pw, pd, x, z);
+    let crossGrad = 0;
+    let boundaryGrad = 0;
+    if (xGrad) {
+      for (let bx = x + 1; bx < x + pw; bx++) crossGrad += xGrad[bx] || 0;
+      if (x > 0 && mask[z][x - 1]) boundaryGrad += xGrad[x] || 0;
+      if (x + pw < W && mask[z][x + pw]) boundaryGrad += xGrad[x + pw] || 0;
+    }
+    if (zGrad) {
+      for (let bz = z + 1; bz < z + pd; bz++) crossGrad += zGrad[bz] || 0;
+      if (z > 0 && mask[z - 1]?.[x]) boundaryGrad += zGrad[z] || 0;
+      if (z + pd < D && mask[z + pd]?.[x]) boundaryGrad += zGrad[z + pd] || 0;
+    }
+    let score = hits * 100 + crossGrad * 12 - boundaryGrad * 4 - bridges * 60 - (pw * pd) * areaWeight;
+    // 表面家族奖励：独立立柱用圆砖、外露平顶用瓦、斜屋顶用斜坡——几何上更贴近实物，也更接近真值零件分布。
+    const sk = ctx.surfaceKindAt ? ctx.surfaceKindAt(x, z) : null;
+    if (sk && sk === cand.kind) score -= surfaceBonus;
+    if (cand.kind === 'slope' && ctx.slopeFitScore) {
+      score -= ctx.slopeFitScore(cand, x, z);
+    }
+    return score;
+  };
+
+  const markPlaced = (cand, x, z) => {
+    for (let dz = 0; dz < cand.d; dz++) {
+      for (let dx = 0; dx < cand.w; dx++) covered[z + dz][x + dx] = 1;
+    }
+    if (bom && (bom.get(cand.part) || 0) > 0) bom.set(cand.part, bom.get(cand.part) - 1);
+    placedVolume += cand.w * cand.d;
+    placements.push({ part: cand.part, x, z, w: cand.w, d: cand.d, rot: cand.rot });
+  };
+
+  const zOrder = [];
+  if (ctx.spreadOrder === true && D > 1) {
+    for (let i = 0; i < D; i++) { zOrder.push(i); if (D - 1 - i !== i) zOrder.push(D - 1 - i); }
+  } else if (pattern === 'B' && D > 1) {
+    zOrder.push(D - 1);
+    for (let z = 0; z < D - 1; z++) zOrder.push(z);
+  } else {
+    for (let z = 0; z < D; z++) zOrder.push(z);
+  }
+  // x 方向默认升序（反向扫描实测会把零件分布整体改坏，Part F1 掉 10~20%）。
+  // BOM 模式例外：库存远小于壳层体量，必须把件**摊开**铺，否则支撑面会缩成一个角，
+  // 上层跟着连锁铺不上。
+  const xOrder = [];
+  if (ctx.spreadOrder === true && W > 1) {
+    for (let i = 0; i < W; i++) { xOrder.push(i); if (W - 1 - i !== i) xOrder.push(W - 1 - i); }
+  } else {
+    for (let x = 0; x < W; x++) xOrder.push(x);
+  }
+
+  const studlessOk = (cand, x, z) => {
+    if (cand.kind === 'slope') {
+      return ctx.slopeOk ? ctx.slopeOk(cand, x, z) : false;
+    }
+    if (cand.kind === 'snot') {
+      return ctx.snotOk ? ctx.snotOk(cand, x, z) : false;
+    }
+    if (!STUDLESS_KINDS.has(cand.kind)) return true;
+    if (!ctx.clearAbove) return false;
+    return ctx.clearAbove(x, z, cand.w, cand.d);
+  };
+
+  const pickAt = (x, z) => {
+    let bestCand = null;
+    let bestScore = Infinity;
+    for (const cand of candidates) {
+      if (bom && (bom.get(cand.part) || 0) <= 0) continue;      // BOM 硬过滤
+      if (!canPlace(cand.w, cand.d, x, z)) continue;
+      if (!studlessOk(cand, x, z)) continue;
+      if (support && supportedCells(support, x, z, cand.w, cand.d) === 0) continue; // 支撑硬约束
+      const sc = scoreCandidate(cand, x, z);
+      if (sc < bestScore) { bestScore = sc; bestCand = cand; }
+    }
+    return bestCand;
+  };
+
+  // ── 第一遍：悬空风险格优先 ────────────────────────────────────────────────
+  // 掩膜里「正下方没有件顶住」的格子（下层比本层窄的悬挑）只能靠**跨到有支撑的邻格**
+  // 的件带走。若先按自然顺序铺，大件会把有支撑的那一排吃干，悬挑格永远铺不上 →
+  // 上层跟着连锁铺不上，span 直接塌。
+  if (support) {
+    for (const z of zOrder) {
+      for (const x of xOrder) {
+        if (!mask[z][x] || covered[z][x]) continue;
+        if (support[z]?.[x]) continue;
+        if (placedVolume >= volumeQuota) continue;
+        let best = null;
+        let bestScore = Infinity;
+        for (const cand of candidates) {
+          if (bom && (bom.get(cand.part) || 0) <= 0) continue;
+          for (let az = z - cand.d + 1; az <= z; az++) {
+            for (let ax = x - cand.w + 1; ax <= x; ax++) {
+              if (ax < 0 || az < 0) continue;
+              if (!canPlace(cand.w, cand.d, ax, az)) continue;
+              if (!studlessOk(cand, ax, az)) continue;
+              if (supportedCells(support, ax, az, cand.w, cand.d) === 0) continue;
+              const sc = scoreCandidate(cand, ax, az);
+              if (sc < bestScore) { bestScore = sc; best = { cand, ax, az }; }
+            }
+          }
+        }
+        if (best) markPlaced(best.cand, best.ax, best.az);
+      }
+    }
+  }
+
+  // ── BOM 模式极值边优先（保证 y=0 底座覆盖完整 X/Z 外包络，避免 span 在水平方向塌陷）──
+  if (ctx.spreadOrder === true && bom && !support) {
+    let minX = W, maxX = -1, minZ = D, maxZ = -1;
+    for (let z = 0; z < D; z++) {
+      for (let x = 0; x < W; x++) {
+        if (!mask[z][x]) continue;
+        if (x < minX) minX = x;
+        if (x > maxX) maxX = x;
+        if (z < minZ) minZ = z;
+        if (z > maxZ) maxZ = z;
+      }
+    }
+    const anchorTargets = [];
+    for (let z = 0; z < D; z++) {
+      for (let x = 0; x < W; x++) {
+        if (!mask[z][x]) continue;
+        if (x === minX || x === maxX || z === minZ || z === maxZ) anchorTargets.push([x, z]);
+      }
+    }
+    // 四个极值边各先挑 1 个点落件（避免全部预算被同一条边吃干）
+    const pickExtreme = (pred) => {
+      for (const [x, z] of anchorTargets) {
+        if (!pred(x, z) || covered[z][x] || placedVolume >= volumeQuota) continue;
+        let best = null;
+        let bestScore = Infinity;
+        for (const cand of candidates) {
+          if ((bom.get(cand.part) || 0) <= 0) continue;
+          for (let az = Math.max(0, z - cand.d + 1); az <= z; az++) {
+            for (let ax = Math.max(0, x - cand.w + 1); ax <= x; ax++) {
+              if (!canPlace(cand.w, cand.d, ax, az) || !studlessOk(cand, ax, az)) continue;
+              const sc = scoreCandidate(cand, ax, az);
+              if (sc < bestScore) { bestScore = sc; best = { cand, ax, az }; }
+            }
+          }
+        }
+        if (best) { markPlaced(best.cand, best.ax, best.az); return; }
+      }
+    };
+    if (minX <= maxX) {
+      pickExtreme((x) => x === minX);
+      pickExtreme((x) => x === maxX);
+      pickExtreme((_, z) => z === minZ);
+      pickExtreme((_, z) => z === maxZ);
+    }
+  }
+
+  // ── 第二遍：自然顺序铺满其余格子 ──────────────────────────────────────────
+  for (const z of zOrder) {
+    for (const x of xOrder) {
+      if (!mask[z][x] || covered[z][x]) continue;
+      if (placedVolume >= volumeQuota) { uncovered.push([x, z]); continue; }
+      const bestCand = pickAt(x, z);
+      if (bestCand) markPlaced(bestCand, x, z);
+      else uncovered.push([x, z]);
+    }
+  }
+
+  return { placements, uncovered };
+}
+
+/** 缓存每个 (part, rot) 的顶部凸点占位格与无凸点占位格（来自真实目录几何 partConnectors）。 */
+const _studProfileCache = new WeakMap();
+function topStudProfile(cat, partId, rot = 0) {
+  let byKey = _studProfileCache.get(cat);
+  if (!byKey) { byKey = new Map(); _studProfileCache.set(cat, byKey); }
+  const normRot = (((Math.round((rot || 0) / 90) * 90) % 360) + 360) % 360;
+  const key = `${partId}|${normRot}`;
+  if (byKey.has(key)) return byKey.get(key);
+  const def = cat?.parts?.[partId];
+  if (!def || !Array.isArray(def.size)) return null;
+  const [sx, sz] = def.size;
+  const [w, d] = normRot % 180 === 0 ? [sx, sz] : [sz, sx];
+  const studSet = new Set();
+  if (def.kind === 'tile' || def.kind === 'cslope' || def.kind === 'ridge' || def.kind === 'jumper') {
+    // 显式无整格顶凸点家族（jumper 半格凸点不可直接承托整格件底面）
+  } else {
+    let studs = [];
+    try {
+      const conn = partConnectors({ id: '_p', part: partId, color: 0, at: [0, 0, 0], rot: normRot }, def);
+      studs = (conn?.studs || []).filter((s) => s.dir === '+y');
+    } catch { studs = []; }
+    for (const s of studs) {
+      const gx = Math.min(w - 1, Math.max(0, Math.floor(s.pos[0])));
+      const gz = Math.min(d - 1, Math.max(0, Math.floor(s.pos[2])));
+      studSet.add(`${gx},${gz}`);
+    }
+    if (studSet.size === 0 && (def.kind === 'brick' || def.kind === 'plate' || def.kind === 'round')) {
+      for (let dz = 0; dz < d; dz++) for (let dx = 0; dx < w; dx++) studSet.add(`${dx},${dz}`);
+    }
+  }
+  const studCells = [];
+  const studlessCells = [];
+  for (let dz = 0; dz < d; dz++) {
+    for (let dx = 0; dx < w; dx++) {
+      if (studSet.has(`${dx},${dz}`)) studCells.push([dx, dz]);
+      else studlessCells.push([dx, dz]);
+    }
+  }
+  const prof = { w, d, studCells, studlessCells, hasStuds: studCells.length > 0, partialStuds: studCells.length > 0 && studlessCells.length > 0 };
+  byKey.set(key, prof);
+  return prof;
+}
+
+/** 本课程零件占位后的真实顶凸点支撑面（供上一层用：斜坡低侧/光面瓦不提供支撑）。 */
+function supportFromPlacements(placements, W, D, cat = null) {
+  const rows = Array.from({ length: D }, () => new Uint8Array(W));
+  for (const p of placements) {
+    const prof = (cat && p.part) ? topStudProfile(cat, p.part, p.rot || 0) : null;
+    if (prof) {
+      for (const [dx, dz] of prof.studCells) {
+        const z = p.z + dz, x = p.x + dx;
+        if (z >= 0 && z < D && x >= 0 && x < W) rows[z][x] = 1;
+      }
+      continue;
+    }
+    for (let dz = 0; dz < p.d; dz++) {
+      for (let dx = 0; dx < p.w; dx++) {
+        const z = p.z + dz, x = p.x + dx;
+        if (z >= 0 && z < D && x >= 0 && x < W) rows[z][x] = 1;
+      }
+    }
+  }
+  return rows;
+}
+
+function collectLayerSeams(placements, mask, W, D) {
+  // 逐行/逐列登记：件的四条边只要有一格与掩膜里的邻格相贴，就算一条砖缝。
+  // 只看锚点那一行会漏掉「2 格深的件只在第二行压缝」的情形——那正是垂直通缝的来源。
+  const xSeams = new Set();
+  const zSeams = new Set();
+  for (const p of placements) {
+    const x1 = p.x + p.w;
+    const z1 = p.z + p.d;
+    for (let dz = 0; dz < p.d; dz++) {
+      if (p.x > 0 && mask[p.z + dz]?.[p.x - 1]) xSeams.add(p.x);
+      if (x1 < W && mask[p.z + dz]?.[x1]) xSeams.add(x1);
+    }
+    for (let dx = 0; dx < p.w; dx++) {
+      if (p.z > 0 && mask[p.z - 1]?.[p.x + dx]) zSeams.add(p.z);
+      if (z1 < D && mask[z1]?.[p.x + dx]) zSeams.add(z1);
+    }
+  }
+  return { xSeams, zSeams };
+}
+
+/**
+ * 查询 SNOT 侧凸点件在指定朝向 `rot` 下，所有会向外探出的侧凸点落入的相邻整格偏移 `[dx, dz]`。
+ * 若该件侧凸点内凹（`def.recessed` 如 4070）或无侧凸点，则返回 `[]`（任意整格位均无侧凸点侵入）。
+ */
+const _sideStudCache = new Map();
+function sideStudOutwardOffsets(cat, partId, rot = 0) {
+  const key = `${partId}|${rot}`;
+  if (_sideStudCache.has(key)) return _sideStudCache.get(key);
+  const def = cat?.parts?.[partId];
+  if (!def) { _sideStudCache.set(key, null); return null; }
+  if (def.recessed) { _sideStudCache.set(key, []); return []; }
+  const out = [];
+  const seen = new Set();
+  try {
+    const conn = partConnectors({ part: partId, at: [0, 0, 0], rot, up: '+y' }, def);
+    for (const s of (conn.studs || [])) {
+      if (!s || s.dir === '+y' || s.dir === '-y' || !Array.isArray(s.pos)) continue;
+      let dx = Math.floor(s.pos[0]);
+      let dz = Math.floor(s.pos[2]);
+      if (s.dir === '+x') dx = Math.floor(s.pos[0] + 0.25);
+      else if (s.dir === '-x') dx = Math.floor(s.pos[0] - 0.25);
+      else if (s.dir === '+z') dz = Math.floor(s.pos[2] + 0.25);
+      else if (s.dir === '-z') dz = Math.floor(s.pos[2] - 0.25);
+      const k = `${dx},${dz}`;
+      if (!seen.has(k)) { seen.add(k); out.push([dx, dz]); }
+    }
+  } catch {
+    _sideStudCache.set(key, null);
+    return null;
+  }
+  _sideStudCache.set(key, out);
+  return out;
+}
+
+/** 把目录条目展开成 `{part,w,d,rot}` 候选（方向性零件展开全部 4 个 90° 朝向）。 */
+const DIRECTIONAL_KINDS = new Set(['slope', 'cslope', 'wedge', 'snot']);
+function expandCandidates(entries, { maxDim = MAX_PART_DIM, maxArea = Infinity } = {}) {
+  const out = [];
+  const seen = new Set();
+  for (const e of entries) {
+    if (!e || e.sx > maxDim || e.sz > maxDim) continue;
+    if (e.sx * e.sz > maxArea) continue;
+    const orientations = DIRECTIONAL_KINDS.has(e.kind)
+      ? [[e.sx, e.sz, 0], [e.sz, e.sx, 90], [e.sx, e.sz, 180], [e.sz, e.sx, 270]]
+      : (e.sx === e.sz ? [[e.sx, e.sz, 0]] : [[e.sx, e.sz, 0], [e.sz, e.sx, 90]]);
+    for (const [w, d, rot] of orientations) {
+      const key = `${e.id}|${w}x${d}|${rot}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      out.push({ part: e.id, w, d, rot, area: w * d, kind: e.kind, h: e.h });
+    }
+  }
+  out.sort((a, b) => (b.area - a.area) || String(a.part).localeCompare(String(b.part)) || (a.rot - b.rot));
+  return out;
+}
+
+/** 零件的实体包围盒是否完全落在 `size × h` 的格框内（不外凸），按 (def, rot) 缓存。 */
+const _gridSafeCache = new WeakMap();
+function isGridSafePart(def, rot = 0) {
+  let byRot = _gridSafeCache.get(def);
+  if (byRot && byRot.has(rot)) return byRot.get(rot);
+  let ok = true;
+  let boxes = null;
+  try { boxes = partBoxes({ part: def.__id, at: [0, 0, 0], rot }, def); } catch { ok = false; }
+  if (ok && (!Array.isArray(boxes) || boxes.length === 0)) ok = false;
+  if (ok) {
+    const [sx, sz] = def.size || [1, 1];
+    const h = def.h ?? 3;
+    const [w, d] = rot % 180 === 0 ? [sx, sz] : [sz, sx];
+    for (const b of boxes) {
+      const x0 = b.x0 ?? b[0], x1 = b.x1 ?? b[1];
+      const y0 = b.y0 ?? b[2], y1 = b.y1 ?? b[3];
+      const z0 = b.z0 ?? b[4], z1 = b.z1 ?? b[5];
+      if (x0 < -1e-6 || x1 > w + 1e-6 || y0 < -1e-6 || y1 > h + 1e-6 || z0 < -1e-6 || z1 > d + 1e-6) {
+        ok = false;
+        break;
+      }
+    }
+  }
+  if (!byRot) { byRot = new Map(); _gridSafeCache.set(def, byRot); }
+  byRot.set(rot, ok);
+  return ok;
+}
+
+/** 颜色：整件体积多数票（表层格加权，因为照片颜色只在外表面可观测）。 */
+function resolveColor(grid, x0, yStart, yEnd, z0, w, d, fallback, surfaceWeight = 8, surfaceRefGrid = null) {
+  const counts = new Map();
+  const X = grid.xStuds, Y = grid.yPlates, Z = grid.zStuds;
+  const ref = surfaceRefGrid || grid;
+  for (let y = Math.max(0, yStart); y < Math.min(Y, yEnd); y++) {
+    for (let z = Math.max(0, z0); z < Math.min(Z, z0 + d); z++) {
+      for (let x = Math.max(0, x0); x < Math.min(X, x0 + w); x++) {
+        if (!occ(grid, x, y, z)) continue;
+        const c = grid.colors ? grid.colors[(y * Z + z) * X + x] : -1;
+        if (!(c >= 0)) continue;
+        // 外表面判定必须对照「剥壳前的原始体素网格」：否则中空壳层的内壁也会被当成外表面，
+        // 把被相邻件污染的内部体素颜色按高权重算进来。同时排除 y=0 底面阴影。
+        const onSurface = !occ(ref, x, y + 1, z) || !occ(ref, x - 1, y, z) || !occ(ref, x + 1, y, z)
+          || !occ(ref, x, y, z - 1) || !occ(ref, x, y, z + 1);
+        const weight = onSurface ? surfaceWeight : 1;
+        counts.set(c, (counts.get(c) || 0) + weight);
+      }
+    }
+  }
+  if (counts.size === 0) return fallback;
+  let best = fallback;
+  let bestVotes = 0;
+  for (const [c, cnt] of counts.entries()) {
+    if (cnt > bestVotes || (cnt === bestVotes && c === fallback)) { bestVotes = cnt; best = c; }
+  }
+  return best;
+}
+
+function courseColor(grid, yStart, yEnd, fallback, surfaceWeight, surfaceRefGrid = null) {
+  return resolveColor(grid, 0, yStart, yEnd, 0, grid.xStuds, grid.zStuds, fallback, surfaceWeight, surfaceRefGrid);
+}
+
+function mkModel(parts, name) {
+  return { meta: { name, front: '+z' }, parts };
+}
+
+function audit(parts, cat, name) {
+  const report = validate(mkModel(parts, name), cat, { seamAudit: true, motionAudit: true });
+  const errors = report.errors || [];
+  const warnings = report.warnings || [];
+  const structural = warnings.filter((w) => STRUCTURAL_CODES.has(w.code)).length;
+  const float = errors.filter((e) => ['floating', 'unconnected', 'support', 'overlap', 'stud-intrusion', 'collision'].includes(e.code)).length;
+  const comps = report.stats?.connectedComponents ?? 1;
+  return {
+    report,
+    errors,
+    warnings,
+    structural,
+    float,
+    comps,
+    total: float * 1000 + Math.max(0, comps - 1) * 100 + structural * 10 + errors.length,
+  };
+}
+
+function normalizeIdsAndSteps(parts) {
+  const list = parts.map((p) => ({ ...p, at: [...p.at] }));
+  list.sort((a, b) => (a.at[1] - b.at[1]) || (a.at[2] - b.at[2]) || (a.at[0] - b.at[0]));
+  const yToStep = new Map();
+  let seq = 0;
+  list.forEach((p, i) => {
+    if (!yToStep.has(p.at[1])) yToStep.set(p.at[1], ++seq);
+    p.step = yToStep.get(p.at[1]);
+    p.id = `p${String(i + 1).padStart(3, '0')}`;
+  });
+  return list;
+}
+
+/** 零件在凸点网格上的占位矩形（按目录 size/h 与 rot 推）。 */
+function partFootprint(p, cat) {
+  const def = cat.parts?.[p.part];
+  if (!def || !Array.isArray(def.size)) return null;
+  const [sx, sz] = def.size;
+  const rot = (((Math.round((p.rot || 0) / 90) * 90) % 360) + 360) % 360;
+  const [w, d] = rot % 180 === 0 ? [sx, sz] : [sz, sx];
+  const h = def.h ?? 3;
+  return { x0: p.at[0], x1: p.at[0] + w, z0: p.at[2], z1: p.at[2] + d, y0: p.at[1], y1: p.at[1] + h };
+}
+
+/**
+ * 凸点扣合连通分量：两件在「上件底面 = 下件顶面」且足迹有重叠时相连
+ * （同层侧面相贴**不算**相连——那正是 `seam-disconnected` 审计要抓的形态）。
+ */
+function studComponents(parts, cat) {
+  const rects = parts.map((p) => partFootprint(p, cat));
+  const n = parts.length;
+  const parent = Array.from({ length: n }, (_, i) => i);
+  const find = (i) => { while (parent[i] !== i) { parent[i] = parent[parent[i]]; i = parent[i]; } return i; };
+  const union = (a, b) => { const ra = find(a), rb = find(b); if (ra !== rb) parent[ra] = rb; };
+  for (let i = 0; i < n; i++) {
+    const a = rects[i];
+    if (!a) continue;
+    for (let j = i + 1; j < n; j++) {
+      const b = rects[j];
+      if (!b) continue;
+      const vertical = (a.y1 === b.y0 || b.y1 === a.y0);
+      if (!vertical) continue;
+      if (a.x0 < b.x1 && b.x0 < a.x1 && a.z0 < b.z1 && b.z0 < a.z1) union(i, j);
+    }
+  }
+  const groups = new Map();
+  for (let i = 0; i < n; i++) {
+    const r = find(i);
+    if (!groups.has(r)) groups.set(r, []);
+    groups.get(r).push(i);
+  }
+  return [...groups.values()].sort((x, y) => y.length - x.length);
+}
+
+/** 只保留最大的凸点连通块（保证 `connectedComponents === 1`）。 */
+function pruneToLargestComponent(parts, cat) {
+  const comps = studComponents(parts, cat);
+  if (comps.length <= 1) return parts;
+  const keep = new Set(comps[0]);
+  return parts.filter((_, i) => keep.has(i));
+}
+
+/** 矩形 r 减去子矩形 b 后的矩形分解（最多 4 块，无重叠）。 */
+function rectMinus(r, b) {
+  const out = [];
+  if (r.z0 < b.z0) out.push({ x0: r.x0, x1: r.x1, z0: r.z0, z1: b.z0 });
+  if (b.z1 < r.z1) out.push({ x0: r.x0, x1: r.x1, z0: b.z1, z1: r.z1 });
+  const z0 = Math.max(r.z0, b.z0);
+  const z1 = Math.min(r.z1, b.z1);
+  if (z0 < z1) {
+    if (r.x0 < b.x0) out.push({ x0: r.x0, x1: b.x0, z0, z1 });
+    if (b.x1 < r.x1) out.push({ x0: b.x1, x1: r.x1, z0, z1 });
+  }
+  return out.filter((q) => q.x1 > q.x0 && q.z1 > q.z0);
+}
+
+/**
+ * **跨缝变体**：两件隔着一条砖缝平面相贴，但**垂直方向的跨度并不相等**
+ * （`seamVariants` 的重切分 / 合并都要求两侧跨度完全相同，所以这类形态一个变体都产不出来）。
+ *
+ * 实测灯笼的 `vertical-through-seam`（z=1、y 4..16）就是这种形态：
+ * `3004@(5,7,0)`（x 5..7, z 0..1）与 `3005@(6,7,1)`（x 6..7, z 1..2）——
+ * 它们的 x 跨度不同，任何「整块合并 / 换切点」都碰不到那条缝。
+ *
+ * 修法：在两件的**公共列/行**上抠出一块**横跨缝平面**的件，再把两件的剩余部分各自重新铺满。
+ * 抠出来的块必须存在对应的目录件，剩余部分也必须能铺满，否则丢弃该变体。
+ *
+ * @returns {Array<Array<object>>} 候选零件数组（调用方逐个 audit，只接受严格变好的）
+ */
+function crossSeamVariants(parts, cat, targetIds, allowedParts) {
+  const rects = parts.map((p) => partFootprint(p, cat));
+  const out = [];
+  for (let i = 0; i < parts.length; i++) {
+    const a = parts[i];
+    const ra = rects[i];
+    if (!ra || !targetIds.has(a.id)) continue;
+    const da = cat.parts?.[a.part];
+    if (!da || (da.kind !== 'brick' && da.kind !== 'plate')) continue;
+    const h = ra.y1 - ra.y0;
+    for (let j = 0; j < parts.length; j++) {
+      if (i === j) continue;
+      const b = parts[j];
+      const rb = rects[j];
+      if (!rb || rb.y0 !== ra.y0 || rb.y1 !== ra.y1) continue;
+      const db = cat.parts?.[b.part];
+      if (!db || db.kind !== da.kind) continue;
+
+      const alongZ = ra.z1 === rb.z0 || rb.z1 === ra.z0;
+      const alongX = ra.x1 === rb.x0 || rb.x1 === ra.x0;
+      if (!alongX && !alongZ) continue;
+
+      // 公共跨度（沿缝平面方向）
+      const ox0 = Math.max(ra.x0, rb.x0), ox1 = Math.min(ra.x1, rb.x1);
+      const oz0 = Math.max(ra.z0, rb.z0), oz1 = Math.min(ra.z1, rb.z1);
+      // 跨缝块：在公共跨度上把两件沿缝方向并起来
+      const block = alongZ
+        ? { x0: ox0, x1: ox1, z0: Math.min(ra.z0, rb.z0), z1: Math.max(ra.z1, rb.z1) }
+        : { x0: Math.min(ra.x0, rb.x0), x1: Math.max(ra.x1, rb.x1), z0: oz0, z1: oz1 };
+      const bw = block.x1 - block.x0;
+      const bd = block.z1 - block.z0;
+      if (!(bw > 0 && bd > 0)) continue;
+      const spec = findRectPart(cat, da.kind, h, bw, bd, allowedParts);
+      if (!spec) continue;
+
+      const rest = [...rectMinus(ra, block), ...rectMinus(rb, block)];
+      const restSpecs = rest.map((q) => findRectPart(cat, da.kind, h, q.x1 - q.x0, q.z1 - q.z0, allowedParts));
+      if (restSpecs.some((s) => !s)) continue;
+
+      const others = parts.filter((_, k) => k !== i && k !== j);
+      const next = [
+        ...others,
+        { ...a, part: spec.part, at: [block.x0, ra.y0, block.z0], rot: spec.rot },
+        ...rest.map((q, k) => ({ ...a, part: restSpecs[k].part, at: [q.x0, ra.y0, q.z0], rot: restSpecs[k].rot })),
+      ];
+      out.push(next);
+    }
+  }
+  return out.slice(0, 60);
+}
+
+/**
+ * 跨缝重铺候选：针对审计码点名的零件，枚举「把相邻两件重新切分 / 合并成另一组目录件」
+ * 的所有变体。**重切分优先**（件数不变、尺寸分布不变），合并兜底（按合并后面积升序，
+ * 避免一上来就把两根 1×8 并成一根 2×8 —— 那会把零件分布彻底改坏）。
+ *
+ * @returns {Array<Array<object>>} 候选零件数组（调用方逐个 audit，只接受严格变好的）
+ */
+function seamVariants(parts, cat, targetIds, allowedParts) {
+  const rects = parts.map((p) => partFootprint(p, cat));
+  const resplits = [];
+  const merges = [];
+
+  for (let i = 0; i < parts.length; i++) {
+    const a = parts[i];
+    const ra = rects[i];
+    if (!ra || !targetIds.has(a.id)) continue;
+    const da = cat.parts?.[a.part];
+    if (!da || (da.kind !== 'brick' && da.kind !== 'plate')) continue;
+    for (let j = 0; j < parts.length; j++) {
+      if (i === j) continue;
+      const b = parts[j];
+      const rb = rects[j];
+      if (!rb || rb.y0 !== ra.y0 || rb.y1 !== ra.y1) continue;
+      const db = cat.parts?.[b.part];
+      if (!db || db.kind !== da.kind) continue;
+      const h = ra.y1 - ra.y0;
+      const touchX = ra.z0 === rb.z0 && ra.z1 === rb.z1 && (ra.x1 === rb.x0 || rb.x1 === ra.x0);
+      const touchZ = ra.x0 === rb.x0 && ra.x1 === rb.x1 && (ra.z1 === rb.z0 || rb.z1 === ra.z0);
+      if (!touchX && !touchZ) continue;
+      const ux0 = Math.min(ra.x0, rb.x0), uz0 = Math.min(ra.z0, rb.z0);
+      const uw = Math.max(ra.x1, rb.x1) - ux0;
+      const ud = Math.max(ra.z1, rb.z1) - uz0;
+      const others = parts.filter((_, k) => k !== i && k !== j);
+
+      // ⓪ 单件自切：把目标件自己切成两件（切点任意）——这会改变接缝位置，
+      //     是「只有一件被点名、邻件不可动」时唯一可行的手段。
+      {
+        const axisLenX = ra.x1 - ra.x0;
+        const axisLenZ = ra.z1 - ra.z0;
+        for (const [len, other, alongX] of [[axisLenX, axisLenZ, true], [axisLenZ, axisLenX, false]]) {
+          if (len < 2) continue;
+          for (let s2 = 1; s2 < len; s2++) {
+            const a1 = findRectPart(cat, da.kind, h, alongX ? s2 : other, alongX ? other : s2, allowedParts);
+            const a2 = findRectPart(cat, da.kind, h, alongX ? len - s2 : other, alongX ? other : len - s2, allowedParts);
+            if (!a1 || !a2) continue;
+            const q1 = { ...a, part: a1.part, at: [ra.x0, ra.y0, ra.z0], rot: a1.rot };
+            const q2 = { ...a, part: a2.part, at: alongX ? [ra.x0 + s2, ra.y0, ra.z0] : [ra.x0, ra.y0, ra.z0 + s2], rot: a2.rot };
+            resplits.push({ parts: [...parts.filter((_, k) => k !== i), q1, q2], maxArea: Math.max(s2, len - s2) * other });
+          }
+        }
+      }
+
+      // ① 重切分：沿接触轴换一个切点（切点必须离开原来的接缝平面）
+      const axisLen = touchX ? uw : ud;
+      const otherLen = touchX ? ud : uw;
+      for (let s = 1; s < axisLen; s++) {
+        const s1 = findRectPart(cat, da.kind, h, touchX ? s : otherLen, touchX ? otherLen : s, allowedParts);
+        const s2 = findRectPart(cat, da.kind, h, touchX ? axisLen - s : otherLen, touchX ? otherLen : axisLen - s, allowedParts);
+        if (!s1 || !s2) continue;
+        const p1 = { ...a, part: s1.part, at: [ux0, ra.y0, uz0], rot: s1.rot };
+        const p2 = touchX
+          ? { ...b, part: s2.part, at: [ux0 + s, ra.y0, uz0], rot: s2.rot }
+          : { ...b, part: s2.part, at: [ux0, ra.y0, uz0 + s], rot: s2.rot };
+        resplits.push({ parts: [...others, p1, p2], maxArea: Math.max(s, axisLen - s) * otherLen });
+      }
+
+      // ①b 三段重切：把并集切成三件，**中间那件横跨原来的接缝平面**。
+      //     两段重切永远把接缝留在原地（切点只是挪位），只有三段才能让某一件真正跨过去。
+      {
+        const boundary = touchX ? Math.abs(ra.x1 - rb.x0) : Math.abs(ra.z1 - rb.z0);
+        for (const [c1, c2] of [[boundary - 1, boundary + 1], [boundary - 1, boundary + 2], [boundary - 2, boundary + 1], [boundary - 2, boundary + 2]]) {
+          if (c1 < 1 || c2 > axisLen - 1 || c2 - c1 < 1) continue;
+          const lens = [c1, c2 - c1, axisLen - c2];
+          const specs = lens.map((len) => findRectPart(cat, da.kind, h, touchX ? len : otherLen, touchX ? otherLen : len, allowedParts));
+          if (specs.some((sp) => !sp)) continue;
+          const segs = lens.map((len, k) => {
+            const off = [0, c1, c2][k];
+            return {
+              ...a,
+              part: specs[k].part,
+              at: touchX ? [ux0 + off, ra.y0, uz0] : [ux0, ra.y0, uz0 + off],
+              rot: specs[k].rot,
+            };
+          });
+          resplits.push({ parts: [...others, ...segs], maxArea: Math.max(...lens) * otherLen });
+        }
+      }
+
+      // ② 合并：整块并成一件
+      const merged = findRectPart(cat, da.kind, h, uw, ud, allowedParts);
+      if (merged) {
+        merges.push({
+          area: uw * ud,
+          parts: [...others, { ...a, part: merged.part, at: [ux0, ra.y0, uz0], rot: merged.rot }],
+        });
+      }
+    }
+  }
+
+  merges.sort((x, y) => x.area - y.area);
+  // 重切分优先按「切出来的最大件面积」升序：尽量不把零件分布改坏。
+  resplits.sort((x, y) => x.maxArea - y.maxArea);
+  const out = resplits.slice(0, 60).map((v) => v.parts);
+  for (const m of merges.slice(0, 30)) out.push(m.parts);
+  // 跨缝变体（两侧跨度不等的情形）放最后：它会改变件数，只在前面都失败时才用。
+  for (const v of crossSeamVariants(parts, cat, targetIds, allowedParts)) out.push(v);
+  return out;
+}
+
+/** 在目录里找一个恰好占 `w×d`、高度 `h` 的矩形件（BOM 模式下必须在庫存内）。 */
+function findRectPart(cat, kind, h, w, d, allowedParts) {
+  const a = Math.min(w, d), b = Math.max(w, d);
+  for (const [id, def] of Object.entries(cat.parts || {})) {
+    if (!def || def.kind !== kind) continue;
+    if ((def.h ?? 3) !== h) continue;
+    if (!Array.isArray(def.size)) continue;
+    if (Math.min(def.size[0], def.size[1]) !== a || Math.max(def.size[0], def.size[1]) !== b) continue;
+    if (allowedParts && !allowedParts.has(id)) continue;
+    const rot = def.size[0] === w ? 0 : 90;
+    return { part: id, rot };
+  }
+  return null;
+}
+
+/** 严格校验候选零件数组不超用任何 BOM 件号且不含库存外件号（used[id] <= provided[id]）。 */
+function withinBom(partsList, bomInitial) {
+  if (!bomInitial) return true;
+  const used = new Map();
+  for (const p of partsList) {
+    const limit = bomInitial.get(p.part) || 0;
+    const next = (used.get(p.part) || 0) + 1;
+    if (next > limit) return false;
+    used.set(p.part, next);
+  }
+  return true;
+}
+
+/** 根据已留存零件从初始 BOM 重算精确剩余预算（事务副本）。 */
+function remainingBomFrom(partsList, bomInitial) {
+  if (!bomInitial) return null;
+  const rem = new Map(bomInitial);
+  for (const p of partsList) {
+    rem.set(p.part, Math.max(0, (rem.get(p.part) || 0) - 1));
+  }
+  return rem;
+}
+
+/**
+ * 修补闭环（单调护栏：只接受严格变好且严格满足 BOM 数量守恒的改动）：
+ *   ① 剔除导致硬错误（悬空 / 断连 / 穿模）的件；
+ *   ② 对审计码点名的零件做「换模式重铺」；
+ *   ③ 对审计码点名的零件做「跨缝重铺 / 合并」；
+ *   ④ 单层单侧 / 逐条剔除兜底。
+ */
+function repairParts(parts, cat, name, ctx = {}) {
+  let cur = normalizeIdsAndSteps(parts);
+  let curState = audit(cur, cat, name);
+  if (curState.total === 0) return { parts: cur, state: curState };
+  const bomInitial = ctx.bomInitial || null;
+
+  for (let pass = 0; pass < 12; pass++) {
+    let improved = false;
+
+    // ① 硬错误
+    if (curState.errors.length > 0) {
+      const badIds = new Set();
+      for (const e of curState.errors) {
+        for (const id of (e.parts || e.ids || [])) badIds.add(id);
+      }
+      if (badIds.size > 0 && badIds.size < cur.length) {
+        const next = cur.filter((p) => !badIds.has(p.id));
+        const nextState = audit(next, cat, name);
+        if (nextState.total < curState.total) {
+          cur = normalizeIdsAndSteps(next);
+          curState = nextState;
+          improved = true;
+        }
+      }
+    }
+    if (improved) continue;
+
+    // ② 换模式重铺（优先：只挪动接缝位置，不改变零件尺寸分布）
+    if (curState.structural > 0 && ctx.retile) {
+      const problemYs = new Set();
+      for (const w of curState.warnings) {
+        if (!STRUCTURAL_CODES.has(w.code)) continue;
+        for (const id of (w.parts || w.ids || [])) {
+          const p = cur.find((q) => q.id === id);
+          if (p) problemYs.add(p.at[1]);
+        }
+      }
+      const retileYs = new Set();
+      for (const y of problemYs) { retileYs.add(y); retileYs.add(y - 3); retileYs.add(y + 3); retileYs.add(y - 1); retileYs.add(y + 1); }
+      for (const y of [...retileYs].filter((v) => v >= 0).sort((a, b) => a - b)) {
+        for (const pat of ['B', 'A']) {
+          for (const aw of [1.5, 0, -2]) {
+          const cand = ctx.retile(cur, y, pat, aw);
+          if (!cand || !withinBom(cand, bomInitial)) continue;
+          const candState = audit(cand, cat, name);
+          if (candState.total < curState.total) {
+            cur = normalizeIdsAndSteps(cand);
+            curState = candState;
+            improved = true;
+            break;
+          }
+          }
+          if (improved) break;
+        }
+        if (curState.total === 0) break;
+      }
+    }
+    if (improved) continue;
+
+    // ③ 跨缝重铺 / 合并（兜底）
+    if (curState.structural > 0) {
+      const targetIds = new Set();
+      for (const w of curState.warnings) {
+        if (!STRUCTURAL_CODES.has(w.code)) continue;
+        for (const id of (w.parts || w.ids || [])) targetIds.add(id);
+      }
+      if (targetIds.size > 0) {
+        for (const variant of seamVariants(cur, cat, targetIds, ctx.allowedParts || null)) {
+          if (!withinBom(variant, bomInitial)) continue;
+          const variantState = audit(variant, cat, name);
+          if (variantState.total < curState.total) {
+            cur = normalizeIdsAndSteps(variant);
+            curState = variantState;
+            improved = true;
+            break;
+          }
+        }
+      }
+    }
+    if (improved) continue;
+
+    // ④ 逐条剔除兜底：把某条结构审计码点名的零件整组拿掉，只接受严格变好的。
+    //    `cantilever-single-stud`（单凸点悬臂）与无法跨缝的 `vertical-through-seam` 在
+    //    BOM 模式下经常找不到可行的重切分（库存里没有能跨过去的件），此时「不铺那一段」
+    //    是唯一能同时满足「零结构审计码」与「零穿模」的选项——拿掉悬臂分支总比留一个
+    //    实物上会下垂的假连接好。单调护栏保证它不会为了别的目标去删东西。
+    if (curState.structural > 0) {
+      const groups = new Map();
+      for (const w of curState.warnings) {
+        if (!STRUCTURAL_CODES.has(w.code)) continue;
+        const ids = (w.parts || w.ids || []).filter(Boolean);
+        if (!ids.length || ids.length >= cur.length) continue;
+        const key = `${w.code}|${ids.slice().sort().join(',')}`;
+        if (!groups.has(key)) groups.set(key, ids);
+      }
+      // 候选剔除集：整组 → 逐件 → 按课程（同一 at[1]）分组。
+      // 整组往往会把缝两侧都拿掉（可能断连，反而变差）；逐件 / 按层拆开才有机会
+      // 「只拆掉缝的一侧」。
+      const candidates = [];
+      const seenCand = new Set();
+      const pushCand = (arr) => {
+        if (!arr || !arr.length || arr.length >= cur.length) return;
+        const k = arr.slice().sort().join(',');
+        if (seenCand.has(k)) return;
+        seenCand.add(k);
+        candidates.push(arr);
+      };
+      for (const w of curState.warnings) {
+        if (w.code !== 'vertical-through-seam') continue;
+        const m = String(w.msg || '').match(/^([xz])=(-?\d+(?:\.\d+)?)/);
+        if (!m) continue;
+        const axis = m[1];
+        const coord = Number(m[2]);
+        const ids = (w.parts || w.ids || []).filter(Boolean);
+        const byY = new Map();
+        for (const id of ids) {
+          const p = cur.find((q) => q.id === id);
+          if (!p) continue;
+          const r = partFootprint(p, cat);
+          if (!r) continue;
+          if (!byY.has(p.at[1])) byY.set(p.at[1], { neg: [], pos: [] });
+          const side = axis === 'x' ? (r.x1 <= coord ? 'neg' : 'pos') : (r.z1 <= coord ? 'neg' : 'pos');
+          byY.get(p.at[1])[side].push(id);
+        }
+        // 单层单侧剔除优先：只拿掉通缝某一层的某一侧，保留另一侧的竖向支撑，把 ≥6 片通缝打断为 3 片。
+        for (const { neg, pos } of byY.values()) {
+          pushCand(neg);
+          pushCand(pos);
+        }
+      }
+      for (const ids of groups.values()) {
+        pushCand(ids);
+        const byY = new Map();
+        for (const id of ids) {
+          const p = cur.find((q) => q.id === id);
+          if (!p) continue;
+          const k = p.at[1];
+          if (!byY.has(k)) byY.set(k, []);
+          byY.get(k).push(id);
+        }
+        for (const list of byY.values()) if (list.length < ids.length) pushCand(list);
+        for (const id of ids) pushCand([id]);
+      }
+      for (const ids of candidates.slice(0, 16)) {
+        if (ids.length >= cur.length) continue;
+        let next = cur.filter((p) => !ids.includes(p.id));
+        // 剔除后可能留下悬空件（它原本只靠被剔除的那件支撑）：逐轮把报错的件一并清掉，
+        // 否则 `total` 会被 floating 错误（×1000）压死，整条兜底永远不生效。
+        for (let k = 0; k < 4; k++) {
+          const st = audit(next, cat, name);
+          if (st.errors.length === 0) {
+            if (st.comps > 1) {
+              const pruned = pruneToLargestComponent(next, cat);
+              if (pruned.length > 0 && pruned.length >= Math.floor(cur.length * 0.75)) { next = pruned; continue; }
+            }
+            break;
+          }
+          const bad = new Set();
+          for (const e of st.errors) for (const id of (e.parts || e.ids || [])) bad.add(id);
+          const present = new Set(next.map((p) => p.id));
+          const drop = [...bad].filter((id) => present.has(id));
+          if (drop.length === 0 || drop.length >= next.length) break;
+          next = next.filter((p) => !bad.has(p.id));
+        }
+        if (next.length === 0) continue;
+        const nextState = audit(next, cat, name);
+        if (nextState.total < curState.total) {
+          cur = normalizeIdsAndSteps(next);
+          curState = nextState;
+          improved = true;
+          break;
+        }
+      }
+    }
+    if (!improved) break;
+  }
+  return { parts: cur, state: curState };
+}/** 单档（给定剥壳厚度）的完整拟合。 */
+function fitOnce(voxelGrid, opts, cfg, shared) {
+  const shellThickness = cfg.thickness;
+  const localOpts = {
+    ...opts,
+    ...(cfg.detectTransitions !== undefined ? { detectTransitions: cfg.detectTransitions } : {}),
+    ...(cfg.areaWeight !== undefined ? { areaWeight: cfg.areaWeight } : {}),
+    ...(cfg.fillPinholes !== undefined ? { fillPinholes: cfg.fillPinholes } : {}),
+    ...(cfg.splitThinRuns !== undefined ? { splitThinRuns: cfg.splitThinRuns } : {}),
+  };
+  const X = voxelGrid.xStuds;
+  const Y = voxelGrid.yPlates;
+  const Z = voxelGrid.zStuds;
+  const {
+    cat, name, defaultColor, partStatus, surfaceWeight, index, bomInitial,
+  } = shared;
+
+  const fillBefore = bboxFillRatio(voxelGrid);
+  const minFillToCarve = Number.isFinite(Number(localOpts.minFillToCarve)) ? Number(localOpts.minFillToCarve) : 0.5;
+  const shouldCarve = localOpts.hollow !== false && shellThickness > 0 && fillBefore >= minFillToCarve;
+  const shell = shouldCarve
+    ? carveShell(voxelGrid, {
+      thickness: shellThickness,
+      keepBottomPlates: localOpts.keepBottomPlates ?? 0,
+      keepLargestComponent: true,
+      bridgeDiagonals: localOpts.bridgeDiagonals !== false,
+    })
+    : { grid: voxelGrid, removedVoxels: 0, alreadyHollow: true, shellThickness: 0, before: voxelGrid.count(), after: voxelGrid.count() };
+  // 填平壳层内 1 格噪点针孔（默认开）：避免被四邻包住的 1 格空洞把相邻砖切碎。
+  const pinholes = cfg.fillPinholes === false || localOpts.fillPinholes === false
+    ? { grid: shell.grid, filled: 0 }
+    : fillPinholes(shell.grid, { maxIterations: localOpts.pinholeIterations });
+  const grid = pinholes.grid;
+
+  const phaseInfo = estimatePhase(grid, {
+    bom: bomInitial,
+    catalogIndex: index,
+    thicknessMode: localOpts.thicknessMode,
+  });
+  // BOM 模式：课程粒度跟着库存走——库存里板件体量占比高（≥40%）才把「足迹突变层」
+  // 当板层，否则那些层根本无件可铺（实测 cottage BOM 板件只占 16%，开启后只铺出 4 件）。
+  let bomPlateShare = null;
+  if (bomInitial) {
+    let plateVol = 0, totalVol = 0;
+    for (const [id, qty] of bomInitial.entries()) {
+      const e = index.get(id);
+      if (!e || !(qty > 0)) continue;
+      const vol = qty * e.area * e.h;
+      totalVol += vol;
+      if (e.h === 1) plateVol += vol;
+    }
+    bomPlateShare = totalVol > 0 ? plateVol / totalVol : 0;
+  }
+  const detectTransitions = localOpts.detectTransitions !== undefined
+    ? localOpts.detectTransitions
+    : (bomPlateShare == null ? true : bomPlateShare >= 0.4);
+  const seg = segmentCourses(grid, {
+    bom: bomInitial,
+    catalogIndex: index,
+    forcePlateLayers: localOpts.forcePlateLayers,
+    detectTransitions,
+    transitionJaccard: localOpts.transitionJaccard,
+    // 相位：把砖课程边界对齐到 `y ≡ phase (mod 3)`（实测真值灯笼 72/88、cottage 60/77 落在 y%3==1）。
+    phase: localOpts.phase ?? phaseInfo.phase,
+    ...(localOpts.splitThinRuns !== undefined ? { splitThinRuns: localOpts.splitThinRuns } : {}),
+  });
+
+  const bomHasTile = bomInitial ? [...bomInitial.keys()].some((id) => index.get(id)?.kind === 'tile') : false;
+  const bomHasRound = bomInitial ? [...bomInitial.keys()].some((id) => index.get(id)?.kind === 'round') : false;
+  const surface = classifySurfaceCells(grid, {
+    roundTips: localOpts.roundTips === true || bomHasRound,
+    tileHint: localOpts.tileHint === true || bomHasTile,
+    hints: localOpts.surfaceHints,
+  });
+
+  const bomBudget = bomInitial ? new Map(bomInitial) : null;
+  const parts = [];
+  const courses = [];
+  let partSeq = 0;
+  let prevSeams = null;
+  let prevPrevSeams = null;
+  let support = null;
+  let courseIdx = 0;
+  /** 跨两层的砖缝权重：只在上层出现过 → 1；连续两层都出现 → 2（加重，避免拼出 ≥6 片通缝）。 */
+  const weightedSeams = (cur, older) => {
+    if (!cur) return null;
+    const w = (set, old) => {
+      const m = new Map();
+      for (const k of set) m.set(k, old?.has(k) ? 2 : 1);
+      return m;
+    };
+    return { xSeams: w(cur.xSeams, older?.xSeams), zSeams: w(cur.zSeams, older?.zSeams) };
+  };
+
+  const courseMasks = seg.courses.map((c) => courseMask(grid, c.y, c.h));
+  const remainingNeedByH = { 1: [], 3: [] };
+  const remainingNeed = [];
+  let acc = 0, acc1 = 0, acc3 = 0;
+  for (let i = courseMasks.length - 1; i >= 0; i--) {
+    const cnt = courseMasks[i].count;
+    const h = seg.courses[i].h;
+    acc += cnt * h;
+    if (h === 1) acc1 += cnt;
+    else acc3 += cnt;
+    remainingNeed[i] = acc;
+    remainingNeedByH[1][i] = acc1;
+    remainingNeedByH[3][i] = acc3;
+  }
+
+  const candidatesFor = (family, h) => {
+    let entries;
+    if (bomBudget) {
+      entries = bomFamilyCandidates(index, bomBudget, family, h);
+    } else {
+      entries = index.canonicalFamily(family, h, { preferredOnly: true });
+    }
+    let candidates = bomBudget
+      ? expandCandidates(entries)
+      : expandCandidates([
+        ...entries,
+        // 独立立柱（表面分类判成 round）用圆砖：无 BOM 时也允许，且只会在被判成 round 的格子上被选中。
+        ...(localOpts.roundPillars === false ? [] : index.canonicalFamily('round', h, { preferredOnly: true })),
+        // 斜坡屋顶/收窄外沿（h=3）：仅当斜坡无凸点低侧上方确为空且高侧上方有料时才允许放置（slopeOk 强约束）。
+        ...(h === 3 && localOpts.useSlopes !== false
+          ? index.canonicalFamily('slope', 3, { preferredOnly: true }).filter((e) => e.id === '3037' || e.id === '3039' || e.id === '3040b')
+          : []),
+      ], {
+        maxDim: family === 'plate' ? (localOpts.plainPlateMaxDim ?? PLAIN_PLATE_MAX_DIM) : (localOpts.plainMaxDim ?? PLAIN_MAX_DIM),
+        maxArea: localOpts.plainMaxArea ?? PLAIN_MAX_AREA,
+      });
+    if (bomBudget) {
+      // BOM 里的特殊家族也允许参与铺砌：圆砖/瓦（h 匹配）、以及 h=3 的斜坡与屋脊。
+      // 少了它们，BOM 模式会在库存耗尽后整层铺不出来（实测 cottage 第 7 层之后全空）。
+      const extra = [];
+      for (const kind of ['round', 'tile', 'jumper', 'wedge', 'snot']) extra.push(...bomFamilyCandidates(index, bomBudget, kind, h));
+      if (h === 3) { extra.push(...bomFamilyCandidates(index, bomBudget, 'slope', 3)); extra.push(...bomFamilyCandidates(index, bomBudget, 'ridge', 3)); }
+      const extraCands = expandCandidates(extra).filter((cand) => {
+        const def = cat.parts[cand.part];
+        if (!def) return false;
+        if (!def.__id) def.__id = cand.part;
+        return isGridSafePart(def, cand.rot);
+      });
+      if (extraCands.length) candidates = [...extraCands, ...candidates];
+      candidates.sort((a, b) => (b.area - a.area) || String(a.part).localeCompare(String(b.part)));
+    }
+    return candidates;
+  };
+
+  const runSingleLayer = (y, h, kind, cmRows, cmCount, pattern, quota) => {
+    const family = kind === 'plate' ? 'plate' : 'brick';
+    const candidates = candidatesFor(family, h);
+    if (candidates.length === 0) return null;
+    const makeSlopeCallbacks = (layerY, layerH, isBom) => ({
+      slopeOk: (cand, x, z) => {
+        const prof = topStudProfile(cat, cand.part, cand.rot);
+        if (!prof || !prof.partialStuds) return false;
+        // 1) 斜面无凸点低侧：上方不能有被压住的占据体素（否则下一层悬空或穿进斜面）
+        for (const [dx, dz] of prof.studlessCells) {
+          for (let py = layerY + layerH; py < Math.min(Y, layerY + layerH + 3); py++) {
+            if (occ(grid, x + dx, py, z + dz)) return false;
+          }
+        }
+        // 2) 高侧顶凸点排：无 BOM 时必须全部高侧格上方有料且低侧至少有一格被表面分类判为 slope/step
+        //    （确认这确实是收窄斜面，而非空心笼拐角误放斜坡破坏上层错缝支撑）；
+        //    BOM 模式下也优先放收窄面，但顶层外露也允许消耗库存斜坡。
+        if (!isBom) {
+          for (const [dx, dz] of prof.studCells) {
+            if (!occ(grid, x + dx, layerY + layerH, z + dz)) return false;
+          }
+          let slopeSurface = false;
+          for (const [dx, dz] of prof.studlessCells) {
+            const sk = surface.columns.get(`${x + dx},${layerY},${z + dz}`);
+            if (sk === 'slope' || sk === 'step') { slopeSurface = true; break; }
+          }
+          if (!slopeSurface) return false;
+        }
+        return true;
+      },
+      slopeFitScore: (cand, x, z) => {
+        const prof = topStudProfile(cat, cand.part, cand.rot);
+        if (!prof || !prof.partialStuds) return 0;
+        let highAbove = 0;
+        for (const [dx, dz] of prof.studCells) {
+          if (occ(grid, x + dx, layerY + layerH, z + dz)) highAbove++;
+        }
+        // 高侧凸点越完整承托上层、斜坡面积越大，越优先替换普通直砖
+        return highAbove > 0 ? 180 + highAbove * 25 : (isBom ? 40 : 0);
+      },
+    });
+    const makeSnotCallback = (layerY, layerH) => ({
+      snotOk: (cand, x, z) => {
+        const offsets = sideStudOutwardOffsets(cat, cand.part, cand.rot);
+        if (!offsets) return false;
+        // 侧凸点必须朝向体素外侧空域（禁止伸入相邻已占体素，确保零 stud-intrusion）
+        for (const [dx, dz] of offsets) {
+          for (let py = layerY; py < Math.min(Y, layerY + layerH); py++) {
+            if (occ(grid, x + dx, py, z + dz)) return false;
+          }
+        }
+        return true;
+      },
+    });
+    const tiles = tileCourse(cmRows, X, Z, candidates, pattern, {
+      ...(prevSeams ? { avoidXSeams: weightedSeams(prevSeams, prevPrevSeams).xSeams, avoidZSeams: weightedSeams(prevSeams, prevPrevSeams).zSeams } : {}),
+      ...(bomBudget ? { bomBudget } : {}),
+      ...(support ? { support } : {}),
+      volumeQuota: quota,
+      spreadOrder: Boolean(bomBudget),
+      areaWeight: localOpts.areaWeight,
+      surfaceKindAt: (x, z) => surface.columns.get(`${x},${y},${z}`) || null,
+      surfaceBonus: localOpts.surfaceBonus,
+      ...makeSlopeCallbacks(y, h, Boolean(bomBudget)),
+      ...makeSnotCallback(y, h),
+      clearAbove: (x, z, w, d) => {
+        for (let dz = 0; dz < d; dz++) for (let dx = 0; dx < w; dx++) {
+          for (let py = y + h; py < Math.min(Y, y + h + 3); py++) {
+            if (occ(grid, x + dx, py, z + dz)) return false;
+          }
+        }
+        return true;
+      },
+    });
+    const fallback = courseColor(grid, y, y + h, defaultColor, surfaceWeight, voxelGrid);
+    for (const t of tiles.placements) {
+      parts.push({
+        id: `p${++partSeq}`,
+        part: t.part,
+        color: resolveColor(grid, t.x, y, y + h, t.z, t.w, t.d, fallback, surfaceWeight, voxelGrid),
+        at: [t.x, y, t.z],
+        rot: t.rot,
+        step: courseIdx,
+        status: partStatus,
+      });
+    }
+    if (tiles.placements.length > 0) {
+      prevPrevSeams = prevSeams;
+      prevSeams = collectLayerSeams(tiles.placements, cmRows, X, Z);
+      support = supportFromPlacements(tiles.placements, X, Z, cat);
+    }
+    courses.push({
+      course: courseIdx,
+      y,
+      h,
+      kind,
+      pattern,
+      partCount: tiles.placements.length,
+      cellCount: cmCount,
+      uncovered: tiles.uncovered.length,
+    });
+    return tiles;
+  };
+
+  const stockAreaForH = (h) => {
+    if (!bomBudget) return Infinity;
+    let area = 0;
+    for (const [id, qty] of bomBudget.entries()) {
+      if (!(qty > 0)) continue;
+      const e = index.get(id);
+      if (e && e.h === h) area += qty * e.area;
+    }
+    return area;
+  };
+
+  for (let ci = 0; ci < seg.courses.length; ci++) {
+    const c = seg.courses[ci];
+    const cm = courseMasks[ci];
+    if (cm.count === 0) { support = supportFromPlacements([], X, Z); prevSeams = null; prevPrevSeams = null; continue; }
+    courseIdx++;
+    const pattern = ((courseIdx % 2 === 0) !== (localOpts.flipPatterns === true)) ? 'B' : 'A';
+    const family = c.kind === 'plate' ? 'plate' : 'brick';
+    const candidates = candidatesFor(family, c.h);
+
+    // BOM 模式按「同层高（h=1/h=3）剩余库存面积 × 本层面积占比」精确分配格数额度
+    // （注意 tileCourse 里的 placedVolume 是格面积 w*d，不能直接拿体积 area*h 去比，否则砖层会超支 3 倍）。
+    const calcQuota = (h, countHere) => {
+      if (!bomBudget) return Infinity;
+      const stockH = stockAreaForH(h);
+      const needH = (h === 1 ? remainingNeedByH[1][ci] : remainingNeedByH[3][ci]) || countHere || 1;
+      return Math.max(1, Math.round(stockH * countHere / needH));
+    };
+
+    // 先按规划层高尝试铺砌；若无可用候选或该层高剩件（如 tile/jumper/过宽 wedge）在本层一件都放不下，
+    // 再触发 BOM 动态跨层高降级（支持 h=3 / h=5 / h=2 / h=1），防止 support 被清空导致上半部整段断层。
+    const primaryRes = candidates.length > 0
+      ? runSingleLayer(c.y, c.h, c.kind, cm.rows, cm.count, pattern, calcQuota(c.h, cm.count))
+      : null;
+    if (primaryRes && primaryRes.placements.length > 0) continue;
+
+    if (bomBudget) {
+      let recovered = false;
+      // 1) h=1 完全无同高候选时先试 h=3 砖（保持既有板层对齐，避免有 tile/wedge 候选但被 clearAbove 挡住时把屋顶板层错位成砖层）
+      if (!recovered && candidates.length === 0 && c.h === 1 && c.y + 3 <= Y && candidatesFor('brick', 3).length > 0) {
+        const merged3 = courseMask(grid, c.y, 3);
+        const r3 = merged3.count > 0 ? runSingleLayer(c.y, 3, 'brick', merged3.rows, merged3.count, pattern, calcQuota(3, merged3.count)) : null;
+        if (r3 && r3.placements.length > 0) {
+          while (ci + 1 < seg.courses.length && seg.courses[ci + 1].y < c.y + 3) ci++;
+          recovered = true;
+        }
+      }
+      // 2) 试 h=5 SNOT 砖（如 22885）：优先跨 5 片（若上方需对齐且有板则补 1 片凑满 6 片）
+      if (!recovered && c.y + 5 <= Y && candidatesFor('brick', 5).length > 0) {
+        const merged5 = courseMask(grid, c.y, 5);
+        const r5 = merged5.count > 0 ? runSingleLayer(c.y, 5, 'brick', merged5.rows, merged5.count, pattern, Math.max(1, Math.round(stockAreaForH(5)))) : null;
+        if (r5 && r5.placements.length > 0) {
+          let coveredTo = c.y + 5;
+          if (c.y + 6 <= Y && candidatesFor('plate', 1).length > 0) {
+            const subTop = courseMask(grid, c.y + 5, 1);
+            if (subTop.count > 0) {
+              const remHere = Math.max(1, Y - (c.y + 5));
+              const rTop = runSingleLayer(c.y + 5, 1, 'plate', subTop.rows, subTop.count, pattern === 'A' ? 'B' : 'A', Math.max(2, Math.round(stockAreaForH(1) / remHere)));
+              if (rTop && rTop.placements.length > 0) coveredTo = c.y + 6;
+            }
+          }
+          // 若 c.y+5 或 c.y+6 后紧接剩余空间（如 27..29 剩 2 片），允许继续用 h=2 登顶
+          if (coveredTo + 2 <= Y && candidatesFor('brick', 2).length > 0) {
+            const nextCourseY = seg.courses[ci + 1]?.y ?? Y;
+            if (coveredTo < nextCourseY || coveredTo + 2 === Y) {
+              const merged2 = courseMask(grid, coveredTo, 2);
+              const r2 = merged2.count > 0 ? runSingleLayer(coveredTo, 2, 'brick', merged2.rows, merged2.count, pattern === 'A' ? 'B' : 'A', Math.max(1, Math.round(stockAreaForH(2)))) : null;
+              if (r2 && r2.placements.length > 0) coveredTo += 2;
+            }
+          }
+          while (ci + 1 < seg.courses.length && seg.courses[ci + 1].y < coveredTo) ci++;
+          recovered = true;
+        }
+      }
+      // 3) 试 h=2 SNOT 砖（如 99206）：跨 2 片（必要时再补 1 片凑满 3 片）
+      if (!recovered && c.y + 2 <= Y && candidatesFor('brick', 2).length > 0) {
+        const merged2 = courseMask(grid, c.y, 2);
+        const r2 = merged2.count > 0 ? runSingleLayer(c.y, 2, 'brick', merged2.rows, merged2.count, pattern, Math.max(1, Math.round(stockAreaForH(2)))) : null;
+        if (r2 && r2.placements.length > 0) {
+          let coveredTo = c.y + 2;
+          if (c.h === 3 && c.y + 3 <= Y && candidatesFor('plate', 1).length > 0) {
+            const sub1 = courseMask(grid, c.y + 2, 1);
+            if (sub1.count > 0) {
+              const remHere = Math.max(1, Y - (c.y + 2));
+              const r1 = runSingleLayer(c.y + 2, 1, 'plate', sub1.rows, sub1.count, pattern === 'A' ? 'B' : 'A', Math.max(2, Math.round(stockAreaForH(1) / remHere)));
+              if (r1 && r1.placements.length > 0) coveredTo = c.y + 3;
+            }
+          }
+          while (ci + 1 < seg.courses.length && seg.courses[ci + 1].y < coveredTo) ci++;
+          recovered = true;
+        }
+      }
+      // 4) h=3 无砖时拆成最多 3 层板继续往上长——按剩余到顶片数均摊板件额度
+      if (!recovered && c.h === 3 && candidatesFor('plate', 1).length > 0) {
+        let anyPlaced = false;
+        const remPlatesToTop = Math.max(1, Y - c.y);
+        for (let dy = 0; dy < 3 && c.y + dy < Y; dy++) {
+          const sub = courseMask(grid, c.y + dy, 1);
+          if (sub.count === 0) break;
+          const remHere = Math.max(1, remPlatesToTop - dy);
+          const q = Math.max(2, Math.round(stockAreaForH(1) / remHere));
+          const subRes = runSingleLayer(c.y + dy, 1, 'plate', sub.rows, sub.count, (dy % 2 === 0 ? pattern : (pattern === 'A' ? 'B' : 'A')), q);
+          if (!subRes || subRes.placements.length === 0) break;
+          anyPlaced = true;
+        }
+        if (anyPlaced) recovered = true;
+      }
+      if (recovered) continue;
+    }
+
+    support = supportFromPlacements([], X, Z);
+    prevSeams = null;
+    prevPrevSeams = null;
+  }
+
+  // ── 补铺（BOM 模式）：库存还有富余时再走多轮，先按原层高补满、再用剩余 h=1 板件填补空位 ──
+  // 严格透传 `bomBudget`（零超用、零越界），同时允许剩余的 h=1 板/圆板/瓦在有支撑的空位逐片叠加，
+  // 让 BOM 守恒率在不破坏 spanOk 与零穿模的前提下尽可能接近真实库存。
+  if (bomBudget) {
+    const occupiedAt = (yPlane) => {
+      const occRows = Array.from({ length: Z }, () => new Uint8Array(X));
+      for (const p of parts) {
+        const r = partFootprint(p, cat);
+        if (!r || yPlane < r.y0 || yPlane >= r.y1) continue;
+        for (let zz = Math.max(0, r.z0); zz < Math.min(Z, r.z1); zz++) {
+          for (let xx = Math.max(0, r.x0); xx < Math.min(X, r.x1); xx++) occRows[zz][xx] = 1;
+        }
+      }
+      return occRows;
+    };
+    const occupiedSpan = (y0, y1) => {
+      const occRows = Array.from({ length: Z }, () => new Uint8Array(X));
+      for (const p of parts) {
+        const r = partFootprint(p, cat);
+        if (!r || r.y1 <= y0 || r.y0 >= y1) continue;
+        for (let zz = Math.max(0, r.z0); zz < Math.min(Z, r.z1); zz++) {
+          for (let xx = Math.max(0, r.x0); xx < Math.min(X, r.x1); xx++) occRows[zz][xx] = 1;
+        }
+      }
+      return occRows;
+    };
+    const supportAt = (yPlane) => {
+      if (yPlane === 0) return null;
+      const below = parts.filter((p) => {
+        const r = partFootprint(p, cat);
+        return r && r.y1 === yPlane;
+      });
+      return below.length
+        ? supportFromPlacements(below.map((p) => {
+          const r = partFootprint(p, cat);
+          return { part: p.part, rot: p.rot || 0, x: r.x0, z: r.z0, w: r.x1 - r.x0, d: r.z1 - r.z0 };
+        }), X, Z, cat)
+        : supportFromPlacements([], X, Z);
+    };
+    const seamsAt = (yPlane, cmRows) => {
+      const below = parts.filter((p) => {
+        const r = partFootprint(p, cat);
+        return r && r.y1 === yPlane;
+      });
+      return below.length
+        ? collectLayerSeams(below.map((p) => {
+          const r = partFootprint(p, cat);
+          return { x: r.x0, z: r.z0, w: r.x1 - r.x0, d: r.z1 - r.z0 };
+        }), cmRows, X, Z)
+        : null;
+    };
+    const backfillLayer = (y, h, family, cmRows, pat) => {
+      const cands = candidatesFor(family, h);
+      if (cands.length === 0) return 0;
+      const preCovered = occupiedSpan(y, y + h);
+      const belowSupport = supportAt(y);
+      const belowSeams = seamsAt(y, cmRows);
+      const tiles = tileCourse(cmRows, X, Z, cands, pat, {
+        ...(belowSupport ? { support: belowSupport } : {}),
+        ...(belowSeams ? { avoidXSeams: belowSeams.xSeams, avoidZSeams: belowSeams.zSeams } : {}),
+        bomBudget,
+        preCovered,
+        spreadOrder: true,
+        areaWeight: localOpts.areaWeight,
+        surfaceBonus: localOpts.surfaceBonus,
+        slopeOk: (cand, x, z) => {
+          const prof = topStudProfile(cat, cand.part, cand.rot);
+          if (!prof || !prof.partialStuds) return false;
+          for (const [dx, dz] of prof.studlessCells) {
+            for (let py = y + h; py < Math.min(Y, y + h + 3); py++) {
+              if (occ(grid, x + dx, py, z + dz)) return false;
+            }
+          }
+          return true;
+        },
+        slopeFitScore: (cand, x, z) => {
+          const prof = topStudProfile(cat, cand.part, cand.rot);
+          if (!prof || !prof.partialStuds) return 0;
+          let highAbove = 0;
+          for (const [dx, dz] of prof.studCells) if (occ(grid, x + dx, y + h, z + dz)) highAbove++;
+          return highAbove > 0 ? 180 + highAbove * 25 : 40;
+        },
+        snotOk: (cand, x, z) => {
+          const offsets = sideStudOutwardOffsets(cat, cand.part, cand.rot);
+          if (!offsets) return false;
+          for (const [dx, dz] of offsets) {
+            for (let py = y; py < Math.min(Y, y + h); py++) {
+              if (occ(grid, x + dx, py, z + dz)) return false;
+            }
+          }
+          return true;
+        },
+        clearAbove: (x, z, w, d) => {
+          for (let dz = 0; dz < d; dz++) for (let dx = 0; dx < w; dx++) {
+            for (let py = y + h; py < Math.min(Y, y + h + 3); py++) {
+              if (occ(grid, x + dx, py, z + dz)) return false;
+            }
+          }
+          return true;
+        },
+      });
+      const fallback = courseColor(grid, y, y + h, defaultColor, surfaceWeight, voxelGrid);
+      for (const t of tiles.placements) {
+        parts.push({
+          id: `p${++partSeq}`,
+          part: t.part,
+          color: resolveColor(grid, t.x, y, y + h, t.z, t.w, t.d, fallback, surfaceWeight, voxelGrid),
+          at: [t.x, y, t.z],
+          rot: t.rot,
+          step: courseIdx,
+          status: partStatus,
+        });
+      }
+      return tiles.placements.length;
+    };
+
+    for (let round = 0; round < 2; round++) {
+      let added = 0;
+      for (let ci = 0; ci < seg.courses.length; ci++) {
+        const c = seg.courses[ci];
+        const cm = courseMasks[ci];
+        if (cm.count === 0) continue;
+        const stockLeft = [...bomBudget.values()].reduce((a, b) => a + Math.max(0, b), 0);
+        if (stockLeft <= 0) break;
+        const pat = (ci % 2 === 0) ? 'B' : 'A';
+        const family = c.kind === 'plate' ? 'plate' : 'brick';
+        added += backfillLayer(c.y, c.h, family, cm.rows, pat);
+        // 仅在第 2 轮把剩余库存跨层高补位，避免每轮重复遍历所有单层子片
+        if (round === 1 && c.h === 3 && candidatesFor('plate', 1).length > 0) {
+          for (let dy = 0; dy < 3 && c.y + dy < Y; dy++) {
+            const sub = courseMask(grid, c.y + dy, 1);
+            if (sub.count === 0) continue;
+            added += backfillLayer(c.y + dy, 1, 'plate', sub.rows, dy % 2 === 0 ? pat : (pat === 'A' ? 'B' : 'A'));
+          }
+        }
+        if (round === 1 && c.h === 1 && c.y + 3 <= Y && candidatesFor('brick', 3).length > 0) {
+          const merged = courseMask(grid, c.y, 3);
+          if (merged.count > 0) {
+            added += backfillLayer(c.y, 3, 'brick', merged.rows, pat);
+          }
+        }
+      }
+      if (added === 0) break;
+    }
+  }
+
+  // 修补：重铺某一课程（保留其余课程），换指定模式；BOM 模式下使用事务预算副本，绝不超用库存
+  const retile = (curParts, y, pat, areaWeightOverride) => {
+    // `y` 可能不是课程起点（审计码点的是零件的 at[1]，可能是 3 片砖课程的中间层）。
+    const course = seg.courses.find((c) => c.y === y)
+      || seg.courses.find((c) => y >= c.y && y < c.y + c.h);
+    if (!course) return null;
+    const cm = courseMask(grid, y, course.h);
+    if (cm.count === 0) return null;
+    const kept = curParts.filter((p) => p.at[1] !== y);
+    const retileBudget = remainingBomFrom(kept, bomInitial);
+    const family = course.kind === 'plate' ? 'plate' : 'brick';
+    let candidates;
+    if (retileBudget) {
+      const baseEntries = bomFamilyCandidates(index, retileBudget, family, course.h);
+      const extra = [];
+      for (const kind of ['round', 'tile', 'jumper', 'wedge', 'snot']) extra.push(...bomFamilyCandidates(index, retileBudget, kind, course.h));
+      if (course.h === 3) {
+        extra.push(...bomFamilyCandidates(index, retileBudget, 'slope', 3));
+        extra.push(...bomFamilyCandidates(index, retileBudget, 'ridge', 3));
+      }
+      const extraCands = expandCandidates(extra).filter((cand) => {
+        const def = cat.parts[cand.part];
+        if (!def) return false;
+        if (!def.__id) def.__id = cand.part;
+        return isGridSafePart(def, cand.rot);
+      });
+      candidates = [...extraCands, ...expandCandidates(baseEntries)];
+      candidates.sort((a, b) => (b.area - a.area) || String(a.part).localeCompare(String(b.part)));
+    } else {
+      candidates = candidatesFor(family, course.h);
+    }
+    if (!candidates.length) return null;
+    const below = curParts.filter((p) => {
+      const h = cat.parts?.[p.part]?.h ?? 3;
+      return p.at[1] + h === y;
+    });
+    const belowSupport = below.length
+      ? supportFromPlacements(below.map((p) => {
+        const r = partFootprint(p, cat);
+        return { part: p.part, rot: p.rot || 0, x: r.x0, z: r.z0, w: r.x1 - r.x0, d: r.z1 - r.z0 };
+      }), X, Z, cat)
+      : (y === 0 ? null : supportFromPlacements([], X, Z));
+    const alt = tileCourse(cm.rows, X, Z, candidates, pat, {
+      ...(belowSupport ? { support: belowSupport } : {}),
+      ...(retileBudget ? { bomBudget: retileBudget } : {}),
+      areaWeight: areaWeightOverride ?? localOpts.areaWeight,
+      slopeOk: (cand, x, z) => {
+        const prof = topStudProfile(cat, cand.part, cand.rot);
+        if (!prof || !prof.partialStuds) return false;
+        for (const [dx, dz] of prof.studlessCells) {
+          for (let py = y + course.h; py < Math.min(Y, y + course.h + 3); py++) {
+            if (occ(grid, x + dx, py, z + dz)) return false;
+          }
+        }
+        return true;
+      },
+      snotOk: (cand, x, z) => {
+        const offsets = sideStudOutwardOffsets(cat, cand.part, cand.rot);
+        if (!offsets) return false;
+        for (const [dx, dz] of offsets) {
+          for (let py = y; py < Math.min(Y, y + course.h); py++) {
+            if (occ(grid, x + dx, py, z + dz)) return false;
+          }
+        }
+        return true;
+      },
+      clearAbove: (x, z, w, d) => {
+        for (let dz = 0; dz < d; dz++) for (let dx = 0; dx < w; dx++) {
+          for (let py = y + course.h; py < Math.min(Y, y + course.h + 3); py++) {
+            if (occ(grid, x + dx, py, z + dz)) return false;
+          }
+        }
+        return true;
+      },
+    });
+    const fallback = courseColor(grid, y, y + course.h, defaultColor, surfaceWeight, voxelGrid);
+    const reseated = alt.placements.map((t, i) => ({
+      id: `r${y}_${i + 1}`,
+      part: t.part,
+      color: resolveColor(grid, t.x, y, y + course.h, t.z, t.w, t.d, fallback, surfaceWeight, voxelGrid),
+      at: [t.x, y, t.z],
+      rot: t.rot,
+      step: 1,
+      status: partStatus,
+    }));
+    const combined = [...kept, ...reseated];
+    return withinBom(combined, bomInitial) ? combined : null;
+  };
+
+  const preRepairState = audit(normalizeIdsAndSteps(parts), cat, name);
+  const preRepairHist = {};
+  for (const p of parts) preRepairHist[p.part] = (preRepairHist[p.part] || 0) + 1;
+  const repaired = repairParts(parts, cat, name, {
+    retile,
+    allowedParts: bomInitial ? new Set(bomInitial.keys()) : null,
+    bomInitial,
+  });
+  let finalParts = repaired.parts;
+  let finalState = repaired.state;
+
+  if (finalState.errors.length > 0 || finalState.comps > 1) {
+    const trimmed = pruneToLargestComponent(finalParts, cat)
+      .filter((p) => !finalState.errors.some((e) => (e.parts || e.ids || []).includes(p.id)));
+    const trimmedState = audit(trimmed, cat, name);
+    if (trimmedState.total < finalState.total) {
+      finalParts = normalizeIdsAndSteps(trimmed);
+      finalState = trimmedState;
+    }
+  }
+
+  // ── SNOT 侧装通道（Track B / B1.5）──────────────────────────────────────────
+  // 只处理「正下方无料、且没有任何朝上件盖住」的悬挑体素——那批格朝上铺砌结构性铺不上。
+  // 坐标全部由 builder.place / attachSnotCladding（内部 snapPart）求解，本处不手算；
+  // 求不出零穿模解、违反 BOM 数量守恒或加了之后审计变差 → 整体回滚，并如实计入 `snotUnresolved`。
+  let snotStats = { enabled: localOpts.allowSnot !== false, attempted: 0, placed: 0, unresolved: 0, cores: 0, claddings: 0, overhangCells: 0, reasons: [] };
+  if (localOpts.allowSnot !== false) {
+    const snotBom = remainingBomFrom(finalParts, bomInitial);
+    const channel = solveSnotChannel(grid, {
+      parts: finalParts,
+      catalog: cat,
+      // 传修补完成后的精确剩余库存（从 finalParts 重算，避免与 repairParts 后的实际消耗脱节）
+      bom: snotBom,
+      partStatus,
+      defaultColor,
+      colorAt: (x, y, z) => {
+        const c = grid.colors ? grid.colors[(y * Z + z) * X + x] : -1;
+        return c >= 0 ? c : defaultColor;
+      },
+      maxIntents: localOpts.snotMaxIntents,
+      maxLayers: localOpts.snotMaxLayers,
+    });
+    snotStats = channel.stats;
+    if (channel.added.length > 0) {
+      const bomOk = withinBom(channel.parts, bomInitial);
+      const nextState = bomOk ? audit(channel.parts, cat, name) : null;
+      if (bomOk && nextState.total <= finalState.total && nextState.comps === 1 && nextState.errors.length === 0) {
+        finalParts = channel.parts;
+        finalState = nextState;
+      } else {
+        snotStats.reasons = [...(snotStats.reasons || []), bomOk ? 'fitter-audit-regression' : 'bom-overuse-rollback'];
+        snotStats.unresolved = snotStats.attempted;
+        snotStats.placed = 0;
+        snotStats.cores = 0;
+        snotStats.claddings = 0;
+      }
+    }
+  }
+
+  let bomConservation = 0;
+  if (bomInitial) {
+    const used = new Map();
+    for (const p of finalParts) used.set(p.part, (used.get(p.part) || 0) + 1);
+    let provided = 0, matched = 0;
+    for (const [k, qty] of bomInitial.entries()) { provided += qty; matched += Math.min(qty, used.get(k) || 0); }
+    bomConservation = provided > 0 ? matched / provided : 0;
+  }
+
+  const builtSpan = computeModelSpan({ parts: finalParts }, cat);
+  const targetSpan = { xStuds: X, zStuds: Z, yPlates: Y };
+  const spanGate = evaluateScaleGate({ label: 'visual-hull-span', reconstructed: builtSpan, expected: targetSpan });
+
+  return {
+    parts: finalParts,
+    courses,
+    shell,
+    grid,
+    seg,
+    phaseInfo,
+    surface,
+    finalState,
+    preRepairState,
+    preRepairHist,
+    bomConservation,
+    builtSpan,
+    targetSpan,
+    spanGate,
+    fillBefore,
+    snotStats,
+  };
+}
+
+/**
+ * 零件级精确拟合入口。
+ *
+ * @param {object} voxelGrid 雕刻体素（已含颜色）
+ * @param {object} opts
+ * @param {object} opts.catalog              合并目录
+ * @param {{xStuds:number,zStuds:number,yPlates:number}} [opts.dims]
+ * @param {object|Map|null} [opts.bom]       BOM（`null` = 无 BOM）
+ * @param {number} [opts.shellThickness]     显式指定剥壳厚度（省略则走厚度 × 过渡层阶梯回退）
+ * @param {number} [opts.keepBottomPlates=0]
+ * @param {number} [opts.thicknessMode]      显式「底部 1 片底板」提示
+ * @param {number[]} [opts.forcePlateLayers]
+ * @param {Set<string>|string[]} [opts.preferredIds] 精选目录件号（规范件挑选）
+ * @param {string} [opts.partStatus='inferred']
+ * @returns {{parts:Array<object>, model:object, courses:Array<object>, stats:object}}
+ */
+export function fitPartsAccurate(voxelGrid, opts = {}) {
+  const X = voxelGrid.xStuds;
+  const Y = voxelGrid.yPlates;
+  const Z = voxelGrid.zStuds;
+  const cat = normalizeCatalog(opts.catalog);
+  const name = opts.name || 'Visual Hull Model';
+  const defaultColor = opts.defaultColor ?? 71;
+  const partStatus = opts.partStatus || opts.status || 'inferred';
+  const surfaceWeight = Number.isFinite(Number(opts.colorSurfaceWeight)) ? Number(opts.colorSurfaceWeight) : 8;
+
+  const bomInitial = buildBomIndex(opts.bom);
+  const index = buildCatalogIndex(cat, { preferred: opts.preferredIds });
+  const shared = { cat, name, defaultColor, partStatus, surfaceWeight, index, bomInitial };
+
+  // ── 阶梯回退：结构审计不干净就换一档，直到「零错误 + 零结构审计码 + span 合规」──────
+  // 当原始体素本身已低于剥壳阈值时（shouldCarve 恒为 false），厚度 1/2/0 完全等价，只跑 [0] 避免 3 倍重复计算。
+  const fillOverall = bboxFillRatio(voxelGrid);
+  const minFillOverall = Number.isFinite(Number(opts.minFillToCarve)) ? Number(opts.minFillToCarve) : 0.5;
+  const activeShellLadder = (opts.hollow !== false && fillOverall >= minFillOverall) ? SHELL_LADDER : [0];
+  const areaWeights = bomInitial ? [undefined, -1.5] : [undefined];
+  const ladder = Number.isFinite(Number(opts.shellThickness))
+    ? [{ thickness: Math.max(0, Math.round(Number(opts.shellThickness))) }]
+    : activeShellLadder.flatMap((thickness) => [true, false].flatMap((detectTransitions) => areaWeights.map((areaWeight) => ({
+      thickness,
+      detectTransitions,
+      ...(areaWeight !== undefined ? { areaWeight } : {}),
+    }))));
+  let best = null;
+  let bestScore = Infinity;
+  const attempts = [];
+  for (const cfg of ladder) {
+    const thickness = cfg.thickness;
+    const r = fitOnce(voxelGrid, opts, cfg, shared);
+    // 结构审计（严格最高优先级：1 条审计码罚分 100 > span 50 > 守恒率 20）+ span 是硬门槛；
+    // BOM 守恒率是软目标（同为 0 错误 0 审计码时，span 合规且守恒率高者胜）。
+    const score = r.finalState.total * 10 + (r.spanGate.ok ? 0 : 50) - (r.bomConservation || 0) * 20;
+    attempts.push({
+      shellThickness: thickness,
+      detectTransitions: cfg.detectTransitions !== false,
+      parts: r.parts.length,
+      errors: r.finalState.errors.length,
+      structural: r.finalState.structural,
+      connectedComponents: r.finalState.comps,
+      spanOk: r.spanGate.ok,
+      bomConservation: +(r.bomConservation || 0).toFixed(4),
+      score,
+    });
+    if (score < bestScore) { bestScore = score; best = r; }
+    if (r.finalState.total === 0 && r.spanGate.ok) break;
+  }
+
+  const finalParts = best.parts;
+  const finalState = best.finalState;
+
+  // ── BOM 守恒 ────────────────────────────────────────────────────────────────
+  let bomStats = null;
+  let bomUsage = null;
+  if (bomInitial) {
+    const used = new Map();
+    for (const p of finalParts) used.set(p.part, (used.get(p.part) || 0) + 1);
+    let provided = 0;
+    let matched = 0;
+    let outsideBom = 0;
+    const providedObj = {};
+    const usedObj = {};
+    const remaining = {};
+    const deficits = {};
+    const surplus = {};
+    for (const [k, qty] of bomInitial.entries()) {
+      provided += qty;
+      providedObj[k] = qty;
+      const u = used.get(k) || 0;
+      usedObj[k] = u;
+      matched += Math.min(qty, u);
+      remaining[k] = Math.max(0, qty - u);
+      if (qty > u) surplus[k] = qty - u;
+      if (u > qty) deficits[k] = u - qty;
+    }
+    for (const [k, u] of used.entries()) {
+      if (!bomInitial.has(k)) { outsideBom += u; deficits[k] = u; usedObj[k] = u; }
+    }
+    bomStats = {
+      provided,
+      matched,
+      conservationRate: provided > 0 ? +(matched / provided).toFixed(4) : 1,
+      outsideBom,
+    };
+    bomUsage = {
+      provided: providedObj,
+      used: usedObj,
+      remaining,
+      deficits,
+      surplus,
+      conservationRate: bomStats.conservationRate,
+    };
+  }
+
+  const familyHistogram = {};
+  let finalBricks = 0;
+  let finalPlates = 0;
+  let finalSlopes = 0;
+  for (const p of finalParts) {
+    const def = cat.parts?.[p.part];
+    const kind = def?.kind || 'unknown';
+    familyHistogram[kind] = (familyHistogram[kind] || 0) + 1;
+    if (kind === 'slope' || kind === 'cslope') finalSlopes++;
+    else if ((def?.h ?? 3) === 1) finalPlates++;
+    else finalBricks++;
+  }
+
+  const model = {
+    meta: {
+      name,
+      front: '+z',
+      visualHull: {
+        dims: { xStuds: X, yPlates: Y, zStuds: Z },
+        totalVoxels: voxelGrid.count(),
+        fillRatio: voxelGrid.fillRatio(),
+        partAccurate: true,
+      },
+    },
+    parts: finalParts,
+  };
+
+  const stats = {
+    totalVoxels: voxelGrid.count(),
+    totalParts: finalParts.length,
+    brickCount: finalBricks,
+    plateCount: finalPlates,
+    slopeCount: finalSlopes,
+    edgeGuided: false,
+    spanInvariant: {
+      built: { xStuds: best.builtSpan.xStuds, zStuds: best.builtSpan.zStuds, yPlates: best.builtSpan.yPlates },
+      target: best.targetSpan,
+      ok: best.spanGate.ok,
+      reasons: best.spanGate.reasons,
+    },
+    ...(bomUsage ? { bomUsage } : {}),
+    partAccurate: {
+      familyHistogram,
+      hollowApplied: best.shell.removedVoxels > 0,
+      alreadyHollow: best.shell.alreadyHollow,
+      shellThickness: best.shell.shellThickness,
+      shellVoxelsBefore: best.shell.before,
+      shellVoxelsAfter: best.shell.after,
+      bboxFillBefore: best.fillBefore,
+      phaseOffset: best.phaseInfo.phase,
+      phaseReason: best.phaseInfo.reason,
+      plateLayers: best.courses.filter((c) => c.h === 1).length,
+      surfaceHistogram: best.surface.histogram,
+      shellAttempts: attempts,
+      bom: bomStats,
+      // SNOT 侧装通道（Track B / B1.5）：`snotUnresolved` 是「试了但求不出零穿模解 / 加了会变差」
+      // 而降级回朝上件的意图数——只报实测值，不拿它冒充「侧装已支持」。
+      snot: best.snotStats,
+      snotUnresolved: best.snotStats?.unresolved ?? 0,
+      audit: {
+        errors: finalState.errors.length,
+        structuralCodes: finalState.warnings.filter((w) => STRUCTURAL_CODES.has(w.code)).map((w) => ({ code: w.code, msg: String(w.msg || "").slice(0, 140), parts: (w.parts || w.ids || []).slice(0, 8) })),
+        structural: finalState.structural,
+        connectedComponents: finalState.comps,
+      },
+      preRepairFamilyHistogram: best.preRepairHist,
+      auditBeforeRepair: {
+        errors: best.preRepairState.errors.length,
+        errorCodes: [...new Set(best.preRepairState.errors.map((e) => e.code))],
+        structural: best.preRepairState.structural,
+        connectedComponents: best.preRepairState.comps,
+      },
+    },
+  };
+
+  return { parts: finalParts, model, courses: best.courses, stats };
+}
+
+export { CANONICAL_BY_SHAPE };

@@ -2,7 +2,7 @@
 
 **把自己拼的乐高实物模型（多角度照片）整理成可交互的 3D 拼装演示、爆炸图和乐高风格拼装图纸。**
 
-> **交付状态（2026-11-24）**：已完成 `brickbuild 0.3` + M1–M18 确定性工具链、37 工具 / 5 个工作流 Prompt / 3 资源的标准 MCP 服务、UI v3 单文件工作台（[dist/viewer.html](dist/viewer.html)，9,990 KB / baked parts 120）与 4,609 件多盒正交轮廓识别索引；全库 `catalog-verify` 4609/4609 核对通过，`31062-bird`（107 件）、`60239`（91 件）与 `lantern v10`（88 件）均达成完整结构/机构审计 0 error / 0 warning；顶层 1,818 项回归（修复 5 处陈旧夹具锁与材质常量后受影响 8 组 152/152 全绿）及 Tier 1–5 E2E 133/133 全通过。**尚未完成任意新实拍照片的自动精确复原验收**：真实实物逐件 BOM/连接图真值、严格隔离的 `holdout` 留出集、多档位线上 VLM 实测（`pending-live-llm-api`）与第三方盲拼物理签收仍待采集与实测；灯笼已知 GT4 分数（0.9263）属同批调参回归而非独立盲测，黄灰小飞船基线 `front_0`/`back_180` 仍待带同深度标尺的端面近照补拍。详情见 [MCP 闭环验证报告](docs/VLM-MCP-CLOSED-LOOP-REPORT-20261122.md)、[W1–W6 实施状态](docs/实施状态-S11-S16-W1-W6-20261118.md)、[第十一轮端面复测报告](docs/实拍还原-复测报告-端面边界与掩膜顶边.md)、[第二轮优化记录](docs/optimization-round2-20261112.md) 与 [交付状态](docs/交付状态.md)。
+> **交付状态（2026-12-05 实测，数字真源见 [TEST_READY.md](TEST_READY.md)）**：已完成 `brickbuild 0.3` + M1–M18 确定性工具链、**39 工具** / 5 个工作流 Prompt / 3 资源的标准 MCP 服务（含工作区路径边界守卫）、UI v3 单文件工作台（[dist/viewer.html](dist/viewer.html)，9,989 KB / baked parts 120）与 4,609 件多盒正交轮廓识别索引；全库 `catalog-verify` 4609/4609 核对通过，`31062-bird`（107 件）、`60239`（91 件）与 `lantern v10`（88 件）均达成完整结构/机构审计 0 error / 0 warning。Track B（B1 `--part-accurate` + SNOT 侧装通道与严格逐件零超用 BOM、B2.5 `photo-loop` Part F1 门禁、B3 离线 VLM v2 + 模块合成 + 诚实 pending `live-adapter`）已落地；三份冻结照片基准 `--only hash` 全部 `bench-passed`（lantern-gt `0.9025`、cottage `0.9917`、mecha `0.9762`）；`holdout` 框架 `eval-holdout.mjs` **exit 4（`holdout-not-collected`，0 字节 ledger）**——如实 pending，未采集不会变成通过。**仍未完成**任意新实拍照片的自动精确复原验收：默认 `scaffold` 的 Part+Color F1 仅 `0.00–0.15`，`--part-accurate` 无 BOM 仅 `cottage` 通过三项 Part F1 门禁（`lantern`/`mecha` 仍受实心剪影内埋与投影串色制约），真实实物逐件 BOM/连接图真值、严格隔离的 `holdout` 留出集、多档位线上 VLM 实测（`pending-live-llm-api`）与第三方盲拼物理签收仍待采集。完整实测与回归口径统一见 [TEST_READY.md](TEST_READY.md)（本轮唯一数字真源），历史参考见 [MCP 闭环验证报告](docs/VLM-MCP-CLOSED-LOOP-REPORT-20261122.md)、[W1–W6 实施状态](docs/实施状态-S11-S16-W1-W6-20261118.md) 与 [交付状态](docs/交付状态.md)。
 
 > **在线历史演示（未同步本次候选）**：
 > - **示例 1 · 林间小屋**：[3D 交互展示](https://lawrence7y.github.io/brickkit/) ｜ [乐高风格拼装图纸（`#view=book`）](https://lawrence7y.github.io/brickkit/#view=book)
@@ -51,8 +51,13 @@ BrickKit 定义了一套数据格式（`brickbuild` `0.3`，100% 向后兼容 `0
 ```bash
 npm ci                           # 按 package-lock.json 安装依赖
 node build.mjs                   # 打包 dist/viewer.html
+npm test                         # 顶层单元/回归套件（test/*.test.mjs）
+npm run test:e2e                 # Tier 1–5 E2E（test/e2e/**/*.test.mjs，串行以避免浏览器争用）
+npm run test:all                 # 先 npm test 再 test:e2e
 open dist/viewer.html            # 直接双击也可以；内嵌示例模型“林间小屋”
 ```
+
+> `npm test` 只跑顶层套件；E2E 由 `npm run test:e2e` 单独跑（glob 以双引号传入，Windows `cmd.exe` 不展开 glob，交给 Node 自己解析）。`npm run test:all` = 两者依次执行，与本节描述一致。
 
 `dist/viewer.html` 是完全自包含的单文件，可以直接发给别人或放到任何静态网站上。地址加 `#view=book` 直接打开拼装图纸。
 
@@ -96,11 +101,12 @@ node cli/brickkit.mjs render   examples/cottage.brick.json -o out/explode.png --
 | `calibrate <model> --photos photos.json --photo <照片id> --dir 照片目录` | 机位标定：单张照片按 az 0..345 × el -10..45 × 滚转 0/90/180/270 低分辨率扫描，输出 best 与 top5 及与清单标注方位角的偏差 |
 | `booklet <model> -o out.pdf` | 生成拼装图纸 PDF |
 | `edit <model> <add\|move\|remove\|set> [...] [-o out.brick.json]` | 单步增量编辑（`--id`/`--part`/`--color`/`--at`/`--on`/`--stud`），输出变更前后局部校验 `errors`/`warnings` 差异 |
-| `mcp` | 启动标准 MCP JSON-RPC 2.0 stdio 服务端（暴露 37 个结构化建模/感知/机关/追问/校验工具、5 个标准工作流 Prompt 与 3 个只读资源，详见 [`docs/VLM-RECONSTRUCTION-PLAYBOOK.md`](docs/VLM-RECONSTRUCTION-PLAYBOOK.md)） |
+| `mcp` | 启动标准 MCP JSON-RPC 2.0 stdio 服务端（暴露 39 个结构化建模/感知/机关/追问/校验/Part-F1 门禁工具、5 个标准工作流 Prompt 与 3 个只读资源，读写路径受限于工作区与系统临时目录，详见 [`docs/VLM-RECONSTRUCTION-PLAYBOOK.md`](docs/VLM-RECONSTRUCTION-PLAYBOOK.md)） |
 | `sample-color <photo> --rect x,y,w,h [--wb-rect x,y,w,h]` | 白平衡色温校正与区域取色，输出 sRGB/Lab 与 Top-3 LDraw 色号匹配 |
 | `identify <cropImage> [--wb-rect ...] [--allow-remote]` | 离线优先单零件轮廓+颜色识别（Top-K 目录匹配，远程识别默认关闭，需显式 `--allow-remote`） |
-| `scaffold --photos ... --dir ... [--bom bom.json] [--edge-guided] [--l4]` | 支持 `--bom` 零件守恒约束、`--edge-guided` 砖缝梯度切分与 `--l4` 分层拆解序列重建（`status: "confirmed"`） |
-| `eval-gt <pred.brick.json> --gt <truth.brick.json> [--equiv equiv.json]` | 逐件真值评测（Part+Color F1 / 全局刚体防作弊位姿对齐 / 连接图 F1 / 证据覆盖率 / 等价区） |
+| `scaffold --photos ... --dir ... [--bom bom.json] [--edge-guided] [--l4] [--dims WxDxH] [--aspect-xy 宽/高] [--no-visual-hull]` | 照片 → 可运行脚手架。**`--dims` 是绝对尺寸声明**：同时驱动 Visual Hull 雕刻网格与脚手架计划，回包 `visualHull.dims/dimsSource` 可直接核对，产物尺寸按声明值验收（旧实现只改计划坐标，声明 10×10×30 却搭出 4×4×15）。纯照片模式默认先诊断一遍取实测 `targetXY`，基准比例不自洽时按 `--aspect-xy` 重建基准重跑（`baseline.repass` 记录原因）。`--no-visual-hull` 是显式降级（不雕刻，退回构型模板/色带骨架，`reason: disabled-by-flag`）。另支持 `--bom` 零件守恒、`--edge-guided` 砖缝梯度切分与 `--l4` 分层拆解序列重建 |
+| `eval-gt <pred.brick.json> --gt <truth.brick.json> [--equiv equiv.json] [--photos photos.json] [--ceilings bench/fixtures/part-f1-ceilings.v1.json]` | 逐件真值评测（Part+Color F1 / Part-only F1（`partIdentity.partOnly`，`colorAgnostic` 的别名）/ 全局刚体防作弊位姿对齐 / 连接图 F1 / 证据覆盖率 / 等价区）。给了 `--ceilings` 就追加 **Part 级门禁**结论（`partF1Gate`，`required = max(下限, 比例 × 可达上界)`；**缺上界一律 `ceiling-missing` 判失败**），不通过时退出码 1 |
+| `part-reach-ceiling --truth <gt.brick.json> --occupancy <产物.brick.json> --tier B1a\|B1b\|B1c\|B2 [--model 键] [--out 夹具]` | **可达上界标定**：真值件的实体 AABB 在产物体素里被完全覆盖的比例 → Part-only / Part+Color / 连接 F1 的理论天花板（`2R/(1+R)`）。夹具 [`bench/fixtures/part-f1-ceilings.v1.json`](bench/fixtures/part-f1-ceilings.v1.json) 是 Part 门禁与 `--ceilings` 的唯一真源 |
 
 ---
 
@@ -184,6 +190,10 @@ tools/                  诊断与对账工具（convert-diagnose、structure-ban
 
 **已知限制**
 
+- **零件级还原（最严重的一条）**：`scaffold` 的轮廓与绝对尺度可以过门禁，但**零件几乎全错**——三模型实测 Part+Color F1 只有 `0.00–0.15`、Part-only F1 `0.13–0.61`（明细见 [TEST_READY.md](TEST_READY.md) §3.2）。这不是"分数低"，而是"产出件号与真值几乎不重合"：`fitHullToParts` 的候选表只有 12 种矩形 + 4 种斜坡，且 `occ >= 2` 会把空心笼填成实心块。本轮已把**可达上界**（`tools/part-reach-ceiling.mjs`）与 **Part 级门禁**（`tools/part-f1-gate.mjs`）落地，使「轮廓分高」不再能掩盖 0 Part F1；但还原本身仍未做对。
+- **颜色的独立瓶颈**：`resolvePlacementColor` 对每件在其整个实体体积上做多数票，1×1/2×2 小件的体积被相邻件颜色主导——lantern 的 Part+Color 上界因此只有 `0.128`（即使零件 100% 选对也只能对 6/88 件）。按件做表面取样是后续工作项。
+- **自动照片复原的绝对尺度**：`diff` 的 `pairWith` 会在打分前按掩膜面积比缩放渲染掩膜，因此**均匀偏小**的模型轮廓依旧重合、`overall.score` 可能过 0.6。本轮新增量纲 gate（`src/core/convert/scale-gate.js`，photo-loop `scaffold` 阶段强制比对「产物 bbox vs 声明尺寸」，默认 ±15%/体积比 0.55；`--expected-dims` 可给已知真实尺寸）专门堵这条；但 gate 只能**报出**偏差，不会把错的模型改对：灯笼实拍自动解出 `8×10×31`（实物 `10×10×36`），mecha 合成基准自动脚手架 X 只到声明的一半。这两项仍是未完成的建模质量问题。
+- **档位评测只有 1 条样本有数**：`bench-model-tiers.mjs --suite` 曾把 4 条里的 3 条做成「模型与自己比」（F1 恒为 1）。现已改为：自比在评测前就被拒，没有独立重建产物的样本标 `pending-truth-model` 且不进均值分母——因此 `meanPartOnlyF1` 目前只由 lantern 一条支撑，读数字时必须连 `evaluatedSamples` / `pendingSamples` 一起看。
 - 场景/环境光、透明件折射、印刷图案均不建模；颜色以 LDraw 色号为准。
 - 零件 × 颜色是否真实存在于某个官方套装，目前没有数据（无 Rebrickable/BrickLink 联动），因此无法自动排除「件号对但该颜色不存在」的候选。
 

@@ -83,7 +83,9 @@
         "source": "synthetic-render-of-known-model",
         "modelPath": "examples/cottage.brick.json",
         "note": "真值来自渲染前的源模型，因此件号/数量/连接都是精确的；这条真值只对合成基准成立，不能外推到真实照片。"
-      }
+      },
+      "expectedDims": { "xStuds": 8, "zStuds": 8, "yPlates": 29 },
+      "scaleReferenceNote": "synthetic-render-of-known-model:examples/cottage.brick.json（computeModelSpan 实测 8×8×29；与 bench/manifests/cottage.v1.json expectation.scale 一致）"
     },
     {
       "objectId": "mecha-synthetic-01",
@@ -164,7 +166,9 @@
         "source": "synthetic-render-of-known-model",
         "modelPath": "examples/mecha.brick.json",
         "note": "真值来自渲染前的源模型；机甲含侧装与机关，可用来报连接图级指标，但仍只对合成基准成立。"
-      }
+      },
+      "expectedDims": { "xStuds": 12, "zStuds": 6, "yPlates": 29 },
+      "scaleReferenceNote": "synthetic-render-of-known-model:examples/mecha.brick.json（computeModelSpan 实测 12×6×29；与 bench/manifests/mecha.v1.json expectation.scale 一致）"
     },
     {
       "objectId": "lantern-real-gt4",

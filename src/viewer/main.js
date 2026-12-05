@@ -26,9 +26,6 @@ function geometryStatus(id) {
     degraded: g?.degraded || '',
   };
 }
-function isSimplifiedGeometry(id) {
-  return geometryStatus(id).simplified;
-}
 import {
   loadLdrawPack, displayGeometryStatus, geometryAuditSnapshot, hasLdrawPack,
   // 全库按件真实几何（catalog/geom/<id>.bin.gz）：订阅加载完成 + 批量预取
@@ -71,6 +68,8 @@ import { createPhotoWorkbench } from './photo-ui.js';
 import { createDetailMountFactory } from './detail-mount.js';
 import { createViewerIO, SAMPLE_MODELS } from './viewer-io.js';
 import { createGeomRefresh } from './geom-refresh.js';
+// X-Ray 分级（validate code → 0..3 级）：自包含纯函数，原先内联在本文件，已抽为独立模块。
+import { XRAY_LEVEL_COLOR, xrayLevelOf, xrayGradeReport } from './xray-grade.js';
 import {
   cleanImportErrorMessage, readFavoritesSet, formatStepSubtitle, photoHasUnsyncedMask,
   shouldWarnBeforeUnload, createDraftStore,
@@ -114,47 +113,7 @@ const VIEW = [35, 26];
 //
 // 注意：下面这一段必须保持**自包含**（不引用外部变量），test/viewer-xray.test.mjs 会把
 // 两个标记之间的源码原样抽出来跑真实 validate 结果 —— 这是分级的唯一实现，测试不复制一份。
-// ---- XRAY-GRADE-BEGIN
-const XRAY_LEVEL_COLOR = { 3: 0xff0055, 2: 0xff2d20, 1: 0xff9500, 0: 0x7a8aa0 };
-const XRAY_CODE_LEVEL = new Map([
-  ['overlap', 3], ['floating', 3], ['mech-collision', 3], ['hinge-overconstrained', 3], ['stud-intrusion', 3],
-  ['seam-disconnected', 2],
-  ['vertical-through-seam', 1], ['cantilever-single-stud', 1],
-  ['collision-incomplete', 0],
-]);
-function xrayLevelOf(code) { return XRAY_CODE_LEVEL.has(code) ? XRAY_CODE_LEVEL.get(code) : null; }
-// 详情卡里的中文短名（与 validate 的中文 msg 并列展示，便于一眼分辨问题类型）
-const XRAY_CODE_ZH = {
-  overlap: '穿模', floating: '悬空', 'mech-collision': '机构互撞', 'hinge-overconstrained': '铰链过约束', 'stud-intrusion': '凸点被埋',
-  'seam-disconnected': '接缝断连', 'vertical-through-seam': '竖直通缝', 'cantilever-single-stud': '单点悬臂',
-  'collision-incomplete': '碰撞近似（未验收）',
-};
-/**
- * 把 validate 报告归集成分级结果。
- * @returns {{byPart: Map<string, {level:number, codes:Set<string>, messages:object[]}>, entries: object[],
- *            counts: {0:number,1:number,2:number,3:number}, total: number, maxLevel: number}}
- */
-function xrayGradeReport(report) {
-  const byPart = new Map(), entries = [], counts = { 0: 0, 1: 0, 2: 0, 3: 0 };
-  let total = 0, maxLevel = -1;
-  if (!report) return { byPart, entries, counts, total, maxLevel };
-  for (const [severity, list] of [['error', report.errors], ['warning', report.warnings]]) {
-    for (const f of Array.isArray(list) ? list : []) {
-      const level = xrayLevelOf(f && f.code);
-      if (level == null) continue;
-      const entry = { code: f.code, level, severity, msg: f.msg || '', parts: Array.isArray(f.parts) ? f.parts.slice() : [] };
-      entries.push(entry); counts[level]++; total++;
-      if (level > maxLevel) maxLevel = level;
-      for (const id of entry.parts) {
-        const cur = byPart.get(id);
-        if (!cur) byPart.set(id, { level, codes: new Set([entry.code]), messages: [entry] });
-        else { cur.codes.add(entry.code); cur.messages.push(entry); if (level > cur.level) cur.level = level; }
-      }
-    }
-  }
-  return { byPart, entries, counts, total, maxLevel };
-}
-// ---- XRAY-GRADE-END
+// ---- 分级实现已抽到 ./xray-grade.js（自包含纯函数，测试直接 import 该模块）----
 
 /**
  * 启动分点打点（性能归因用，**不是**占卜）。
@@ -799,7 +758,6 @@ const createDetailMount = createDetailMountFactory({
 // ══════════════════════════════════════ 视图与相机
 const camAnim = { t: 1 };
 // _corner declared at top
-const viewportRect = () => els.viewport.getBoundingClientRect();
 
 function fitDistance(dir, target, box, { maxX = 0.84, maxY = 0.84 } = {}) {
   const cam = camera.clone();
@@ -1780,10 +1738,6 @@ function motionContext() {
 }
 
 /** 关节合法性查询（装配面板锁定说明用；与 requestJointValue 同一份判据） */
-function jointLegality(jointId) {
-  try { return inspectJoint(motionContext(), jointId); } catch (e) { return { supported: false, code: 'error', reason: String(e.message || e), details: {} }; }
-}
-
 /**
  * 打开**独立**拼装图纸页（补充规范 §五）。
  *
@@ -5042,6 +4996,22 @@ function setBootStatus(text, kind = 'busy') {
 }
 
 /**
+ * 启动期守卫：舞台上是否**已经**是另一份模型。
+ *
+ * `bootReady` 是异步的，建场景前要等草稿读取与按件几何预取（最长 2.5s）。这段窗口里
+ * 外部可能已经把别的模型装进了文档——会话页的 `initSession` 会先拉到会话模型并走
+ * `loadModel → afterCommitRefresh → modelScene.load`（同步、完整）。此时再按启动时捕获的
+ * `bootModel` 建场景，会把舞台**覆盖回默认示例模型**，而且之后没有任何路径会纠正它：
+ * 实测会话页因此停在 60239（没有 `p001`），`selectPart('p001')` 找不到零件 → 信息卡保持
+ * 隐藏 → `bk:select` 发 null → 纠正表单永不出现（等待超时，且重试无用）。
+ * 所以只要舞台上已经是另一份模型，启动流程就立刻停手，把舞台留给后到的那份。
+ */
+function stageHoldsAnotherModel(model) {
+  const cur = modelScene.S.model;
+  return Boolean(cur) && cur !== model;
+}
+
+/**
  * 分批建场景。返回 Promise，全部完成后 resolve。
  * `onProgress(built, total)` 用于外壳进度显示。
  */
@@ -5050,6 +5020,8 @@ async function loadSceneProgressively(model, onProgress) {
   const batchSize = total <= 150 ? total : BOOT_BATCH;
   let from = 0;
   for (;;) {
+    // 每批之前都复查一次：让出主线程期间文档可能已被换掉（见 stageHoldsAnotherModel）。
+    if (stageHoldsAnotherModel(model)) return { done: true, aborted: true };
     const res = modelScene.load(model, { keepView: true, budget: { maxParts: batchSize, resumeFrom: from } });
     if (res && res.done === false) {
       from = res.nextIndex;
@@ -5160,7 +5132,7 @@ const bootReady = (async () => {
     if (SHOT) {
       // CLI 截图/图纸：必须同步一次建完，导出依赖完整场景
       ensureEnvironment();
-      modelScene.load(bootModel, { keepView: true });
+      if (!stageHoldsAnotherModel(bootModel)) modelScene.load(bootModel, { keepView: true });
     } else if ((bootModel.parts || []).length) {
       /**
        * **先让出一帧再开始建场景**（两种后端都要）。
@@ -5194,7 +5166,7 @@ const bootReady = (async () => {
       });
     } else {
       ensureEnvironment();
-      modelScene.load(bootModel, { keepView: true });
+      if (!stageHoldsAnotherModel(bootModel)) modelScene.load(bootModel, { keepView: true });
     }
     if (bootRestoredDraft?.parsed?.joints) {
       for (const [id, v] of Object.entries(bootRestoredDraft.parsed.joints)) {

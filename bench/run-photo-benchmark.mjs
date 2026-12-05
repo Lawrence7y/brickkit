@@ -50,7 +50,8 @@ import { fileURLToPath } from 'node:url';
 import { HASH_ALGORITHM, hashBuffer, hashFile, gitBlobHash } from './lib/blob-hash.mjs';
 import { evaluateStructuralGate, getModelGeometries, JOINT_W, runDiff } from '../src/core/diff.js';
 import { mergeCatalogParts, validate } from '../src/core/core.js';
-import { diagnoseConversion } from '../src/core/photo-convert.js';
+import { diagnoseConversion, computeModelSpan } from '../src/core/photo-convert.js';
+import { evaluateScaleGate } from '../src/core/convert/scale-gate.js';
 import { doorInterfaceReport } from '../src/core/door-interface-report.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -118,14 +119,33 @@ export const REQUIRED_BINDING_TRAILS = Object.freeze({
     'code.diff', 'code.diffProvenance', 'code.rollConsensus', 'code.externalPhotoMask', 'code.core', 'code.photoConvert', 'code.loader', 'code.ldraw', 'code.doorInterface',
     'code.viewerHtml', 'code.blobHash', 'code.runner', 'code.test', 'code.implementationDoc',
   ],
+  /**
+   * 条件槽位：只在 manifest 声明了对应判定标准时才必填。
+   *
+   * `code.scaleGate` 为什么是条件的：一份 manifest 一旦写了 `expectation.scale`（绝对尺度真值），
+   * 它就是在用 `src/core/convert/scale-gate.js` 的 ±15% / 0.55 口径判定，那这份源码就必须被指纹锁住
+   * （否则放宽阈值会让基准在「模型尺寸不对」时照样 bench-passed）。反过来，只测「绑定/锚/freeze 机制」
+   * 的最小夹具（`test/photo-benchmark*.test.mjs`、E2E 篡改夹具）没有尺度判定标准，塞一条 scaleGate
+   * 绑定只会让它们被迫造一个与本测试无关的文件。所以：**有判定标准就必填，没有就不要求**。
+   */
+  whenScaleExpected: ['code.scaleGate'],
   /** 这些前缀必须按 manifest 里的实际条目数一一对应（photos.files[i] / negatives[i].model）。 */
   indexed: ['photos.files', 'negatives'],
 });
 
+/** 某个 manifest 真正必填的固定槽位（含条件槽位）。verify 与 freeze 共用这一份推导。 */
+export function requiredFixedTrails(manifest) {
+  const conditional = manifest?.expectation?.scale
+    ? REQUIRED_BINDING_TRAILS.whenScaleExpected
+    : [];
+  return [...REQUIRED_BINDING_TRAILS.fixed, ...conditional];
+}
+
 /** 校验绑定槽位完整性；返回缺失/多余的槽位（不抛错，供 verify 与 freeze 共用）。 */
 export function checkBindingSlots(manifest) {
   const trails = new Set(collectBindings(manifest).map((b) => b.trail));
-  const missing = REQUIRED_BINDING_TRAILS.fixed.filter((t) => !trails.has(t));
+  const required = requiredFixedTrails(manifest);
+  const missing = required.filter((t) => !trails.has(t));
   const photoFiles = [...trails].filter((t) => /^photos\.files\[\d+\]$/.test(t));
   const negativeModels = [...trails].filter((t) => /^negatives\[\d+\]\.model$/.test(t));
   const expectPhotos = Array.isArray(manifest?.photos?.files) ? manifest.photos.files.length : 0;
@@ -151,7 +171,7 @@ export function checkBindingSlots(manifest) {
   }
   return {
     ok: problems.length === 0,
-    expected: REQUIRED_BINDING_TRAILS.fixed.length + Math.max(expectPhotos, minPhotos) + Math.max(expectNegatives, 1),
+    expected: required.length + Math.max(expectPhotos, minPhotos) + Math.max(expectNegatives, 1),
     actual: trails.size,
     problems,
   };
@@ -206,6 +226,26 @@ export function validateManifestShape(m) {
   // 校验必须为 true**：要么按要求保持 true，要么改 schema 删除该字段；不允许存在「写了但不生效」。
   if (m.expectation?.diff?.requireGate !== true) {
     bad('expectation.diff.requireGate 必须显式为 true（门禁由 runner 的 gate.passed 断言强制执行）');
+  }
+  // 绝对尺度真值（scale gate）：`expectation.scale` 登记「这份模型实测应该是多大」，让 runner 能在
+  // `validate.positive` 里独立核一次尺寸——否则「模型被换成均匀偏小的版本」仍能拿高分（diff 的面积归一掩盖尺寸）。
+  //
+  // 这里**只校验形状、不强制存在**：`validateManifestShape` 同时服务于 freeze 的临时夹具
+  // （`test/photo-benchmark*.test.mjs` / E2E 的篡改夹具，它们只关心「绑定/锚」的机制，不该被迫
+  // 造一份尺度真值）。「三份真实基准都必须有 expectation.scale」由
+  // `test/photo-benchmark.test.mjs` 逐份断言——判定标准（含 scale 真值）本身还受
+  // `expectationDigest` + 外部锚保护，改它必须显式重冻。
+  const scaleExp = m.expectation?.scale;
+  if (scaleExp !== undefined) {
+    if (!scaleExp || typeof scaleExp !== 'object') bad('expectation.scale 必须是对象（{expected:{xStuds,zStuds,yPlates}, tolerance, minVolumeRatio}）');
+    const scaleExpected = scaleExp.expected;
+    if (!scaleExpected || typeof scaleExpected !== 'object') bad('expectation.scale.expected 缺失（{xStuds,zStuds,yPlates}）');
+    for (const k of ['xStuds', 'zStuds', 'yPlates']) {
+      if (!Number.isFinite(scaleExpected[k]) || scaleExpected[k] < 2) bad(`expectation.scale.expected.${k} 必须是 ≥2 的数字`);
+    }
+    for (const k of ['tolerance', 'minVolumeRatio']) {
+      if (scaleExp[k] !== undefined && (!Number.isFinite(scaleExp[k]) || scaleExp[k] < 0)) bad(`expectation.scale.${k} 必须是非负数字`);
+    }
   }
   if (!Array.isArray(m.negatives) || !m.negatives.length) bad('negatives 不能为空');
   for (const n of m.negatives) {
@@ -1024,6 +1064,29 @@ async function main(argv) {
       const res = assertValidate(s, env.model, env.cat, exp, { photos: env.photos, doorReport: env.doorReport, label: 'v10.' });
       s.metrics = { errors: res.errors, warnings: res.warnings, parts: res.parts, flags: exp.flags };
       fs.writeFileSync(path.join(runDir, 'validate.v10.json'), `${JSON.stringify({ ok: res.ok, errors: res.report.errors, warnings: res.report.warnings, stats: res.report.stats }, null, 2)}\n`);
+
+      // ---- 绝对尺度验收（scale gate）----
+      // `bench-passed` 不等于 `scale-passed`：diff 会按掩膜面积比归一，均匀偏小的模型照样能拿高分。
+      // 这里用**模型几何 bbox**（computeModelSpan）对 manifest 登记的真值尺寸独立核一次，
+      // 不经过任何面积归一，也不复用 diff 的任何中间量。
+      const scaleExp = manifest.expectation.scale;
+      if (scaleExp?.expected) {
+        const span = computeModelSpan(env.model, env.cat);
+        const scale = evaluateScaleGate({
+          label: 'bench-model-scale',
+          reconstructed: { xStuds: span.xStuds, zStuds: span.zStuds, yPlates: span.yPlates },
+          expected: scaleExp.expected,
+          ...(Number.isFinite(scaleExp.tolerance) ? { tolerance: scaleExp.tolerance } : {}),
+          ...(Number.isFinite(scaleExp.minVolumeRatio) ? { minVolumeRatio: scaleExp.minVolumeRatio } : {}),
+        });
+        s.metrics.scale = {
+          built: { xStuds: span.xStuds, zStuds: span.zStuds, yPlates: span.yPlates },
+          expected: scaleExp.expected,
+          ok: scale.ok, volumeRatio: scale.volumeRatio, reasons: scale.reasons,
+        };
+        push(s, 'scale.ok', scale.ok === true, true, scale);
+        fs.writeFileSync(path.join(runDir, 'scale.v10.json'), `${JSON.stringify(scale, null, 2)}\n`);
+      }
     });
     log(`validate.positive ${stage.status}（${stage.elapsedSec}s）`);
     if (stage.status !== 'passed') { exitCode = EXIT.ASSERT; exitLabel = 'bench-assert-failed'; }

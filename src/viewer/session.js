@@ -109,7 +109,9 @@ async function api(path, options) {
     S.lastError = { at: new Date().toISOString(), path, ...describeError(body, `请求失败（HTTP ${r.status}）`) };
     return { ok: false, httpStatus: r.status, body: body || {}, ...describeError(body, `请求失败（HTTP ${r.status}）`) };
   }
-  S.lastError = null;
+  // 成功的旁路请求不能清掉模型载入错误。模型解析失败后，状态/纠正/照片刷新仍会继续，
+  // 这些请求成功不代表页面已经重新载入当前模型。只有同一路径恢复成功时才清除对应错误。
+  if (S.lastError?.path === path) S.lastError = null;
   return { ok: true, httpStatus: r.status, body: body || {} };
 }
 
@@ -892,32 +894,53 @@ function renderAll(model) {
 
 // ------------------------------------------------------------------ 数据拉取
 
-async function pullSnapshotBody(body) {
-  if (!body || body.ok === false) return;
+// 并发刷新（SSE hello/update/photo/correction + 手动「刷新会话」+ 上传完成）会同时发起同一批
+// 请求，而**响应到达顺序不保证**：先发起的旧响应可能后到，把刚写好的新状态回退成旧值。
+// 服务端轮询只在「有变化」时才广播，所以回退之后不会再有人纠正它——表现为
+// `#sl-refresh-msg` 里的提示（如「当前显示的状态对应旧版模型」「模型文件不是合法 JSON」）
+// 被清空后再也不出现，等待只能超时，重试也无用。
+// 口径：按「后发起者胜」丢弃过期响应；只在更新的结果已经落地时才丢，不会白丢一次成功。
+let snapshotSeq = 0, snapshotApplied = 0;
+function applySnapshotBody(body, seq) {
+  if (!body || body.ok === false) return false;
+  if (seq < snapshotApplied) return false;      // 更新的快照已落地，这份是过期响应
+  snapshotApplied = seq;
   S.info = body;
   S.session = body.session || S.session;
   S.version = Number.isFinite(body.version) ? body.version : S.version;
   S.photos = Array.isArray(body.photos) ? body.photos : [];
   S.tasks = Array.isArray(body.tasks) ? body.tasks : [];
   S.artifacts = Array.isArray(body.artifacts) ? body.artifacts : [];
-}
-
-async function pullInfo() {
-  const r = await api('/api/info');
-  if (!r.ok) return false;
-  await pullSnapshotBody(r.body);
   return true;
 }
 
+async function pullSnapshotBody(body) {
+  applySnapshotBody(body, ++snapshotSeq);
+}
+
+async function pullInfo() {
+  const seq = ++snapshotSeq;
+  const r = await api('/api/info');
+  if (!r.ok) return false;
+  return applySnapshotBody(r.body, seq);
+}
+
+let statusSeq = 0, statusApplied = 0;
 async function pullStatus() {
+  const seq = ++statusSeq;
   const r = await api('/api/status');
+  if (seq < statusApplied) return;              // 更新的 status 已落地，这份是过期响应
+  statusApplied = seq;
   S.status = r.ok ? (r.body || {}) : {};
   if (r.ok) S.status._meta = r.body?._meta || null;
 }
 
+let correctionsSeq = 0, correctionsApplied = 0;
 async function pullCorrections() {
+  const seq = ++correctionsSeq;
   const r = await api('/api/corrections');
-  if (!r.ok) return;
+  if (!r.ok || seq < correctionsApplied) return; // 更新的纠正列表已落地，这份是过期响应
+  correctionsApplied = seq;
   S.corrections = Array.isArray(r.body.corrections) ? r.body.corrections : [];
   if (r.body.summary) S.info.corrections = r.body.summary;
 }
@@ -1209,6 +1232,7 @@ export async function initSession() {
   renderAll();
   wirePanel();
   connectEvents();
+  startModelVerify();
   window.addEventListener('bk:photos', (e) => {
     // 所有导入入口（状态条 / 文件选择器 / 画面拖放 / 清单）都在 loadPhotos 顶层记录原始文件；
     // 这里只负责：能上传就上传，不能上传就明确说明原因。
@@ -1322,7 +1346,10 @@ function connectEvents() {
     const prevVersion = S.version;
     await pullSnapshotBody(data);
     await Promise.all([pullStatus(), pullCorrections()]);
-    if (data.reason === 'model') {
+    const snapshotModelSha = typeof data.modelVersion?.sha === 'string' ? data.modelVersion.sha : null;
+    const modelChanged = data.reason === 'model'
+      || (snapshotModelSha !== null && snapshotModelSha !== S.pageModelSha);
+    if (modelChanged) {
       const ok = await pullModel('model');
       if (ok === false) { S.version = prevVersion; renderAll(null); }
     } else renderAll();
@@ -1334,6 +1361,32 @@ function connectEvents() {
     // EventSource 会自己按 retry 重连；这里只如实提示「可能过期」，不假装自愈
     setConnection('down');
   });
+}
+
+/**
+ * SSE 兜底复核（低频，只在模型版本对不上时才动手）。
+ *
+ * 服务端的 `store.snapshot()`（/api/info 与广播快照都走它）内部会先 `refresh()`，把磁盘上的
+ * 变化**吃掉**；轮询 tick 随后再 `refresh()` 就看不到变化，于是**再也不会广播 update**。
+ * 实测：会话模型被写坏后页面全程收不到任何 update，`S.info` 永远停在旧快照，
+ * `#sl-reload-model` 与「模型文件不是合法 JSON」提示永不出现——等待只能超时，重试也无用。
+ *
+ * 这里用一次低频 `/api/info` 复核补上这个洞：只有当服务端模型 sha 与页面已载入的那份
+ * 不一致时才重拉模型；其余情况不写任何状态、不重渲染，行为与原来完全一致。
+ */
+let verifyTimer = null;
+function startModelVerify(intervalMs = 4000) {
+  if (verifyTimer || typeof setInterval !== 'function') return;
+  verifyTimer = setInterval(async () => {
+    if (!S.active || (typeof document !== 'undefined' && document.hidden)) return;
+    const shaBefore = S.info?.modelVersion?.sha ?? null;
+    if (!(await pullInfo())) return;
+    const shaNow = S.info?.modelVersion?.sha ?? null;
+    if (!shaNow || shaNow === shaBefore || shaNow === S.pageModelSha) return;
+    const prevVersion = S.version;
+    const ok = await pullModel('model');
+    if (ok === false) { S.version = prevVersion; renderAll(null); }
+  }, intervalMs);
 }
 
 function setConnection(state) {

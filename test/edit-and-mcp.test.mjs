@@ -150,11 +150,12 @@ test('W2.2: brickkit mcp real stdio child process handshake, tools/resources & f
     // 2. List tools & verify full required tool coverage
     const tList = await client.request('tools/list');
     const names = new Set(tList.result.tools.map((t) => t.name));
+    assert.equal(tList.result.tools.length, 39);
     for (const reqTool of [
       'catalog_search', 'colors_list', 'studs_inspect', 'snap_compute', 'candidates_enumerate',
       'photo_plan', 'photo_init', 'check_photos', 'photo_slice', 'sample_color', 'identify_part', 'convert_diagnose',
       'scaffold_generate', 'model_edit', 'actions_apply', 'auto_step',
-      'model_validate', 'observations_check', 'plan_check', 'diff_run', 'calibrate_pose', 'optimize_run',
+      'model_validate', 'part_f1_gate', 'observations_propose_parts', 'observations_check', 'plan_check', 'diff_run', 'calibrate_pose', 'optimize_run',
       'export_bundle',
     ]) {
       assert.ok(names.has(reqTool), `missing MCP tool: ${reqTool}`);
@@ -178,6 +179,27 @@ test('W2.2: brickkit mcp real stdio child process handshake, tools/resources & f
     const catRes = await client.request('tools/call', { name: 'catalog_search', arguments: { query: '2x4', limit: 10 } });
     assert.equal(catRes.result.structuredContent.ok, true);
     assert.ok(catRes.result.structuredContent.parts.some((p) => (p.part || p.partId) === '3001'));
+
+    const gateRes = await client.request('tools/call', {
+      name: 'part_f1_gate',
+      arguments: { gtReport: {}, ceilings: {} },
+    });
+    assert.equal(gateRes.result.structuredContent.ok, false);
+    assert.equal(gateRes.result.structuredContent.code, 'ceiling-missing');
+
+    const proposalRes = await client.request('tools/call', {
+      name: 'observations_propose_parts',
+      arguments: {
+        observations: {
+          format: 'brickbuild-observations',
+          version: '2.0',
+          photos: [{ id: 'p1' }],
+          inventory: [{ feature: 'round', part: ['3941'], color: 4, count: [1, 1], evidence: ['p1'] }],
+        },
+      },
+    });
+    assert.equal(proposalRes.result.structuredContent.ok, true);
+    assert.ok(proposalRes.result.structuredContent.proposals.some((proposal) => proposal.part === '3941'));
 
     const modelPath = path.join(tmpDir, 'mcp-tower.brick.json');
     fs.writeFileSync(modelPath, JSON.stringify({
@@ -240,6 +262,20 @@ test('W2.2: brickkit mcp real stdio child process handshake, tools/resources & f
     });
     assert.equal(initRes.result.structuredContent.ok, true);
 
+    const scaffoldRes = await client.request('tools/call', {
+      name: 'scaffold_generate',
+      arguments: {
+        photosPath: path.join(tmpDir, 'photos.json'),
+        dir: photoDir,
+        modelPath,
+        outPath: path.join(tmpDir, 'gen-mcp.mjs'),
+        noVisualHull: true,
+        partAccurate: true,
+      },
+    });
+    assert.equal(scaffoldRes.result.structuredContent.ok, true);
+    assert.equal(scaffoldRes.result.structuredContent.partAccurate.enabled, true);
+
     const diagRes = await client.request('tools/call', {
       name: 'convert_diagnose',
       arguments: { modelPath, photosPath: path.join(tmpDir, 'photos.json'), dir: photoDir, noRender: true },
@@ -276,6 +312,87 @@ test('W2.2: brickkit mcp real stdio child process handshake, tools/resources & f
     client.sendRaw('{not valid json}\n');
     const parseErr = await parseErrPromise;
     assert.equal(parseErr.error.code, -32700);
+
+    // 6. Path boundary guard: reject reading/writing outside workspace & os.tmpdir()
+    const outsideAbs = process.platform === 'win32' ? 'C:/Windows/win.ini' : '/etc/hosts';
+    const travRead = await client.request('tools/call', {
+      name: 'observations_propose_parts',
+      arguments: { observationsPath: outsideAbs },
+    });
+    assert.equal(travRead.result.isError, true);
+    assert.match(travRead.result.structuredContent.error, /路径越界/);
+
+    const travRel = await client.request('tools/call', {
+      name: 'observations_propose_parts',
+      arguments: { observationsPath: '../../outside-brickkit-secret.json' },
+    });
+    assert.equal(travRel.result.isError, true);
+    assert.match(travRel.result.structuredContent.error, /路径越界/);
+
+    const travWrite = await client.request('tools/call', {
+      name: 'scaffold_generate',
+      arguments: {
+        photosPath: path.join(tmpDir, 'photos.json'),
+        dir: photoDir,
+        modelPath,
+        outPath: '../../outside-brickkit-escape.mjs',
+        noVisualHull: true,
+      },
+    });
+    assert.equal(travWrite.result.isError, true);
+    assert.match(travWrite.result.structuredContent.error, /路径越界/);
+
+    // 7. Photoset member file path boundary guard (absolute & relative traversal in check_photos / calibrate_pose)
+    const travCheckAbs = await client.request('tools/call', {
+      name: 'check_photos',
+      arguments: {
+        dir: photoDir,
+        photoSet: { format: 'brickphotos', version: '0.1', photos: [{ id: 'evil_abs', file: outsideAbs, azimuth: 0, elevation: 15 }] },
+      },
+    });
+    assert.equal(travCheckAbs.result.isError, true);
+    assert.match(travCheckAbs.result.structuredContent.error, /路径越界/);
+
+    const travCheckRel = await client.request('tools/call', {
+      name: 'check_photos',
+      arguments: {
+        dir: ROOT,
+        photoSet: { format: 'brickphotos', version: '0.1', photos: [{ id: 'evil_rel', file: '../../outside-brickkit.png', azimuth: 0, elevation: 15 }] },
+      },
+    });
+    assert.equal(travCheckRel.result.isError, true);
+    assert.match(travCheckRel.result.structuredContent.error, /路径越界/);
+
+    const evilPhotosPath = path.join(tmpDir, 'evil-photos.json');
+    fs.writeFileSync(evilPhotosPath, JSON.stringify({
+      format: 'brickphotos', version: '0.1',
+      photos: [{ id: 'evil_cal', file: outsideAbs, azimuth: 0, elevation: 15 }],
+    }, null, 2));
+    const travCal = await client.request('tools/call', {
+      name: 'calibrate_pose',
+      arguments: { modelPath, photosPath: evilPhotosPath, photoId: 'evil_cal', dir: photoDir, noBrowser: true },
+    });
+    assert.equal(travCal.result.isError, true);
+    assert.match(travCal.result.structuredContent.error, /路径越界/);
+
+    // 8. diff_run malicious photo id traversal (must be rejected before runDiff writes <outDir>/<id>.png)
+    const evilRowIdPhotosPath = path.join(tmpDir, 'evil-rowid-photos.json');
+    fs.writeFileSync(evilRowIdPhotosPath, JSON.stringify({
+      format: 'brickphotos', version: '0.1',
+      photos: [{ id: '../../../../../../Windows/win.ini', file: 'front.png', azimuth: 0, elevation: 15 }],
+    }, null, 2));
+    const travDiffId = await client.request('tools/call', {
+      name: 'diff_run',
+      arguments: {
+        modelPath,
+        photosPath: evilRowIdPhotosPath,
+        dir: photoDir,
+        outDir: path.join(tmpDir, 'diff-out'),
+        noBrowser: true,
+      },
+    });
+    assert.equal(travDiffId.result.isError, true);
+    assert.match(travDiffId.result.structuredContent.error, /路径越界/);
   } finally {
     await client.close();
     fs.rmSync(tmpDir, { recursive: true, force: true });

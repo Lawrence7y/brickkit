@@ -42,6 +42,23 @@ const isPlainObject = (v) => Boolean(v) && typeof v === 'object' && !Array.isArr
 const isNonEmptyString = (v) => typeof v === 'string' && v.trim() !== '';
 const isFiniteNumber = (v) => typeof v === 'number' && Number.isFinite(v);
 
+/** `expectedDims` 的三轴字段名（与 src/core/convert/scale-gate.js 的 AXES 同口径）。 */
+export const EXPECTED_DIMS_AXES = Object.freeze(['xStuds', 'zStuds', 'yPlates']);
+
+/**
+ * `expectedDims` 的**严格**形状判定：三轴都必须是「数值且 > 0」。
+ *
+ * 为什么不用 `normalizeDims` 一个函数包办：那个函数为了让 CLI / 照片反解这类来源可用，
+ * 内部会 `Number(v)`，于是 `"10"` 也会被接受。清单是**长期的真值台账**，字符串尺寸是录入错误
+ * （人工/脚本拼接、导出再导入时类型漂移），必须当场报 error，不能靠类型转换把它洗成合法值。
+ *
+ * @returns {boolean} true 表示三轴齐全、都是正数
+ */
+export function isValidExpectedDims(dims) {
+  if (!isPlainObject(dims)) return false;
+  return EXPECTED_DIMS_AXES.every((key) => isFiniteNumber(dims[key]) && dims[key] > 0);
+}
+
 const describe = (v) => {
   if (v === null) return 'null';
   if (v === undefined) return '缺失';
@@ -170,6 +187,17 @@ export function validateDataset(manifest) {
       }
     }
 
+    // 绝对尺度锚（可选）：只做「形状是否可被 scale gate 消费」的校验，不猜尺寸。
+    // 缺失是允许的（真值对象可能尚未量尺），但一旦写了就必须三轴齐全且 > 0——
+    // 半截锚点会让 evaluateScaleGate 静默 skipped，被读成「尺度没问题」。
+    // 「有没有写明来源」不在这里升级成 warning（那会改变既有清单的 warnings 集合），
+    // 由 summarizeScaleAnchors 的 provenance 字段如实标出。
+    if (object.expectedDims !== undefined && object.expectedDims !== null) {
+      if (!isValidExpectedDims(object.expectedDims)) {
+        err('expected-dims-invalid', `${op}.expectedDims 必须是 {xStuds,zStuds,yPlates} 且每轴为正数（收到 ${describe(object.expectedDims)}）`, `${op}.expectedDims`);
+      }
+    }
+
     // 合成基准冒充真实照片：扫 truth.source / note / familyId 三个字段里的「实拍」字样
     if (object.sourceType === 'synthetic-render') {
       const probes = [
@@ -216,6 +244,16 @@ export function validateDataset(manifest) {
 
         if (photo.sha256 !== undefined && photo.sha256 !== null && !SHA256_RE.test(String(photo.sha256))) {
           err('photo-sha256-invalid', `${pp}.sha256 必须是 64 位十六进制串（收到 ${describe(photo.sha256)}）`, `${pp}.sha256`);
+        }
+
+        // 诚实告警（不是 error：缺字段不阻断登记，但结论强度会因此下降，必须显式说出来）：
+        //   · 缺 kind → 「这张照片是否参与打分/姿态判定」不明确，下游只能猜默认值；
+        //   · 缺 sha256 → 跨 split 的同图泄漏检查（duplicate-photo-hash-across-splits）对这张图失效。
+        if (!isNonEmptyString(photo.kind)) {
+          warn('photo-kind-missing', `${pp}（${photoIdOf(photo)}）缺少 kind：是否参与打分/姿态判定将不明确`, `${pp}.kind`);
+        }
+        if (photo.sha256 === undefined || photo.sha256 === null || photo.sha256 === '') {
+          warn('leakage-check-weakened', `${pp}（${photoIdOf(photo)}）缺少 sha256：跨 split 图片泄漏检查对这张图失效`, `${pp}.sha256`);
         }
 
         if (photo.split !== undefined && !SPLITS.includes(photo.split)) {

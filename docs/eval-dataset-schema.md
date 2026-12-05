@@ -3,9 +3,12 @@
 本文件定义 PRD S03 的评测数据协议：一条清单描述「一组用于评测的实物/合成样本」，明确样本来源、
 所属集合（开发 dev / 留出 holdout）、照片机位、掩膜审查状态与真值等级。
 
-- 代码实现：[`src/core/optimize/dataset.js`](../src/core/optimize/dataset.js)
+- 代码实现：[`src/core/optimize/dataset.js`](../src/core/optimize/dataset.js)（清单校验）与
+  [`src/core/optimize/holdout.js`](../src/core/optimize/holdout.js)（holdout 方案、readiness、evaluationView、跨基准泄漏）
 - 校验工具：[`tools/eval-dataset.mjs`](../tools/eval-dataset.mjs)
+- 一次性留出评估：[`tools/eval-holdout.mjs`](../tools/eval-holdout.mjs)（协议见 [holdout-run-protocol.md](holdout-run-protocol.md)）
 - 默认开发夹具：[`bench/fixtures/dataset.dev.v1.json`](../bench/fixtures/dataset.dev.v1.json)
+- 诚实 pending 方案夹具：[`bench/fixtures/holdout.plan.v1.json`](../bench/fixtures/holdout.plan.v1.json)
 - 人工采集流程：[`eval-dataset-collection-checklist.md`](eval-dataset-collection-checklist.md)
 
 清单是**纯数据判定**的唯一输入：本模块不读图片文件、不联网、不抛异常，全部返回结构化结果。
@@ -16,6 +19,8 @@ node tools/eval-dataset.mjs bench/fixtures/dataset.dev.v1.json --strict      # �
 node tools/eval-dataset.mjs bench/fixtures/dataset.dev.v1.json --json        # 只出 JSON
 node tools/eval-dataset.mjs bench/fixtures/dataset.dev.v1.json \
   --optimizer-view lantern-real-gt4 --split dev                              # 优化器实际能看到什么
+node tools/eval-dataset.mjs bench/fixtures/dataset.dev.v1.json \
+  --holdout-status bench/fixtures/holdout.plan.v1.json --report out/ds.json  # holdout 就绪判定 + 落盘报告
 node tools/eval-dataset.mjs                                                  # 打印用法，退出码 2
 ```
 
@@ -41,6 +46,8 @@ node tools/eval-dataset.mjs                                                  # �
 | `note` | string | 否 | 该对象的自由说明。**合成渲染对象的 note 里不能出现 `real-photo` / `real photo` / `实拍` 字样**（会被判冒充，见 §5）。 |
 | `photos` | array | 是 | 非空照片数组（`photos-empty`）。 |
 | `truth` | object | 是 | 真值登记，见 §3。**即使没有真值也必须显式写出** `{ "level": "none", "source": "无逐件真值（待采集）" }`。 |
+| `expectedDims` | object | 否 | 绝对尺度锚 `{ "xStuds": 10, "zStuds": 10, "yPlates": 36 }`：三轴必须是**数值且 > 0**，否则 `expected-dims-invalid`。见 §3.4。 |
+| `scaleReferenceNote` | string | 否 | 尺寸来源说明（标尺同框照 / 真值模型 / 人工测量的记录）。不填不阻断，但 `summarizeScaleAnchors` 会把该对象的 `provenance` 标成 `undocumented`。 |
 
 ## 3. 照片字段（`photos[]`）与真值（`truth`）
 
@@ -83,6 +90,29 @@ node tools/eval-dataset.mjs                                                  # �
 | `physical-build` | 人工实际按图纸拼搭验证过。 | 外观 + 逐件 + 连接 + 实物可拼性（步骤、机关行程、稳定性）。 |
 
 等级是**单调增强**的：高等级包含低等级能力。`none` 的样本只能报过程指标，不许拿外观分数冒充质量结论。
+
+### 3.4 尺寸锚（`expectedDims` / `scaleReferenceNote`）
+
+```json
+"expectedDims": { "xStuds": 10, "zStuds": 10, "yPlates": 36 },
+"scaleReferenceNote": "1×2 标尺同框照 + 人工核验（lantern_gt_top_ortho 同深度并排）"
+```
+
+- **用途**：喂给量纲验收（`evaluateScaleGate`，逐轴 ±15% + 体积比 0.55，见
+  [`src/core/convert/scale-gate.js`](../src/core/convert/scale-gate.js)）。`diff` 打分前会按掩膜面积比
+  缩放，均匀偏小的模型照样高分，因此绝对尺度必须由独立锚点判定。
+- **形状是严格的**：三轴必须是**数值**且 `> 0`。`"10"` 这类字符串会被 `expected-dims-invalid` 拒绝——
+  清单是长期真值台账，类型漂移属于录入错误，不能靠 `Number()` 悄悄洗掉。
+- **不进 `optimizerView`**：尺度真值对优化器不可见（否则等于把答案长度也告诉它）。只在
+  `evaluationView`（holdout，持 oneShot 凭据）与 photo-loop `--dataset --object-id` 的**输入侧**
+  被读取，用于验收而不是调参。
+- **合成对象可从绑定模型推导**，但必须在 `scaleReferenceNote` 里点名来源（默认夹具写的是
+  `synthetic-render-of-known-model:examples/cottage.brick.json`）。这两个值必须与冻结基准
+  `bench/manifests/*.v1.json` 的 `expectation.scale.expected` 一致，不能各写一份。
+- **真实对象只有在存在标尺同框照或人工测量记录时才填**。仓库当前的 `lantern-real-gt4`
+  **故意不填**：它的 4 张 GT 照片没有同框 1×2 标尺，凭印象填 `10×10×36` 会把未核验尺寸写成真值。
+- **缺锚不是失败**：`evaluateScaleBundle` 返回 `available:false` 并带 `note`「本次未执行量纲验收」。
+  但任何「尺度已通过」的结论都不许在没有锚时给出。
 
 ## 4. 四类来源（`sourceType`）与「不能互相冒充」
 
@@ -129,6 +159,7 @@ node tools/eval-dataset.mjs                                                  # �
 | `truth-level-invalid` | 缺 `truth`，或 `truth.level` 不在 `TRUTH_LEVELS` 内。 |
 | `truth-source-missing` | 缺 `truth.source`（含「无真值」时也必须写）。 |
 | `synthetic-labeled-real-photo` | 合成对象出现「实拍」字样（见 §4）。 |
+| `expected-dims-invalid` | 写了 `expectedDims` 但不是「三轴齐全、都是数值且 > 0」（见 §3.4）。半截锚点会让 scale gate 静默 `skipped`，被读成「尺度没问题」。 |
 
 ### 5.2 不阻断但必须报的 warning
 
@@ -137,6 +168,8 @@ node tools/eval-dataset.mjs                                                  # �
 | `mask-not-reviewed` | `maskReviewed !== true` 且 `kind ∈ {exterior, bottom, detail, manual}`。 | 掩膜脏（背景杂物、主体框贴边）会让 IoU 静静崩掉，把「掩膜没审」变成「模型不行」。 |
 | `holdout-without-truth` | 留出对象 `truth.level === 'none'`。 | 留出集至少要有外观指标，否则无法判断是否过拟合。 |
 | `dev-holdout-same-family` | 同一 `familyId` 同时出现在 dev 与 holdout。 | 这就是泄漏（同 `family-split-leak`，但泄漏检查在 CLI 里单独计数）。 |
+| `photo-kind-missing` | 照片缺 `kind`（或为空串）。 | 「这张图是否参与打分 / 是否定义整机姿态」变成不确定，下游只能猜默认值。 |
+| `leakage-check-weakened` | 照片缺 `sha256`（或为空串）。 | `duplicate-photo-hash-across-splits` 对这张图失效：同一张图换个文件名就能跨集合，泄漏检查被静默弱化。 |
 
 `stats = { objects, photos, bySplit, bySourceType }`，其中 `bySplit` / `bySourceType` 形如
 `{ dev: { objects, photos }, ... }`：对象按对象级分组计，照片按**有效**分组计（照片级覆盖优先）。
@@ -211,15 +244,114 @@ summarizeCoverage(manifest) → { bySourceType, bySplit, byTruthLevel, objects, 
 3. 留出集没采集就写「留出集待采集」，不要在 dev 里挑几个样本临时改标 holdout——那会同时踩
    `family-split-leak` 与 `dev-holdout-same-family`。
 
-## 9. 当前状态（2026-11-17）
+## 9. 当前状态（2026-12-03）
 
 `bench/fixtures/dataset.dev.v1.json` 登记 3 个对象 / 14 张照片，全部 dev：
 
-| objectId | sourceType | 照片 | truth.level | 备注 |
-|---|---|---|---|---|
-| `cottage-synthetic-01` | synthetic-render | 5 | part-bom | 渲染自分辨率已知模型 `examples/cottage.brick.json` |
-| `mecha-synthetic-01` | synthetic-render | 5 | part-bom | 同上，`examples/mecha.brick.json` |
-| `lantern-real-gt4` | real-photo | 4 | appearance-only | 真实照片，**无逐件真值**，掩膜未逐张人工确认（故报 `mask-not-reviewed`） |
+| objectId | sourceType | 照片 | truth.level | expectedDims | 备注 |
+|---|---|---|---|---|---|
+| `cottage-synthetic-01` | synthetic-render | 5 | part-bom | `8×8×29` | 渲染自 `examples/cottage.brick.json`；锚与 `bench/manifests/cottage.v1.json` 一致 |
+| `mecha-synthetic-01` | synthetic-render | 5 | part-bom | `12×6×29` | 同上，`examples/mecha.brick.json` |
+| `lantern-real-gt4` | real-photo | 4 | appearance-only | **未填（缺标尺证据）** | 真实照片，**无逐件真值**，掩膜未逐张人工确认（故报 `mask-not-reviewed`） |
 
 已知缺项（`summarizeCoverage` 实测输出）：无 holdout 对象、无 `real-manual` 对象、无 `physical-build` 真值、
 真实实拍无逐件真值。这些是待采集项，见 [采集清单](eval-dataset-collection-checklist.md)。
+
+`bench/fixtures/holdout.plan.v1.json` 是**空 families 的 declared 方案**，`bench/fixtures/holdout.run.v1.ledger.jsonl`
+是**空 ledger**：这两个文件的存在只证明协议可以跑，不证明采集过任何留出数据。
+
+## 10. 留出方案（`brickkit-holdout-plan/1`）
+
+留出集的「计划」与「已采集数据」是两个不同的东西，不能混在一份清单里：
+
+- **dataset/1** 负责**已经拍到的**对象（`objects` 必填，不能为空）。
+- **holdout plan** 负责**计划采集**的 family，不修改 dataset 的必填约束。
+
+若不给方案一个合法形式，唯一的替代就是伪造一条 holdout 对象（改 `split`、抄 dev 的照片），
+那正是本框架要禁止的事。因此独立 schema：
+
+```json
+{
+  "schema": "brickkit-holdout-plan/1",
+  "id": "holdout.plan.v1",
+  "status": "declared",
+  "families": [
+    {
+      "familyId": "family-id",
+      "plannedObjectIds": ["object-id"],
+      "plannedSourceType": "real-photo",
+      "plannedTruthLevel": "part-bom",
+      "sealedBy": "collector-id",
+      "sealedAt": "2026-12-03T00:00:00Z",
+      "note": "尚未采集"
+    }
+  ]
+}
+```
+
+| 字段 | 必填 | 说明 |
+|---|---|---|
+| `schema` | 是 | 固定 `brickkit-holdout-plan/1`，否则 `holdout-plan-schema-unsupported`。 |
+| `status` | 是 | `declared`（已规划未采集）/ `collected`（已采集）。其它值报 `holdout-plan-status-invalid`。 |
+| `families` | 是 | 数组。**未采集时用 `[]`**，这是合法的诚实 pending 形式，不是「漏写」。 |
+| `families[].familyId` | 是 | 留出消耗单位。同一实物的全部照片/模型共用它。全局唯一（`holdout-plan-family-duplicate`）。 |
+| `families[].plannedObjectIds` | 是 | 非空字符串数组，跨 family 唯一（`holdout-plan-object-duplicate`）。 |
+| `families[].plannedSourceType` | 是 | 必须是 `SOURCE_TYPES` 之一。 |
+| `families[].plannedTruthLevel` | 是 | 必须是 `TRUTH_LEVELS` 之一。 |
+| `families[].sealedBy` / `sealedAt` | 是 | 谁在什么时候封存了这批数据（`holdout-plan-seal-missing`）。没有封存记录就没法证明「采集后没人提前看过」。 |
+
+### 10.1 `holdoutReadiness(manifest, plan)`
+
+```js
+holdoutReadiness(manifest, plan) → {
+  state: 'absent' | 'declared' | 'collected' | 'invalid',
+  verdict: 'holdout-not-collected' | 'holdout-ready',
+  families, holdoutObjects, holdoutObjectIds, plannedObjectIds, planStatus,
+  scaleAnchors, scoringCapabilities: { appearance, perPart, connectionGraph, physicalBuild, scale },
+  reasons, errors,
+}
+```
+
+**`verdict === 'holdout-ready'` 只在 `state === 'collected'` 时给出**，而 `state === 'collected'` 需要：
+
+1. plan 自身合法（§10 的全部必填项）；
+2. plan `status === 'collected'`；
+3. dataset 里**至少有一个** `split === 'holdout'` 的对象；
+4. dataset 里每一个 holdout 对象都在 `plannedObjectIds` 里（否则 `holdout-object-not-planned:<id>`）；
+5. plan 里每一个 `plannedObjectIds` 都在 dataset 里真实存在（否则 `holdout-planned-object-missing:<id>`）；
+6. plan 里每个 `familyId` **都没有**出现在 dev（否则 `holdout-plan-family-in-dev:<id>`）；
+7. dataset 自身没有分组泄漏（`detectGroupLeakage`）。
+
+上述任一条不满足 → `state: 'invalid'`。**注意 `invalid` 不是降级成 `declared`**：那会伪装成
+「还在正常待采集」，掩盖「有人把字段改了想蒙过去」这一事实。
+
+`reasons` 是机器可读的键（`<code>:<id>` 形式为主），可以直接进测试断言。
+
+### 10.2 `evaluationView(manifest, { objectId, attestation })`
+
+holdout 对象的**唯一**消费入口，与 `optimizerView` 对称：
+
+| 条件 | 结果 |
+|---|---|
+| 对象不存在 | `{ ok: false, reasons: ['object-not-found'] }` |
+| 对象 `split !== 'holdout'` | `{ ok: false, reasons: ['not-holdout'] }` |
+| 缺凭据 / `attestation.oneShot !== true` / `runId` 非空字符串以外 | `{ ok: false, reasons: ['attestation-required'] }` |
+| 全部满足 | `{ ok: true, runId, photos, truth, expectedDims }` |
+
+返回的 `photos` 是**完整照片条目**（含 `file` / `kind` / 机位），`truth` 是**完整真值**（含 `modelPath`）。
+这是与 `optimizerView` 的唯一实质差异，由凭据把关：没有 oneShot 凭据就拿不到，也不给「降级视图」。
+
+### 10.3 `linkBenchManifest(manifest, benchManifest)`
+
+```js
+linkBenchManifest(manifest, benchManifest) → { ok, leaks: [{ code, target }] }
+```
+
+| code | 判定 |
+|---|---|
+| `holdout-photo-in-bench` | holdout 对象的照片 `file` 出现在 bench manifest 的 `photos.files[].path` / `photos.manifest.path`。 |
+| `holdout-model-in-bench` | holdout 对象的 `truth.modelPath` 出现在 bench manifest 的 `model.path` / `gt.path` / `truth.path`。 |
+
+路径比较前统一 `\` → `/` 并去掉 `./` 前缀。一旦留出照片进了冻结基准，那份基准的**每一次公开运行**
+都在泄漏答案——所以这是评估开始前就必须拦住的阻断项。
+

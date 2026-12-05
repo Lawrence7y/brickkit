@@ -19,6 +19,8 @@
 | 闭环编排器 | `node tools/photo-loop.mjs <会话id> <阶段>` | 阶段机 `inspect → [scaffold] → validate → diagnose → diff → revise → export`，run/status 落盘 `work/<id>/runs/`（`docs/photo-loop-implementation.md`） |
 | 会话任务执行器 | `tools/photo-loop-executors.mjs`（session-serve 默认注入） | 固定 7 个任务 kind；契约见 `docs/photo-session-api.md` |
 | 基准 runner | `node bench/run-photo-benchmark.mjs` + `bench/manifests/lantern-gt.v1.json` | 基准口径见 `docs/photo-benchmark-implementation.md`；**分数解读必须先读 §2-2** |
+| 一次性留出评估 | `node tools/eval-holdout.mjs --dataset <ds> --plan <plan>` | 协议见 `docs/holdout-run-protocol.md`；未采集只能 exit 4 `holdout-not-collected` |
+| 清单校验 / 就绪判定 | `node tools/eval-dataset.mjs <ds> [--strict] [--holdout-status <plan>]` | 字段见 `docs/eval-dataset-schema.md` |
 
 ---
 
@@ -34,6 +36,13 @@
 
 - 灯笼 GT 4 张（`examples/lantern-photos-gt/`）与 symmetric 10 张为**同一批拍摄**，且参与了 v9→v10 的模型迭代与 diff 验收；「照片未参与调参」**不可认定**（`docs/development-photo-benchmark-inventory.md` §限制 1）。
 - 因此在这些照片上得到的任何分数（含基准 runner 输出、`overall.score`、`structuralGate` 结论）只能证明**对已知照片集的迭代收敛**，不是盲测 / 泛化成绩。不得使用「盲测通过」类表述。
+- **「盲测」在仓库里有一条唯一且可机器判定的出口**：`node tools/eval-holdout.mjs`（协议见
+  [holdout-run-protocol.md](holdout-run-protocol.md)）。它要求一份 `status: "collected"` 的 holdout 方案 +
+  独立留出清单 + 一次性 `--run-id`，并会在泄漏/已消费时直接拒绝。当前仓库的留出集**尚未采集**，
+  因此 `eval-holdout` 只能 exit 4 `holdout-not-collected` —— 任何「盲测通过」的说法在没有
+  `blind-test-passed` 报告前都不成立。
+- 三层结论必须分开写：`bench-passed`（冻结基准未退化）/ `scale-passed`（尺寸与真值锚一致）/
+  `blind-test-passed`（一次性留出评估达标）。三者互不替代。
 
 ### 2.3 未做实物复拼
 
@@ -63,3 +72,6 @@
 | 浏览器异常路径验收清单 | `docs/photo-loop-user-flow-checks.md` |
 | 照片来源与独立性盘点 | `docs/development-photo-benchmark-inventory.md` |
 | 基准指纹与 runner 口径 | `docs/photo-benchmark-implementation.md` |
+| 一次性留出盲测协议（plan / ledger / evaluationView / exit 码） | `docs/holdout-run-protocol.md` |
+| 评测清单字段（含 `expectedDims` / `scaleReferenceNote`） | `docs/eval-dataset-schema.md` |
+| 评测数据人工采集清单 | `docs/eval-dataset-collection-checklist.md` |

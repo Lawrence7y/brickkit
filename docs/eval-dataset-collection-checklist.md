@@ -145,6 +145,21 @@
    有 error 或泄漏必须当场修，**不要**为了过闸门放宽字段（例如把 `split` 改回 dev）。
 6. **提交时同时说明**：新增了哪些 objectId、属于哪个 familyId、进了哪个集合、真值等级是什么。
 
+### 5.1 每条待采集项写到哪个文件
+
+采集产出的东西分四类存放，**不要混**（混了就会出现「改了 plan 以为采集完了」）：
+
+| 采集内容 | 写入文件 | 字段 | 可机器验证的闸门 |
+|---|---|---|---|
+| familyId / 计划对象 id / 来源类型 / 真值等级 / 封存人 / 封存时间 | `bench/fixtures/holdout.plan.v1.json`（或新建 `holdout.plan.v2.json`） | `families[].familyId` / `plannedObjectIds` / `plannedSourceType` / `plannedTruthLevel` / `sealedBy` / `sealedAt`，以及顶层 `status` | `node tools/eval-dataset.mjs <ds> --holdout-status <plan>` → `readiness.state` / `verdict` |
+| objectId / photos / truth（件号、连接、modelPath） | **独立的** holdout 清单（如 `bench/fixtures/dataset.holdout.v1.json`），或 dev 清单里新增 dev 对象 | dataset/1 的对象字段 | `validateDataset` + `detectGroupLeakage` |
+| 绝对尺度（标尺同框照 / 真值模型实测） | **同一份** dataset 的对象上 | `expectedDims` + `scaleReferenceNote` | `validateDataset`（形状）+ `evaluateScaleGate`（逐轴 ±15% / 体积比 0.55） |
+| 一次性评估的结果与消耗记录 | `bench/fixtures/holdout.run.v1.ledger.jsonl`（append-only） | `runId` / `familyIds` / `verdict` / `rubricDigest` / `modelDigest` | `tools/eval-holdout.mjs` 的消费检查（同 runId / family 二次运行 exit 2） |
+| 每次评估的完整报告 | `out/holdout-report.json`（或 `--report` 指定路径） | `verdict` / `readiness` / `scaleAnchors` / `results` | 报告 `verdict=holdout-not-collected` 时**不得**含任何分数 |
+
+`bench/fixtures/holdout.run.v1.ledger.jsonl` 由 `tools/eval-holdout.mjs` 追加写入，**人工不得编辑**：
+它的全部价值在于「一行 = 一次已完成的评估」，手改等于伪造盲测记录。
+
 ## 6. 哪些内容不能「先当留出、后拿来调参」
 
 以下任何一项被优化器/调参过程看过，**这个样本就不能再当留出**：
@@ -168,11 +183,17 @@
 
 - [ ] **真实实拍 + 逐件真值**：现有 `lantern-real-gt4` 只有 4 张照片、`appearance-only`；需补 BOM、连接图、拼搭步骤，
       并在真的拼过一遍后升到 `physical-build`。
-- [ ] **留出集（holdout）**：当前 0 个 holdout 对象。需要至少一整个 familyId 从采集起就封存，采集者以外的角色不参与调参。
+- [ ] **留出集（holdout）**：当前 0 个 holdout 对象，`bench/fixtures/holdout.plan.v1.json` 是空 `families` 的
+      `declared` 方案，`bench/fixtures/holdout.run.v1.ledger.jsonl` 是空账本——两个文件只证明协议可跑，
+      **不证明采集过任何留出数据**。需要至少一整个 familyId 从采集起就封存，采集者以外的角色不参与调参；
+      采集后按 §5.1 写 plan（`status: collected`）+ 独立 holdout 清单，再跑 `node tools/eval-holdout.mjs`。
+- [ ] **留出集的绝对尺度锚**：留出对象要能判 `scale-passed` 就必须有 `expectedDims`（同框 1×2 标尺照或人工测量）；
+      没有锚时 `evaluationView` 返回 `expectedDims: null`，评估脚本会标 `expected-dims-missing` 而不是假装通过。
 - [ ] **`physical-build` 级真值**：当前 0 个。需要人工按图纸实际拼搭验证的样本。
 - [ ] **`real-manual` 样本**：当前 0 个。需要真实说明书页作为输入的样本。
 - [ ] **掩膜逐张审核**：现有真实实拍 4 张全部 `maskReviewed: false`，需按 §3 逐张确认并留审核记录。
-- [ ] **尺度参考物**：现有真实实拍未同框放 1×2 标尺，补拍时同框。
+- [ ] **尺度参考物**：现有真实实拍未同框放 1×2 标尺，补拍时同框。补到之后才在对象上写
+      `expectedDims` + `scaleReferenceNote`（当前 `lantern-real-gt4` 故意留空，见 §5.1）。
 - [ ] **机关/拆解照片**：现有真实实拍只有外观，无 `exploded` / `detail` 角色照片。
 - [ ] **`examples/31062-bird.brick.json` 实物手册重核（pending）**：2026-11-18 复核确认该模型 `errors: 0`，保留 3 条既定警告：
       `stud-intrusion`×2（`p002`/`p006` 踝夹板压在 `p001`/`p005` 顶凸点，受整数格约束无法靠微调坐标修复，见 `examples/README.md`）与 `vertical-through-seam`×1（`z=1.5` 胸前 `+z` SNOT 层界面，缺 `31062_book3of3_p25` 原始照片前不编造跨接修改）。需补充 31062 原版分步实拍与手册页后复核。

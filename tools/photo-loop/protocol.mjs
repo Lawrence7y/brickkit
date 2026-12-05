@@ -46,6 +46,98 @@ export const STRUCTURAL_CODES = Object.freeze([
 /** diff 双门槛（与 cli/brickkit.mjs 的退出码口径一致，不另立阈值）。 */
 export const DIFF_THRESHOLD = 0.6;
 
+/** Part F1 运行摘要的三个可观测值（顺序稳定；`gate` 是判定，不是观测）。 */
+export const PART_F1_FIELDS = Object.freeze(['partOnlyF1', 'partColorF1', 'connF1']);
+
+/**
+ * Part F1 运行摘要的**兼容读取口径**（Track B / B2.5）。
+ *
+ * 三条必须守住的语义：
+ *
+ * 1) **缺字段一律读作 `null`**，不推断成 `0`、也不推断成通过。
+ *    旧 `run.json` / `status.json`（B2.5 之前）根本没有 `partF1` 字段，若把「没有结论」读成 0，
+ *    `part-only-low` 会把每一个历史会话判红；若读成「通过」，零件级门禁就等于不存在。
+ * 2) 观测值只认**有效数值**；`null` / `''` / 布尔 / NaN 一律视为缺失（与 `part-f1-gate` 的 `num()` 同口径），
+ *    不得让 `Number(null) === 0` 把「没测」洗成「测出 0」。
+ * 3) `gate.ok` 只有**显式布尔**才算判定结论；缺失时保留 `null`，由调用方 fail-closed。
+ *    这样才能区分「没有门禁」「门禁通过」「门禁不可判」三种情况。
+ *
+ * @param {object|null|undefined} raw `diagnose.partF1`（或整份 partF1 摘要）
+ * @returns {{partOnlyF1:number|null, partColorF1:number|null, connF1:number|null, gate:object|null, binding?:object, truthPath?:string}|null}
+ */
+export function normalizePartF1(raw) {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  const num = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : null);
+  const observed = raw.observed && typeof raw.observed === 'object' && !Array.isArray(raw.observed) ? raw.observed : {};
+  const partOnlyF1 = num(raw.partOnlyF1) ?? num(observed.partOnlyF1);
+  const partColorF1 = num(raw.partColorF1) ?? num(observed.partColorF1);
+  const connF1 = num(raw.connF1) ?? num(observed.connF1);
+  const g = raw.gate && typeof raw.gate === 'object' && !Array.isArray(raw.gate) ? raw.gate : null;
+  // 「三个观测值全缺 + 没有判定」等于没有结论：读作 null，而不是一个空壳对象。
+  if (partOnlyF1 === null && partColorF1 === null && connF1 === null && !g) return null;
+  const gate = g ? {
+    ok: typeof g.ok === 'boolean' ? g.ok : null,
+    code: typeof g.code === 'string' && g.code ? g.code : null,
+    reasons: Array.isArray(g.reasons) ? g.reasons.map((r) => String(r)) : [],
+    ...(g.required && typeof g.required === 'object' ? { required: { ...g.required } } : {}),
+  } : null;
+  return {
+    partOnlyF1,
+    partColorF1,
+    connF1,
+    gate,
+    ...(raw.binding && typeof raw.binding === 'object' && !Array.isArray(raw.binding) ? { binding: { ...raw.binding } } : {}),
+    ...(typeof raw.truthPath === 'string' && raw.truthPath ? { truthPath: raw.truthPath } : {}),
+    ...(typeof raw.measuredAt === 'string' && raw.measuredAt ? { measuredAt: raw.measuredAt } : {}),
+  };
+}
+
+/**
+ * 从一条 run 记录里读 Part F1 结论（`summary.diagnose.partF1`，兼容 `summary.partF1`）。
+ * 没有该字段的旧记录 → `null`（兼容口径见 `normalizePartF1`）。
+ */
+export function readRunPartF1(run) {
+  const raw = run?.summary?.diagnose?.partF1 ?? run?.summary?.partF1 ?? null;
+  return normalizePartF1(raw);
+}
+
+/**
+ * 当前**声明的** Part F1 真值/上界绑定（只做路径归一，不读文件内容、不算指标）。
+ *
+ * 存在的意义：diagnose run 的复用指纹（`stageInputs` → `stageParamsDigest`）只含 `render`，
+ * 因为 `tools/photo-loop.mjs` 是冻结门面（导出 73 / ≤650 行）。所以「同一个模型 + 同一份清单
+ * 但换了真值/上界」时诊断 run 会被当成 reused，拿旧绑定的结论给新绑定作证。
+ * 把「本次声明的绑定」单独归一出来，读取方（`gates.readBoundPartF1`）即可判断记录是否过期。
+ *
+ * @returns {null|{truth:string, truthFile:string, ceilings:string|null, model:string|null}}
+ */
+export function expectedPartF1Binding(ctx) {
+  const opts = ctx?.opts ?? {};
+  const nested = opts.partF1 && typeof opts.partF1 === 'object' && !Array.isArray(opts.partF1) ? opts.partF1 : {};
+  const pickStr = (...vals) => vals.find((v) => typeof v === 'string' && v.trim()) || null;
+  const truthRaw = pickStr(opts.truth, opts.gt, opts.truthModel, opts.gtModel, opts.partF1Truth, nested.truth, nested.gt, ctx?.truthFile);
+  if (!truthRaw) return null;
+  const root = ctx?.repoRoot || REPO_ROOT;
+  const abs = (p) => (path.isAbsolute(p) ? p : path.resolve(root, p));
+  let ceilings = null;
+  for (const v of [opts.ceilings, opts.partF1Ceilings, nested.ceilings, ctx?.ceilings]) {
+    if (typeof v === 'string' && v.trim()) { ceilings = relPosix(root, abs(v)); break; }
+    if (v && typeof v === 'object') { ceilings = 'inline'; break; }
+  }
+  if (!ceilings) {
+    const sessionFixture = ctx?.loopDir ? path.join(ctx.loopDir, 'part-f1-ceilings.json') : null;
+    if (sessionFixture && existsFile(sessionFixture)) ceilings = relPosix(root, sessionFixture);
+  }
+  return {
+    truth: relPosix(root, abs(truthRaw)),
+    truthFile: abs(truthRaw),
+    ceilings,
+    model: typeof opts.partF1Model === 'string' && opts.partF1Model
+      ? opts.partF1Model
+      : (typeof nested.model === 'string' && nested.model ? nested.model : null),
+  };
+}
+
 /** 参与「整机姿态」判定的照片 kind：只有它们缺 roll 才算机位未标定。
  *  `detail`（细节特写）与 `manual`（说明书页）不定义模型姿态，只登记不阻断。
  *
@@ -127,11 +219,15 @@ export const COMMANDS = Object.freeze({
       ...(bom ? ['--bom', typeof bom === 'string' ? bom : JSON.stringify(bom)] : []),
     ],
   }),
-  scaffold: ({ photos, dir, model, script, modelOut, archetype, dimsBase, dims, whiteRescue }) => ({
+  scaffold: ({ photos, dir, model, script, modelOut, archetype, dimsBase, dims, aspectXY, whiteRescue }) => ({
     file: process.execPath,
     args: [
       CLI, 'scaffold', '--photos', photos, '--dir', dir,
-      ...(model ? ['-m', model] : (dims ? ['--dims', dims] : [])),
+      // `--dims` 与 `-m` 相互独立：旧实现写成 `model ? ['-m', model] : dims ? ['--dims', dims] : []`，
+      // 于是带参考模型时显式 --dims 被默默丢掉，绝对尺度完全不受控。
+      ...(model ? ['-m', model] : []),
+      ...(dims ? ['--dims', dims] : []),
+      ...(aspectXY != null ? ['--aspect-xy', String(aspectXY)] : []),
       '-o', script, '--model-out', modelOut, '--bands', '5',
       // 构型识别与绝对尺度必须与会话任务参数一致（纯照片模式下没有 --dims 就由基准格数反解，
       // 不再硬编码 10x10x30——那会把任意实物都强行定成同一尺寸）。
@@ -531,7 +627,27 @@ export function createLoopContext({
   photos = null, photoDir = null, opts = {}, log = null, runner = runFixed, calibrate = null, revision = null,
 } = {}) {
   const layout = resolveLoopPaths({ repoRoot, workRoot, sessionId, sessionDir });
-  const manifestFile = photos ? path.resolve(photos) : layout.manifestFile;
+  // 清单来源：`--photos` 可以直接指向仓库里的样例清单（如 examples/lantern.photos.gt.json）。
+  // 但 photo-loop 的 inspect/calibrate 会把结果**写回 ctx.manifestFile**——若那个路径就是
+  // 仓库样例本身，一次 `inspect --calibrate` 或 `--init` 就会把样例改掉（实测踩过：
+  // examples/lantern.photos.gt.json 的 4 张实测 roll 被 photo-init 抹成 null）。
+  //
+  // 因此：外部清单先**复制进会话**（loop/photos.json）再当工作副本用。
+  // 这样所有写操作只落在会话目录，仓库里的样例保持只读。
+  // 已经是会话内路径（或显式给了 sessionDir 的工作副本）时不复制，避免自我覆盖。
+  const externalManifest = photos ? path.resolve(photos) : null;
+  const sessionManifest = layout.manifestFile;
+  let manifestFile = externalManifest || sessionManifest;
+  if (externalManifest && externalManifest !== path.resolve(sessionManifest)) {
+    try {
+      fs.mkdirSync(path.dirname(sessionManifest), { recursive: true });
+      fs.copyFileSync(externalManifest, sessionManifest);
+      manifestFile = sessionManifest;
+    } catch {
+      // 复制失败（只读分区等）时退回原路径：宁可让写操作失败，也不要静默改源。
+      manifestFile = externalManifest;
+    }
+  }
   const photosDir = photoDir ? path.resolve(photoDir) : layout.photosDir;
   return {
     ...layout,

@@ -12,6 +12,14 @@
 `bench/run-photo-benchmark.mjs --manifest bench/manifests/lantern-gt.v1.json` 把「灯笼 v10 × 4 张 GT 实拍」从**人工记录的分数**变成**一条带绑定、带防真空、带负样本的可复跑门禁**；
 任何一个输入/代码/配置字节变化都会飘成 `exit 2`，必须有人显式 `--freeze --reason` 承接，**判定标准永远不能顺带被刷新**。
 
+**三层结论不许互相冒充**（详见 [holdout-run-protocol.md](holdout-run-protocol.md) §1）：
+
+> `bench-passed` 只证明冻结基准未退化；`scale-passed` 证明产物尺寸与真值锚一致；`blind-test-passed` 只由一次性 holdout 评估产生。
+
+同一轮里三者可以各不相同。`diff` 打分会按掩膜面积比缩放渲染掩膜，**均匀偏小的模型照样过 0.6**，
+所以「基准分数高」既不等于尺寸对，也不等于在没见过的实物上还原正确。当前仓库的 holdout 尚未采集，
+`node tools/eval-holdout.mjs` 只能 exit 4（`holdout-not-collected`），**不存在**任何 `blind-test-passed` 结论。
+
 ---
 
 ## 1. 文件与职责
@@ -106,7 +114,7 @@ node -e "逐条比对 catalog/ldraw/manifest.json 的 files[*].sha256 与磁盘"
 
 对应修复：
 
-- **仓内一致性锚（**不是**独立外部锚：与 manifest 同目录、可写，且整个 `bench/` 目前未被 git 跟踪；能挡住「手改期望忘同步 digest」，挡不住「同步重算 digest + 重写锚」这类同仓有意篡改）** `bench/manifests/lantern-gt.v1.expectation.sha256`（`expectationAnchorPath()` / `readExpectationAnchor()` / `writeExpectationAnchor()`，`bench/run-photo-benchmark.mjs:587-610`）。锚存在时，`manifest.expectationDigest`、复算值、锚三者必须全相等；任何一侧不符都 exit 2 / freeze 拒绝。`manifest 曾冻结过但缺 digest` 也拒绝（锚不能替代 manifest 里的记录）。`--only hash` 新增 `expectationAnchor` 断言。唯一改写锚的入口是 `--freeze --accept-expectation-change`（同时要 `--reason`）。
+- **仓内一致性锚（**不是**独立外部锚：与 manifest 同目录、可写；能挡住「手改期望忘同步 digest」，挡不住「同步重算 digest + 重写锚」这类同仓有意篡改）** `bench/manifests/lantern-gt.v1.expectation.sha256`（`expectationAnchorPath()` / `readExpectationAnchor()` / `writeExpectationAnchor()`，`bench/run-photo-benchmark.mjs:587-610`）。锚存在时，`manifest.expectationDigest`、复算值、锚三者必须全相等；任何一侧不符都 exit 2 / freeze 拒绝。`manifest 曾冻结过但缺 digest` 也拒绝（锚不能替代 manifest 里的记录）。`--only hash` 新增 `expectationAnchor` 断言。唯一改写锚的入口是 `--freeze --accept-expectation-change`（同时要 `--reason`）。
 - **先算后写**：`runFreeze` 先在内存算完全部 `changes`，命中输入类（trail 或路径落在 `examples/ catalog/ work/ assets/ out/`）就**在写盘前抛错**；输入类绑定永不回写。`isInputBinding()`（`:731`）是这条判据的唯一实现。
 - 空 blob（首次冻结 / 新 manifest）仍允许引导式登记，不算「输入漂移」。
 

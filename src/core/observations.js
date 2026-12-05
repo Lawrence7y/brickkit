@@ -9,6 +9,7 @@
 import { bom } from './core.js';
 import { evaluateStructuralGate } from './diff.js';
 import { modelFingerprint } from './diff-provenance.js';
+import { validateObservationSet } from './convert/vlm/observation-schema.js';
 
 export const OBS_FORMAT = 'brickbuild-observations';   // 观察清单格式标识（obsSet.format）
 
@@ -34,11 +35,19 @@ export function checkObservations(obsSet, model, cat, opts = {}) {
   if (!obsSet || obsSet.format !== OBS_FORMAT) {   // 格式不对：清单结构不可信，不再做其余检查
     return { ok: false, errors: [{ code: 'obs-format', msg: `观察清单 format 应为 "${OBS_FORMAT}"，收到 ${obsSet?.format ?? '(缺失)'}` }], warnings, stats: { inventory: 0 } };
   }
+  const schema = validateObservationSet(obsSet);
+  const isV2 = schema.version >= 2 || /^2(?:\.|$)/.test(String(obsSet.version ?? ''));
+  if (isV2) {
+    errors.push(...schema.errors);
+    warnings.push(...schema.warnings);
+  }
   const photos = new Set(asArray(obsSet.photos).map((p) => p.id).filter(Boolean));
   const rows = bom(model || {}, cat);              // [{ part, color, qty }]：按 (零件×颜色) 聚合
   const qtyOf = new Map(rows.map((r) => [key(r.part, r.color), r.qty]));
   const covered = new Set();
-  let matched = 0, countWarnings = 0, missing = 0, evidenceWarnings = 0, poisonedHypotheses = 0;
+  let matched = 0, countWarnings = 0, missing = 0;
+  let evidenceWarnings = isV2 ? schema.warnings.filter((warning) => warning.code === 'obs-evidence-unknown').length : 0;
+  let poisonedHypotheses = 0;
 
   // 新报告必须先核对模型版本；旧报告仍兼容，但不声称拥有输入绑定。
   const diff = opts.diffReport;
@@ -81,7 +90,7 @@ export function checkObservations(obsSet, model, cat, opts = {}) {
       } else matched++;
     }
     for (const e of asArray(item.evidence)) {
-      if (photos.size > 0 && !photos.has(e)) {
+      if (!isV2 && photos.size > 0 && !photos.has(e)) {
         evidenceWarnings++;
         warnings.push({ code: 'obs-evidence', msg: `「${feature}」引用的照片 ${e} 不在观察清单 photos 里`, feature, photo: e });
       }

@@ -223,6 +223,9 @@ export async function runOptimize({
   const bindingsNow = currentBindings(ctx);
 
   // —— 1. 优化快照：内容绑定模型/照片/掩膜/机位/尺度/库存/目录/策略/算法 ——
+  // `scale` 是**绝对尺度锚点**（不是本次量出来的尺寸）：调用方用 `--expected-dims` 声明了真实尺寸时，
+  // 它进快照 digest；候选把模型改小（例如把 10 格宽换成 8 格）就会让 `scaleDigest` 失配，
+  // `invalidateEvidence` 据此报 `scale-mismatch`，旧证据不能给改小后的模型继续作证。
   const snapshot = buildOptimizationSnapshot({
     model,
     modelSha: bindingsNow.modelSha,
@@ -233,6 +236,9 @@ export async function runOptimize({
     catalog: cat,
     policy,
     objective,
+    scale: opt.expectedDims && typeof opt.expectedDims === 'object'
+      ? { expected: opt.expectedDims, source: 'expected-dims' }
+      : null,
     algorithm: {
       renderWidth: width, mode: 'joint', noBrowser,
       isolateSafeModules: opt.isolateSafeModules !== false,

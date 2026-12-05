@@ -1,2 +1,32 @@
-# Official geometry manifests hash exact file bytes; do not rewrite DAT line endings.
+# ── 行尾策略 ─────────────────────────────────────────────────────────────────
+# 优先级：文件中越靠后的规则越优先。通用规则先写、例外后写。
+
+# 1) 其余文本一律 LF 存、LF 检出。
+#
+# 仓库里多处 sha256 锚点按字节比对文本文件：docs/*.sha256
+# （test/60239-single-pass.test.mjs:712）、assets-v1 overrides 的 supersedes.sha256
+# （test/catalog-migration.test.mjs:189）、minifig-collision-covers 的源哈希等，
+# 全部按 LF 计算入库。Windows 上 `core.autocrlf=true` 会把这些文件检出成 CRLF，
+# 同一份提交算出不同指纹而假报失败（实测 docs/60239-fresh-expectation.json
+# 期望 ca13d31e…、CRLF 下 f7e31d63…）。统一钉成 LF，避免逐个补丁。
+* text=auto eol=lf
+
+# 2) LDraw 官方几何：**保持仓库原字节，禁止任何行尾转换**。
+#
+# 这批 .dat 在仓库里的 blob 本身就有 LF 与 CRLF 两种（实测 parts/ 下 318 LF /
+# 54 CRLF），而 catalog/ldraw/manifest.json 记录的是 **CRLF 形态**的 sha256
+# （实测 60596.dat：LF 10208B / sha cc4ebcea…，CRLF 10451B / sha 7c2dfe7f…，
+# manifest 记后者；222 个零件里 202 个如此）。因此这里必须保持 `-text`：
+#   - `-text` 让 git 原样检出 blob、不做归一，工作区形态与 manifest 采集口径一致；
+#   - 不能改成 `text eol=lf`：会把 .dat 检出成 LF，manifest 立刻全部对不上，
+#     test/door-interface-* 与 ldraw 子集清单等按字节核对官方几何的用例集体转红；
+#   - 也不能改成 `text eol=crlf`：git 会把 CRLF blob 归一成 LF 存进索引，
+#     无故改写 118 个 .dat 的 blob。
+# manifest 与 blob 的这一历史耦合需靠重跑 catalog-fetch 重算 manifest 才治本，
+# 属独立课题，不在行尾策略里顺手处理。
 catalog/ldraw/**/*.dat -text
+
+# 3) 派生姿态资产：生成器按 LF 产出，仓库与测试均按 LF 断言。
+# test/minifig-pose.test.mjs:132 与 test/minifig-arms-pose.test.mjs:34 逐字节比对
+# buildPoseDatText() 的 LF 输出，禁止行尾转换。
+src/ldraw/pose-assets/*.dat -text eol=lf

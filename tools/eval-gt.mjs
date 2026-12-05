@@ -123,12 +123,16 @@ function transformPointXZ(cx, cyWorld, cz, yaw, mirrorX, mirrorZ) {
   return [x, cyWorld, z];
 }
 
-function extractConnectionGraphs(model, cat) {
+/**
+ * 扣合边（rigid）与转动边（articulated）的构造口径。
+ * 导出它是为了让 `tools/part-reach-ceiling.mjs` 的「连接 F1 上界」与这里的 F1 **同源**——
+ * 两套口径的边集永远对不上账，上界就失去意义。
+ */
+export function extractConnectionGraphs(model, cat) {
   const parts = Array.isArray(model?.parts) ? model.parts : [];
   const byId = new Map();
   const boxesMap = new Map();
-  const connMap = new Map();
-  for (const p of parts) {
+  const connMap = new Map();  for (const p of parts) {
     byId.set(p.id, p);
     const def = cat.parts?.[p.part];
     if (!def) continue;
@@ -460,6 +464,10 @@ export function evaluateAgainstGroundTruth(predModel, truthModel, cat, opts = {}
     partIdentity: {
       strict,
       colorAgnostic,
+      // `partOnly` 是 `colorAgnostic` 的**别名**（同一对象引用，不重算）：两个名字永远逐字段相等。
+      // 为什么保留两个名字：计划与评论文档一直把「忽略颜色的多重集 F1」叫 Part-only F1，而仓库字段是
+      // `colorAgnostic`；两套命名并存时最危险的是「各自重算一遍、数字慢慢漂移」，所以这里只给引用。
+      partOnly: colorAgnostic,
       ...(equivCoverage ? { equivAdjusted: equivCoverage } : {}),
     },
     poseAlignment: posePublic,
@@ -468,7 +476,8 @@ export function evaluateAgainstGroundTruth(predModel, truthModel, cat, opts = {}
   };
 }
 
-function loadDefaultCatalog() {
+/** 仓库默认合并目录（只读，带 minifig 内腔校正）；供其他工具复用同一份口径。 */
+export function loadDefaultCatalog() {
   const readJSON = (rel) => JSON.parse(fs.readFileSync(path.join(ROOT, rel), 'utf8'));
   const cat = {
     parts: mergeCatalogParts(readJSON('catalog/parts-ldraw.json').parts, readJSON('catalog/parts.json').parts),
@@ -479,22 +488,23 @@ function loadDefaultCatalog() {
 }
 
 function parseCli(argv) {
-  let pred = null, gt = null, equiv = null, photos = null, pretty = false;
+  let pred = null, gt = null, equiv = null, photos = null, ceilings = null, pretty = false;
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === '--gt') gt = argv[++i];
     else if (a === '--equiv') equiv = argv[++i];
     else if (a === '--photos') photos = argv[++i];
+    else if (a === '--ceilings') ceilings = argv[++i];
     else if (a === '--pretty') pretty = true;
     else if (!a.startsWith('-') && !pred) pred = a;
   }
-  return { pred, gt, equiv, photos, pretty };
+  return { pred, gt, equiv, photos, ceilings, pretty };
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const args = parseCli(process.argv.slice(2));
   if (!args.pred || !args.gt) {
-    console.error('用法: node tools/eval-gt.mjs <pred.brick.json> --gt <truth.brick.json> [--equiv <equiv.json>] [--photos <photos.json>] [--pretty]');
+    console.error('用法: node tools/eval-gt.mjs <pred.brick.json> --gt <truth.brick.json> [--equiv <equiv.json>] [--photos <photos.json>] [--ceilings <part-f1-ceilings.json>] [--pretty]');
     process.exit(1);
   }
   const cat = loadDefaultCatalog();
@@ -503,5 +513,24 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   const equiv = args.equiv ? JSON.parse(fs.readFileSync(path.resolve(args.equiv), 'utf8')) : null;
   const photoSet = args.photos ? JSON.parse(fs.readFileSync(path.resolve(args.photos), 'utf8')) : null;
   const report = evaluateAgainstGroundTruth(predModel, gtModel, cat, { equiv, photoSet });
+  // 把真值路径写进回包：下游（`eval-dataset --part-f1`、`bench-model-tiers`）要按真值路径去上界夹具里
+  // 找对应条目。不写这一项，下游只能靠猜模型名，`ceiling-missing` 就会变成家常便饭。
+  report.truthPath = args.gt.split(path.sep).join('/');
+
+  // `--ceilings` 是**可选**的旁挂结论：不给就保持既有回包逐字节不变（W5.1 等既有断言依赖这一点）。
+  // 给了就按夹具里与该真值路径匹配的条目做 Part F1 门禁；匹配不到**不是**"跳过"，而是
+  // `ceiling-missing`（fail-closed）——没有上界不得声称达标。
+  if (args.ceilings) {
+    const { pickCeilingEntry, evaluatePartF1Gate } = await import('./part-f1-gate.mjs');
+    const fixture = JSON.parse(fs.readFileSync(path.resolve(args.ceilings), 'utf8'));
+    const entry = pickCeilingEntry(fixture, { truthPath: args.gt });
+    report.partF1Gate = evaluatePartF1Gate({ gtReport: report, ceilings: entry });
+    report.ceilingsSource = {
+      path: args.ceilings.split(path.sep).join('/'),
+      matched: Boolean(entry),
+      tier: entry?.tier ?? null,
+    };
+  }
   console.log(JSON.stringify(report, null, args.pretty ? 2 : 0));
+  if (args.ceilings && report.partF1Gate && report.partF1Gate.ok !== true) process.exitCode = 1;
 }

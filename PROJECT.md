@@ -54,7 +54,7 @@
 | M4 | P3 Modular Decoupling & BOM Real Mesh Offline Export | F22, F23, F24 | M1, M2, M3 | COMPLETED |
 | M5 | Final Milestone: 100% E2E Pass & Adversarial Hardening | F25, F26 | M1, M2, M3, M4, TEST_READY | COMPLETED |
 
-*(Dual Track E2E Testing Track: COMPLETED — Tier 1–5 E2E 133/133 PASS, verified in `TEST_READY.md`)*
+*(Dual Track E2E Testing Track: COMPLETED — Tier 1–5 E2E 140/140 PASS (2026-11-30 实测), verified in `TEST_READY.md`)*
 
 ---
 

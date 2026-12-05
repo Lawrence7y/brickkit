@@ -33,10 +33,15 @@ import { enumerateCandidatesForB } from '../src/core/actions-v1/compat-b.js';
 import { renderState, toConnectorMap } from '../src/core/actions-v1/render-state.js';
 import {
   initPhotoSet, diagnoseConversion, analyzeModelLayers,
-  generateScaffoldCode, planScaffold, buildBaselineModel,
+  generateScaffoldCode, planScaffold,
 } from '../src/core/photo-convert.js';
+import { diagnosePhotoOnly } from '../src/core/convert/photo-baseline.js';
 import { reconstructFromL4Layers } from '../src/core/convert/l4-layers.js';
 import { extractWingEvidence } from '../src/core/convert/wing-evidence.js';
+// 量纲验收：`--dims` 的声明值 vs 产物 bbox，以及 `--expected-dims`（已知真实尺寸）。
+// 门槛（±15% / 体积比 0.55）只在这一处定义，CLI 不另写一份。
+import { parseDimsOverride, evaluateScaleBundle } from '../src/core/convert/scale-gate.js';
+import { computeModelSpan } from '../src/core/convert/layer-profile.js';
 import { editModel } from '../src/core/model-edit.js';
 import { samplePhotoColor } from '../src/core/sample-color.js';
 import { identifyPart } from '../src/core/identify-part.js';
@@ -74,9 +79,11 @@ const BOOL_FLAGS = new Set([
   'all', 'has-clips', 'has-bars', 'has-side-studs', 'has-pins', 'has-holes', 'has-balls', 'has-sockets',
   'strict-auto', 'no-render', 'under', 'status', 'show-studs', 'no-browser',
   'no-subject', 'render', 'no-cap', 'full', 'expand', 'ortho',
+  'no-visual-hull',
   'connector-map', 'include-occupied', 'b-style', 'help',
   'in-place', 'dry-run', 'reject-on-new-error', 'allow-remote', 'include-transparent', 'include-all',
   'edge-guided', 'l4',
+  'part-accurate',
   'mask-preflight', 'include-mechanisms', 'include-modules', 'white-rescue',
   'white-balance', 'no-white-balance',
 ]);
@@ -87,7 +94,7 @@ const VALUE_FLAGS = new Set([
   'mirror', 'sample', 'seed', 'budget-min', 'stud', 'rot', 'receptor', 'part', 'up',
   'step', 'geom', 'az', 'el', 'explode', 'emode', 'mech', 'w', 'h', 'zoom', 'sel',
   'filter-parts', 'photo', 'out-dir', 'mode', 'roll', 'handoff-anchors', 'diff-report', 'reference', 'bands',
-  'm', 'name', 'symmetry', 'dims', 'base-width', 'base-depth', 'base-height', 'model-out',
+  'm', 'name', 'symmetry', 'dims', 'expected-dims', 'base-width', 'base-depth', 'base-height', 'aspect-xy', 'model-out',
   'for', 'view-rect', 'ortho-half', 'state-hash', 'main-root', 'focus-parts',
   'target', 'dist', 'child', 'task', 'request', 'inventory', 'receipts',
   'id', 'color', 'at', 'delta', 'on', 'snot', 'module', 'note', 'evidence',
@@ -241,7 +248,7 @@ const HELP = `brickkit <命令> [参数]
                                                          纯照片分层与粗色类/尺寸切片提取：分析实拍图像的逐层相对宽度、主导颜色与俯视旋转对称性，辅助无模型时快速完成步骤 1 识别
   scaffold --photos <photos.json> --dir <照片目录> [-m <参考模型.brick.json>] -o <scripts/gen-x.mjs>
            [--model-out out/x.brick.json] [--bands 5|10] [--render] [--dims 10x10x30]
-           [--base-width 8] [--base-depth 8] [--base-height 15]
+           [--expected-dims 10x10x36] [--base-width 8] [--base-depth 8] [--base-height 15]
            [--symmetry diagonalQuad|orthoQuad|mirror] [--no-cap] [--name x] [--pretty] [-h|--help]
                                                          自动代码脚手架：把 convert-diagnose 的求解尺寸、分层色带、对称群与顶/底正交图中央孔洞
                                                          编译成一份可直接运行的 ES Module 搭建脚本（含 createBuilder 初始化、逐层铺砖骨架、
@@ -249,6 +256,8 @@ const HELP = `brickkit <命令> [参数]
                                                          b.diagonalQuad/b.orthoQuad/b.mirror 顶盖模板、末尾 b.assert()+b.save()）。
                                                          无 -m 时进入纯照片模式（绝对尺度由 --base-* 决定，或用 --dims 直接指定）；
                                                          带 -m 时把 prescriptions 改模处方内联为脚本注释与 TODO 替换块。
+                                                         回包另带 scaleGate/scalePassed：产物 bbox 对 --dims（声明）与 --expected-dims（已知真实尺寸）
+                                                         逐轴 ±15% 且体积比 ≥0.55；有锚点却不达标 → 退出码 1，无锚点时 available=false（不冒充通过）。
                                                          生成的脚本须位于仓库内执行（按 import.meta.url 反查仓库根并 import src/core/builder.js；
                                                          仓库外可用 BRICKKIT_ROOT 覆盖）。scaffold -h 只打印本条用法
                                                          先 scaffold 再微调零件号，弱模型无需从零推算三维坐标
@@ -1038,20 +1047,24 @@ async function main() {
         out({
           ok: true,
           command: 'scaffold',
-          usage: 'brickkit scaffold --photos <photos.json> --dir <照片目录> [-m <参考模型.brick.json>] -o <脚本.mjs> [--dims WxDxH] [--bands 5|10] [--base-width/--base-depth/--base-height N] [--symmetry diagonalQuad|orthoQuad|mirror] [--no-cap] [--name x] [--pretty]',
+          usage: 'brickkit scaffold --photos <photos.json> --dir <照片目录> [-m <参考模型.brick.json>] -o <脚本.mjs> [--dims WxDxH] [--expected-dims WxDxH] [--aspect-xy 宽/高] [--bands 5|10] [--base-width/--base-depth/--base-height N] [--symmetry diagonalQuad|orthoQuad|mirror] [--no-cap] [--no-visual-hull] [--name x] [--pretty]',
           args: {
             '--photos': '照片清单 JSON（必需），例如 examples/lantern.photos.gt.json',
             '--dir': '照片目录（必需），例如 examples/lantern-photos-gt',
             '-m/--model': '可选：初稿模型 .brick.json；省略则进入纯照片模式',
             '-o/--out': '输出脚手架脚本路径，产物模型默认同名 .brick.json',
             '--model-out': '可选：覆盖产物模型 .brick.json 路径（默认与 -o 同名）',
-            '--dims': '纯照片模式的绝对尺度 WxDxH（宽格 x 深格 x 高片），如 --dims 10x10x30',
+            '--dims': '绝对尺度 WxDxH（宽格 x 深格 x 高片），如 --dims 10x10x30；同时驱动 Visual Hull 雕刻与脚手架，产物尺寸按此保证',
+            '--expected-dims': '已知的真实尺寸 WxDxH：产物 bbox 必须逐轴落在 ±15% 且体积比 ≥ 0.55，否则回包 scaleGate.ok=false 且退出码 1（无锚点时 scaleGate.available=false，不冒充通过、退出码仍为 0）',
+            '--aspect-xy': '照片宽/高（与诊断 targetXY 同口径），用于自洽基准高度；省略时纯照片模式会先跑一遍诊断再按实测比值自动重建基准',
             '--bands': '分层色带数量，默认 5',
-            '--base-width': '纯照片模式基准模型 X 格数，默认 8',
-            '--base-depth': '纯照片模式基准模型 Z 格数，默认同 --base-width',
-            '--base-height': '纯照片模式基准模型 Y 片数，默认 15',
+            '--base-width': '纯照片模式基准模型 X 格数，默认 8（显式传入时同时锚定 xz 反解的 X）',
+            '--base-depth': '纯照片模式基准模型 Z 格数，默认同 --base-width（显式传入时同时锚定 xz 反解的 Z）',
+            '--base-height': '纯照片模式基准模型 Y 片数，默认按 --aspect-xy 推导，无 aspect 时 15；显式传入时优先级最高',
             '--symmetry': '强制指定顶盖对称模板（diagonalQuad/orthoQuad/mirror）',
             '--no-cap': '不生成顶盖十字，仅铺满顶层',
+            '--no-visual-hull': '不跑 Visual Hull 雕刻，退回构型模板/色带骨架（纯降级开关）',
+            '--part-accurate': '零件级精确拟合（Track B / B1）：剥壳 + 课程相位/板层 + 目录驱动候选 + BOM 硬约束；默认关闭，默认路径逐位不变',
             '--name': '模型名（写入 meta.name 与默认产物名）',
             '--render': '诊断时额外渲染正交图（较慢）',
             '--pretty': 'JSON 输出美化',
@@ -1071,12 +1084,21 @@ async function main() {
       const noCap = Boolean(flag('no-cap'));
       const symmetryHint = flag('symmetry');
       const dimsFlag = flag('dims');
-      const baseW = Number(flag('base-width', 8));
-      const baseD = Number(flag('base-depth', baseW));
-      const baseH = Number(flag('base-height', 15));
+      // `flag(name)` 无默认值时返回 undefined —— 用它区分「用户显式给了基准格数」与「用了默认 8/8/15」。
+      // 这个区分很关键：显式 --base-width/--base-depth 是用户对绝对尺度的直接声明，必须覆盖凸点反解；
+      // 而默认值不能冒充声明，否则纯照片默认路径会永远把 X/Z 钉在 8 格上（绝对尺度失去作用）。
+      const baseWFlag = flag('base-width');
+      const baseDFlag = flag('base-depth');
+      const baseHFlag = flag('base-height');
+      const baseW = Number(baseWFlag ?? 8);
+      const baseD = Number(baseDFlag ?? baseW);
+      const baseH = baseHFlag === undefined ? null : Number(baseHFlag);
+      const aspectFlag = flag('aspect-xy');
       const modelOutFlag = flag('model-out');
       const bomFlag = flag('bom');
       const edgeGuided = Boolean(flag('edge-guided'));
+      // `--part-accurate`：零件级精确拟合（Track B / B1）。默认关闭，默认路径逐位不变。
+      const partAccurate = Boolean(flag('part-accurate'));
       const useL4 = Boolean(flag('l4'));
       const wbRectFlag = flag('wb-rect');
       const wbRect = wbRectFlag ? String(wbRectFlag).split(',').map(Number) : null;
@@ -1117,13 +1139,33 @@ async function main() {
         if (dimsFlag === true || typeof dimsFlag !== 'string') {
           fail('--dims 缺少取值：需要写成 宽x深x高（格×格×片），例如 --dims 10x10x30');
         }
-        const mDims = String(dimsFlag).match(/^(\d+)[xX×](\d+)[xX×](\d+)$/);
-        if (!mDims) fail(`--dims 格式非法（收到 "${dimsFlag}"）：需要写成 宽x深x高（格×格×片），例如 --dims 10x10x30`);
-        dims = { xStuds: Number(mDims[1]), zStuds: Number(mDims[2]), yPlates: Number(mDims[3]) };
-        for (const [k, v] of Object.entries(dims)) {
-          if (!(v >= 2)) fail(`--dims 的 ${k} 必须 ≥ 2（收到 ${v}）；格式 宽x深x高，例如 --dims 10x10x30`);
-        }
+        dims = parseDimsOverride(String(dimsFlag));
+        if (!dims) fail(`--dims 格式非法（收到 "${dimsFlag}"）：需要写成 宽x深x高（格×格×片），每轴 ≥ 2，例如 --dims 10x10x30`);
       }
+      // `--expected-dims`：调用方已知的**真实尺寸**（比 --dims 的自我声明更强的独立锚点）。
+      // 交给同一份 parseDimsOverride 解析，绝不猜默认值——一个悄悄回退的默认尺寸会把
+      // 「已知真实尺寸」变成又一个不可解释的隐含假设。
+      const expectedDimsFlag = flag('expected-dims');
+      let expectedDims = null;
+      if (expectedDimsFlag !== undefined && expectedDimsFlag !== false) {
+        if (expectedDimsFlag === true || typeof expectedDimsFlag !== 'string') {
+          fail('--expected-dims 缺少取值：需要写成 宽x深x高（格×格×片），例如 --expected-dims 10x10x36');
+        }
+        expectedDims = parseDimsOverride(String(expectedDimsFlag));
+        if (!expectedDims) fail(`--expected-dims 格式非法（收到 "${expectedDimsFlag}"）：需要写成 宽x深x高（格×格×片），每轴 ≥ 2，例如 --expected-dims 10x10x36`);
+      }
+
+      // 照片宽/高（与诊断 targetXY 同口径）：用于自洽基准高度。
+      // 不给时，纯照片模式先跑一遍诊断读实测 targetXY，再按比值重建基准（见下文 repass）。
+      let aspectXY = null;
+      if (aspectFlag !== undefined && aspectFlag !== false) {
+        if (aspectFlag === true) fail('--aspect-xy 需要取值：照片宽/高（如 0.65）');
+        aspectXY = Number(aspectFlag);
+        if (!(Number.isFinite(aspectXY) && aspectXY > 0)) fail(`--aspect-xy 必须是正数（收到 ${aspectFlag}）`);
+      }
+      if (baseH != null && !(Number.isFinite(baseH) && baseH >= 2)) fail(`--base-height 必须是 ≥ 2 的片数（收到 ${baseHFlag}）`);
+      if (!(Number.isFinite(baseW) && baseW >= 2)) fail(`--base-width 必须是 ≥ 2 的格数（收到 ${baseWFlag}）`);
+      if (!(Number.isFinite(baseD) && baseD >= 2)) fail(`--base-depth 必须是 ≥ 2 的格数（收到 ${baseDFlag}）`);
 
       if (useL4) {
         const modelRelL4 = (modelOutFlag && modelOutFlag !== true)
@@ -1158,7 +1200,19 @@ async function main() {
         ...(effectiveDimsBase ? { dimsBase: effectiveDimsBase } : {}),
         ...(archetype ? { archetype } : {}),
         ...(wrFlag !== undefined ? { whiteRescue: Boolean(wrFlag) } : {}),
+        // 显式基准格数同时锚定 xz 反解（solveDimensions 的 baseWidth/baseDepth）。
+        // 只在用户真的给了旗标时传：默认值不能冒充用户声明。
+        ...(baseWFlag !== undefined && baseWFlag !== false ? { baseWidth: baseW } : {}),
+        ...(baseDFlag !== undefined && baseDFlag !== false ? { baseDepth: baseD } : {}),
+        // `--dims` 是绝对尺寸声明：必须进诊断（Visual Hull 雕刻靠它定网格），
+        // 而不是只进 planScaffold（那样只会改 courses/plates 的坐标，产物仍是反解尺寸）。
+        ...(dims ? { dims } : {}),
+        // `--no-visual-hull` 是显式降级：不雕刻、直接走模板/色带骨架
+        ...(Boolean(flag('no-visual-hull')) ? { noVisualHull: true } : {}),
+        // `--part-accurate`：零件级精确拟合（Track B / B1）。默认不传，默认路径逐位不变。
+        ...(partAccurate ? { partAccurate: true } : {}),
       };
+
       if (modelPath) {
         mode = 'with-model';
         const model = readJSON(String(modelPath));
@@ -1167,15 +1221,21 @@ async function main() {
           noRender: !doRender,
         });
       } else {
-        // 纯照片模式：实拍没有绝对尺度，先铺一个基准矩形模型供比例反解，再由 --base-* / --dims 校正
-        const baseline = buildBaselineModel(cat, { w: baseW, d: baseD, plates: baseH });
-        diag = await diagnoseConversion(baseline, cat, photoSet, String(dir), {
-          ...diagOpts,
-          noRender: true,
+        // 纯照片模式：基准建设、aspectXY 自洽、第二次重跑均在 diagnosePhotoOnly 里（与 MCP 共用一份逻辑）。
+        // 早先 CLI/MCP 各写一份，结果 MCP 硬编码 8×8×15、CLI 也把 8×8×15 当铁律，
+        // 同一组照片两个入口能得到不同绝对尺度。
+        const r = await diagnosePhotoOnly({
+          catalog: cat,
+          photoSet,
+          photoDir: String(dir),
+          baseWidth: baseW,
+          baseDepth: baseD,
+          baseHeight: baseH,
+          aspectXY,
+          dims,
+          diagnose: diagOpts,
         });
-        // 基准模型自身是完美对称的，不能拿它的对称诊断当实拍结论
-        diag.symmetryDiagnosis = null;
-        diag.baseline = { w: baseW, d: baseD, plates: baseH };
+        diag = r.diag;
       }
 
       // 实拍分层主色（照片专属，不依赖 3D 模型）：作为色带辅助与纯照片模式的对称线索
@@ -1201,6 +1261,9 @@ async function main() {
         outRel: modelRel,
         dims,
         cap: !noCap,
+        // Visual Hull 默认优先（实拍雕刻轮廓 > 构型模板）；--no-visual-hull 显式退回模板/色带骨架。
+        ...(Boolean(flag('no-visual-hull')) ? { noVisualHull: true } : {}),
+        ...(partAccurate ? { partAccurate: true } : {}),
         ...(symmetryHint && symmetryHint !== true ? { symmetry: String(symmetryHint) } : {}),
         ...(archetype ? { archetype } : {}),
       };
@@ -1246,6 +1309,23 @@ async function main() {
 
       const planInfo = planScaffold(diag, scaffoldOpts);
 
+      // ---- 量纲验收（绝对尺度）：产物 bbox vs 声明 / 已知真实尺寸 ----
+      // `diff` 的 pairWith 会按掩膜面积比归一，均匀偏小的模型照样能过 0.6 —— 所以这里用**未归一化**
+      // 的绝对尺寸独立核对。产物尺寸取 Visual Hull 拟合件的几何 bbox（computeModelSpan），
+      // 不采信 `dimensions`（那是计划层的声明值，历史上正是它掩盖了「计划 10x10x30、实搭 4x4x15」）。
+      const vhParts = diag.visualHull?.parts;
+      const builtDims = Array.isArray(vhParts) && vhParts.length
+        ? (() => {
+          try {
+            const span = computeModelSpan({ parts: vhParts }, cat);
+            return { xStuds: span.xStuds, zStuds: span.zStuds, yPlates: span.yPlates };
+          } catch { return null; }
+        })()
+        : null;
+      const scaleGate = evaluateScaleBundle({ built: builtDims, declared: dims, expected: expectedDims });
+      // `scalePassed` 只在「真有锚点且真通过」时为 true：无锚点（available:false）不是通过。
+      const scalePassed = scaleGate.available === true && scaleGate.ok === true;
+
       out({
         ok: true,
         mode,
@@ -1255,7 +1335,44 @@ async function main() {
         dimensions: { xStuds: planInfo.dims.xStuds, zStuds: planInfo.dims.zStuds, yPlates: planInfo.dims.yPlates },
         ...(planInfo.dimsRaw ? { dimensionsRaw: planInfo.dimsRaw } : {}),
         ...(planInfo.archetype ? { archetype: planInfo.archetype, archetypeReason: planInfo.archetypeReason } : {}),
-        ...(modelPath ? {} : { baseline: diag.baseline, note: '纯照片模式：绝对尺度由 --base-width/--base-depth/--base-height 决定，或用 --dims WxDxH 直接指定' }),
+        // Visual Hull 摘要：`dims`/`dimsSource` 是本次雕刻真正用的绝对尺寸，
+        // 用来直接核对 `--dims` 是否真的贯通到雕刻，而不是只改了计划层的坐标。
+        ...(diag.visualHull ? {
+          visualHull: {
+            enabled: diag.visualHull.enabled === true,
+            strategyUsed: diag.visualHull.strategyUsed ?? null,
+            degraded: diag.visualHull.degraded === true,
+            reason: diag.visualHull.reason ?? null,
+            dims: diag.visualHull.dims ?? null,
+            dimsSource: diag.visualHull.dimsSource ?? null,
+            voxels: diag.visualHull.count ?? 0,
+            parts: Array.isArray(diag.visualHull.parts) ? diag.visualHull.parts.length : 0,
+          },
+        } : {}),
+        // Track B / B1：零件级精确拟合摘要。**只在 `--part-accurate` 时出现**——
+        // 默认路径的回包必须完全不含这个字段（既有测试按「不得 advertise」断言）。
+        ...(partAccurate && diag.visualHull?.fitStats?.partAccurate ? {
+          partAccurate: {
+            enabled: true,
+            familyHistogram: diag.visualHull.fitStats.partAccurate.familyHistogram,
+            hollowApplied: diag.visualHull.fitStats.partAccurate.hollowApplied,
+            shellThickness: diag.visualHull.fitStats.partAccurate.shellThickness,
+            phaseOffset: diag.visualHull.fitStats.partAccurate.phaseOffset,
+            plateLayers: diag.visualHull.fitStats.partAccurate.plateLayers,
+            bom: diag.visualHull.fitStats.partAccurate.bom,
+            ...(diag.visualHull.fitStats.partAccurate.bomUsage ? { bomUsage: diag.visualHull.fitStats.partAccurate.bomUsage } : {}),
+            audit: diag.visualHull.fitStats.partAccurate.audit,
+          },
+        } : {}),
+        // 量纲诊断：凸点周期（独立绝对尺度锚点）vs 反解尺寸。skipped 表示本次没有可靠锚点，
+        // 不等于通过（与 diff 的空集不得判通过同口径）。
+        ...(diag.scaleDiagnosis ? { scale: diag.scaleDiagnosis } : {}),
+        // 量纲验收（绝对尺度 gate）：产物 bbox（`builtDims`）对声明值与已知真实尺寸。
+        // `available:false` = 本次没有任何锚点，**不是**通过；`scalePassed` 只有在 available && ok 时才为 true。
+        ...(builtDims ? { builtDims } : {}),
+        scaleGate,
+        scalePassed,
+        ...(modelPath ? {} : { baseline: diag.baseline, note: '纯照片模式：绝对尺度由 --dims WxDxH 直接保证产物尺寸；仅给 --base-* 时基准只起比例作用（可用 --aspect-xy 自洽基准高度）' }),
         // 主翼证据摘要（C 阶段要求 CLI/MCP/会话三入口语义一致，故摘要字段固定）
         ...(planInfo.fuselage?.wings ? {
           wings: {
@@ -1290,6 +1407,10 @@ async function main() {
         bytes: code.length,
         next: 'node ' + path.relative(process.cwd(), outPath).replace(/\\/g, '/') + ' → 再跑 validate / diff 迭代',
       });
+      // 退出码：只有「确有锚点且未通过」才 1。无锚点（available:false）不阻断——
+      // 否则所有不带 --dims/--expected-dims 的历史调用都会被新门禁打成失败，
+      // 那会把「未执行量纲验收」误报成「尺度不合格」。
+      if (scaleGate.available === true && scaleGate.ok === false) process.exitCode = 1;
       break;
     }
     case 'photo-slice': {

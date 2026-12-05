@@ -6,13 +6,13 @@
   "note": "Asymmetric cottage 5-view ortho-minimal benchmark (F20)",
   "model": {
     "path": "examples/cottage.brick.json",
-    "blob": "1ad6d29510f66c83ae6ca79a875c85494b14c251",
-    "bytes": 20782
+    "blob": "65ea623b3c22f9b3a411f31b9aa3bb364a0f2ed6",
+    "bytes": 21248
   },
   "generator": {
     "path": "examples/gen-cottage.mjs",
-    "blob": "fa314e11cf866b0c5fe4f7fbf54ad69445eca6c2",
-    "bytes": 10077
+    "blob": "35eeff89a4b12e541dca2905812add46dd9258c8",
+    "bytes": 10189
   },
   "photos": {
     "dir": "bench/fixtures/cottage-photos",
@@ -57,18 +57,18 @@
   "catalog": {
     "parts": {
       "path": "catalog/parts.json",
-      "blob": "d47d51b0bfe2b706ba94c7200c76a4ba34522101",
-      "bytes": 180599
+      "blob": "6bc79796633aa8cff2d75957fa120ee744e64e78",
+      "bytes": 180979
     },
     "partsLdraw": {
       "path": "catalog/parts-ldraw.json",
-      "blob": "1afd86c655a7359cb303a77311c8251170a19584",
-      "bytes": 2910903
+      "blob": "cb562115a947e2f65a01fa3e400f19b089f293c2",
+      "bytes": 2911023
     },
     "colors": {
       "path": "catalog/colors.json",
-      "blob": "f24552ea8e4309564ad236d0e03b1da6930ff471",
-      "bytes": 3602
+      "blob": "ac4f51ca31932c07ea0bb8b8b111b4ca166af9b2",
+      "bytes": 4025
     },
     "interfaces": {
       "path": "catalog/interfaces.json",
@@ -88,8 +88,8 @@
   "code": {
     "diff": {
       "path": "src/core/diff.js",
-      "blob": "de5b0cbdfe79afdeebfd8fd3e652fac7d42a603b",
-      "bytes": 29561
+      "blob": "cf7e98da4e245cb6a52ac8514732b9cab5bc87a9",
+      "bytes": 36850
     },
     "diffProvenance": {
       "path": "src/core/diff-provenance.js",
@@ -108,13 +108,19 @@
     },
     "core": {
       "path": "src/core/core.js",
-      "blob": "57de6152f8e17a339138eddff846393f5e4cc341",
-      "bytes": 99528
+      "blob": "3840f429c394028f2715f4242d3789824882cdf0",
+      "bytes": 91455
     },
     "photoConvert": {
       "path": "src/core/photo-convert.js",
-      "blob": "292cccf34a226cc4ebacb1e993b09cb69c4e9f53",
-      "bytes": 19064
+      "blob": "c5cce6b12fa8d7c648b064479edf5dbcda73c280",
+      "bytes": 24734
+    },
+    "scaleGate": {
+      "path": "src/core/convert/scale-gate.js",
+      "blob": "5281fa39d0388a1fb604044e8b0b985fc3b4ab47",
+      "note": "evaluateScaleGate / evaluateScaleBundle（绝对尺度的 ±15% 与体积比 0.55 口径）",
+      "bytes": 10877
     },
     "loader": {
       "path": "src/ldraw/loader.mjs",
@@ -124,18 +130,18 @@
     "ldraw": {
       "path": "src/ldraw/ldraw.js",
       "blob": "cb6b074ca5dc59f983943e63bb8622031cfe7275",
-      "bytes": 52392
+      "bytes": 51468
     },
     "doorInterface": {
       "path": "src/core/door-interface-report.mjs",
       "blob": "546219f1b52bb0f8a190ff028662c6cf85076285",
-      "bytes": 8625
+      "bytes": 8467
     },
     "viewerHtml": {
       "path": "src/core/diff/render-session.js",
-      "blob": "9e925e4048c7372bea5550f4f04f1c01b10bd043",
+      "blob": "655b743f72cf5bbc5c3f63271c6dbab78d82e3ad",
       "note": "headless ?shot=1 渲染注模与会话契约（解耦 dist/viewer.html 的 UI CSS/模板/样例漂移）",
-      "bytes": 13805
+      "bytes": 30907
     },
     "blobHash": {
       "path": "bench/lib/blob-hash.mjs",
@@ -144,18 +150,18 @@
     },
     "runner": {
       "path": "bench/run-photo-benchmark.mjs",
-      "blob": "f83d89d81eee46669c380b79e2f3efa7ab6326ba",
-      "bytes": 75401
+      "blob": "384bf7f208f5d508a6b800c1e5ac4e1784cbce33",
+      "bytes": 79793
     },
     "test": {
       "path": "test/photo-benchmark.test.mjs",
-      "blob": "0b3ea2803713d6be6589dd058321be88cde22045",
-      "bytes": 37813
+      "blob": "a633101fb79696450444652365bb3dcc71d4d11a",
+      "bytes": 44459
     },
     "implementationDoc": {
       "path": "docs/photo-benchmark-implementation.md",
-      "blob": "ce41125fbd35a36aff15eb3dc53b0e0dc40a35e1",
-      "bytes": 28277
+      "blob": "817e82018c1498eb23aeb864e52bad0f71e193f7",
+      "bytes": 28907
     }
   },
   "config": {
@@ -303,9 +309,9 @@
       "curatedProbeName": "Brick 2 x 4"
     },
     "baked": {
-      "parts": 22,
+      "parts": 23,
       "noDatMax": 0,
-      "triangles": 20032
+      "triangles": 20384
     },
     "validate": {
       "flags": [
@@ -315,25 +321,26 @@
       "errors": {},
       "warnings": {
         "collision-incomplete": 1,
-        "vertical-through-seam": 1,
         "evidence": 1
       },
-      "parts": 75
+      "parts": 77,
+      "notes": "evidence 警告是基准设计使然：cottage 模型引用 16 个真实照片 id(ext_*/detail_*/mech_*)，而基准 fixture 只有 5 张合成图(flat_*/top)，二者集合不相交，故 154 处引用必然全部报缺失。这不是模型缺陷，也不能靠删断言掩盖——保留它以证明证据链校验确实在跑。"
     },
     "diagnose": {
       "noRender": {
-        "prescriptionsMin": 7,
+        "prescriptionsMin": 6,
         "modelMeanRelWidthAllZero": true
       },
       "rendered": {
-        "prescriptionsMin": 2,
+        "prescriptionsMin": 1,
         "poseCalibrationMin": 5,
         "modelMeanRelWidthAnyPositive": true,
         "hasHorizontalAsymmetry": true,
         "isPinwheelOffset": false,
-        "hasDetachedCantilevers": true,
-        "hasVerticalThroughSeams": true,
-        "orthoHoleCenterPresent": false
+        "hasDetachedCantilevers": false,
+        "hasVerticalThroughSeams": false,
+        "orthoHoleCenterPresent": false,
+        "notes": "hasDetachedCantilevers/hasVerticalThroughSeams 由 true 改为 false（2026-11-29）：模型结构已修复，seam 审计本身经独立构造用例验证仍然有效（人为造通缝可稳定触发 vertical-through-seam），故此处是缺陷消失而非审计失效。"
       }
     },
     "diff": {
@@ -351,6 +358,16 @@
         "top"
       ],
       "maxMinutes": 6
+    },
+    "scale": {
+      "expected": {
+        "xStuds": 8,
+        "zStuds": 8,
+        "yPlates": 29
+      },
+      "tolerance": 0.15,
+      "minVolumeRatio": 0.55,
+      "note": "scale gate：模型几何 bbox 必须逐轴落在 ±15% 且体积比 ≥0.55。bench-passed 不等于 scale-passed（diff 会按掩膜面积归一，均匀偏小的模型照样高分）。"
     }
   },
   "negatives": [
@@ -393,10 +410,10 @@
       }
     }
   ],
-  "expectationDigest": "8ce40ead946b4925871f1353778e83b1487a6003",
+  "expectationDigest": "4de1837c1ef456f27cfa5ff01da5643d6af93c22",
   "frozen": {
-    "at": "2026-11-14T02:16:06.350Z",
-    "reason": "Re-freeze viewerHtml after restoring controls.maxPolarAngle = Math.PI for bottom elevation rendering",
+    "at": "2026-12-04T14:01:02.571Z",
+    "reason": "P1+P3: add code.scaleGate & expectation.scale (10x10x36/8x8x29/12x6x29) and refresh runner/test/implementationDoc code bindings",
     "hashAlgorithm": "sha1-git-blob-lf-v1"
   }
 }

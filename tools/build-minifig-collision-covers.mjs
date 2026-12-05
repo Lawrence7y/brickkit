@@ -1,16 +1,14 @@
 #!/usr/bin/env node
 // Reproducible overlap coverage; preserves the material profile byte-for-byte.
 import fs from 'node:fs';
-import crypto from 'node:crypto';
 import {fileURLToPath} from 'node:url';
 import {coverBoxUnion,voxelizeSurfaces,compactVoxelBoxes} from '../src/ldraw/solid-voxel.mjs';
 import {posePartBoxes,POSES} from '../src/core/part-pose.js';
 import {buildPoseDatText,poseAssetFile} from '../src/ldraw/part-pose.mjs';
-import {createLdrawReader,collectInstances} from '../src/core/minifig-native-interfaces.js';
+import {createLdrawReader,collectInstances,sha256Text} from '../src/core/minifig-native-interfaces.js';
 import {buildPartFromText} from '../src/ldraw/loader.mjs';
 import {effectiveLdrawOrigin} from '../src/ldraw/anchor.mjs';
 const root=new URL('../',import.meta.url),source=new URL('src/core/minifig-cavity-boxes.json',root),poseSource=new URL('src/core/part-pose.js',root),output=new URL('src/core/minifig-collision-covers.json',root);
-const hash=b=>crypto.createHash('sha256').update(b).digest('hex');
 const bytes=fs.readFileSync(source),profile=JSON.parse(bytes),curated=JSON.parse(fs.readFileSync(new URL('catalog/parts.json',root))),parts={};
 const reader=createLdrawReader();
 for(const [id,record]of Object.entries(profile.parts)){
@@ -23,7 +21,7 @@ for(const [id,record]of Object.entries(profile.parts)){
   let material;
   if(POSES[pose]?.measuredBoxes){
    const text=buildPoseDatText(pose),file=poseAssetFile(id,pose),origin=effectiveLdrawOrigin(id,curated.parts[id]);
-   if(process.argv.includes('--check')){if(fs.readFileSync(file,'utf8')!==text)throw new Error('Stale pose DAT: '+file);}else{if(fs.existsSync(file))fs.readFileSync(file,'utf8');fs.writeFileSync(file,text);}
+   if(process.argv.includes('--check')){if(fs.readFileSync(file,'utf8').split('\r\n').join('\n')!==text)throw new Error('Stale pose DAT: '+file);}else{if(fs.existsSync(file))fs.readFileSync(file,'utf8');fs.writeFileSync(file,text);}
    const baked=buildPartFromText(text,{resolve:r=>reader.load(r).text,color:16,origin:[origin[0]??0,origin[1]*.4,origin[2]??0]});
    if(baked.stats.missingFiles||baked.stats.cycles||baked.stats.tooDeep||baked.stats.malformed)throw new Error('Incomplete posed source geometry: '+id+'/'+pose);
    const tris=[],surfaceSamples=[];
@@ -47,9 +45,11 @@ for(const [id,record]of Object.entries(profile.parts)){
   console.log(JSON.stringify({part:id,pose,materialBoxes:material.length,...measured.stats}));
  }
 }
-const result={version:1,sourceSha256:hash(bytes),catalogSourceSha256:hash(fs.readFileSync(new URL('catalog/parts.json',root))),frames:profile.frames,poseSourceSha256:hash(fs.readFileSync(poseSource)),poseBuilderSourceSha256:hash(fs.readFileSync(new URL('src/ldraw/part-pose.mjs',root))),sourceHashes:reader.sources(),meshLoaderSha256:hash(fs.readFileSync(new URL('src/ldraw/loader.mjs',root))),method:'whole material-contained cells; sequential cubic erosion; contained overlapping boxes; originals unchanged',physicalUnits:'studs',pitch:.01,tolerance:.04,parts};
+// 文本源统一走 sha256Text（CRLF→LF 归一化），与消费端 loadCollisionCovers 同口径；
+// `.dat` 碎片仍由 reader.sources() 按原始字节计算（`.gitattributes` 用 `-text` 钉死）。
+const result={version:1,sourceSha256:sha256Text(bytes),catalogSourceSha256:sha256Text(fs.readFileSync(new URL('catalog/parts.json',root))),frames:profile.frames,poseSourceSha256:sha256Text(fs.readFileSync(poseSource)),poseBuilderSourceSha256:sha256Text(fs.readFileSync(new URL('src/ldraw/part-pose.mjs',root))),sourceHashes:reader.sources(),meshLoaderSha256:sha256Text(fs.readFileSync(new URL('src/ldraw/loader.mjs',root))),method:'whole material-contained cells; sequential cubic erosion; contained overlapping boxes; originals unchanged',physicalUnits:'studs',pitch:.01,tolerance:.04,parts};
 const text=JSON.stringify(result)+'\n';
 if(process.argv.includes('--check')){
- if(fs.readFileSync(output,'utf8')!==text)throw new Error('Collision cover data is stale; run node tools/build-minifig-collision-covers.mjs');
+ if(fs.readFileSync(output,'utf8').split('\r\n').join('\n')!==text)throw new Error('Collision cover data is stale; run node tools/build-minifig-collision-covers.mjs');
  console.log('Collision cover artifact reproduces exactly');
 }else{fs.writeFileSync(output,text);console.log(fileURLToPath(output));}

@@ -7,6 +7,8 @@
 > 三条边界：
 > 1. **没有 CI**：`ls -d .github` → No such file。事实门禁是 `npm test`，而它依赖的测试文件在本工作树里有 19 个未跟踪（§2.4e）。本方案不新建 CI。
 > 2. **没有盲测**：GT 4 张与 symmetric 10 张同批拍摄且参与过 v10 迭代（盘点 §9 第 1 条）。
+>    2026-12-03 补充：留出盲测的**协议与工具已落地**（`docs/holdout-run-protocol.md`，入口 `tools/eval-holdout.mjs`），
+>    但**留出数据尚未采集**，所以机器结论固定是 `holdout-not-collected`（exit 4）——机制不等于结论。
 > 3. **没有实物复拼**：`docs/实物机甲验收目标.md` 的最终门槛从未完成，列为依赖用户。
 
 ---
@@ -637,6 +639,13 @@ export function compilePrescriptionsToActions(model, diagnosis, catalog, opts = 
 | 真浏览器验证 | 本会话未启服务/浏览器 |
 | 文档"趋势参考 vs 双门槛"裁决 | `照片还原链路.md` 与 AGENTS.md 是两条流程，需 owner 决定 |
 
+> **2026-12-03 更新（P3 最小 Holdout 框架已落地）**：上表的「盲测独立性」不再是「完全没有机制」——
+> 仓库现在有可机器判定的留出协议（[holdout-run-protocol.md](holdout-run-protocol.md)）：
+> `brickkit-holdout-plan/1` 方案 + `evaluationView` 一次性凭据 + append-only ledger + 跨基准泄漏检查，
+> 入口是 `node tools/eval-holdout.mjs`。**但它仍然缺数据**：`bench/fixtures/holdout.plan.v1.json`
+> 是空 `families` 的 `declared` 方案，所以 `eval-holdout` 只能 exit 4 `holdout-not-collected`。
+> 也就是说：机制有了，结论没有——仍然不能宣称盲测通过，直到真的采集到隔离的留出实物。
+
 ---
 
 ## 10. 验收脚本一览
@@ -653,6 +662,8 @@ export function compilePrescriptionsToActions(model, diagnosis, catalog, opts = 
 | V8 | `node cli/brickkit.mjs check-observations <obs> --model <m> [--diff-report r.json]` | `--diff-report` | <1s | — | **已运行**：18/18，poisoned 0 |
 | V9 | `node cli/brickkit.mjs viewer\|booklet\|export-ldraw <model> -o <out>` | `-o`/`--geom` | 0.5s / 16.3–18.2s / 0.4–0.5s | — | **已运行** |
 | V10 | `npm test`（磁盘 67 个 / 存在且已跟踪 48 个 / 未跟踪 19 个） | `--test-concurrency=2` | 未测 | — | **未运行**（按要求留给脚本） |
+| V11 | `node tools/eval-dataset.mjs <ds> --strict` / `--holdout-status <plan>` | `--strict` / `--holdout-status` / `--report` | <1s | — | 见 `docs/holdout-run-protocol.md` §8 |
+| V12 | `node tools/eval-holdout.mjs --dataset <ds> --plan <plan> --report <out> --json` | `--plan` / `--pred` / `--run-id` / `--no-diff` / `--bench-dir` | <1s（pending 路径） | collected 时需 `--pred` + `--run-id` | **已运行（pending）**：exit 4 `holdout-not-collected`，ledger 未写 |
 
 **V1 通过判定（全部满足）**：
 1. 五元组 blob 全匹配；
