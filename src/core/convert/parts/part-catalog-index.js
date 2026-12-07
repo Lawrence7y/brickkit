@@ -18,8 +18,8 @@
  * 本模块是纯函数、零 I/O。
  */
 
-/** 矩形实体家族：可以用 `at` + `rot` 在凸点网格上直接铺砌的件。 */
-export const GRID_FAMILIES = Object.freeze(['brick', 'plate', 'tile', 'round', 'slope', 'cslope', 'ridge', 'jumper', 'snot', 'wedge']);
+/** 矩形实体家族：可以用 `at` + `rot` 在凸点网格上直接铺砌的件（barplate/clip 仅在 BOM 外侧净空校验通过时使用）。 */
+export const GRID_FAMILIES = Object.freeze(['brick', 'plate', 'tile', 'round', 'slope', 'cslope', 'ridge', 'jumper', 'snot', 'wedge', 'barplate', 'clip']);
 
 /**
  * 规范件号表：同一 `(kind, h, 归一化形状)` 在合并目录里常有十几二十个件号

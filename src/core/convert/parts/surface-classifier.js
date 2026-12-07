@@ -35,21 +35,138 @@ function gridDims(grid) {
 }
 
 /**
+ * 把一条提示归一成 `{kind, rot, box, facing, region, weight}`。
+ *
+ * 兼容两种来源：
+ *   · `observation-priors.surfaceHints` —— 已归一半开 `box` + 显式 `rot` / `facing`；
+ *   · 直接手写的 `{kind, rot, region:{x:[a,b],...}}`（旧调用方）。
+ * 两条路径都不改「hint 覆盖几何判据」的既有语义。
+ */
+function normalizeHint(h) {
+  if (!h || typeof h !== 'object') return null;
+  if (!SURFACE_KINDS.includes(h.kind)) return null;
+  let rot = Number.isFinite(Number(h.rot)) ? (((Math.round(Number(h.rot) / 90) * 90) % 360) + 360) % 360 : null;
+  if (rot === null && typeof h.facing === 'string' && FACING_ROT[h.facing] !== undefined) rot = FACING_ROT[h.facing];
+  const box = h.box && typeof h.box === 'object'
+    ? h.box
+    : regionToBox(h.region);
+  if (!box) return null;
+  return {
+    kind: h.kind,
+    rot,
+    box,
+    id: h.id ?? null,
+    weight: Number.isFinite(Number(h.confidence)) ? Number(h.confidence) : 1,
+  };
+}
+
+/** region（整数或 `[min,max]`）→ 半开盒；全轴缺省返回 null（调用方跳过这条提示）。 */
+function regionToBox(region) {
+  if (region == null) return null;
+  if (typeof region !== 'object') return null;
+  const box = {};
+  let any = false;
+  for (const axis of ['x', 'y', 'z']) {
+    const v = region[axis];
+    if (v === undefined || v === null) continue;
+    if (Number.isInteger(v)) { box[`${axis}0`] = v; box[`${axis}1`] = v + 1; any = true; continue; }
+    if (Array.isArray(v) && v.length === 2 && Number.isInteger(v[0]) && Number.isInteger(v[1])) {
+      box[`${axis}0`] = v[0]; box[`${axis}1`] = v[1] + 1; any = true; continue;
+    }
+    return null;
+  }
+  return any ? box : null;
+}
+
+/** 朝向 → rot（与 `observation-priors.FACING_TO_ROT` 同口径；本模块自持一份以免循环依赖）。 */
+const FACING_ROT = Object.freeze({ '+z': 0, '-x': 90, '-z': 180, '+x': 270 });
+
+function inBox(box, x, y, z) {
+  if (box.x0 !== undefined && !(x >= box.x0 && x < box.x1)) return false;
+  if (box.y0 !== undefined && !(y >= box.y0 && y < box.y1)) return false;
+  if (box.z0 !== undefined && !(z >= box.z0 && z < box.z1)) return false;
+  return true;
+}
+
+/**
+ * 盒是否与网格有交集（供 `clipHintBoxToGrid` 与调用方复用）。
+ * `undefined` / `null` 端点表示该轴不设限。
+ */
+export function boxIntersectsGrid(box, dims) {
+  if (!box || typeof box !== 'object') return false;
+  const { X, Y, Z } = gridDims(dims || {});
+  const lo = (v, n) => (v == null ? 0 : Math.max(0, Math.min(n, Number(v))));
+  const hi = (v, n) => (v == null ? n : Math.max(0, Math.min(n, Number(v))));
+  return hi(box.x1, X) > lo(box.x0, X)
+    && hi(box.y1, Y) > lo(box.y0, Y)
+    && hi(box.z1, Z) > lo(box.z0, Z);
+}
+
+/**
+ * 把盒裁剪到网格边界内；与网格完全无交集（全负数 / 完全越界）返回 `null`。
+ *
+ * 这是 `hints` 在被用于覆盖几何判据**之前**的网格交集门禁：无交集的 `surface` 整条跳过
+ * 并记入 `hintWarnings`（具名 `obs-region-out-of-bounds`），不得静默生效。
+ */
+export function clipHintBoxToGrid(box, dims) {
+  if (!box || typeof box !== 'object') return null;
+  const { X, Y, Z } = gridDims(dims || {});
+  const out = { ...box };
+  for (const [axis, n] of [['x', X], ['y', Y], ['z', Z]]) {
+    const lo = box[`${axis}0`];
+    const hi = box[`${axis}1`];
+    if (lo == null && hi == null) continue;
+    const a = lo == null ? 0 : Math.max(0, Math.min(n, Number(lo)));
+    const b = hi == null ? n : Math.max(0, Math.min(n, Number(hi)));
+    if (!(b > a)) return null;
+    out[`${axis}0`] = a;
+    out[`${axis}1`] = b;
+  }
+  return out;
+}
+
+/**
  * 分类全部外表面格。
  *
  * @param {object} grid
  * @param {object} [opts]
  * @param {boolean} [opts.roundTips=false]  是否启用「凸尖」round 判据（默认只认独立立柱）
  * @param {boolean} [opts.tileHint=false]   是否允许把外露平顶判成 tile
- * @param {Array<object>} [opts.hints]      可选表面断言（`{kind, region:{x:[a,b],y:[a,b],z:[a,b]}}`）
+ * @param {Array<object>} [opts.hints]      可选表面断言。支持两种形状：
+ *   `{kind, region:{x:[a,b],y:[a,b],z:[a,b]}}`（旧）与
+ *   `{kind, rot|facing, box:{x0,x1,y0,y1,z0,z1}, confidence}`（`observation-priors.surfaceHints`）。
+ *   多条提示重叠时按 `confidence` 降序取**最后一条**（调用方已排序，确定性不变）；
+ *   `rot`/`facing` 给出时同时覆盖几何判据的朝向。
  * @returns {{cells:Array<{x:number,y:number,z:number,kind:string,rot:number}>,
- *   histogram:Record<string,number>, columns:Map<string,string>}}
+ *   histogram:Record<string,number>, columns:Map<string,string>, hintHits:Record<string,number>,
+ *   hintWarnings:Array<object>}}
  */
 export function classifySurfaceCells(grid, opts = {}) {
   const { X, Y, Z } = gridDims(grid);
   const roundTips = opts.roundTips === true;
   const tileHint = opts.tileHint === true;
-  const hints = Array.isArray(opts.hints) ? opts.hints : [];
+  const hintWarnings = [];
+  const rawHints = Array.isArray(opts.hints) ? opts.hints : [];
+  const hints = [];
+  for (const [index, raw] of rawHints.entries()) {
+    const h = normalizeHint(raw);
+    if (!h) continue;
+    // 网格交集门禁：无交集的提示整条跳过并留具名 warning，绝不当作有效覆盖。
+    const clipped = clipHintBoxToGrid(h.box, grid);
+    if (!clipped) {
+      hintWarnings.push({
+        code: 'obs-region-out-of-bounds',
+        msg: `hints[${index}] 的 region 与网格完全没有交集（如全负数 / 完全越界），已跳过且不生效`,
+        index,
+        id: h.id ?? null,
+        kind: h.kind,
+      });
+      continue;
+    }
+    hints.push({ ...h, box: clipped });
+  }
+  hints.sort((a, b) => (a.weight - b.weight) || String(a.id ?? '').localeCompare(String(b.id ?? '')));
+  const hintHits = {};
 
   const g = (x, y, z) => (x < 0 || x >= X || y < 0 || y >= Y || z < 0 || z >= Z)
     ? 0
@@ -126,15 +243,12 @@ export function classifySurfaceCells(grid, opts = {}) {
           if (kind === 'box' && tileHint) kind = 'tile';
         }
 
-        // 显式提示覆盖几何判据
+        // 显式提示覆盖几何判据（多条重叠时按 confidence 升序应用 → 最终生效的是权重最高的那条）。
         for (const h of hints) {
-          const r = h?.region;
-          if (!r || !SURFACE_KINDS.includes(h.kind)) continue;
-          const inRange = (v, range) => !Array.isArray(range) || (v >= range[0] && v <= range[1]);
-          if (inRange(x, r.x) && inRange(y, r.y) && inRange(z, r.z)) {
-            kind = h.kind;
-            if (Number.isFinite(Number(h.rot))) rot = ((Math.round(Number(h.rot) / 90) * 90) % 360 + 360) % 360;
-          }
+          if (!inBox(h.box, x, y, z)) continue;
+          kind = h.kind;
+          if (h.rot !== null) rot = h.rot;
+          hintHits[h.kind] = (hintHits[h.kind] || 0) + 1;
         }
 
         cells.push({ x, y, z, kind, rot });
@@ -144,7 +258,7 @@ export function classifySurfaceCells(grid, opts = {}) {
     }
   }
 
-  return { cells, histogram, columns };
+  return { cells, histogram, columns, hintHits, hintWarnings };
 }
 
 /**

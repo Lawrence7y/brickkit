@@ -31,10 +31,11 @@ import {
   bomFamilyCandidates,
   CANONICAL_BY_SHAPE,
 } from './part-catalog-index.js';
-import { carveShell, bboxFillRatio, fillPinholes } from './hollow-shell.js';
+import { carveShell, bboxFillRatio, fillPinholes, carveCavities, gridHasGround } from './hollow-shell.js';
 import { estimatePhase, segmentCourses } from './course-phase.js';
 import { classifySurfaceCells } from './surface-classifier.js';
 import { solveSnotChannel } from './snot-channel.js';
+import { compileObservationPriors } from '../vlm/observation-priors.js';
 
 /** 结构审计码（与 `vh-diagnose.js` 的 `STRUCTURAL_CODES` 同集合）。 */
 const STRUCTURAL_CODES = new Set([
@@ -53,6 +54,15 @@ const PLAIN_PLATE_MAX_DIM = 8;
 
 /** 剥壳厚度阶梯：结构审计不干净时逐档回退（计划 §10 的「保守模式」）。 */
 const SHELL_LADDER = [1, 2, 0];
+
+/**
+ * observations v2 件号级软先验的加分。
+ *
+ * 量级刻意定在「错缝惩罚 100 分」之下、「面积权重 1.5/格」之上：
+ * 先验命中的件会被优先选中，但绝不会为了凑一个先验件拼出 ≥6 片的共面竖缝
+ * （那会直接触发 `vertical-through-seam` 审计码）。
+ */
+const PRIOR_PART_BONUS = 20;
 
 function normalizeCatalog(raw) {
   if (!raw) return { parts: {} };
@@ -215,6 +225,8 @@ function tileCourse(mask, W, D, candidates, pattern, ctx = {}) {
     if (cand.kind === 'slope' && ctx.slopeFitScore) {
       score -= ctx.slopeFitScore(cand, x, z);
     }
+    // observations v2 的件号级软先验（无 BOM 时才可能存在）：软加分，量级低于错缝惩罚。
+    if (cand.priorBonus) score -= cand.priorBonus;
     return score;
   };
 
@@ -252,6 +264,9 @@ function tileCourse(mask, W, D, candidates, pattern, ctx = {}) {
     }
     if (cand.kind === 'snot') {
       return ctx.snotOk ? ctx.snotOk(cand, x, z) : false;
+    }
+    if (cand.kind === 'barplate' || cand.kind === 'clip') {
+      return ctx.protrusionOk ? ctx.protrusionOk(cand, x, z) : false;
     }
     if (!STUDLESS_KINDS.has(cand.kind)) return true;
     if (!ctx.clearAbove) return false;
@@ -481,8 +496,52 @@ function sideStudOutwardOffsets(cat, partId, rot = 0) {
   return out;
 }
 
+/**
+ * 查询外凸件（如 barplate 48336 / clip 60470, 63868）在朝向 `rot` 下超出 `[0,w)×[0,h)×[0,d)` 的全部整格偏移 `[dx, dy, dz]`。
+ * 只有这些外凸净空格全部落在实体外部空域（且 `y+dy >= 0`）时，才允许在 BOM 模式放置，确保零穿模。
+ */
+const _protrusionCache = new Map();
+function protrusionClearanceOffsets(cat, partId, rot = 0) {
+  const key = `${partId}|${rot}`;
+  if (_protrusionCache.has(key)) return _protrusionCache.get(key);
+  const def = cat?.parts?.[partId];
+  if (!def) { _protrusionCache.set(key, null); return null; }
+  const [sx, sz] = def.size || [1, 1];
+  const h = def.h ?? 3;
+  const [w, d] = rot % 180 === 0 ? [sx, sz] : [sz, sx];
+  const out = [];
+  const seen = new Set();
+  try {
+    const boxes = partBoxes({ part: partId, at: [0, 0, 0], rot }, def);
+    if (!Array.isArray(boxes) || boxes.length === 0) { _protrusionCache.set(key, null); return null; }
+    const eps = 1e-4;
+    for (const b of boxes) {
+      const x0 = b.x0 ?? b[0], x1 = b.x1 ?? b[1];
+      const y0 = b.y0 ?? b[2], y1 = b.y1 ?? b[3];
+      const z0 = b.z0 ?? b[4], z1 = b.z1 ?? b[5];
+      const ix0 = Math.floor(x0 + eps), ix1 = Math.ceil(x1 - eps) - 1;
+      const iy0 = Math.floor(y0 + eps), iy1 = Math.ceil(y1 - eps) - 1;
+      const iz0 = Math.floor(z0 + eps), iz1 = Math.ceil(z1 - eps) - 1;
+      for (let dy = iy0; dy <= iy1; dy++) {
+        for (let dz = iz0; dz <= iz1; dz++) {
+          for (let dx = ix0; dx <= ix1; dx++) {
+            if (dx >= 0 && dx < w && dy >= 0 && dy < h && dz >= 0 && dz < d) continue;
+            const k = `${dx},${dy},${dz}`;
+            if (!seen.has(k)) { seen.add(k); out.push([dx, dy, dz]); }
+          }
+        }
+      }
+    }
+  } catch {
+    _protrusionCache.set(key, null);
+    return null;
+  }
+  _protrusionCache.set(key, out);
+  return out;
+}
+
 /** 把目录条目展开成 `{part,w,d,rot}` 候选（方向性零件展开全部 4 个 90° 朝向）。 */
-const DIRECTIONAL_KINDS = new Set(['slope', 'cslope', 'wedge', 'snot']);
+const DIRECTIONAL_KINDS = new Set(['slope', 'cslope', 'wedge', 'snot', 'barplate', 'clip']);
 function expandCandidates(entries, { maxDim = MAX_PART_DIM, maxArea = Infinity } = {}) {
   const out = [];
   const seen = new Set();
@@ -638,6 +697,35 @@ function studComponents(parts, cat) {
     groups.get(r).push(i);
   }
   return [...groups.values()].sort((x, y) => y.length - x.length);
+}
+
+/**
+ * 合并两处空腔减法的拒收账目（`carveShell` 与「针孔填充之后再挖一次」各报一份）。
+ *
+ * 同一 `(id, reason)` 只留一条——两处会对同一条 cavity 重复记录，去重后才是用户视角的
+ * 「这条观察为什么没生效」。**任何一处已经真的挖掉了该 cavity 的体素，这条就不算被拒收**：
+ * 第一遍挖完、第二遍扫到「已无料可挖」是正常空操作，不该被记成拒收。
+ */
+function mergeCavityRejections(...lists) {
+  const appliedIds = new Set();
+  for (const list of lists) {
+    for (const c of Array.isArray(list) ? list : []) {
+      if (c?.applied === true) appliedIds.add(c.id ?? null);
+    }
+  }
+  const seen = new Set();
+  const out = [];
+  for (const list of lists) {
+    for (const c of Array.isArray(list) ? list : []) {
+      if (c?.applied !== false) continue;
+      if (appliedIds.has(c.id ?? null)) continue;
+      const key = `${c.id ?? ''}|${c.reason ?? ''}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      out.push(c);
+    }
+  }
+  return out;
 }
 
 /** 只保留最大的凸点连通块（保证 `connectedComponents === 1`）。 */
@@ -1057,7 +1145,18 @@ function repairParts(parts, cat, name, ctx = {}) {
     if (!improved) break;
   }
   return { parts: cur, state: curState };
-}/** 单档（给定剥壳厚度）的完整拟合。 */
+}/**
+ * 单档（给定剥壳厚度）的完整拟合。
+ *
+ * `opts.observationPriors`（`observation-priors.js` 的编译产物）是**纯软先验**：
+ *   · `cavityBoxes` → `carveShell({ cavities })` + 针孔填充之后再补一次 `carveCavities`
+ *     （`fillPinholes` 会把「水平四邻全占」的 1 格空洞填回去，那正好覆盖 1 格宽的显式空腔）；
+ *   · `surfaceHints` → `classifySurfaceCells({ hints })`，顺带把 `tile` / `round` 家族
+ *     的 `tileHint` / `roundTips` 打开（否则平顶永远是 box，圆柱永远不出）；
+ *   · `preferredFamilies` / `inventoryHints` → 只影响**候选家族与规范件挑选**，不是 BOM 硬过滤；
+ *   · `snotHints` → 只给 SNOT 通道的「意图上限 / 层级」，坐标仍由 builder 的扣合原语求解。
+ * 没有任何 `observations` 时，`priors` 五个数组全空，这条通道逐位不影响既有结果。
+ */
 function fitOnce(voxelGrid, opts, cfg, shared) {
   const shellThickness = cfg.thickness;
   const localOpts = {
@@ -1071,11 +1170,19 @@ function fitOnce(voxelGrid, opts, cfg, shared) {
   const Y = voxelGrid.yPlates;
   const Z = voxelGrid.zStuds;
   const {
-    cat, name, defaultColor, partStatus, surfaceWeight, index, bomInitial,
+    cat, name, defaultColor, partStatus, surfaceWeight, index, bomInitial, priors,
   } = shared;
+  const cavityBoxes = Array.isArray(priors?.cavityBoxes) ? priors.cavityBoxes : [];
+  const surfaceHints = Array.isArray(priors?.surfaceHints) ? priors.surfaceHints : [];
+  const hintKinds = new Set(surfaceHints.map((h) => h.kind));
+  const priorTile = hintKinds.has('tile');
+  const priorRound = hintKinds.has('round');
 
   const fillBefore = bboxFillRatio(voxelGrid);
   const minFillToCarve = Number.isFinite(Number(localOpts.minFillToCarve)) ? Number(localOpts.minFillToCarve) : 0.5;
+  // 显式 `cavities` 是**断言**，不是启发式剥壳：即使模型本来就低于剥壳阈值
+  // （mecha 实测 fill 0.31 < 0.5），观察点名的门洞 / 内腔也必须真的被挖掉。
+  // 否则一份正确的 observations 会静默不生效——那比不接先验更糟。
   const shouldCarve = localOpts.hollow !== false && shellThickness > 0 && fillBefore >= minFillToCarve;
   const shell = shouldCarve
     ? carveShell(voxelGrid, {
@@ -1083,13 +1190,38 @@ function fitOnce(voxelGrid, opts, cfg, shared) {
       keepBottomPlates: localOpts.keepBottomPlates ?? 0,
       keepLargestComponent: true,
       bridgeDiagonals: localOpts.bridgeDiagonals !== false,
+      ...(cavityBoxes.length ? { cavities: cavityBoxes } : {}),
     })
-    : { grid: voxelGrid, removedVoxels: 0, alreadyHollow: true, shellThickness: 0, before: voxelGrid.count(), after: voxelGrid.count() };
+    : (cavityBoxes.length
+      ? (() => {
+        // 字段名对齐 `carveShell` 的返回口径：`stats.partAccurate.observationPriors.cavityVoxels`
+        // 统一读 `shell.cavityVoxels`，否则「剥壳阈值以下」这条分支会如实挖了却报 0。
+        const carved = carveCavities(voxelGrid, cavityBoxes, { keepBottomPlates: localOpts.keepBottomPlates ?? 0 });
+        return {
+          grid: carved.grid,
+          removedVoxels: carved.removedVoxels,
+          cavityVoxels: carved.removedVoxels,
+          cavities: carved.cavities,
+          rejectedCavities: carved.rejectedCavities || [],
+          cavityRejected: carved.cavityRejected === true,
+          alreadyHollow: true,
+          shellThickness: 0,
+          before: voxelGrid.count(),
+          after: carved.grid.count(),
+        };
+      })()
+      : { grid: voxelGrid, removedVoxels: 0, alreadyHollow: true, shellThickness: 0, before: voxelGrid.count(), after: voxelGrid.count(), rejectedCavities: [], cavityRejected: false });
   // 填平壳层内 1 格噪点针孔（默认开）：避免被四邻包住的 1 格空洞把相邻砖切碎。
   const pinholes = cfg.fillPinholes === false || localOpts.fillPinholes === false
     ? { grid: shell.grid, filled: 0 }
     : fillPinholes(shell.grid, { maxIterations: localOpts.pinholeIterations });
-  const grid = pinholes.grid;
+  // 显式空腔必须赢过针孔填充：1 格宽的门缝 / 竖格窗正好满足 `fillPinholes` 的判据。
+  const cavityAfterPinholes = cavityBoxes.length
+    ? carveCavities(pinholes.grid, cavityBoxes, { keepBottomPlates: localOpts.keepBottomPlates ?? 0 })
+    : { grid: pinholes.grid, removedVoxels: 0, cavities: [] };
+  const grid = cavityAfterPinholes.grid;
+  // 空腔被拒收的完整账目（两处减法合并去重），供 `fitPartsAccurate` 判定「要不要丢弃这批 cavity」。
+  const cavityRejections = mergeCavityRejections(shell.cavities, cavityAfterPinholes.cavities);
 
   const phaseInfo = estimatePhase(grid, {
     bom: bomInitial,
@@ -1119,6 +1251,7 @@ function fitOnce(voxelGrid, opts, cfg, shared) {
     forcePlateLayers: localOpts.forcePlateLayers,
     detectTransitions,
     transitionJaccard: localOpts.transitionJaccard,
+    coalesceJitter: shell.removedVoxels > 0,
     // 相位：把砖课程边界对齐到 `y ≡ phase (mod 3)`（实测真值灯笼 72/88、cottage 60/77 落在 y%3==1）。
     phase: localOpts.phase ?? phaseInfo.phase,
     ...(localOpts.splitThinRuns !== undefined ? { splitThinRuns: localOpts.splitThinRuns } : {}),
@@ -1127,9 +1260,11 @@ function fitOnce(voxelGrid, opts, cfg, shared) {
   const bomHasTile = bomInitial ? [...bomInitial.keys()].some((id) => index.get(id)?.kind === 'tile') : false;
   const bomHasRound = bomInitial ? [...bomInitial.keys()].some((id) => index.get(id)?.kind === 'round') : false;
   const surface = classifySurfaceCells(grid, {
-    roundTips: localOpts.roundTips === true || bomHasRound,
-    tileHint: localOpts.tileHint === true || bomHasTile,
-    hints: localOpts.surfaceHints,
+    roundTips: localOpts.roundTips === true || bomHasRound || priorRound,
+    tileHint: localOpts.tileHint === true || bomHasTile || priorTile,
+    // 显式 `surfaceHints`（调用方手写）与编译后的 `observation-priors.surfaceHints` 都吃；
+    // 后者在前（权重高），重叠时由分类器按 confidence 裁决。
+    hints: [...surfaceHints, ...(Array.isArray(localOpts.surfaceHints) ? localOpts.surfaceHints : [])],
   });
 
   const bomBudget = bomInitial ? new Map(bomInitial) : null;
@@ -1166,13 +1301,38 @@ function fitOnce(voxelGrid, opts, cfg, shared) {
     remainingNeedByH[3][i] = acc3;
   }
 
-  const candidatesFor = (family, h) => {
+  const candidatesFor = (family, h, { allowProtrusions = false } = {}) => {
     let entries;
     if (bomBudget) {
       entries = bomFamilyCandidates(index, bomBudget, family, h);
     } else {
       entries = index.canonicalFamily(family, h, { preferredOnly: true });
     }
+    // ── observations v2 软先验（仅无 BOM 分支）：把观察点名的家族 / 件号拉进候选表 ──────
+    // 这**不是** BOM 硬过滤：先验件号只是「优先选它」，选不上照常铺别的件。
+    // 没有 priors 时 `priorEntries` 恒为空，下面这段逐位不影响既有结果。
+    let priorEntries = [];
+    if (!bomBudget && priors) {
+      const wantKinds = new Set();
+      for (const f of (priors.preferredFamilies || [])) if (f.h == null || f.h === h) wantKinds.add(f.family);
+      for (const kind of wantKinds) {
+        if (kind === family || kind === 'brick' || kind === 'plate') continue;
+        if (kind === 'round') continue;                          // 圆砖已经在默认候选里
+        if (kind === 'slope' && h !== 3) continue;
+        if (kind === 'tile' && h !== 1) continue;
+        for (const e of index.canonicalFamily(kind, h, { preferredOnly: true })) {
+          if (e.sx > (localOpts.plainMaxDim ?? PLAIN_MAX_DIM) || e.sz > (localOpts.plainMaxDim ?? PLAIN_MAX_DIM)) continue;
+          priorEntries.push(e);
+        }
+      }
+      for (const hint of (priors.inventoryHints || [])) {
+        const e = index.get(hint.part);
+        if (!e || e.h !== h) continue;
+        if (e.sx > (localOpts.plainMaxDim ?? PLAIN_MAX_DIM) || e.sz > (localOpts.plainMaxDim ?? PLAIN_MAX_DIM)) continue;
+        priorEntries.push(e);
+      }
+    }
+    const priorIds = new Set(priorEntries.map((e) => e.id));
     let candidates = bomBudget
       ? expandCandidates(entries)
       : expandCandidates([
@@ -1183,10 +1343,16 @@ function fitOnce(voxelGrid, opts, cfg, shared) {
         ...(h === 3 && localOpts.useSlopes !== false
           ? index.canonicalFamily('slope', 3, { preferredOnly: true }).filter((e) => e.id === '3037' || e.id === '3039' || e.id === '3040b')
           : []),
+        ...priorEntries,
       ], {
         maxDim: family === 'plate' ? (localOpts.plainPlateMaxDim ?? PLAIN_PLATE_MAX_DIM) : (localOpts.plainMaxDim ?? PLAIN_MAX_DIM),
         maxArea: localOpts.plainMaxArea ?? PLAIN_MAX_AREA,
       });
+    if (!bomBudget && priorIds.size) {
+      // 观察点名的件号给一个**软**加分（低于错缝 100 分，高于面积权重），
+      // 保证「先验命中的件优先，但绝不会为了它拼出一条通缝」。
+      candidates = candidates.map((c) => (priorIds.has(c.part) ? { ...c, priorBonus: PRIOR_PART_BONUS } : c));
+    }
     if (bomBudget) {
       // BOM 里的特殊家族也允许参与铺砌：圆砖/瓦（h 匹配）、以及 h=3 的斜坡与屋脊。
       // 少了它们，BOM 模式会在库存耗尽后整层铺不出来（实测 cottage 第 7 层之后全空）。
@@ -1199,6 +1365,13 @@ function fitOnce(voxelGrid, opts, cfg, shared) {
         if (!def.__id) def.__id = cand.part;
         return isGridSafePart(def, cand.rot);
       });
+      if (allowProtrusions && h === 1) {
+        const protExtra = [
+          ...bomFamilyCandidates(index, bomBudget, 'barplate', 1),
+          ...bomFamilyCandidates(index, bomBudget, 'clip', 1),
+        ];
+        if (protExtra.length) extraCands.push(...expandCandidates(protExtra));
+      }
       if (extraCands.length) candidates = [...extraCands, ...candidates];
       candidates.sort((a, b) => (b.area - a.area) || String(a.part).localeCompare(String(b.part)));
     }
@@ -1246,15 +1419,25 @@ function fitOnce(voxelGrid, opts, cfg, shared) {
         return highAbove > 0 ? 180 + highAbove * 25 : (isBom ? 40 : 0);
       },
     });
-    const makeSnotCallback = (layerY, layerH) => ({
+    const makeSnotCallback = (layerY, layerH, refGrid = grid) => ({
       snotOk: (cand, x, z) => {
         const offsets = sideStudOutwardOffsets(cat, cand.part, cand.rot);
         if (!offsets) return false;
         // 侧凸点必须朝向体素外侧空域（禁止伸入相邻已占体素，确保零 stud-intrusion）
         for (const [dx, dz] of offsets) {
           for (let py = layerY; py < Math.min(Y, layerY + layerH); py++) {
-            if (occ(grid, x + dx, py, z + dz)) return false;
+            if (occ(refGrid, x + dx, py, z + dz)) return false;
           }
+        }
+        return true;
+      },
+      protrusionOk: (cand, x, z) => {
+        const offsets = protrusionClearanceOffsets(cat, cand.part, cand.rot);
+        if (!offsets) return false;
+        for (const [dx, dy, dz] of offsets) {
+          const py = layerY + dy;
+          if (py < 0) return false;
+          if (occ(voxelGrid, x + dx, py, z + dz)) return false;
         }
         return true;
       },
@@ -1511,8 +1694,18 @@ function fitOnce(voxelGrid, opts, cfg, shared) {
           if (!offsets) return false;
           for (const [dx, dz] of offsets) {
             for (let py = y; py < Math.min(Y, y + h); py++) {
-              if (occ(grid, x + dx, py, z + dz)) return false;
+              if (occ(voxelGrid, x + dx, py, z + dz)) return false;
             }
+          }
+          return true;
+        },
+        protrusionOk: (cand, x, z) => {
+          const offsets = protrusionClearanceOffsets(cat, cand.part, cand.rot);
+          if (!offsets) return false;
+          for (const [dx, dy, dz] of offsets) {
+            const py = y + dy;
+            if (py < 0) return false;
+            if (occ(voxelGrid, x + dx, py, z + dz)) return false;
           }
           return true;
         },
@@ -1567,6 +1760,145 @@ function fitOnce(voxelGrid, opts, cfg, shared) {
         }
       }
       if (added === 0) break;
+    }
+
+    // Pass 3（BOM 雕刻壳内腔剩余库存回填）：
+    // 若抽壳后的薄壁铺完仍有富余库存，则在「原始雕刻体素 voxelGrid 内部」（绝不超出实拍轮廓）
+    // 的有支撑空位继续回填剩余砖/板/圆砖/SNOT/瓦/斜坡/屋脊/夹板，拉升真实库存守恒率。
+    const stockLeftBeforeP3 = [...bomBudget.values()].reduce((a, b) => a + Math.max(0, b), 0);
+    if (stockLeftBeforeP3 > 0) {
+      const backfillInHull = (y, h, family, pat) => {
+        if (y + h > Y) return 0;
+        const cands = candidatesFor(family, h, { allowProtrusions: true });
+        if (cands.length === 0) return 0;
+        const fullMask = courseMask(voxelGrid, y, h);
+        if (fullMask.count === 0) return 0;
+        const preCovered = occupiedSpan(y, y + h);
+        const belowSupport = supportAt(y);
+        if (y > 0 && belowSupport) {
+          let hasSup = false;
+          for (let zz = 0; zz < Z && !hasSup; zz++) for (let xx = 0; xx < X; xx++) if (belowSupport[zz][xx]) { hasSup = true; break; }
+          if (!hasSup) return 0;
+        }
+        const belowSeams = seamsAt(y, fullMask.rows);
+        const aboveOcc = occupiedSpan(y + h, Math.min(Y, y + h + 3));
+        const tiles = tileCourse(fullMask.rows, X, Z, cands, pat, {
+          ...(belowSupport ? { support: belowSupport } : {}),
+          ...(belowSeams ? { avoidXSeams: belowSeams.xSeams, avoidZSeams: belowSeams.zSeams } : {}),
+          bomBudget,
+          preCovered,
+          spreadOrder: true,
+          areaWeight: localOpts.areaWeight,
+          surfaceBonus: localOpts.surfaceBonus,
+          slopeOk: (cand, x, z) => {
+            const prof = topStudProfile(cat, cand.part, cand.rot);
+            if (!prof || !prof.partialStuds) return false;
+            for (const [dx, dz] of prof.studlessCells) {
+              if (aboveOcc[z + dz]?.[x + dx]) return false;
+            }
+            return true;
+          },
+          slopeFitScore: (cand, x, z) => {
+            const prof = topStudProfile(cat, cand.part, cand.rot);
+            if (!prof || !prof.partialStuds) return 0;
+            let highAbove = 0;
+            for (const [dx, dz] of prof.studCells) if (aboveOcc[z + dz]?.[x + dx]) highAbove++;
+            return highAbove > 0 ? 180 + highAbove * 25 : 60;
+          },
+          snotOk: (cand, x, z) => {
+            const offsets = sideStudOutwardOffsets(cat, cand.part, cand.rot);
+            if (!offsets) return false;
+            for (const [dx, dz] of offsets) {
+              for (let py = y; py < Math.min(Y, y + h); py++) {
+                if (occ(voxelGrid, x + dx, py, z + dz)) return false;
+              }
+            }
+            return true;
+          },
+          protrusionOk: (cand, x, z) => {
+            const offsets = protrusionClearanceOffsets(cat, cand.part, cand.rot);
+            if (!offsets) return false;
+            for (const [dx, dy, dz] of offsets) {
+              const py = y + dy;
+              if (py < 0) return false;
+              if (occ(voxelGrid, x + dx, py, z + dz)) return false;
+            }
+            return true;
+          },
+          clearAbove: (x, z, w, d) => {
+            for (let dz = 0; dz < d; dz++) for (let dx = 0; dx < w; dx++) {
+              if (aboveOcc[z + dz]?.[x + dx]) return false;
+            }
+            return true;
+          },
+        });
+        if (!tiles.placements.length) return 0;
+        const fallback = courseColor(voxelGrid, y, y + h, defaultColor, surfaceWeight, voxelGrid);
+        for (const t of tiles.placements) {
+          parts.push({
+            id: `p${++partSeq}`,
+            part: t.part,
+            color: resolveColor(voxelGrid, t.x, y, y + h, t.z, t.w, t.d, fallback, surfaceWeight, voxelGrid),
+            at: [t.x, y, t.z],
+            rot: t.rot,
+            step: courseIdx,
+            status: partStatus,
+          });
+        }
+        return tiles.placements.length;
+      };
+
+      const savedLen = parts.length;
+      const savedBom = new Map(bomBudget);
+      for (let pass3 = 0; pass3 < 2; pass3++) {
+        let p3Added = 0;
+        for (let y = 0; y < Y; y++) {
+          const leftNow = [...bomBudget.values()].reduce((a, b) => a + Math.max(0, b), 0);
+          if (leftNow <= 0) break;
+          const pat = (y % 2 === 0) ? 'A' : 'B';
+          if (stockAreaForH(5) > 0) p3Added += backfillInHull(y, 5, 'brick', pat);
+          if (stockAreaForH(3) > 0) p3Added += backfillInHull(y, 3, 'brick', pat);
+          if (stockAreaForH(2) > 0) p3Added += backfillInHull(y, 2, 'brick', pat);
+          if (stockAreaForH(1) > 0) p3Added += backfillInHull(y, 1, 'plate', pat);
+        }
+        if (p3Added === 0) break;
+      }
+      // 事务自检：若 Pass 3 任何回填件引入了穿模、悬空或破坏 scaleGate，则逐件试加只吸纳完全合规的件
+      if (parts.length > savedLen) {
+        const p3TargetSpan = { xStuds: X, zStuds: Z, yPlates: Y };
+        const chk = validate({ format: 'brickbuild', version: '0.2', meta: { name: 'p3-chk', front: '+z' }, parts }, cat, { seamAudit: true, motionAudit: true });
+        const chkStruct = chk.warnings.filter((w) => STRUCTURAL_CODES.has(w.code)).length;
+        const chkSpan = computeModelSpan({ parts }, cat);
+        const chkGate = evaluateScaleGate({ reconstructed: chkSpan, expected: p3TargetSpan });
+        const origSpan = computeModelSpan({ parts: parts.slice(0, savedLen) }, cat);
+        const origGate = evaluateScaleGate({ reconstructed: origSpan, expected: p3TargetSpan });
+        if (chk.errors.length > 0 || chkStruct > 0 || chk.stats.connectedComponents !== 1 || (origGate.ok && !chkGate.ok)) {
+          const p3Cands = parts.splice(savedLen);
+          bomBudget.clear();
+          for (const [k, v] of savedBom.entries()) bomBudget.set(k, v);
+          let baseAudit = validate({ format: 'brickbuild', version: '0.2', meta: { name: 'p3-base', front: '+z' }, parts }, cat, { seamAudit: true, motionAudit: true });
+          let baseErr = baseAudit.errors.length;
+          let baseStr = baseAudit.warnings.filter((w) => STRUCTURAL_CODES.has(w.code)).length;
+          let baseComps = baseAudit.stats.connectedComponents;
+          for (const candP of p3Cands) {
+            if ((bomBudget.get(candP.part) || 0) <= 0) continue;
+            parts.push(candP);
+            const v2 = validate({ format: 'brickbuild', version: '0.2', meta: { name: 'p3-try', front: '+z' }, parts }, cat, { seamAudit: true, motionAudit: true });
+            const e2 = v2.errors.length;
+            const s2 = v2.warnings.filter((w) => STRUCTURAL_CODES.has(w.code)).length;
+            const c2 = v2.stats.connectedComponents;
+            const sp2 = origGate.ok ? evaluateScaleGate({ reconstructed: computeModelSpan({ parts }, cat), expected: p3TargetSpan }).ok : true;
+            if (e2 <= baseErr && s2 <= baseStr && c2 <= baseComps && sp2) {
+              bomBudget.set(candP.part, bomBudget.get(candP.part) - 1);
+              baseErr = e2;
+              baseStr = s2;
+              baseComps = c2;
+            } else {
+              parts.pop();
+            }
+          }
+        }
+      }
     }
   }
 
@@ -1636,6 +1968,16 @@ function fitOnce(voxelGrid, opts, cfg, shared) {
         }
         return true;
       },
+      protrusionOk: (cand, x, z) => {
+        const offsets = protrusionClearanceOffsets(cat, cand.part, cand.rot);
+        if (!offsets) return false;
+        for (const [dx, dy, dz] of offsets) {
+          const py = y + dy;
+          if (py < 0) return false;
+          if (occ(voxelGrid, x + dx, py, z + dz)) return false;
+        }
+        return true;
+      },
       clearAbove: (x, z, w, d) => {
         for (let dz = 0; dz < d; dz++) for (let dx = 0; dx < w; dx++) {
           for (let py = y + course.h; py < Math.min(Y, y + course.h + 3); py++) {
@@ -1670,6 +2012,146 @@ function fitOnce(voxelGrid, opts, cfg, shared) {
   let finalParts = repaired.parts;
   let finalState = repaired.state;
 
+  // 修补后 BOM 残余库存安全吸纳：当修补完成后模型已达 0 error / 0 structural / 单连通，
+  // 若 BOM 守恒率仍低于 0.90，在原始雕刻体素 voxelGrid 内部逐层（y=1..Y-1 优先，确保直接扣在已有凸点上）
+  // 事务性试加剩余库存件，仅保留不引入任何 error/structural/断连/越界的新增件。
+  if (bomInitial && finalState.total === 0 && finalState.comps === 1) {
+    const postTargetSpan = { xStuds: X, zStuds: Z, yPlates: Y };
+    const postRem = remainingBomFrom(finalParts, bomInitial);
+    const totalProv = [...bomInitial.values()].reduce((a, b) => a + b, 0);
+    const curRate = totalProv > 0 ? finalParts.length / totalProv : 1;
+    if (postRem && curRate < 0.90) {
+      const postOccSpan = (list, y0, y1) => {
+        const rows = Array.from({ length: Z }, () => new Uint8Array(X));
+        for (const p of list) {
+          const r = partFootprint(p, cat);
+          if (!r || r.y1 <= y0 || r.y0 >= y1) continue;
+          for (let zz = Math.max(0, r.z0); zz < Math.min(Z, r.z1); zz++) {
+            for (let xx = Math.max(0, r.x0); xx < Math.min(X, r.x1); xx++) rows[zz][xx] = 1;
+          }
+        }
+        return rows;
+      };
+      const postSupAt = (list, yPlane) => {
+        if (yPlane === 0) return null;
+        const below = list.filter((p) => { const r = partFootprint(p, cat); return r && r.y1 === yPlane; });
+        return below.length
+          ? supportFromPlacements(below.map((p) => {
+            const r = partFootprint(p, cat);
+            return { part: p.part, rot: p.rot || 0, x: r.x0, z: r.z0, w: r.x1 - r.x0, d: r.z1 - r.z0 };
+          }), X, Z, cat)
+          : supportFromPlacements([], X, Z);
+      };
+      const postOrigOk = evaluateScaleGate({ reconstructed: computeModelSpan({ parts: finalParts }, cat), expected: postTargetSpan }).ok;
+      const postCandsForH = (h) => {
+        const list = [];
+        const baseFam = h === 1 ? 'plate' : 'brick';
+        list.push(...bomFamilyCandidates(index, postRem, baseFam, h));
+        for (const k of ['round', 'tile', 'jumper', 'wedge', 'snot']) list.push(...bomFamilyCandidates(index, postRem, k, h));
+        if (h === 3) {
+          list.push(...bomFamilyCandidates(index, postRem, 'slope', 3));
+          list.push(...bomFamilyCandidates(index, postRem, 'ridge', 3));
+        }
+        const safe = expandCandidates(list).filter((c) => {
+          const def = cat.parts[c.part];
+          if (!def) return false;
+          if (!def.__id) def.__id = c.part;
+          return isGridSafePart(def, c.rot);
+        });
+        if (h === 1) {
+          const prot = [
+            ...bomFamilyCandidates(index, postRem, 'barplate', 1),
+            ...bomFamilyCandidates(index, postRem, 'clip', 1),
+          ];
+          if (prot.length) safe.push(...expandCandidates(prot));
+        }
+        return safe;
+      };
+      const work = finalParts.slice();
+      for (let pass = 0; pass < 2; pass++) {
+        let accepted = 0;
+        for (let y = 1; y < Y; y++) {
+          const remLeft = [...postRem.values()].reduce((a, b) => a + Math.max(0, b), 0);
+          if (remLeft <= 0) break;
+          for (const h of [5, 3, 2, 1]) {
+            if (y + h > Y) continue;
+            const cands = postCandsForH(h);
+            if (!cands.length) continue;
+            const sup = postSupAt(work, y);
+            let hasSup = false;
+            for (let zz = 0; zz < Z && !hasSup; zz++) for (let xx = 0; xx < X; xx++) if (sup[zz][xx]) { hasSup = true; break; }
+            if (!hasSup) continue;
+            const fullMask = courseMask(voxelGrid, y, h);
+            if (fullMask.count === 0) continue;
+            const preCov = postOccSpan(work, y, y + h);
+            const aboveOcc = postOccSpan(work, y + h, Math.min(Y, y + h + 3));
+            const simRem = new Map(postRem);
+            const tiles = tileCourse(fullMask.rows, X, Z, cands, y % 2 === 0 ? 'A' : 'B', {
+              support: sup,
+              bomBudget: simRem,
+              preCovered: preCov,
+              spreadOrder: true,
+              areaWeight: localOpts.areaWeight,
+              slopeOk: (cand, x, z) => {
+                const prof = topStudProfile(cat, cand.part, cand.rot);
+                if (!prof || !prof.partialStuds) return false;
+                for (const [dx, dz] of prof.studlessCells) if (aboveOcc[z + dz]?.[x + dx]) return false;
+                return true;
+              },
+              snotOk: (cand, x, z) => {
+                const offsets = sideStudOutwardOffsets(cat, cand.part, cand.rot);
+                if (!offsets) return false;
+                for (const [dx, dz] of offsets) for (let py = y; py < Math.min(Y, y + h); py++) if (occ(voxelGrid, x + dx, py, z + dz)) return false;
+                return true;
+              },
+              protrusionOk: (cand, x, z) => {
+                const offsets = protrusionClearanceOffsets(cat, cand.part, cand.rot);
+                if (!offsets) return false;
+                for (const [dx, dy, dz] of offsets) {
+                  if (y + dy < 0 || occ(voxelGrid, x + dx, y + dy, z + dz)) return false;
+                }
+                return true;
+              },
+              clearAbove: (x, z, w, d) => {
+                for (let dz = 0; dz < d; dz++) for (let dx = 0; dx < w; dx++) if (aboveOcc[z + dz]?.[x + dx]) return false;
+                return true;
+              },
+            });
+            if (!tiles.placements.length) continue;
+            const fallback = courseColor(voxelGrid, y, y + h, defaultColor, surfaceWeight, voxelGrid);
+            for (const t of tiles.placements) {
+              if ((postRem.get(t.part) || 0) <= 0) continue;
+              const candP = {
+                id: `p${++partSeq}`,
+                part: t.part,
+                color: resolveColor(voxelGrid, t.x, y, y + h, t.z, t.w, t.d, fallback, surfaceWeight, voxelGrid),
+                at: [t.x, y, t.z],
+                rot: t.rot,
+                step: courseIdx,
+                status: partStatus,
+              };
+              work.push(candP);
+              const v2 = validate({ format: 'brickbuild', version: '0.2', meta: { name, front: '+z' }, parts: work }, cat, { seamAudit: true, motionAudit: true });
+              const s2 = v2.warnings.filter((w) => STRUCTURAL_CODES.has(w.code)).length;
+              const sp2 = postOrigOk ? evaluateScaleGate({ reconstructed: computeModelSpan({ parts: work }, cat), expected: postTargetSpan }).ok : true;
+              if (v2.errors.length === 0 && s2 === 0 && v2.stats.connectedComponents === 1 && sp2 && withinBom(work, bomInitial)) {
+                postRem.set(t.part, postRem.get(t.part) - 1);
+                accepted++;
+              } else {
+                work.pop();
+              }
+            }
+          }
+        }
+        if (accepted === 0) break;
+      }
+      if (work.length > finalParts.length) {
+        finalParts = normalizeIdsAndSteps(work);
+        finalState = audit(finalParts, cat, name);
+      }
+    }
+  }
+
   if (finalState.errors.length > 0 || finalState.comps > 1) {
     const trimmed = pruneToLargestComponent(finalParts, cat)
       .filter((p) => !finalState.errors.some((e) => (e.parts || e.ids || []).includes(p.id)));
@@ -1687,6 +2169,17 @@ function fitOnce(voxelGrid, opts, cfg, shared) {
   let snotStats = { enabled: localOpts.allowSnot !== false, attempted: 0, placed: 0, unresolved: 0, cores: 0, claddings: 0, overhangCells: 0, reasons: [] };
   if (localOpts.allowSnot !== false) {
     const snotBom = remainingBomFrom(finalParts, bomInitial);
+    // observations v2 的 `assemblies` 侧装意图（`up !== '+y'`）：只用来**放宽/收紧预算**
+    // （意图条数与向外叠层数），坐标仍然 100% 由 builder 的扣合原语求解。
+    // 有侧装意图 → 至少给到「意图条数」那么多名额；没有 → 逐位不变。
+    const snotHints = Array.isArray(priors?.snotHints) ? priors.snotHints.filter((h) => h.side) : [];
+    const maxIntents = snotHints.length
+      ? Math.max(Number.isFinite(Number(localOpts.snotMaxIntents)) ? Number(localOpts.snotMaxIntents) : 6, snotHints.length)
+      : localOpts.snotMaxIntents;
+    const hintLayers = snotHints.reduce((m, h) => Math.max(m, (Number.isInteger(h.snot) ? h.snot : 0) + 1), 0);
+    const maxLayers = snotHints.length
+      ? Math.max(Number.isFinite(Number(localOpts.snotMaxLayers)) ? Number(localOpts.snotMaxLayers) : 2, hintLayers)
+      : localOpts.snotMaxLayers;
     const channel = solveSnotChannel(grid, {
       parts: finalParts,
       catalog: cat,
@@ -1698,10 +2191,10 @@ function fitOnce(voxelGrid, opts, cfg, shared) {
         const c = grid.colors ? grid.colors[(y * Z + z) * X + x] : -1;
         return c >= 0 ? c : defaultColor;
       },
-      maxIntents: localOpts.snotMaxIntents,
-      maxLayers: localOpts.snotMaxLayers,
+      maxIntents,
+      maxLayers,
     });
-    snotStats = channel.stats;
+    snotStats = { ...channel.stats, ...(snotHints.length ? { hintedIntents: snotHints.length } : {}) };
     if (channel.added.length > 0) {
       const bomOk = withinBom(channel.parts, bomInitial);
       const nextState = bomOk ? audit(channel.parts, cat, name) : null;
@@ -1739,6 +2232,7 @@ function fitOnce(voxelGrid, opts, cfg, shared) {
     seg,
     phaseInfo,
     surface,
+    cavityAfterPinholes,
     finalState,
     preRepairState,
     preRepairHist,
@@ -1748,6 +2242,8 @@ function fitOnce(voxelGrid, opts, cfg, shared) {
     spanGate,
     fillBefore,
     snotStats,
+    cavityBoxes,
+    cavityRejections,
   };
 }
 
@@ -1765,6 +2261,9 @@ function fitOnce(voxelGrid, opts, cfg, shared) {
  * @param {number[]} [opts.forcePlateLayers]
  * @param {Set<string>|string[]} [opts.preferredIds] 精选目录件号（规范件挑选）
  * @param {string} [opts.partStatus='inferred']
+ * @param {object} [opts.observations]       ObservationSet v2（原始清单；由本模块编译成软先验）
+ * @param {object} [opts.observationPriors]  已编译的软先验（`compileObservationPriors` 的产物）。
+ *   两者都不给时，先验通道整体关闭，**既有行为逐位不变**。
  * @returns {{parts:Array<object>, model:object, courses:Array<object>, stats:object}}
  */
 export function fitPartsAccurate(voxelGrid, opts = {}) {
@@ -1779,12 +2278,33 @@ export function fitPartsAccurate(voxelGrid, opts = {}) {
 
   const bomInitial = buildBomIndex(opts.bom);
   const index = buildCatalogIndex(cat, { preferred: opts.preferredIds });
-  const shared = { cat, name, defaultColor, partStatus, surfaceWeight, index, bomInitial };
+  // ── observations v2 软先验 ─────────────────────────────────────────────────
+  // 优先吃调用方已经编译好的 `observationPriors`；否则现编译 `observations`。
+  // 两者都没有（或编译结果 `usable === false`）时 `priors` 为 null——先验通道整体关闭。
+  let priors = null;
+  let priorWarnings = [];
+  if (opts.observationPriors && typeof opts.observationPriors === 'object') {
+    priors = opts.observationPriors.usable === false ? null : opts.observationPriors;
+    priorWarnings = Array.isArray(opts.observationPriors.warnings) ? opts.observationPriors.warnings : [];
+  } else if (opts.observations && typeof opts.observations === 'object') {
+    // 传 `dims` 给编译器：让「完全越界 / 全负数」的 surface / cavity 在**消费前**就被跳过
+    // 并留 `obs-region-out-of-bounds` warning（审计第 4 条最小修复项的网格交集门禁）。
+    const compiled = compileObservationPriors(opts.observations, {
+      catalog: cat,
+      dims: { xStuds: X, yPlates: Y, zStuds: Z },
+    });
+    priorWarnings = compiled.warnings || [];
+    priors = compiled.usable ? compiled : null;
+  }
+  const shared = { cat, name, defaultColor, partStatus, surfaceWeight, index, bomInitial, priors };
 
   // ── 阶梯回退：结构审计不干净就换一档，直到「零错误 + 零结构审计码 + span 合规」──────
   // 当原始体素本身已低于剥壳阈值时（shouldCarve 恒为 false），厚度 1/2/0 完全等价，只跑 [0] 避免 3 倍重复计算。
   const fillOverall = bboxFillRatio(voxelGrid);
   const minFillOverall = Number.isFinite(Number(opts.minFillToCarve)) ? Number(opts.minFillToCarve) : 0.5;
+  // 硬门禁的判据基线：原始输入是否非空、是否接地（`y=0` 有占据）。
+  const inputOccupied = voxelGrid.count ? voxelGrid.count() : voxelGrid.data.reduce((n, v) => n + (v ? 1 : 0), 0);
+  const inputHasGround = gridHasGround(voxelGrid);
   const activeShellLadder = (opts.hollow !== false && fillOverall >= minFillOverall) ? SHELL_LADDER : [0];
   const areaWeights = bomInitial ? [undefined, -1.5] : [undefined];
   const ladder = Number.isFinite(Number(opts.shellThickness))
@@ -1795,14 +2315,32 @@ export function fitPartsAccurate(voxelGrid, opts = {}) {
       ...(areaWeight !== undefined ? { areaWeight } : {}),
     }))));
   let best = null;
-  let bestScore = Infinity;
   const attempts = [];
+  const candidates = [];
+  // 原始输入非空 + `y=0` 接地 → 产出必须有件、单连通、且最低件落在 `y=0`。
+  // 空模型 / 断连 / 底部悬空的候选**绝不允许**胜过合法候选（审计 P1-1 / P1-2 的硬门禁）。
+  const inputVoxels = inputOccupied;
+  const requireGrounded = inputHasGround;
+  const hardVerdict = (r) => {
+    const reasons = [];
+    // 输入本身就是空网格时没有「必须有件」可言（下游按空模型处理即可），不判硬失败。
+    if (inputVoxels > 0) {
+      if (r.parts.length === 0) reasons.push('empty-model');
+      if (r.finalState.comps !== 1) reasons.push('not-single-component');
+      if (requireGrounded) {
+        const span = computeModelSpan({ parts: r.parts }, cat);
+        if (!(span.minY <= 0)) reasons.push('floating-bottom');
+      }
+    }
+    return { ok: reasons.length === 0, reasons };
+  };
   for (const cfg of ladder) {
     const thickness = cfg.thickness;
     const r = fitOnce(voxelGrid, opts, cfg, shared);
     // 结构审计（严格最高优先级：1 条审计码罚分 100 > span 50 > 守恒率 20）+ span 是硬门槛；
     // BOM 守恒率是软目标（同为 0 错误 0 审计码时，span 合规且守恒率高者胜）。
     const score = r.finalState.total * 10 + (r.spanGate.ok ? 0 : 50) - (r.bomConservation || 0) * 20;
+    const hard = hardVerdict(r);
     attempts.push({
       shellThickness: thickness,
       detectTransitions: cfg.detectTransitions !== false,
@@ -1813,10 +2351,89 @@ export function fitPartsAccurate(voxelGrid, opts = {}) {
       spanOk: r.spanGate.ok,
       bomConservation: +(r.bomConservation || 0).toFixed(4),
       score,
+      hardOk: hard.ok,
+      hardReasons: hard.reasons,
     });
-    if (score < bestScore) { bestScore = score; best = r; }
-    if (r.finalState.total === 0 && r.spanGate.ok) break;
+    candidates.push({ r, score, hard });
+    if (r.finalState.total === 0 && r.spanGate.ok && (!bomInitial || (r.bomConservation || 0) >= 0.90)) break;
   }
+
+  // ── 硬门禁择优：先只从「通过硬不变量」的候选里选，全部不合格才退回旧口径 ─────────
+  // `cavitiesRejected / failClosed` 的账目在这里落定，不靠下游 `validate` 事后发现。
+  let selected = null;
+  let fallingBack = false;
+  let cavityRejections = [];
+  const hardFailReasons = [];
+  {
+    const pass = candidates.filter((c) => c.hard.ok);
+    if (pass.length > 0) {
+      selected = pass.reduce((a, b) => (b.score < a.score ? b : a));
+    } else {
+      // 全部候选都违反硬不变量：说明输入的 observations（含 cavities）本身是破坏性的。
+      // 先丢掉 cavities 重跑一遍阶梯，看「无破坏性空腔的安全基础候选」是否合法。
+      const anyCavityApplied = candidates.some((c) => (c.r.shell?.cavityVoxels || 0) > 0
+        || (c.r.cavityAfterPinholes?.removedVoxels || 0) > 0);
+      const hasCavityBoxes = Array.isArray(priors?.cavityBoxes) && priors.cavityBoxes.length > 0;
+      if (hasCavityBoxes && anyCavityApplied) {
+        fallingBack = true;
+        const safeShared = { ...shared, priors: { ...priors, cavityBoxes: [] } };
+        const safeCandidates = [];
+        for (const cfg of ladder) {
+          const r = fitOnce(voxelGrid, opts, cfg, safeShared);
+          const score = r.finalState.total * 10 + (r.spanGate.ok ? 0 : 50) - (r.bomConservation || 0) * 20;
+          const hard = hardVerdict(r);
+          attempts.push({
+            shellThickness: cfg.thickness,
+            detectTransitions: cfg.detectTransitions !== false,
+            parts: r.parts.length,
+            errors: r.finalState.errors.length,
+            structural: r.finalState.structural,
+            connectedComponents: r.finalState.comps,
+            spanOk: r.spanGate.ok,
+            bomConservation: +(r.bomConservation || 0).toFixed(4),
+            score,
+            hardOk: hard.ok,
+            hardReasons: hard.reasons,
+            cavitiesDropped: true,
+          });
+          safeCandidates.push({ r, score, hard });
+        }
+        const safePass = safeCandidates.filter((c) => c.hard.ok);
+        if (safePass.length > 0) {
+          selected = safePass.reduce((a, b) => (b.score < a.score ? b : a));
+        } else {
+          selected = safeCandidates.reduce((a, b) => (b.score < a.score ? b : a), safeCandidates[0]);
+        }
+        for (const c of candidates) for (const reason of c.hard.reasons) {
+          const tag = `cavity-${reason}`;
+          if (!hardFailReasons.includes(tag)) hardFailReasons.push(tag);
+        }
+      } else {
+        // 没有可丢的 cavity（或多候选失败与 cavity 无关）→ 保持旧择优口径，但显式 fail-closed。
+        selected = candidates.reduce((a, b) => (b.score < a.score ? b : a), candidates[0]);
+        for (const c of candidates) for (const reason of c.hard.reasons) {
+          if (!hardFailReasons.includes(reason)) hardFailReasons.push(reason);
+        }
+      }
+    }
+  }
+  if (selected) best = selected.r;
+  const hardOk = !!selected?.hard?.ok;
+  if (fallingBack) {
+    // 全部带 cavity 的候选都违反硬不变量 → 整批 cavity 作废（`cavitiesRejected: true`）。
+    cavityRejections = mergeCavityRejections(
+      ...candidates.map((c) => c.r.cavityRejections),
+      ...priors.cavityBoxes.map((c) => ({
+        id: c?.id ?? null,
+        applied: false,
+        removed: 0,
+        reason: 'cavity-dropped-unsafe',
+      })),
+    );
+  } else if (best) {
+    cavityRejections = mergeCavityRejections(best.cavityRejections);
+  }
+  const cavitiesRejected = fallingBack || cavityRejections.length > 0;
 
   const finalParts = best.parts;
   const finalState = best.finalState;
@@ -1919,6 +2536,34 @@ export function fitPartsAccurate(voxelGrid, opts = {}) {
       surfaceHistogram: best.surface.histogram,
       shellAttempts: attempts,
       bom: bomStats,
+      // 硬门禁总账（fail-closed 可见性）：`hardOk:false` 表示所有候选都没能满足
+      // 「非空 / 单连通 / 接地」硬不变量，下游不得把它当成无错成功。
+      hardGate: {
+        ok: hardOk,
+        reasons: hardFailReasons,
+        inputVoxels,
+        inputGrounded: inputHasGround,
+        cavitiesDropped: fallingBack,
+      },
+      // observations v2 软先验的**实测生效情况**（没有 observations 时 `enabled: false`，
+      // 其余字段一律 0 / 空数组 —— 绝不拿空值冒充「先验没用上」以外的意思）。
+      observationPriors: priors
+        ? {
+          enabled: true,
+          surfaceHints: (priors.surfaceHints || []).length,
+          surfaceHintHits: best.surface.hintHits || {},
+          cavityBoxes: (priors.cavityBoxes || []).length,
+          cavityVoxels: (best.shell.cavityVoxels || 0) + (best.cavityAfterPinholes?.removedVoxels || 0),
+          cavities: best.shell.cavities || [],
+          // 空腔硬不变量账目：被拒收的 / 被丢弃的 cavity 一律如实记录，绝不静默生效。
+          cavitiesRejected,
+          cavityRejections,
+          snotHints: (priors.snotHints || []).length,
+          preferredFamilies: (priors.preferredFamilies || []).map((f) => ({ family: f.family, h: f.h, weight: f.weight })),
+          inventoryHints: (priors.inventoryHints || []).length,
+          warnings: priorWarnings,
+        }
+        : { enabled: false, surfaceHints: 0, cavityBoxes: 0, cavityVoxels: 0, snotHints: 0, inventoryHints: 0, warnings: priorWarnings },
       // SNOT 侧装通道（Track B / B1.5）：`snotUnresolved` 是「试了但求不出零穿模解 / 加了会变差」
       // 而降级回朝上件的意图数——只报实测值，不拿它冒充「侧装已支持」。
       snot: best.snotStats,
