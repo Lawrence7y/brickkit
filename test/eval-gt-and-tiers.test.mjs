@@ -9,7 +9,7 @@ import { evaluateAgainstGroundTruth } from '../tools/eval-gt.mjs';
 import { DATASET_SCHEMA, assertOptimizerInputSplit } from '../src/core/optimize/dataset.js';
 import {
   createTierTracer, classifyFailureStage, BudgetExceededError, runTierBenchmark,
-  FAILURE_STAGES, runPlaybookSuiteBenchmark, isSelfCompare, PLAYBOOK_SUITE_SAMPLES,
+  FAILURE_STAGES, runPlaybookSuiteBenchmark, isSelfCompare, PLAYBOOK_SUITE_SAMPLES, summarizePartF1,
 } from '../tools/bench-model-tiers.mjs';
 import { runHoldout } from '../tools/eval-holdout.mjs';
 import { evaluatePartF1Gate, pickCeilingEntry } from '../tools/part-f1-gate.mjs';
@@ -406,6 +406,7 @@ test('P4: 套组必须回包 part-only F1 与连接 F1，且门禁结论与数�
 
   // `--pred-dir` 是新增的可选模式：不传时既有回包口径必须竞字段不变（新增字段只能在 predDir 模式下出现）
   assert.equal(Object.prototype.hasOwnProperty.call(bench, 'predDir'), false, '默认模式不得输出 predDir');
+  assert.equal(Object.prototype.hasOwnProperty.call(bench, 'partF1Summary'), false, '默认模式不得输出 partF1Summary；逐模型门禁汇总只在 --pred-dir 模式下出现');
   for (const s of bench.samples) {
     assert.equal(Object.prototype.hasOwnProperty.call(s, 'predSource'), false, `${s.id}: 默认模式不得输出 predSource`);
     assert.equal(Object.prototype.hasOwnProperty.call(s.gt, 'partColorF1'), false, `${s.id}: 默认模式不得输出 gt.partColorF1`);
@@ -673,4 +674,66 @@ test('P4b: --pred-dir 独立产物加载 / .brick.json 约定 / 自比拒绝 / �
   assert.equal(lanternNoCeil.partF1Gate.code, 'ceiling-missing');
   assert.equal(lanternNoCeil.gt.partOnlyF1, lantern.gt.partOnlyF1, '上界缺失不得改变分数，只改变门禁结论');
   assert.ok(noCeil.partF1Gate.failing.some((x) => x.id === 'lantern' && x.code === 'ceiling-missing'));
+
+  // ── partF1Summary：与样本门禁结论必须同一份数字，且三名单互斥不漏
+  const summary = bench.partF1Summary;
+  assert.ok(summary, '--pred-dir 模式必须回包 partF1Summary');
+  const gatedSamples = bench.samples.filter((s) => s.partF1Gate);
+  assert.equal(summary.evaluated, gatedSamples.length, 'evaluated 必须等于有门禁结论的样本数');
+  assert.deepEqual(summary.passedModels, gatedSamples.filter((s) => s.partF1Gate.ok).map((s) => s.id));
+  assert.deepEqual(
+    summary.failedModels.map((m) => m.id),
+    gatedSamples.filter((s) => !s.partF1Gate.ok).map((s) => s.id),
+    'failedModels 必须逐条对上样本里 ok:false 的门禁结论',
+  );
+  assert.deepEqual([...summary.pendingModels].sort(), ['60239', 'cottage', 'mecha'], 'pendingModels 是「没有结论」的名单（自比与缺产物同属此类）');
+  for (const id of summary.pendingModels) {
+    assert.equal(bench.samples.find((s) => s.id === id).partF1Gate, undefined, `${id}: pending 名单里的样本不得有门禁结论`);
+  }
+  assert.equal(summary.allEvaluatedPassed, summary.evaluated > 0 && summary.failedModels.length === 0,
+    'allEvaluatedPassed 必须是「至少评过一条且评过的全过」，不能拿 0 条当全绿');
+
+  // 明细：实测 vs 门限两侧都要有，且门限的上界来源可追溯
+  assert.deepEqual(summary.models.map((m) => m.id), gatedSamples.map((s) => s.id));
+  const lanternSummary = summary.models.find((m) => m.id === 'lantern');
+  assert.deepEqual(lanternSummary.observed, lantern.partF1Gate.observed, '汇总与样本门禁必须看同一份实测值');
+  assert.deepEqual(lanternSummary.required, lantern.partF1Gate.required, '汇总与样本门禁必须看同一份门限');
+  assert.deepEqual(lanternSummary.ceilings, {
+    partOnlyMax: entry.partOnlyMax,
+    partColorMax: entry.partColorMax,
+    connMax: entry.connMax,
+    truth: entry.truth,
+  }, '汇总必须带上门限用的是哪一条上界');
+  assert.deepEqual(lanternSummary.reasons, lantern.partF1Gate.reasons);
+
+  // 没有上界时：门禁 ceiling-missing → 汇总里也是 failed，allEvaluatedPassed 必须 false
+  const noCeilSummary = noCeil.partF1Summary;
+  assert.ok(noCeilSummary, '没有上界时也必须有汇总（fail-closed，不是字段消失）');
+  assert.equal(noCeilSummary.allEvaluatedPassed, false);
+  assert.deepEqual(noCeilSummary.failedModels.map((m) => m.code), ['ceiling-missing']);
+  assert.deepEqual([...noCeilSummary.pendingModels].sort(), ['60239', 'cottage', 'mecha']);
+});
+
+test('P4b-2: summarizePartF1 是纯函数；0 条评过不得算全绿，pending 一律不进分母', () => {
+  const empty = summarizePartF1([]);
+  assert.deepEqual(empty, {
+    evaluated: 0, passedModels: [], failedModels: [], pendingModels: [], allEvaluatedPassed: false, models: [],
+  });
+
+  const samples = [
+    { id: 'a', partF1Gate: { ok: true, code: null, observed: { partOnlyF1: 0.9 }, required: { partOnlyMin: 0.4 }, reasons: [] } },
+    { id: 'b', partF1Gate: { ok: false, code: 'part-only-low', observed: { partOnlyF1: 0.1 }, required: { partOnlyMin: 0.4 }, reasons: ['Part-only F1 0.1 < 门槛 0.4'] } },
+    { id: 'c', pendingTruthModel: true, gt: { partOnlyF1: null } },
+  ];
+  const summary = summarizePartF1(samples, { ceilingsByModel: { a: { partOnlyMax: 1, partColorMax: 1, connMax: 1 } } });
+  assert.equal(summary.evaluated, 2);
+  assert.deepEqual(summary.passedModels, ['a']);
+  assert.deepEqual(summary.failedModels, [{ id: 'b', code: 'part-only-low', reasons: ['Part-only F1 0.1 < 门槛 0.4'] }]);
+  assert.deepEqual(summary.pendingModels, ['c']);
+  assert.equal(summary.allEvaluatedPassed, false);
+  assert.deepEqual(summary.models[0].ceilings, { partOnlyMax: 1, partColorMax: 1, connMax: 1 });
+  assert.equal(summary.models[1].ceilings, null, '没有上界条目时必须显式 null，不能凭空补一个 1');
+
+  const allPass = summarizePartF1([samples[0]]);
+  assert.equal(allPass.allEvaluatedPassed, true);
 });
