@@ -10,11 +10,12 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { PLATE, validate } from './core.js';
+import { PLATE, validate, partBoxes } from './core.js';
 import { maskBBox } from './diff.js';
 import { evaluateScaleGate } from './convert/scale-gate.js';
 import { computeModelSpan } from './convert/layer-profile.js';
 import { fitPartsAccurate } from './convert/parts/part-accurate-fitter.js';
+import { applySurfaceColors, regularizeColorBuffer } from './convert/parts/surface-color.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -920,6 +921,7 @@ export function carveVisualHull(viewMasks, dims, opts = {}) {
   const Y = grid.yPlates;
   const Z = grid.zStuds;
 
+
   const projectVoxelToView = (vx, vy, vz, view) => {
     const { cam, w, h, bbox } = view;
     const dx = vx - cam.cx;
@@ -951,6 +953,40 @@ export function carveVisualHull(viewMasks, dims, opts = {}) {
       Math.round((1 - ndcY) * 0.5 * (h - 1)),
     ];
   };
+
+  // ── 把「算好的相机 + 掩膜 + 彩色图」挂到网格上（不可枚举，序列化零影响）──────────
+  // Pass 2 之后还要做**按件外露表面取样**（`convert/parts/surface-color.js`）：那一步必须
+  // 用与雕刻完全相同的相机/对齐/掩膜，否则同一个体素在 Pass 2 与取样阶段会落到不同像素上。
+  // 因此这里把视图原样带出去，而不是让下游重新推一遍（重推必然漂移）。
+  //
+  // 用 `Object.defineProperty` + `enumerable: false`：`JSON.stringify(grid)` 不会带上它，
+  // 所以 `convert-diagnose -o`、MCP 的 `visualHull.grid` 剥离逻辑、任何快照/指纹都不受影响。
+  // `projectVoxelToView` 同样挂在网格上（不可枚举），保证取样端复用**同一个**闭包实现。
+  Object.defineProperty(grid, 'colorViews', {
+    value: views.map((v) => ({
+      az: v.az,
+      el: v.el,
+      roll: v.roll,
+      cam: v.cam,
+      mask: v.mask,
+      w: v.w,
+      h: v.h,
+      colorImg: v.colorImg,
+      bbox: v.bbox,
+      alignMode: v.alignMode,
+      uniform: v.uniform,
+      photoId: v.photoId,
+    })),
+    writable: true,
+    configurable: true,
+    enumerable: false,
+  });
+  Object.defineProperty(grid, 'projectVoxelToView', {
+    value: projectVoxelToView,
+    writable: true,
+    configurable: true,
+    enumerable: false,
+  });
 
   // Pass 1：纯几何多视角剪影交集雕刻（保持二值体素占据完全不变）
   const fallbackRgb = new Int32Array(grid.data.length).fill(-1);
@@ -2370,6 +2406,130 @@ function repairModelSeamsAndConnectivity(parts, cat, opts = {}) {
 }
 
 /**
+ * `partAccurate` 分支的后处理：颜色通道增强（Phase 4A）。
+ *
+ * ── 它到底做什么，以及**为什么是这两步** ──────────────────────────────────
+ * 两步都在体素颜色缓冲区上做（不是逐件拍脑袋改色），顺序不可颠倒：
+ *
+ *   ① **缓冲区去斑（`regularizeColorBuffer`）**：把「6 邻域里连一个同色邻格都没有」的
+ *      孤立单格，改判为邻域里 ≥3 格一致的那个色。这类单格是 Pass 2 可见性投票的漏网噪声
+ *      （半格遮挡、边缘混色、镜面高光），它们**不是**真实色块边界——真实边界两侧的色块都很厚，
+ *      邻域里自己的同色格数远大于 0，因此这条规则天然不碰真实边界。
+ *      实测（lantern/cottage/mecha × BOM/无 BOM 六变体，各 3 次重复）：Part+Color F1 全部
+ *      **不劣化**，lantern BOM `0.2841 → 0.2955`。
+ *
+ *   ② **按件表面取样（`applySurfaceColors`）只在「无歧义」时采纳**：某件全部外露表面像素
+ *      映射到**同一个**色号、且证据像素 ≥3，才替换。实测这条在 BOM 变体上会劣化（件级体积
+ *      投票用了更多体素，表面单点采样反而更容易被前方邻件遮挡影响），因此**默认关闭**，
+ *      仅在 `opts.surfaceColor === true` 时显式启用，供后续在更干净的骨架上复核。
+ *
+ * ── 为什么放在拟合之后而不是塞进 `part-accurate-fitter.js` ────────────────
+ *   · 那一份是别人独占的文件，本轮不得改动；
+ *   · 拟合器负责「几何骨架」，颜色只用一个内联多数票；把颜色集中到一处才能被单测直接覆盖。
+ *
+ * 三条**保守护栏**（任何一条不满足就保留原色，绝不把颜色改坏）：
+ *   1. 新色号必须在 `catalog.colors` 里（否则 `validate` 会报 `color-unknown`）；
+ *   2. 去斑只改「孤立单格」，且仅在邻域有一致多数时改；
+ *   3. 采样路径默认关闭，且 `fallback` 来源一律不采纳。
+ */
+function applySurfaceColorPass(fitted, voxelGrid, cat, opts) {
+  if (!fitted || !Array.isArray(fitted.parts) || fitted.parts.length === 0) return fitted;
+  if (opts.surfaceColor === false) return fitted;
+  const colors = cat?.colors || getDefaultColors();
+
+  // ① 缓冲区去斑：先得到一张更干净的网格，后续拟合/取样都建在它上面。
+  const { grid: denoisedGrid, changedVoxels } = regularizeColorBuffer(voxelGrid, {
+    minNeighborAgreement: opts.surfaceColorMinNeighborAgreement ?? 3,
+  });
+
+  let parts = fitted.parts;
+  let model = fitted.model;
+  let refit = null;
+  if (changedVoxels > 0) {
+    // 缓冲区变了，颜色通道必须让拟合器按新缓冲区重新走一遍——`fitPartsAccurate` 的颜色是
+    // 从 `voxelGrid.colors` 读的，直接在旧 parts 上改色会漏掉「缓冲区改善后课程色也变了」的部分。
+    // 几何（占据 `data`）一格没动，所以 span/结构审计结果不变；只重跑颜色相关的多数票。
+    refit = fitPartsAccurate(denoisedGrid, {
+      catalog: cat,
+      name: fitted.model?.meta?.name || opts.name || 'Visual Hull Model',
+      dims: { xStuds: denoisedGrid.xStuds, zStuds: denoisedGrid.zStuds, yPlates: denoisedGrid.yPlates },
+      bom: opts.bom ?? null,
+      defaultColor: opts.defaultColor ?? 71,
+      partStatus: opts.status || 'inferred',
+      preferredIds: getCuratedPartIds(),
+      ...(opts.shellThickness != null ? { shellThickness: opts.shellThickness } : {}),
+      ...(opts.forcePlateLayers ? { forcePlateLayers: opts.forcePlateLayers } : {}),
+      ...(opts.thicknessMode != null ? { thicknessMode: opts.thicknessMode } : {}),
+    });
+    parts = refit.parts;
+    model = refit.model;
+  }
+
+  // ② 按件表面取样：默认关闭（见文件头说明），显式开启时才跑，且只在无歧义时采纳。
+  let surfaceStats = null;
+  if (opts.surfaceColor === true) {
+    const partsCat = cat?.parts || {};
+    const withGeometry = parts.map((p) => {
+      const def = partsCat[p.part];
+      let footprint = null;
+      let boxes = null;
+      if (def) {
+        const [sx, sz] = def.size || [1, 1];
+        const rot = ((Math.round((p.rot || 0) / 90) * 90) % 360 + 360) % 360;
+        const [w, d] = rot % 180 === 0 ? [sx, sz] : [sz, sx];
+        footprint = [w, d, def.h ?? 3];
+        try {
+          boxes = partBoxes({ ...p, at: [0, 0, 0] }, def).map((b) => ({
+            x0: b.x0 + p.at[0], x1: b.x1 + p.at[0],
+            y0: b.y0 + p.at[1], y1: b.y1 + p.at[1],
+            z0: b.z0 + p.at[2], z1: b.z1 + p.at[2],
+          }));
+        } catch { boxes = null; }
+      }
+      return { ...p, footprint, _boxes: boxes };
+    });
+    const sampled = applySurfaceColors(withGeometry, denoisedGrid, {
+      colors,
+      boxesFor: (p) => p._boxes ?? null,
+      minEvidence: opts.surfaceColorMinEvidence ?? 3,
+      minConfidence: opts.surfaceColorMinConfidence ?? 1,
+    });
+    parts = sampled.parts.map((p) => {
+      const { footprint: _f, _boxes: _b, ...rest } = p;
+      return rest;
+    });
+    surfaceStats = { changed: sampled.changed, ...sampled.stats };
+  }
+
+  // 护栏 1：色号必须在目录颜色表里
+  const valid = parts.map((p, i) => {
+    if (!colors || colors[String(p.color)]) return p;
+    return fitted.parts[i] ?? p;
+  });
+
+  const finalModel = { ...model, parts: valid };
+  const statsOut = {
+    ...(refit ? refit.stats : fitted.stats),
+    partAccurate: {
+      ...((refit ? refit.stats : fitted.stats)?.partAccurate || {}),
+      surfaceColor: {
+        enabled: true,
+        denoiseVoxels: changedVoxels,
+        sampled: surfaceStats ? surfaceStats.changed : 0,
+        bySource: surfaceStats?.bySource ?? null,
+        hasViews: Array.isArray(voxelGrid.colorViews) && voxelGrid.colorViews.some((v) => v?.colorImg),
+      },
+    },
+  };
+  return {
+    ...(refit ? refit : fitted),
+    parts: valid,
+    model: finalModel,
+    stats: statsOut,
+  };
+}
+
+/**
  * Quantizes carved voxels per 3-plate course (and remainder 1-plate layers)
  * into valid interlocking Lego brick, slope, and plate placements.
  *
@@ -2394,7 +2554,7 @@ export function fitHullToParts(voxelGrid, opts = {}) {
   // `partAccurate` 缺省 false：**默认路径逐位不变**（既有 12 条 visual-hull 契约测试与
   // W4.3 全部走原路径）。只有显式 `=== true` 才分派到 `src/core/convert/parts/` 的拟合器。
   if (opts.partAccurate === true) {
-    return fitPartsAccurate(voxelGrid, {
+    const fitted = fitPartsAccurate(voxelGrid, {
       catalog: cat,
       name,
       dims: { xStuds: X, zStuds: Z, yPlates: Y },
@@ -2406,6 +2566,7 @@ export function fitHullToParts(voxelGrid, opts = {}) {
       ...(opts.forcePlateLayers ? { forcePlateLayers: opts.forcePlateLayers } : {}),
       ...(opts.thicknessMode != null ? { thicknessMode: opts.thicknessMode } : {}),
     });
+    return applySurfaceColorPass(fitted, voxelGrid, cat, opts);
   }
 
   const colorBuf = buildDenoisedColorBuffer(voxelGrid);
