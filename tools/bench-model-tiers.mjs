@@ -392,6 +392,10 @@ export function summarizePartF1(samples = [], { ceilingsByModel = {} } = {}) {
     observed: sample.partF1Gate.observed || {},
     required: sample.partF1Gate.required || {},
     ceilings: ceilingsByModel[sample.id] ?? null,
+    // 上界条目的来源类别（`synthetic-control` / `real-photo` / `unknown`）。它不影响 ok 判定，
+    // 只回答「这条门禁用的上界是不是合成控制图算出来的」——合成上界算出的 `ok:true`
+    // 不能被读成「实拍 F1 达标」。
+    ceilingSource: ceilingSourceKind(ceilingsByModel[sample.id]),
     reasons: Array.isArray(sample.partF1Gate.reasons) ? sample.partF1Gate.reasons : [],
     ...(sample.predSource ? { predSource: sample.predSource } : {}),
     ...(sample.failureStage ? { failureStage: sample.failureStage } : {}),
@@ -423,6 +427,25 @@ function loadCeilingsFixture(file = null) {
   } catch {
     return null;
   }
+}
+
+/**
+ * 上界条目的**来源类别**：`synthetic-control` / `real-photo` / `unknown`。
+ *
+ * 为什么要单独抽一个纯函数：这份标签会被「上界可读 → 不再 ceiling-missing」与
+ * 「合成控制图不得宣称为实拍复原」两者同时读到。写在两处必然漂移——一处说合成、一处说实拍，
+ * 就成了用合成图冒充实拍证据的口子。
+ *
+ * 口径：
+ *   · `entry.provenance.source === 'synthetic-control'` → 合成控制图；
+ *   · `entry.provenance.source` 是其它非空值 → 原样回包（不做白名单，避免把新来源名读成实拍）；
+ *   · 没有 `provenance`（历史 lantern/cottage/mecha 三条）→ `unknown`（**不是** `real-photo`：
+ *     历史条目没有声明来源，不能替它补一个更强的断言）。
+ */
+export function ceilingSourceKind(entry) {
+  const source = entry?.provenance?.source;
+  if (typeof source === 'string' && source.trim()) return source.trim() === 'synthetic-control' ? 'synthetic-control' : source.trim();
+  return 'unknown';
 }
 
 /**
@@ -597,8 +620,13 @@ export async function runPlaybookSuiteBenchmark({
           partColorMax: ceilingEntry.partColorMax ?? null,
           connMax: ceilingEntry.connMax ?? null,
           ...(ceilingEntry.truth ? { truth: String(ceilingEntry.truth) } : {}),
+          // 来源类别随上界条目一起带出来：summary / 样本都能读到「这条上界是合成图还是实拍算的」。
+          // 它不是分数，也绝不改变 `ok` 判定。
+          ...(ceilingEntry.provenance ? { provenance: ceilingEntry.provenance } : {}),
         };
       }
+      // 这条样本的上界来源。**只在一侧读一次**：同一份 `ceilingEntry` 派生，不允许两处各判一遍。
+      const ceilingSource = ceilingEntry ? ceilingSourceKind(ceilingEntry) : null;
 
       // 失败阶段：先判「没有数」（pending / 自比），再判阈值。
       // `classifyFailureStage` 的阈值口径（strictF1 < 0.8 → part-id-error）**一行未改**。
@@ -625,6 +653,10 @@ export async function runPlaybookSuiteBenchmark({
         // pending 理由只在**真的没数**时才写：`--pred-dir` 把 cottage/mecha 变成了可评样本后，
         // 还挂着「仓库内没有独立产物」那句旧理由就是误导。
         ...(!gtReport && spec.pendingReason ? { pendingReason: spec.pendingReason } : {}),
+        // 上界来源类别（`synthetic-control` / `real-photo` / `unknown`）。**只在 `--pred-dir` 模式下出现**，
+        // 默认路径回包口径保持不变。合成控制图上界算出的门禁结论只能读成「工具链可与真值对账」，
+        // 不能读成「实拍 F1 达标」——所以这个标签必须与门禁结论一起送出，而不是另找地方说。
+        ...(predDirAbs && ceilingSource ? { ceilingSource } : {}),
         failureStage,
         usedCalls: tSum.usedCalls,
         elapsedMs: tSum.totalElapsedMs,
@@ -724,6 +756,21 @@ export async function runPlaybookSuiteBenchmark({
       ? {
         predDir: relPosix(predDirAbs),
         predDirSamples: samples.filter((s) => s.predSource === 'pred-dir').map((s) => s.id),
+        // 诚实性标注：哪些样本的门禁上界来自 **synthetic-control 控制图**。
+        // 它们的门禁结论只证明「同一份产出体素在几何上够得着真值件」，不证明实拍复原能力，
+        // 也不证明绝对尺度。与 `pendingSamples` / `evaluatedSamples` 并列读，不得单独当成通过证据。
+        syntheticControlSamples: samples
+          .filter((s) => s.ceilingSource === 'synthetic-control')
+          .map((s) => s.id),
+        // 实拍证据 pending：这些样本即便门禁绿了，也**还没有真实照片**可做最终验收。
+        // 名字刻意与 `pending-truth-model` 区分——前者是「还没有可比的独立产物」，后者是
+        // 「有产物、有上界，但输入是合成控制图而非实拍」。两者都不是失败，也都不是通过。
+        pendingRealPhotoEvidence: samples
+          .filter((s) => s.ceilingSource === 'synthetic-control' && !s.pendingTruthModel)
+          .map((s) => ({
+            id: s.id,
+            reason: '上界由 synthetic-control 六向控制图算得：可验证工具链/几何可达性，不能宣称为实拍复原或绝对尺度通过',
+          })),
       }
       : {}),
     samples,

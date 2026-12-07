@@ -1,0 +1,97 @@
+{
+  "model": "60239",
+  "preset": "ortho-minimal",
+  "source": "synthetic-control",
+  "note": "60239 六向 synthetic-control 控制图。全部由仓库渲染器从 examples/60239.brick.json 无头渲染而成，不是实拍：只用于验证相机/掩膜/Visual Hull/候选件/上界工具链，不能证明真实照片下的颜色、遮挡、高光、实物件号或绝对尺度。真实实拍证据仍为 pending（见 tools/bench-model-tiers.mjs 的 pendingRealPhotoEvidence）。",
+  "capture": {
+    "device": "brickkit render（无头正交渲染，geom=ldraw）",
+    "reference": "无物理参照：本清单不含标定垫/凸点周期锚点，绝对尺度未验证",
+    "lighting": "渲染器默认光照；不是实拍光照",
+    "render": {
+      "command": "node cli/brickkit.mjs render examples/60239.brick.json -o bench/fixtures/60239-synthetic-photos/<file> --az <azimuth> --el <elevation> --w 320 --h 320",
+      "width": 320,
+      "height": 320,
+      "geom": "ldraw"
+    }
+  },
+  "photos": [
+    {
+      "id": "flat_0",
+      "file": "front.png",
+      "kind": "exterior",
+      "azimuth": 0,
+      "elevation": 5,
+      "roll": 0,
+      "source": "synthetic-control",
+      "poseSource": "rendered",
+      "width": 320,
+      "height": 320,
+      "sha256": "6e2d3d9e3134d911e2d548785bcb103c7bcca60ac7c6e2c6f9bb543200000ea2"
+    },
+    {
+      "id": "flat_90",
+      "file": "right.png",
+      "kind": "exterior",
+      "azimuth": 90,
+      "elevation": 5,
+      "roll": 0,
+      "source": "synthetic-control",
+      "poseSource": "rendered",
+      "width": 320,
+      "height": 320,
+      "sha256": "49d3beb97ac03ebd15f7e00e3bd140606daf7084e160d34084e0851a4c5e5c32"
+    },
+    {
+      "id": "flat_180",
+      "file": "back.png",
+      "kind": "exterior",
+      "azimuth": 180,
+      "elevation": 5,
+      "roll": 0,
+      "source": "synthetic-control",
+      "poseSource": "rendered",
+      "width": 320,
+      "height": 320,
+      "sha256": "1190cc7074339779c38ae45c00292c4501ba2dd84cb795feb72a9ef939b6499b"
+    },
+    {
+      "id": "flat_270",
+      "file": "left.png",
+      "kind": "exterior",
+      "azimuth": 270,
+      "elevation": 5,
+      "roll": 0,
+      "source": "synthetic-control",
+      "poseSource": "rendered",
+      "width": 320,
+      "height": 320,
+      "sha256": "b215785620f8d638cbb1c560b54e4f1d05f30beade17a86d8ac02b46a268433e"
+    },
+    {
+      "id": "top",
+      "file": "top.png",
+      "kind": "top",
+      "azimuth": 0,
+      "elevation": 88,
+      "roll": 0,
+      "source": "synthetic-control",
+      "poseSource": "rendered",
+      "width": 320,
+      "height": 320,
+      "sha256": "959e5965769432c34600e6d5b507f2dd8a19d964de472609c541b0189b7aa1b7"
+    },
+    {
+      "id": "bottom",
+      "file": "bottom.png",
+      "kind": "bottom",
+      "azimuth": 0,
+      "elevation": -88,
+      "roll": 0,
+      "source": "synthetic-control",
+      "poseSource": "rendered",
+      "width": 320,
+      "height": 320,
+      "sha256": "da355273032877d1f94a58ffce99b65985e26b51a180f438ab58b7cca4c25d5c"
+    }
+  ]
+}
