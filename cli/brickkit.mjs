@@ -1367,6 +1367,8 @@ async function main() {
         // 量纲诊断：凸点周期（独立绝对尺度锚点）vs 反解尺寸。skipped 表示本次没有可靠锚点，
         // 不等于通过（与 diff 的空集不得判通过同口径）。
         ...(diag.scaleDiagnosis ? { scale: diag.scaleDiagnosis } : {}),
+        ...(diag.scaleAnchor ? { scaleAnchor: diag.scaleAnchor } : {}),
+        ...(diag.autoScaleGate ? { autoScaleGate: diag.autoScaleGate } : {}),
         // 量纲验收（绝对尺度 gate）：产物 bbox（`builtDims`）对声明值与已知真实尺寸。
         // `available:false` = 本次没有任何锚点，**不是**通过；`scalePassed` 只有在 available && ok 时才为 true。
         ...(builtDims ? { builtDims } : {}),
