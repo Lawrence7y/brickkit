@@ -281,6 +281,24 @@ test('Issue #2b-3: setLdrawPack 清理非 pack-loading 的 param 审计记录并
 test('Issue #2b-4: virtual-grid.js 将跨帧 buildBatch 存入 rafToken 并在 dispose() 时取消且推进 paintGeneration', () => {
   const prevRaf = globalThis.requestAnimationFrame;
   const prevCaf = globalThis.cancelAnimationFrame;
+  /**
+   * 确定性时间源。
+   *
+   * 根因：`virtual-grid.js` 的 `buildBatch` 用真实 `performance.now()` 做 `CARD_BUDGET_MS = 6`
+   * 的单帧预算检查。并行 `npm test`（同时跑几十个文件、CPU 被打满）时，真实时钟在两张卡之间
+   * 就能走完 6ms，于是第一批只建了 1 张就让出主线程，`initialChildCount` 变成 1——
+   * 断言本身没错，错的是「用墙钟给并行的测试定预算」。
+   *
+   * 这里把它换成单调、步进极小的假时钟：预算永远走不完，第一批必然建满 `CARDS_PER_BATCH = 6`。
+   * 断言一条不放宽（6 张、rAF 排上、dispose 取消、paintGeneration 守卫全保留）。
+   */
+  const prevPerformance = globalThis.performance;
+  const TIME_STEP_MS = 0.001;
+  let fakeNow = 1000;
+  globalThis.performance = {
+    now: () => { fakeNow += TIME_STEP_MS; return fakeNow; },
+    timeOrigin: typeof prevPerformance?.timeOrigin === 'number' ? prevPerformance.timeOrigin : 0,
+  };
   const scheduledRafs = new Map();
   const cancelledRafs = [];
   let nextRafId = 100;
@@ -451,6 +469,8 @@ test('Issue #2b-4: virtual-grid.js 将跨帧 buildBatch 存入 rafToken 并在 d
   } finally {
     globalThis.requestAnimationFrame = prevRaf;
     globalThis.cancelAnimationFrame = prevCaf;
+    if (prevPerformance === undefined) delete globalThis.performance;
+    else globalThis.performance = prevPerformance;
   }
 });
 

@@ -372,6 +372,47 @@ export function isSelfCompare(predModel, gtModel, predPath = null, gtPath = null
   return sig(predModel) === sig(gtModel);
 }
 
+/**
+ * `--pred-dir` 模式的 Part F1 逐模型汇总（纯函数，零 I/O）。
+ *
+ * 分三个名单而不是一个布尔：`passedModels` / `failedModels` / `pendingModels`。
+ * 「没数」必须与「分低」分开——把 pending 算进分母就是拿 0 分稀释均值，把 pending 算成
+ * 通过则是更糟的假绿。所以 `allEvaluatedPassed` 的口径写死为：**至少评过一条，且评过的全过。**
+ * 一条都没评过时它是 `false`（`evaluated: 0` 才是那条「为什么 false」的证据）。
+ *
+ * 每个模型的明细同时带 `observed`（实测）与 `required`（门限），以及门限用的 `ceilings`——
+ * 单看一个 `ok: false` 无法判断是「没达标」还是「没上界」。
+ */
+export function summarizePartF1(samples = [], { ceilingsByModel = {} } = {}) {
+  const gated = (samples || []).filter((sample) => sample && sample.partF1Gate);
+  const models = gated.map((sample) => ({
+    id: sample.id,
+    ok: sample.partF1Gate.ok === true,
+    code: sample.partF1Gate.code ?? null,
+    observed: sample.partF1Gate.observed || {},
+    required: sample.partF1Gate.required || {},
+    ceilings: ceilingsByModel[sample.id] ?? null,
+    reasons: Array.isArray(sample.partF1Gate.reasons) ? sample.partF1Gate.reasons : [],
+    ...(sample.predSource ? { predSource: sample.predSource } : {}),
+    ...(sample.failureStage ? { failureStage: sample.failureStage } : {}),
+  }));
+  const passedModels = models.filter((model) => model.ok).map((model) => model.id);
+  const failedModels = models
+    .filter((model) => !model.ok)
+    .map((model) => ({ id: model.id, code: model.code, reasons: model.reasons }));
+  const pendingModels = (samples || [])
+    .filter((sample) => sample && !sample.partF1Gate)
+    .map((sample) => sample.id);
+  return {
+    evaluated: models.length,
+    passedModels,
+    failedModels,
+    pendingModels,
+    allEvaluatedPassed: models.length > 0 && failedModels.length === 0,
+    models,
+  };
+}
+
 /** 读可达上界夹具；缺失/损坏都返回 null（门禁会以 `ceiling-missing` fail-closed，不静默放行）。 */
 function loadCeilingsFixture(file = null) {
   if (file === '-') return null;
@@ -486,6 +527,8 @@ export async function runPlaybookSuiteBenchmark({
   // 会以 `ceiling-missing` fail-closed，样本上的 `partF1Gate.ok` 因此恒为 false 而不是虚高。
   const ceilingsFixture = loadCeilingsFixture(ceilingsPath);
   const ceilingFor = (spec) => pickCeilingEntry(ceilingsFixture, { truthPath: spec.gtPath });
+  // 逐模型的上界明细：partF1Summary 要能直接读出「实测 vs 门限」两侧，包括门限来自哪个上界条目。
+  const ceilingsByModel = {};
 
   const mcp = await openMcpClient();
   const samples = [];
@@ -545,6 +588,17 @@ export async function runPlaybookSuiteBenchmark({
       const colorAccuracy = +(agnF1 > 0 ? Math.min(1, strictF1 / agnF1) : strictF1).toFixed(4);
       const mechanismsCount = Array.isArray(mechReport?.candidates) ? mechReport.candidates.length : 0;
       const grillQuestions = Array.isArray(grillReport?.questions) ? grillReport.questions.length : 0;
+      // 门限上界只在 report 时取一次：`partF1Gate` 与 `partF1Summary` 必须看同一份上界，
+      // 两处各自重算一次就会出现「门禁说的是 A、汇总说的是 B」。
+      const ceilingEntry = ceilingFor(spec);
+      if (ceilingEntry) {
+        ceilingsByModel[spec.id] = {
+          partOnlyMax: ceilingEntry.partOnlyMax ?? null,
+          partColorMax: ceilingEntry.partColorMax ?? null,
+          connMax: ceilingEntry.connMax ?? null,
+          ...(ceilingEntry.truth ? { truth: String(ceilingEntry.truth) } : {}),
+        };
+      }
 
       // 失败阶段：先判「没有数」（pending / 自比），再判阈值。
       // `classifyFailureStage` 的阈值口径（strictF1 < 0.8 → part-id-error）**一行未改**。
@@ -609,7 +663,7 @@ export async function runPlaybookSuiteBenchmark({
             }
             : {}),
         },
-        ...(gtReport ? { partF1Gate: evaluatePartF1Gate({ gtReport, ceilings: ceilingFor(spec) }) } : {}),
+        ...(gtReport ? { partF1Gate: evaluatePartF1Gate({ gtReport, ceilings: ceilingEntry }) } : {}),
         ...(stageError ? { error: String(stageError?.message || stageError) } : {}),
         trace: tSum.trace,
       });
@@ -661,6 +715,9 @@ export async function runPlaybookSuiteBenchmark({
     },
     grillQuestionsTotal: samples.reduce((s, x) => s + x.grillQuestions, 0),
     mechanismsDiscoveredTotal: samples.reduce((s, x) => s + x.mechanismsDiscovered, 0),
+    // `--pred-dir` 模式下额外给一块**逐模型门禁汇总**：谁过了、谁没过、谁没数。
+    // 默认路径不输出，既有回包口径不变（新字段只在 predDir 模式下出现）。
+    ...(predDirAbs ? { partF1Summary: summarizePartF1(samples, { ceilingsByModel }) } : {}),
     // `--pred-dir` 证据块：哪个目录、哪几条真拿到了独立产物。
     // 默认路径不输出，仓库既定回包口径不变。
     ...(predDirAbs
