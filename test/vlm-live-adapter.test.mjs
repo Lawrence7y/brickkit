@@ -13,6 +13,9 @@ import {
   runVlmReconstructionPipeline,
   HTTP_VLM_PROTOCOLS,
   STRUCTURAL_WARNING_CODES,
+  DEFAULT_VLM_PROMPTS,
+  PENDING_STATUS,
+  loadPhotoImages,
 } from '../src/core/convert/vlm/live-adapter.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -566,4 +569,61 @@ test('protocols and structural warning codes are declared', () => {
   assert.deepEqual([...HTTP_VLM_PROTOCOLS], ['openai', 'anthropic']);
   assert.ok(STRUCTURAL_WARNING_CODES.includes('seam-disconnected'));
   assert.ok(STRUCTURAL_WARNING_CODES.includes('collision-incomplete'));
+});
+
+// ---------------------------------------------------------------- Phase 5 包 D：共享出口与桥接
+
+test('P5D: PENDING_STATUS / loadPhotoImages / DEFAULT_VLM_PROMPTS 是对外契约（不得各写一份字面量）', async () => {
+  assert.equal(PENDING_STATUS, 'pending-live-llm-api');
+  assert.equal(typeof loadPhotoImages, 'function');
+  assert.equal(typeof DEFAULT_VLM_PROMPTS.system, 'string');
+  assert.equal(typeof DEFAULT_VLM_PROMPTS.user, 'string');
+  // 系统提示必须真的给出 v2 结构与禁止项，而不是一句空话
+  assert.ok(DEFAULT_VLM_PROMPTS.system.includes('brickbuild-observations'));
+  assert.ok(DEFAULT_VLM_PROMPTS.system.includes('Do NOT invent part numbers'));
+  assert.ok(DEFAULT_VLM_PROMPTS.user.includes('confidence'));
+
+  // loadPhotoImages 在同一份边界上工作：越界路径在读盘前拒绝
+  const escape = loadPhotoImages({
+    photoSet: { format: 'brickbuild-photos', photos: [{ id: 'x', file: '../../package.json' }] },
+    photoDir: os.tmpdir(),
+  });
+  assert.equal(escape.ok, false);
+  assert.equal(escape.status, 'pipeline-photo-path-out-of-bounds');
+});
+
+test('P5D: HTTP adapter 缺省使用强化后的 system/user prompt（请求体可验）', async () => {
+  const capture = [];
+  const adapter = createHttpVlmAdapter({
+    endpoint: 'https://api.example.invalid/v1', apiKey: 'k', model: 'm',
+    fetchImpl: mockFetch({ payload: openAiPayload(JSON.stringify(OBSERVATIONS_V2)), capture }),
+  });
+  const result = await runLiveVlm({ images: [{ id: 'p0', mediaType: 'image/png', base64: 'AAAA' }] }, { enabled: true, adapter });
+  assert.equal(result.status, 'complete', JSON.stringify(result.verdict));
+  const body = JSON.parse(capture[0].init.body);
+  assert.equal(body.messages[0].content, DEFAULT_VLM_PROMPTS.system, '系统提示必须是导出的同一份');
+  assert.equal(body.messages[1].content[0].text, DEFAULT_VLM_PROMPTS.user, '用户提示必须是导出的同一份');
+});
+
+test('P5D: fitWithPriors 桥接在缺 dims 时拒收，而不是退回照片反解尺寸', async (t) => {
+  const { photoSetPath } = makePhotoFixture(t);
+  const adapter = async () => ({ status: 'complete', observations: OBSERVATIONS_V2, verdict: { ok: true, code: 'fake' } });
+  const result = await runVlmReconstructionPipeline({
+    photoSet: photoSetPath, catalog: realCatalog(), adapter, enabled: true, fitWithPriors: true,
+  });
+  assert.equal(result.ok, false);
+  assert.equal(result.status, 'pipeline-dims-missing');
+  assert.equal(result.stage, 'dims');
+  assert.equal(result.model, undefined);
+});
+
+test('P5D: fitWithPriors 默认关闭 —— 不传时不会出现 fit 阶段', async (t) => {
+  const { photoSetPath } = makePhotoFixture(t);
+  const adapter = async () => ({ status: 'complete', observations: OBSERVATIONS_V2, verdict: { ok: true, code: 'fake' } });
+  const result = await runVlmReconstructionPipeline({
+    photoSet: photoSetPath, catalog: realCatalog(), adapter, enabled: true,
+  });
+  assert.equal(result.stages.fit, undefined);
+  assert.ok(result.stages.synthesis, '默认仍走 synthesizeModules');
+  assert.equal(result.ok, true, JSON.stringify(result.verdict));
 });

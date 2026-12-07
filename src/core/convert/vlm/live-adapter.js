@@ -12,16 +12,34 @@
  *    任何一环失败都原样上报失败码；`evaluateAgainstGroundTruth` / `evaluatePartF1Gate`
  *    是可选环，给了就一并判定，判不过就是不过。
  *
+ * ## Phase 5 包 D：可选 `fitWithPriors` 桥接
+ *
+ * 上面的管线是**候选提议合成**，不是 `partAccurate` 拟合：它没有 `dims`、不雕刻 Visual Hull。
+ * 需要「observations 真的进拟合器」时，传 `fitWithPriors: true` 即转到
+ * `reconstruct-with-priors.js` 的 `runVlmPriorsFitPipeline`（先验编译 → 拟合 → 结构门禁）。
+ * 默认 `false`，旧路径逐位不变；两条路径共用同一份照片读取、fail-closed 与 pending 语义。
+ *
  * 仅使用 Node 22 内置能力（`fetch` / `node:fs` / `node:path`），零新增第三方依赖。
  */
 import fs from 'node:fs';
 import path from 'node:path';
-import { validateObservationSet } from './observation-schema.js';
+import {
+  validateObservationSet,
+  OBSERVATION_FORMAT,
+  OBSERVATION_SURFACE_KINDS,
+  OBSERVATION_CAVITY_KINDS,
+  OBSERVATION_UPS,
+} from './observation-schema.js';
 import { proposeParts } from './propose-parts.js';
 import { synthesizeModules } from './synthesize-modules.js';
 import { validate } from '../../core.js';
 
-const PENDING_STATUS = 'pending-live-llm-api';
+/**
+ * 未接入 / 无凭证时的唯一 pending 状态码。导出是刻意的：
+ * `reconstruct-with-priors.js` 与 A/B harness 必须用**同一个字面量**判定 pending，
+ * 各自写一次字符串迟早会漂。
+ */
+export const PENDING_STATUS = 'pending-live-llm-api';
 
 function pendingResult(reason = '线上 VLM API 尚未接入，离线流程不会伪造通过结论') {
   return {
@@ -98,16 +116,47 @@ const PROTOCOL_PATHS = Object.freeze({
 });
 
 const DEFAULT_SYSTEM_PROMPT = [
-  'You are a brick-model observation engine.',
-  'Describe the photographed model as a BrickBuild observations v2 JSON document.',
-  'Use format "brickbuild-observations"; never invent part numbers that the photos do not support.',
+  'You are a brick-model observation engine for the BrickKit photo-to-model pipeline.',
+  'You look at several photos of ONE physical LEGO model and return a single observations document.',
+  '',
+  'Output contract (hard):',
+  `- One JSON object, format "${OBSERVATION_FORMAT}", version "2.0". No prose, no markdown fences, no comments.`,
+  '- Sections: "photos", "inventory", "surfaces", "cavities", "assemblies", "decisions".',
+  `- surfaces[].kind ∈ ${JSON.stringify(OBSERVATION_SURFACE_KINDS)}`,
+  `- cavities[].kind ∈ ${JSON.stringify(OBSERVATION_CAVITY_KINDS)}`,
+  `- assemblies[].up ∈ ${JSON.stringify(OBSERVATION_UPS)}; any "up" other than "+y" is a side mount and MUST carry an integer "snot" level (0 for the first side-mounted layer, +1 per plate outward).`,
+  '- region.<axis> is an integer cell/plate index or a [min, max] pair with min < max, in stud/plate units of the model grid.',
+  '- Every inventory/surface/cavity/assembly entry carries "confidence" (0..1) and "evidence" (photo ids taken from the photos you were given).',
+  '',
+  'Hard prohibitions (violating any of these makes the answer unusable):',
+  '- Do NOT invent part numbers that the photos do not support. If a family is visible but the exact part is ambiguous, list candidate numbers in an array and keep "count" as a [min, max] range.',
+  '- Do NOT output absolute sizes, millimeter measurements or stud pitch unless the photos contain a calibration mat or an explicit scale reference.',
+  '- Do NOT compute or emit part coordinates/placements. Placement is done by a deterministic fitter, never by you.',
+  '- Do NOT treat "I cannot see inside" as a cavity. A cavity must be a visible through-opening or an interior void that is consistent across at least two views.',
+  '- Do NOT reference photo ids that were not supplied.',
+  '',
   'Reply with the JSON document only.',
-].join(' ');
+].join('\n');
 
 const DEFAULT_USER_PROMPT = [
-  'Observe these photos of the same LEGO model and return one observations v2 JSON document',
-  '(format: brickbuild-observations, version: 2.0) with photos, inventory, surfaces, cavities and assemblies.',
-].join(' ');
+  'These photos show the same LEGO model from different angles.',
+  'Return exactly one observations document:',
+  `{"format":"${OBSERVATION_FORMAT}","version":"2.0","model":"<short name>","photos":[{"id":"<photo id from the input>","azimuth":<deg>,"elevation":<deg>,"kind":"exterior|top|bottom|interior|detail"}],`
+  + '"inventory":[...],"surfaces":[...],"cavities":[...],"assemblies":[...],"decisions":[...]}',
+  '',
+  'Inventory: visible part families with candidate part numbers (array), colors, and a count range [min, max].',
+  'Surfaces: coarse regions of the outer skin, each with kind, facing ("up"/"faces"), region and optional partHints.',
+  'Cavities: visible through-holes / recesses / hollow interiors, each with kind and a bounded region.',
+  'Assemblies: side-mounted (SNOT) or module groups, each with up, snot level and a bounded region.',
+  'Decisions: ambiguous calls you had to make, with the photos that support them.',
+  'Every entry needs a confidence and the evidence photo ids. Omit a section you have no evidence for rather than guessing.',
+].join('\n');
+
+/** 默认 prompt 文本（导出供 A/B 报告的 `promptHash` 与测试断言使用；不要内联另写一份）。 */
+export const DEFAULT_VLM_PROMPTS = Object.freeze({
+  system: DEFAULT_SYSTEM_PROMPT,
+  user: DEFAULT_USER_PROMPT,
+});
 
 const MIME_BY_EXT = Object.freeze({
   '.png': 'image/png',
@@ -472,7 +521,15 @@ function isWithin(base, target) {
   return rel === '' || (!rel.startsWith('..') && !path.isAbsolute(rel));
 }
 
-function loadPhotoImages({ photoSet, photoDir }) {
+/**
+ * 照片集 → 可读图片字节的 fail-closed 入口。
+ *
+ * 返回 `{ ok, images, warnings, set }`。`images[].base64` 是已读好的字节，
+ * 供 HTTP adapter 内联成 data URI；调用方据此判定「有没有一张真的能读的图片」。
+ * 导出原因：`reconstruct-with-priors.js` 必须复用**同一份**读盘与越界门禁，
+ * 再写第二份就等于给路径穿越留第二个口子。
+ */
+export function loadPhotoImages({ photoSet, photoDir }) {
   if (!photoSet) {
     return {
       ok: false,
@@ -566,6 +623,10 @@ function loadPhotoImages({ photoSet, photoDir }) {
  * `runLiveVlm → validateObservationSet → proposeParts → synthesizeModules → validate`
  * 之后可选 `evaluateAgainstGroundTruth` + `evaluatePartF1Gate`。
  * 默认 `enabled: false`：没显式启用线上调用时返回 `pending-live-llm-api`，不做任何网络访问。
+ *
+ * `fitWithPriors: true` 时改走 `reconstruct-with-priors.js` 的 `runVlmPriorsFitPipeline`
+ * （额外要求 `dims`）：照片 → observations v2 → `compileObservationPriors` → `partAccurate` 拟合。
+ * 默认 `false`，本函数原有行为逐位不变。
  */
 export async function runVlmReconstructionPipeline({
   photoSet = null,
@@ -579,7 +640,22 @@ export async function runVlmReconstructionPipeline({
   prompt = null,
   system = null,
   maxTokens = 4096,
+  fitWithPriors = false,
+  dims = null,
+  bands = 5,
+  noRender = true,
 } = {}) {
+  // 可选桥接：把 observations 真的送进 `partAccurate` 拟合器（Phase 5 包 D）。
+  // 用动态 import 而不是顶层 import —— `reconstruct-with-priors.js` 反过来依赖本模块的
+  // `runLiveVlm` / `loadPhotoImages`，静态双向 import 会形成 ESM 循环并让一侧拿到半初始化的绑定。
+  if (fitWithPriors === true) {
+    const { runVlmPriorsFitPipeline } = await import('./reconstruct-with-priors.js');
+    return runVlmPriorsFitPipeline({
+      photoSet, photoDir, catalog, adapter, enabled, dims, truthModel, ceilings,
+      modelKey, prompt, system, maxTokens, bands, noRender,
+    });
+  }
+
   const stages = {};
 
   const isEnabled = enabled === true && typeof adapter === 'function';
