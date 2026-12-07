@@ -5,8 +5,10 @@
 //   逐层宽度剖面与颜色差异 layerProfile、空闲凸点与改模处方 prescriptions）
 
 import fs from 'node:fs';
-import path from 'node:path';
-import { rgbaToLab, extractPhotoMask, extractPhotoMaskCached, extractRenderMask, createRenderSession, getModelGeometries, labColorClass, COLOR_CLASS_NAMES, frameClipped, rotatePrepared } from './diff.js';
+import { rgbaToLab, extractRenderMask, createRenderSession, getModelGeometries, labColorClass, COLOR_CLASS_NAMES, frameClipped, rotatePrepared } from './diff.js';
+// 照片目录 / 照片文件的 fail-closed 读取边界（P1-3）：非法 photoDir、越界路径、不可解码文件
+// 一律返回具名 warning 并跳过，绝不抛未捕获异常。合法输入的行为与旧实现逐位相同。
+import { normalizePhotoDir, readPhotoMask, toPhotoWarning, isPhotoPathSafe } from './convert/photo-io.js';
 import { computeModelSpan, solveDimensions, calibratePoses, computeLayerProfile, classifyLayerShape, filterMainForegroundMask } from './convert/layer-profile.js';
 import { solveToIntegerGrid, analyzePartPositionSymmetry, findFreeStuds, analyzeSeamContinuity, detectCentralHole, pickHoleVerdict, generatePrescriptions } from './convert/seam-symmetry.js';
 import { reconstructFromL4Layers } from './convert/l4-layers.js';
@@ -25,7 +27,11 @@ export { COLOR_CLASS_TO_LDRAW, COLOR_CLASS_ALTS, colorClassToLdraw, BRICK_TILES,
  */
 export async function diagnoseConversion(model, catalog, photoSet, photoDir, opts = {}) {
   const modelSpan = computeModelSpan(model, catalog);
-  const dir = path.resolve(photoDir);
+  // photoDir 非法（null / 非字符串 / 空串）不再抛 TypeError：归一化后 `dirInfo.ok === false`，
+  // 所有读盘步骤整体跳过，结果里显式带 `photoDirValid: false` 与具名 warning。
+  const dirInfo = normalizePhotoDir(photoDir);
+  const dir = dirInfo.dir;
+  const ioWarnings = dirInfo.warning ? [dirInfo.warning] : [];
   const photos = photoSet?.photos || [];
 
   // 1. 收集对账照片的长宽比信息
@@ -37,15 +43,18 @@ export async function diagnoseConversion(model, catalog, photoSet, photoDir, opt
   const sidePhotos = [];
   const topPhotos = [];
   const obliquePhotos = [];
+  // 边界合法的照片（路径没越界、file 是字符串、或自带内联像素/层网格）。
+  // `calibratePoses` / L4 重建会**自行再读一遍**这些 file，所以必须先在这里把越界路径筛掉，
+  // 否则「本函数不读」并不等于「整条链不读」。
+  const boundarySafePhotos = photos.filter((p) => isPhotoPathSafe(dirInfo, p));
 
   for (const p of photos) {
     if (p.kind !== 'exterior' && p.kind !== 'top' && p.kind !== 'manual' && p.kind !== 'bottom') continue;
     if (p.state && p.state !== 'closed') continue;
 
-    const fullPath = path.isAbsolute(p.file) ? p.file : path.join(dir, p.file);
-    if (!fs.existsSync(fullPath)) continue;
-
-    const fileBuf = fs.readFileSync(fullPath);
+    // 读盘 + 路径边界 + 抽掩膜 + 白底救援全部走 photo-io 的 fail-closed 入口：
+    // 越界路径（如 `../../package.json`）在**触碰文件系统之前**就被拒，缺失文件沿用旧口径
+    // 静默跳过，解码失败记具名 warning 后跳过——都不会让未捕获异常逃逸。
     const az = p.azimuth ?? 0;
     // 俯仰角兜底走 elevationFor（全仓唯一实现，详见 convert/photo-aspects.js）。
     // 抽掩膜与分类共用同一个 el，避免两套兜底各自处理 null/'' 而漂移。
@@ -54,27 +63,15 @@ export async function diagnoseConversion(model, catalog, photoSet, photoDir, opt
     const symmetricRescue = Boolean(p.symmetricRescue ?? opts.symmetricRescue ?? whiteRescue);
     // 走 diff.js 的照片掩膜缓存：同一张照片在 calibratePoses / scorePair 里会被反复抽掩膜，
     // 这里先抽一次，后面扫描方位角时直接命中（纯函数缓存，不改变任何数值）。
-    let rawMaskInfo = await extractPhotoMaskCached(fileBuf, {
-      subject: p.subject,
-      foregroundMask: p.foregroundMask ?? null,
-      dir: photoDir,
-      height: 320,
-      elevation: el,
-      whiteRescue,
-      symmetricRescue,
+    const shot = await readPhotoMask(dirInfo, p, {
+      dir: photoDir, height: 320, elevation: el, whiteRescue, symmetricRescue,
+      autoRescue: opts.whiteRescue === undefined && p.whiteRescue === undefined,
     });
-    if (rawMaskInfo.degraded && opts.whiteRescue === undefined && p.whiteRescue === undefined) {
-      const rescued = await extractPhotoMaskCached(fileBuf, {
-        subject: p.subject,
-        foregroundMask: p.foregroundMask ?? null,
-        dir: photoDir,
-        height: 320,
-        elevation: el,
-        whiteRescue: true,
-        symmetricRescue: true,
-      });
-      if (!rescued.degraded) rawMaskInfo = rescued;
+    if (!shot.ok) {
+      if (shot.warning) ioWarnings.push(shot.warning);
+      continue;
     }
+    const rawMaskInfo = shot.info;
     const appliedRot90 = p.roll ? Math.round(p.roll / 90) * 90 : 0;
     const maskRotated = appliedRot90 ? rotatePrepared(rawMaskInfo, appliedRot90) : rawMaskInfo;
     const cleanMask = filterMainForegroundMask(maskRotated.mask, maskRotated.w, maskRotated.h);
@@ -188,10 +185,12 @@ export async function diagnoseConversion(model, catalog, photoSet, photoDir, opt
   }
 
   // 2) 机位偏差自动标定诊断
+  //    photoDir 非法时整体跳过：calibratePoses 需要 dir 拼照片路径，拿 null 进去只会
+  //    在它内部抛错再被这里吞成一条 `{error}`——不如不调，语义更清楚。
   let poseCalibration = [];
-  if (session) {
+  if (session && dirInfo.ok) {
     try {
-      poseCalibration = await calibratePoses(session, model, catalog, photos, dir, opts);
+      poseCalibration = await calibratePoses(session, model, catalog, boundarySafePhotos, dir, opts);
     } catch (e) {
       poseCalibration = [{ error: e.message }];
     }
@@ -312,10 +311,13 @@ export async function diagnoseConversion(model, catalog, photoSet, photoDir, opt
   });
 
   let l4Layers = null;
-  if (opts.l4 !== false && photos.some((p) => p?.kind === 'interior' && (Number.isFinite(p.layer) || Number.isFinite(p.course) || Number.isFinite(p.yPlates)))) {
+  // L4 重建会自己按 `photoDir + photo.file` 读层图，所以同样只能喂边界内的照片：
+  // 把 photoSet 换成只含 boundarySafePhotos 的浅拷贝，越界路径进不到它的解码器里。
+  const safePhotoSet = boundarySafePhotos.length === photos.length ? photoSet : { ...photoSet, photos: boundarySafePhotos };
+  if (dirInfo.ok && opts.l4 !== false && boundarySafePhotos.some((p) => p?.kind === 'interior' && (Number.isFinite(p.layer) || Number.isFinite(p.course) || Number.isFinite(p.yPlates)))) {
     try {
       const l4Res = await reconstructFromL4Layers({
-        photoSet,
+        photoSet: safePhotoSet,
         photoDir: dir,
         dims: solvedDimensions,
         bom: opts.bom || null,
@@ -352,6 +354,10 @@ export async function diagnoseConversion(model, catalog, photoSet, photoDir, opt
     freeStudsTotal: allFreeStuds.length,
     freeStuds: allFreeStuds.slice(0, 30),
     prescriptions,
+    // 照片输入边界诊断（P1-3）：仅在 photoDir 非法或出现越界/不可解码照片时才**新增**字段
+    // （`photoDirValid` / `ioWarnings`），合法输入的回包逐字不变，既有字段的值与顺序不动。
+    ...(dirInfo.ok ? {} : { photoDirValid: false }),
+    ...(ioWarnings.length ? { ioWarnings } : {}),
   };
 }
 
@@ -361,7 +367,9 @@ export async function diagnoseConversion(model, catalog, photoSet, photoDir, opt
  * 对 photoset 内的照片进行垂直分层剖面切片与水平对称性检测，输出每层的相对宽度、主导粗色类与候选零件尺度。
  */
 export async function analyzeModelLayers(photoDir, photoSet, opts = {}) {
-  const dir = path.resolve(photoDir);
+  // 与 diagnoseConversion 同一套 fail-closed 边界：非法 photoDir 不抛 TypeError，越界照片不读盘。
+  const dirInfo = normalizePhotoDir(photoDir);
+  const ioWarnings = dirInfo.warning ? [dirInfo.warning] : [];
   const pSet = typeof photoSet === 'string' ? JSON.parse(fs.readFileSync(photoSet, 'utf8')) : photoSet;
   const photos = pSet?.photos || [];
   const bands = opts.bands || 7;
@@ -375,34 +383,19 @@ export async function analyzeModelLayers(photoDir, photoSet, opts = {}) {
     if (p.kind !== 'exterior' && p.kind !== 'top' && p.kind !== 'manual' && p.kind !== 'detail') continue;
     if (p.state && p.state !== 'closed') continue;
 
-    const fullPath = path.isAbsolute(p.file) ? p.file : path.join(dir, p.file);
-    if (!fs.existsSync(fullPath)) continue;
-
-    const fileBuf = fs.readFileSync(fullPath);
     const el = p.elevation ?? (p.kind === 'top' ? 88 : null);
     const whiteRescue = Boolean(p.whiteRescue ?? opts.whiteRescue);
     const symmetricRescue = Boolean(p.symmetricRescue ?? opts.symmetricRescue ?? whiteRescue);
-    let maskInfo = await extractPhotoMask(fileBuf, {
-      subject: p.subject,
-      foregroundMask: p.foregroundMask ?? null,
-      dir: photoDir,
-      height: 320,
-      elevation: el,
-      whiteRescue,
-      symmetricRescue,
+    // 与 diagnoseConversion 同一套边界；`cached:false` 保持这条路径历史上不缓存的抽掩膜口径。
+    const shot = await readPhotoMask(dirInfo, p, {
+      dir: photoDir, height: 320, elevation: el, whiteRescue, symmetricRescue,
+      autoRescue: opts.whiteRescue === undefined && p.whiteRescue === undefined, cached: false,
     });
-    if (maskInfo.degraded && opts.whiteRescue === undefined && p.whiteRescue === undefined) {
-      const rescued = await extractPhotoMask(fileBuf, {
-        subject: p.subject,
-        foregroundMask: p.foregroundMask ?? null,
-        dir: photoDir,
-        height: 320,
-        elevation: el,
-        whiteRescue: true,
-        symmetricRescue: true,
-      });
-      if (!rescued.degraded) maskInfo = rescued;
+    if (!shot.ok) {
+      if (shot.warning) ioWarnings.push(shot.warning);
+      continue;
     }
+    let maskInfo = shot.info;
     if (p.roll) maskInfo = rotatePrepared(maskInfo, p.roll);
     const cleanMask = filterMainForegroundMask(maskInfo.mask, maskInfo.w, maskInfo.h);
     const mask = cleanMask;
@@ -543,6 +536,9 @@ export async function analyzeModelLayers(photoDir, photoSet, opts = {}) {
     bands,
     detectedSymmetry,
     photos: photoResults,
+    // 与 diagnoseConversion 同一套边界口径：仅非法 photoDir / 越界 / 不可解码照片时才新增字段。
+    ...(dirInfo.ok ? {} : { photoDirValid: false }),
+    ...(ioWarnings.length ? { ioWarnings } : {}),
   };
 }
 
