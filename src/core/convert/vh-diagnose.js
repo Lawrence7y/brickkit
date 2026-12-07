@@ -283,6 +283,7 @@ export async function runVisualHullDiagnosis({
             voxelCount,
             span,
             spanError: spanScaleError(span, vhDims),
+            silhouette: vhGrid.carveAudit?.silhouette ?? null,
             fitResult,
             grid: vhGrid,
             validation: { errors: report.errors.length, structuralTotal },
@@ -298,6 +299,7 @@ export async function runVisualHullDiagnosis({
             voxelCount,
             span: null,
             spanError: null,
+            silhouette: vhGrid.carveAudit?.silhouette ?? null,
             fitResult: null,
             grid: vhGrid,
             validation: { errors: 1, structuralTotal: 0 },
@@ -317,10 +319,9 @@ export async function runVisualHullDiagnosis({
         };
       } else {
         let chosen = chooseVisualHullCandidate(attempts, vhDims);
-        // Track B / B1 的并列 tie-break（**仅在 partAccurate 开启时生效**，默认路径不变）：
-        // 结构审计码更少、且尺度误差不劣于当前选择的候选优先。
-        // `vh-scale-policy.js` 的既有排序键一个字都没改——这里只是在它选完之后做一次
-        // 「同为尺度合规、但结构更干净」的替换。
+        // Track B / B1 的并列 tie-break（**仅在 partAccurate 开启时生效**，默认路径保持结构优先）：
+        // 结构审计码更少、尺度误差不劣的候选优先。通用候选策略随后再按每视角
+        // 外轮廓覆盖与边缘侵蚀作确定性并列判定，绝不按体素数排序。
         if (opts.partAccurate === true && attempts.length > 1 && chosen) {
           const better = attempts
             .filter((a) => a !== chosen && a.fitResult
@@ -351,6 +352,7 @@ export async function runVisualHullDiagnosis({
           voxelCount: chosenVoxelCount,
           count: chosenVoxelCount,
           fillRatio: chosenGrid.fillRatio(),
+          silhouette: chosen?.silhouette ?? null,
           fitStats: fitResult?.stats ?? null,
           // 拟合出的零件与成品模型（下游 scaffold 的 Visual Hull 分支据此生成非矩形骨架）。
           parts: fitResult?.parts ?? null,
@@ -373,6 +375,7 @@ export async function runVisualHullDiagnosis({
             voxelCount: a.voxelCount,
             span: a.span,
             spanError: a.spanError,
+            silhouette: a.silhouette ?? null,
             validation: a.validation,
             error: a.error ?? null,
             audit: a.audit,

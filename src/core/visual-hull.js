@@ -861,11 +861,7 @@ export function carveVisualHull(viewMasks, dims, opts = {}) {
     // 产物从声明的 `10×10×36` 塌成 `9×10×27` / `7×4×24`（Y、Z 轴被整段削掉）。
     //
     // 替代方案是 `bbox-uniform`：**仍然锚定主体 bbox**（吸收「主体偏心/偏小」与留白），
-    // 但两个方向共用同一个缩放系数 `s = min(bw/projW, bh/projH)`（内接），
-    // 以网格投影框中心 → bbox 中心做**等比**平移缩放，不引入各向异性拉伸。
-    // 取 `min`（内接）而不是 `max`（外接）：外接会把网格顶到 bbox 之外，边缘体素必然落到
-    // 背景里被削；内接最多让 bbox 较宽的那个方向留一点余量，代价是那一条轴可能被削薄，
-    // 但不会像整幅 ndc 那样把整条轴削掉。
+    // 但两个方向共用同一个缩放系数，避免各向异性拉伸。
     const bw0 = bbox.maxX - bbox.minX + 1;
     const bh0 = bbox.maxY - bbox.minY + 1;
     const bboxAspect = bw0 / Math.max(1, bh0);
@@ -881,6 +877,10 @@ export function carveVisualHull(viewMasks, dims, opts = {}) {
     // `bbox-uniform` 的等比参数（每视角算一次，投影循环里只做一次乘加）：
     //   scale —— 网格投影框映射到 bbox 的**统一**缩放（像素/世界单位），两个方向共用；
     //   pcx/pcy —— 网格投影框中心（相机平面坐标）；bcx/bcy —— 掩膜前景 bbox 中心（像素）。
+    // `scale` 采用内接比例 `min(bw/projW,bh/projH)`，保证网格投影不会越过主体
+    // bbox。候选阶段另行审计每视角边缘覆盖，若严格票选侵蚀外轮廓则由放宽档竞争，
+    // 不通过扩大单视角命中范围来伪造遮挡区域。
+
     let uniform = null;
     if (alignMode === 'bbox-uniform' && hasTightBox) {
       const projW = Math.max(1e-6, cam.maxXc - cam.minXc);
@@ -1237,7 +1237,124 @@ export function carveVisualHull(viewMasks, dims, opts = {}) {
     grid.morphOpen({ minNeighbors: opts.morphMinNeighbors ?? 2 });
   }
 
-  // 雕刻审计：把「这一档用了什么票选阈值、每张照片各自走了哪种对齐策略、偏差多大」留在网格上。
+  // ── 候选外轮廓审计：保留每张照片的覆盖与边缘侵蚀证据 ────────────────
+  // 体素数量只反映占据量，不能说明候选是否把某一张照片的外轮廓整段削掉。
+  // 这里把每个占据体素投影成其像素足迹，再按照片掩膜计算召回、IoU 和边缘覆盖。
+  // 这些指标只用于候选审计/并列判定，不参与体素雕刻本身，避免改变默认几何路径。
+  const auditSilhouette = () => {
+    const summaries = [];
+    for (const view of views) {
+      const projected = new Uint8Array(view.w * view.h);
+      const mark = (cxPx, cyPx, rx, ry) => {
+        const x0 = Math.max(0, Math.floor(cxPx - rx));
+        const x1 = Math.min(view.w - 1, Math.ceil(cxPx + rx));
+        const y0 = Math.max(0, Math.floor(cyPx - ry));
+        const y1 = Math.min(view.h - 1, Math.ceil(cyPx + ry));
+        for (let py = y0; py <= y1; py++) {
+          const row = py * view.w;
+          for (let px = x0; px <= x1; px++) projected[row + px] = 1;
+        }
+      };
+
+      const scaleForAxis = () => {
+        if (view.alignMode === 'bbox' && view.bbox
+          && view.bbox.maxX > view.bbox.minX && view.bbox.maxY > view.bbox.minY) {
+          return {
+            x: (view.bbox.maxX - view.bbox.minX) / Math.max(1e-6, view.cam.maxXc - view.cam.minXc),
+            y: (view.bbox.maxY - view.bbox.minY) / Math.max(1e-6, view.cam.maxYc - view.cam.minYc),
+          };
+        }
+        if (view.alignMode === 'bbox-uniform' && view.uniform) {
+          return { x: view.uniform.scale, y: view.uniform.scale };
+        }
+        return {
+          x: (view.w - 1) / Math.max(1e-6, 2 * view.cam.hw),
+          y: (view.h - 1) / Math.max(1e-6, 2 * view.cam.hh),
+        };
+      };
+      const scale = scaleForAxis();
+      // A voxel is a 1×0.4×1 stud box. Projecting its half extents gives a
+      // conservative pixel footprint, so a large voxel is not treated as a point.
+      const halfX = Math.max(1, Math.ceil((
+        Math.abs(view.cam.u_axis[0]) * 0.5 * scale.x
+        + Math.abs(view.cam.u_axis[1]) * (PLATE * 0.5) * scale.x
+        + Math.abs(view.cam.u_axis[2]) * 0.5 * scale.x
+      )));
+      const halfY = Math.max(1, Math.ceil((
+        Math.abs(view.cam.v_axis[0]) * 0.5 * scale.y
+        + Math.abs(view.cam.v_axis[1]) * (PLATE * 0.5) * scale.y
+        + Math.abs(view.cam.v_axis[2]) * 0.5 * scale.y
+      )));
+
+      for (let iy = 0; iy < Y; iy++) {
+        const vy = (iy + 0.5) * PLATE;
+        for (let iz = 0; iz < Z; iz++) {
+          const vz = iz + 0.5;
+          for (let ix = 0; ix < X; ix++) {
+            if (!grid.data[grid.idx(ix, iy, iz)]) continue;
+            const [px, py] = projectVoxelToView(ix + 0.5, vy, vz, view);
+            mark(px, py, halfX, halfY);
+          }
+        }
+      }
+
+      let observed = 0;
+      let projectedCount = 0;
+      let intersection = 0;
+      let edgePixels = 0;
+      let edgeHits = 0;
+      for (let py = 0; py < view.h; py++) {
+        const row = py * view.w;
+        for (let px = 0; px < view.w; px++) {
+          const i = row + px;
+          const isObserved = view.mask[i] > 0;
+          const isProjected = projected[i] > 0;
+          if (isObserved) {
+            observed++;
+            if (isProjected) intersection++;
+            const boundary = px === 0 || px === view.w - 1 || py === 0 || py === view.h - 1
+              || view.mask[i - 1] === 0 || view.mask[i + 1] === 0
+              || view.mask[i - view.w] === 0 || view.mask[i + view.w] === 0;
+            if (boundary) {
+              edgePixels++;
+              if (isProjected) edgeHits++;
+            }
+          }
+          if (isProjected) projectedCount++;
+        }
+      }
+      const union = observed + projectedCount - intersection;
+      const silhouetteCoverage = observed > 0 ? intersection / observed : 0;
+      const silhouetteIoU = union > 0 ? intersection / union : 0;
+      const edgeCoverage = edgePixels > 0 ? edgeHits / edgePixels : silhouetteCoverage;
+      summaries.push({
+        photoId: view.photoId,
+        silhouetteCoverage: +silhouetteCoverage.toFixed(4),
+        silhouetteIoU: +silhouetteIoU.toFixed(4),
+        edgeCoverage: +edgeCoverage.toFixed(4),
+        edgeErosion: +(1 - edgeCoverage).toFixed(4),
+        observedPixels: observed,
+        projectedPixels: projectedCount,
+      });
+    }
+    if (!summaries.length) return null;
+    const coverage = summaries.map((s) => s.silhouetteCoverage);
+    const edge = summaries.map((s) => s.edgeErosion);
+    const iou = summaries.map((s) => s.silhouetteIoU);
+    const mean = (values) => values.reduce((sum, value) => sum + value, 0) / values.length;
+    return {
+      views: summaries,
+      minSilhouetteCoverage: +Math.min(...coverage).toFixed(4),
+      meanSilhouetteCoverage: +mean(coverage).toFixed(4),
+      minSilhouetteIoU: +Math.min(...iou).toFixed(4),
+      meanSilhouetteIoU: +mean(iou).toFixed(4),
+      maxEdgeErosion: +Math.max(...edge).toFixed(4),
+      meanEdgeErosion: +mean(edge).toFixed(4),
+    };
+  };
+  const silhouetteAudit = auditSilhouette();
+
+  // 雕刻审计：把「这一档用了什么票选阈值、每张照片各自走哪种对齐策略、偏差多大」留在网格上。
   // 下游（vh-diagnose 的候选审计、scale gate 诊断、photo-loop 的 scaffold.scale.json）据此
   // 才能区分「尺度错是照片机位问题」还是「尺度错是票选削掉的」，不用反推。
   grid.carveAudit = {
@@ -1245,6 +1362,7 @@ export function carveVisualHull(viewMasks, dims, opts = {}) {
     align,
     viewCount: views.length,
     voxelCount: grid.count(),
+    silhouette: silhouetteAudit,
     views: views.map((v) => ({
       photoId: v.photoId,
       az: v.az,
@@ -1252,6 +1370,7 @@ export function carveVisualHull(viewMasks, dims, opts = {}) {
       roll: v.roll,
       alignMode: v.alignMode,
       aspectMismatch: +Number(v.aspectMismatch ?? 0).toFixed(4),
+      ...(silhouetteAudit?.views.find((s) => s.photoId === v.photoId) || {}),
     })),
   };
 
