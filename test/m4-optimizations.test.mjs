@@ -246,6 +246,11 @@ test('F22-1: 6 个核心大文件已完成模块拆分并保持入口体积收�
     // （photo-convert.js 保持 ≤550 行预算、导出基线仍为 30，未上调任何门槛）
     'src/core/convert/scale-gate.js',
     'src/core/convert/photo-baseline.js',
+    // 2026-12-07：Phase 4/5 抽出的照片 IO 边界、表面取色与 VLM 先验闭环子模块
+    'src/core/convert/photo-io.js',
+    'src/core/convert/parts/surface-color.js',
+    'src/core/convert/vlm/observation-priors.js',
+    'src/core/convert/vlm/reconstruct-with-priors.js',
     'src/core/diff/mask-extract.js',
     'src/core/diff/render-session.js',
     'src/core/diff/manual-mask.js',
@@ -310,6 +315,11 @@ test('F22-2: 门面重导出数量兼容旧调用方且所有子模块可正常�
     // （photo-convert.js 保持 ≤550 行预算、导出基线仍为 30，未上调任何门槛）
     'src/core/convert/scale-gate.js',
     'src/core/convert/photo-baseline.js',
+    // 2026-12-07：Phase 4/5 抽出的照片 IO 边界、表面取色与 VLM 先验闭环子模块
+    'src/core/convert/photo-io.js',
+    'src/core/convert/parts/surface-color.js',
+    'src/core/convert/vlm/observation-priors.js',
+    'src/core/convert/vlm/reconstruct-with-priors.js',
     'src/core/diff/mask-extract.js',
     'src/core/diff/render-session.js',
     'src/core/diff/manual-mask.js',
