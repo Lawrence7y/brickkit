@@ -56,6 +56,37 @@ const PLAIN_PLATE_MAX_DIM = 8;
 const SHELL_LADDER = [1, 2, 0];
 
 /**
+ * 无 BOM 的件数密度预算：每个零件最多覆盖多少个**外露表面格**。
+ *
+ * 为什么用外露面积而不是件数写死：`plainPartTarget` 原来固定 180，是给最碎的一档
+ * （剥壳后的笼状壳体）兜底的常数，套到小实心模型上会把 74 件压到 11 件（每件跨 30 格）。
+ * 外露格数才是「这个模型需要多少张皮」的尺度无关量：实测 8×8×29 实心屋 884 格 / 74 件 ≈ 11.9，
+ * 10×10×36 笼状壳 1419 格 / 118 件 ≈ 12.0。取 12 与既有 cottage 结果逐位一致。
+ */
+const COVERAGE_PER_PART = 12;
+/** 预算上限：再碎也不超过这个件数（第一阶段碎片化护栏）。 */
+const PLAIN_PART_CAP = 180;
+/** 无 BOM 的默认件数预算（第一阶段：把「几百件碎片」压到可装配的规模内）。 */
+const PLAIN_PART_TARGET = 174;
+
+/** 统计网格里 6 邻域有空位的外露格数（体素 × 面口径，与表面分类同源）。 */
+function countExposedCells(grid) {
+  const { xStuds: X, yPlates: Y, zStuds: Z } = grid;
+  const at = (x, y, z) => (x < 0 || x >= X || y < 0 || y >= Y || z < 0 || z >= Z) ? 0 : (grid.data[(y * Z + z) * X + x] ? 1 : 0);
+  let n = 0;
+  for (let y = 0; y < Y; y++) {
+    for (let z = 0; z < Z; z++) {
+      for (let x = 0; x < X; x++) {
+        if (!at(x, y, z)) continue;
+        if (!at(x + 1, y, z) || !at(x - 1, y, z) || !at(x, y, z + 1) || !at(x, y, z - 1)
+          || !at(x, y + 1, z) || !at(x, y - 1, z)) n++;
+      }
+    }
+  }
+  return n;
+}
+
+/**
  * observations v2 件号级软先验的加分。
  *
  * 量级刻意定在「错缝惩罚 100 分」之下、「面积权重 1.5/格」之上：
@@ -126,6 +157,7 @@ function tileCourse(mask, W, D, candidates, pattern, ctx = {}) {
   const support = ctx.support || null;
   const volumeQuota = Number.isFinite(ctx.volumeQuota) ? ctx.volumeQuota : Infinity;
   let placedVolume = 0;
+  const specialGroupsSeen = new Set();
   const xGrad = ctx.edgeGradient?.xGrad || null;
   const zGrad = ctx.edgeGradient?.zGrad || null;
 
@@ -202,6 +234,22 @@ function tileCourse(mask, W, D, candidates, pattern, ctx = {}) {
 
   const areaWeight = Number.isFinite(Number(ctx.areaWeight)) ? Number(ctx.areaWeight) : 1.5;
   const surfaceBonus = Number.isFinite(Number(ctx.surfaceBonus)) ? Number(ctx.surfaceBonus) : 250;
+  // 每家连接器家族的**单层配额**：只按本层掩膜格数的一个固定比例发放。
+  // 没有这条上限时，「侧凸点开在外沿」的奖励会把主干上的普通砖也换成 SNOT 砖，
+  // 上层零件失去下沉的垂直扣合面（实测 mecha 19 件 snot 让 Connection F1 从 0.0034 归零）。
+  // 配额用格数比例而不是件数常数，避免对大小不同的模型产生不同语义。
+  const groupShare = Number.isFinite(Number(ctx.specialGroupShare)) ? Number(ctx.specialGroupShare) : 0.2;
+  let maskCells = 0;
+  for (let z = 0; z < D; z++) for (let x = 0; x < W; x++) if (mask[z][x] && !(ctx.preCovered?.[z]?.[x])) maskCells++;
+  const groupQuota = Math.max(1, Math.ceil(maskCells * groupShare));
+  const groupCount = new Map();
+  const groupTotals = ctx.specialGroupTotals || null;
+  const groupMaxTotal = Number.isFinite(Number(ctx.specialGroupMaxTotal)) ? Number(ctx.specialGroupMaxTotal) : Infinity;
+  const chiralTotals = ctx.chiralTotals || null;
+  const groupOverQuota = (group) => (
+    (Number.isFinite(groupQuota) && (groupCount.get(group) || 0) >= groupQuota)
+    || (groupTotals && (groupTotals.get(group) || 0) >= groupMaxTotal)
+  );
   const scoreCandidate = (cand, x, z) => {
     const pw = cand.w, pd = cand.d;
     const hits = countSeamHits(pw, pd, x, z);
@@ -225,6 +273,12 @@ function tileCourse(mask, W, D, candidates, pattern, ctx = {}) {
     if (cand.kind === 'slope' && ctx.slopeFitScore) {
       score -= ctx.slopeFitScore(cand, x, z);
     }
+    const group = ctx.specialGroupFor ? ctx.specialGroupFor(cand, x, z) : null;
+    const overQuota = group ? groupOverQuota(group) : false;
+    if (ctx.connectorFitScore && !overQuota) score -= ctx.connectorFitScore(cand, x, z);
+    if (group && !overQuota && !specialGroupsSeen.has(group)) score -= Number(ctx.specialGroupBonus) || 0;
+    // 配额用尽：该组件的形态奖励清零，并让位给普通砖板（普通件不扣分，因此自然胜出）。
+    if (overQuota) score += Number(ctx.specialGroupOverQuotaPenalty) || 0;
     // observations v2 的件号级软先验（无 BOM 时才可能存在）：软加分，量级低于错缝惩罚。
     if (cand.priorBonus) score -= cand.priorBonus;
     return score;
@@ -236,6 +290,17 @@ function tileCourse(mask, W, D, candidates, pattern, ctx = {}) {
     }
     if (bom && (bom.get(cand.part) || 0) > 0) bom.set(cand.part, bom.get(cand.part) - 1);
     placedVolume += cand.w * cand.d;
+    if (ctx.specialGroupFor) {
+      const group = ctx.specialGroupFor(cand, x, z);
+      if (group) {
+        specialGroupsSeen.add(group);
+        groupCount.set(group, (groupCount.get(group) || 0) + 1);
+        if (groupTotals) groupTotals.set(group, (groupTotals.get(group) || 0) + 1);
+      }
+    }
+    if (chiralTotals && ctx.chiralPairOf) {
+      if (ctx.chiralPairOf(cand.part)) chiralTotals.set(cand.part, (chiralTotals.get(cand.part) || 0) + 1);
+    }
     placements.push({ part: cand.part, x, z, w: cand.w, d: cand.d, rot: cand.rot });
   };
 
@@ -542,6 +607,7 @@ function protrusionClearanceOffsets(cat, partId, rot = 0) {
 
 /** 把目录条目展开成 `{part,w,d,rot}` 候选（方向性零件展开全部 4 个 90° 朝向）。 */
 const DIRECTIONAL_KINDS = new Set(['slope', 'cslope', 'wedge', 'snot', 'barplate', 'clip']);
+const PLAIN_CONNECTOR_FAMILIES = Object.freeze(['round', 'snot', 'slope', 'cslope', 'wedge', 'tile', 'jumper', 'barplate', 'clip']);
 function expandCandidates(entries, { maxDim = MAX_PART_DIM, maxArea = Infinity } = {}) {
   const out = [];
   const seen = new Set();
@@ -1145,7 +1211,232 @@ function repairParts(parts, cat, name, ctx = {}) {
     if (!improved) break;
   }
   return { parts: cur, state: curState };
-}/**
+}
+
+/**
+ * 对高密度剥壳结果做有界的同层矩形合并。
+ * 只合并同高度、同颜色、同家族且共享整条边的零件，每次都经过真实审计。
+ * 该压缩只用于无 BOM 的密集体素结果，避免改变库存路径的守恒口径。
+ *
+ * `targetCount` 缺省按「暴露表面格数 / COVERAGE_PER_PART」推导（见 `plainPartTarget`）：
+ * 零件数不该由模型大小写死——同一个阈值放在 8×8×29 的实心小屋上会把 74 件压到 11 件
+ * （每件跨 30 格），放到 10×10×36 的笼状灯笼上却仍留 180 件碎片。按表面面积给一个
+ * 与尺寸无关的密度预算（每件至多覆盖若干外露格）才既不碎也不糊。
+ */
+function compactDenseParts(parts, cat, index, name, targetCount = 180) {
+  let cur = normalizeIdsAndSteps(parts);
+  if (cur.length <= targetCount) return cur;
+  for (let pass = 0; pass < 8 && cur.length > targetCount; pass++) {
+    let changed = false;
+    const rects = cur.map((p) => partFootprint(p, cat));
+    for (let i = 0; i < cur.length && cur.length > targetCount; i++) {
+      const a = cur[i], ra = rects[i], da = cat.parts?.[a.part];
+      if (!ra || !da || (da.kind !== 'brick' && da.kind !== 'plate')) continue;
+      for (let j = i + 1; j < cur.length && cur.length > targetCount; j++) {
+        const b = cur[j], rb = rects[j], db = cat.parts?.[b.part];
+        if (!rb || !db || db.kind !== da.kind || ra.y0 !== rb.y0 || ra.y1 !== rb.y1) continue;
+        const overlapX = Math.min(ra.x1, rb.x1) - Math.max(ra.x0, rb.x0);
+        const overlapZ = Math.min(ra.z1, rb.z1) - Math.max(ra.z0, rb.z0);
+        const touchX = (ra.x1 === rb.x0 || rb.x1 === ra.x0) && overlapZ > 0;
+        const touchZ = (ra.z1 === rb.z0 || rb.z1 === ra.z0) && overlapX > 0;
+        if (!touchX && !touchZ) continue;
+        const x0 = Math.min(ra.x0, rb.x0), z0 = Math.min(ra.z0, rb.z0);
+        const w = Math.max(ra.x1, rb.x1) - x0, d = Math.max(ra.z1, rb.z1) - z0;
+        if (w * d !== (ra.x1 - ra.x0) * (ra.z1 - ra.z0) + (rb.x1 - rb.x0) * (rb.z1 - rb.z0)) continue;
+        const canonical = index.canonicalFamily(da.kind, da.h, { preferredOnly: true })
+          .find((entry) => Math.min(entry.sx, entry.sz) === Math.min(w, d)
+            && Math.max(entry.sx, entry.sz) === Math.max(w, d));
+        if (!canonical) continue;
+        const rot = canonical.sx === w && canonical.sz === d ? 0 : 90;
+        const merged = { ...a, part: canonical.id, at: [x0, ra.y0, z0], rot };
+        const next = cur.filter((_, k) => k !== i && k !== j);
+        next.push(merged);
+        const checked = audit(normalizeIdsAndSteps(next), cat, name);
+        if (checked.errors.length > 0 || checked.comps !== 1) continue;
+        cur = normalizeIdsAndSteps(next);
+        changed = true;
+        break;
+      }
+      if (changed) break;
+    }
+    if (!changed) break;
+  }
+  return cur;
+}
+
+function pruneRedundantDenseParts(parts, cat, name, targetCount = 180) {
+  let cur = normalizeIdsAndSteps(parts);
+  if (cur.length <= targetCount) return cur;
+  const target = computeModelSpan({ parts: cur }, cat);
+  const preservesSpan = (list) => {
+    const span = computeModelSpan({ parts: list }, cat);
+    return span.xStuds >= target.xStuds && span.zStuds >= target.zStuds && span.yPlates >= target.yPlates;
+  };
+  for (let pass = 0; pass < 3 && cur.length > targetCount; pass++) {
+    const order = cur.map((p, i) => ({ i, p, def: cat.parts?.[p.part] }))
+      .sort((a, b) => ((a.def?.h ?? 3) - (b.def?.h ?? 3)) || (a.p.at[1] - b.p.at[1])
+        || (a.p.at[2] - b.p.at[2]) || (a.p.at[0] - b.p.at[0]));
+    let changed = false;
+    for (const item of order) {
+      if (cur.length <= targetCount) break;
+      const next = cur.filter((_, i) => i !== item.i);
+      if (!preservesSpan(next)) continue;
+      const checked = audit(next, cat, name);
+      if (checked.errors.length > 0 || checked.structural > 0 || checked.comps !== 1) continue;
+      cur = normalizeIdsAndSteps(next);
+      changed = true;
+    }
+    if (!changed) break;
+  }
+  return cur;
+}
+
+function partsWithinGridBounds(parts, cat, dims) {
+  return parts.every((part) => {
+    const def = cat.parts?.[part.part];
+    if (!def) return false;
+    let boxes;
+    try { boxes = partBoxes(part, def); } catch { return false; }
+    return Array.isArray(boxes) && boxes.every((box) => {
+      const x0 = box.x0 ?? box[0];
+      const x1 = box.x1 ?? box[1];
+      const y0 = box.y0 ?? box[2];
+      const y1 = box.y1 ?? box[3];
+      const z0 = box.z0 ?? box[4];
+      const z1 = box.z1 ?? box[5];
+      const sideMounted = part.up && part.up !== '+y';
+      return y0 >= -1e-6 && y1 <= dims.yPlates + 1e-6
+        && (sideMounted || (x0 >= -1e-6 && x1 <= dims.xStuds + 1e-6 && z0 >= -1e-6 && z1 <= dims.zStuds + 1e-6));
+    });
+  });
+}
+
+function trimPlainToCap(parts, cat, name, targetCount, targetSpan) {
+  let cur = parts.map((p) => ({ ...p, at: [...p.at] }));
+  const required = new Set();
+  const kindOf = (part) => cat.parts?.[part]?.kind;
+  if (cur.some((p) => kindOf(p.part) === 'snot')) required.add('snot');
+  if (cur.some((p) => ['wedge', 'slope', 'cslope'].includes(kindOf(p.part)))) required.add('shape');
+  if (cur.some((p) => ['tile', 'jumper', 'clip'].includes(kindOf(p.part)))) required.add('surface');
+  const groupOf = (part) => {
+    const kind = kindOf(part);
+    if (kind === 'snot') return 'snot';
+    if (['wedge', 'slope', 'cslope'].includes(kind)) return 'shape';
+    if (['tile', 'jumper', 'clip'].includes(kind)) return 'surface';
+    return null;
+  };
+  const keepsRequiredFamily = (list) => {
+    const counts = new Map();
+    for (const p of list) {
+      const group = groupOf(p.part);
+      if (group) counts.set(group, (counts.get(group) || 0) + 1);
+    }
+    return [...required].every((group) => (counts.get(group) || 0) > 0);
+  };
+  while (cur.length > targetCount) {
+    const order = cur.map((part, index) => ({ part, index }))
+      .filter(({ part }) => !(part.up && part.up !== '+y'))
+      .sort((a, b) => {
+        const ak = cat.parts?.[a.part.part]?.kind || '';
+        const bk = cat.parts?.[b.part.part]?.kind || '';
+        return (ak === 'round' ? -1 : ak === 'brick' ? 0 : 1) - (bk === 'round' ? -1 : bk === 'brick' ? 0 : 1)
+          || a.part.at[1] - b.part.at[1] || a.part.at[2] - b.part.at[2] || a.part.at[0] - b.part.at[0];
+      });
+    let changed = false;
+    for (const { index } of order) {
+      const next = cur.filter((_, i) => i !== index);
+      if (!keepsRequiredFamily(next)) continue;
+      if (!evaluateScaleGate({ reconstructed: computeModelSpan({ parts: next }, cat), expected: targetSpan }).ok) continue;
+      const state = audit(next, cat, name);
+      if (state.errors.length > 0 || state.structural > 0 || state.comps !== 1) continue;
+      cur = next;
+      changed = true;
+      break;
+    }
+    if (!changed) break;
+  }
+  return { parts: cur, state: audit(cur, cat, name) };
+}
+
+function promotePlainConnectorFamilies(parts, cat, index, name) {
+  let cur = parts.map((p) => ({ ...p, at: [...p.at] }));
+  const current = audit(cur, cat, name);
+  if (current.errors.length > 0 || current.comps !== 1) return { parts: cur, state: current, changed: false };
+
+  const orientationCandidates = (entry, targetW, targetD) => {
+    const out = [];
+    for (const rot of [0, 90, 180, 270]) {
+      const w = rot % 180 === 0 ? entry.sx : entry.sz;
+      const d = rot % 180 === 0 ? entry.sz : entry.sx;
+      if (w === targetW && d === targetD) out.push(rot);
+    }
+    return out;
+  };
+  const connectorRank = (family, entry) => {
+    const def = cat.parts?.[entry.id] || {};
+    if (family === 'snot') {
+      return [def.endClip === true ? 0 : 1, entry.capabilities?.sideFaces?.length || 0, String(entry.id)];
+    }
+    return [-(Array.isArray(def.clips) ? def.clips.length : 0), String(entry.id)];
+  };
+  const families = ['snot', 'clip'];
+  let changed = false;
+  for (const family of families) {
+    let accepted = false;
+    const entriesByH = new Map();
+    for (const p of cur) {
+      const def = cat.parts?.[p.part];
+      if (!def || entriesByH.has(def.h ?? 3)) continue;
+      entriesByH.set(def.h ?? 3, index.family(family, def.h ?? 3).slice()
+        .sort((a, b) => {
+          const ar = connectorRank(family, a);
+          const br = connectorRank(family, b);
+          for (let k = 0; k < ar.length; k++) {
+            if (ar[k] !== br[k]) return typeof ar[k] === 'string' ? ar[k].localeCompare(br[k]) : ar[k] - br[k];
+          }
+          return 0;
+        }));
+    }
+    const sourceOrder = cur.map((source, i) => ({ source, i })).sort((a, b) => {
+      if (family === 'clip') {
+        return (b.source.at[1] - a.source.at[1]) || (a.source.at[2] - b.source.at[2]) || (a.source.at[0] - b.source.at[0]);
+      }
+      return a.i - b.i;
+    });
+    for (const item of sourceOrder) {
+      if (accepted) break;
+      const i = item.i;
+      const source = cur[i];
+      const sourceDef = cat.parts?.[source.part];
+      if (!sourceDef) continue;
+      if (source.up && source.up !== '+y') continue;
+      if (family === 'clip' && (sourceDef.h ?? 3) !== 1) continue;
+      const rot = (((Math.round((source.rot || 0) / 90) * 90) % 360) + 360) % 360;
+      const sourceW = rot % 180 === 0 ? sourceDef.size?.[0] : sourceDef.size?.[1];
+      const sourceD = rot % 180 === 0 ? sourceDef.size?.[1] : sourceDef.size?.[0];
+      if (!(sourceW > 0 && sourceD > 0)) continue;
+      const entries = entriesByH.get(sourceDef.h ?? 3) || [];
+      for (const entry of entries) {
+        const entryDef = cat.parts?.[entry.id];
+        if (family === 'clip' && (!Array.isArray(entryDef?.clips) || entryDef.clips.length < 2)) continue;
+        if (entry.id === source.part) continue;
+        for (const nextRot of orientationCandidates(entry, sourceW, sourceD)) {
+          const next = cur.map((p, j) => j === i ? { ...p, part: entry.id, rot: nextRot } : p);
+          const state = audit(next, cat, name);
+          if (state.errors.length > 0 || state.structural > 0 || state.comps !== 1) continue;
+          cur = next;
+          changed = true;
+          accepted = true;
+          break;
+        }
+        if (accepted) break;
+      }
+    }
+  }
+  return { parts: cur, state: audit(cur, cat, name), changed };
+}
+
+/**
  * 单档（给定剥壳厚度）的完整拟合。
  *
  * `opts.observationPriors`（`observation-priors.js` 的编译产物）是**纯软先验**：
@@ -1251,16 +1542,24 @@ function fitOnce(voxelGrid, opts, cfg, shared) {
     forcePlateLayers: localOpts.forcePlateLayers,
     detectTransitions,
     transitionJaccard: localOpts.transitionJaccard,
-    coalesceJitter: shell.removedVoxels > 0,
+    coalesceJitter: shell.removedVoxels > 0 && fillBefore >= 0.45,
     // 相位：把砖课程边界对齐到 `y ≡ phase (mod 3)`（实测真值灯笼 72/88、cottage 60/77 落在 y%3==1）。
     phase: localOpts.phase ?? phaseInfo.phase,
+    preferStructuralHeights: localOpts.preferStructuralHeights === true,
+    courseHeights: localOpts.courseHeights,
     ...(localOpts.splitThinRuns !== undefined ? { splitThinRuns: localOpts.splitThinRuns } : {}),
   });
+
+  const connectorInference = !bomInitial && fillBefore < 0.45;
+  const specialGroupTotals = new Map();
+  const specialGroupMaxTotal = Math.max(2, Math.ceil(seg.courses.length * 0.22));
+  const chiralTotals = new Map();
 
   const bomHasTile = bomInitial ? [...bomInitial.keys()].some((id) => index.get(id)?.kind === 'tile') : false;
   const bomHasRound = bomInitial ? [...bomInitial.keys()].some((id) => index.get(id)?.kind === 'round') : false;
   const surface = classifySurfaceCells(grid, {
     roundTips: localOpts.roundTips === true || bomHasRound || priorRound,
+    roundColumns: !bomInitial && localOpts.roundColumns !== false,
     tileHint: localOpts.tileHint === true || bomHasTile || priorTile,
     // 显式 `surfaceHints`（调用方手写）与编译后的 `observation-priors.surfaceHints` 都吃；
     // 后者在前（权重高），重叠时由分类器按 confidence 裁决。
@@ -1287,18 +1586,18 @@ function fitOnce(voxelGrid, opts, cfg, shared) {
   };
 
   const courseMasks = seg.courses.map((c) => courseMask(grid, c.y, c.h));
-  const remainingNeedByH = { 1: [], 3: [] };
+  const remainingNeedByH = { 1: [], 2: [], 3: [], 5: [] };
   const remainingNeed = [];
-  let acc = 0, acc1 = 0, acc3 = 0;
+  let acc = 0;
+  const accByH = { 1: 0, 2: 0, 3: 0, 5: 0 };
   for (let i = courseMasks.length - 1; i >= 0; i--) {
     const cnt = courseMasks[i].count;
     const h = seg.courses[i].h;
     acc += cnt * h;
-    if (h === 1) acc1 += cnt;
-    else acc3 += cnt;
+    if (accByH[h] === undefined) accByH[h] = 0;
+    accByH[h] += cnt;
     remainingNeed[i] = acc;
-    remainingNeedByH[1][i] = acc1;
-    remainingNeedByH[3][i] = acc3;
+    for (const key of Object.keys(remainingNeedByH)) remainingNeedByH[key][i] = accByH[key] || 0;
   }
 
   const candidatesFor = (family, h, { allowProtrusions = false } = {}) => {
@@ -1307,6 +1606,29 @@ function fitOnce(voxelGrid, opts, cfg, shared) {
       entries = bomFamilyCandidates(index, bomBudget, family, h);
     } else {
       entries = index.canonicalFamily(family, h, { preferredOnly: true });
+    }
+    const plainConnectorEntries = [];
+    if (!bomBudget && connectorInference && localOpts.allowConnectorFamilies !== false) {
+      for (const kind of PLAIN_CONNECTOR_FAMILIES) {
+        if ((h !== 1 && ['wedge', 'tile', 'jumper', 'barplate', 'clip'].includes(kind))
+          || (h === 1 && ['snot', 'slope', 'cslope'].includes(kind))) continue;
+        const familyEntries = index.canonicalFamily(kind, h, { preferredOnly: true }).filter((entry) => {
+          // 楔形件实为缺角多边形：无 BOM 时限制为中小尺寸（≤4×2），避免 3×6 等巨型机翼斜削矩形主干破坏正交对称轮廓。
+          if (kind === 'wedge') return Math.max(entry.sx, entry.sz) <= 4 && Math.min(entry.sx, entry.sz) <= 2;
+          // 光面瓦顶部无凸点：无 BOM 时限制为中小装饰瓦（≤2×2），避免 2×6 大瓦封死大面积顶凸点。
+          if (kind === 'tile') return Math.max(entry.sx, entry.sz) <= 2 && Math.min(entry.sx, entry.sz) <= 2;
+          return true;
+        });
+        plainConnectorEntries.push(...familyEntries);
+        // 楔形/手性件的另一侧来自目录 chiralPair 字段，不按模型名挑选。
+        for (const entry of familyEntries) {
+          const pair = entry.capabilities?.chiralPair ? index.get(entry.capabilities.chiralPair) : null;
+          if (pair && pair.kind === kind && pair.h === h) {
+            if (kind === 'wedge' && !(Math.max(pair.sx, pair.sz) <= 4 && Math.min(pair.sx, pair.sz) <= 2)) continue;
+            plainConnectorEntries.push(pair);
+          }
+        }
+      }
     }
     // ── observations v2 软先验（仅无 BOM 分支）：把观察点名的家族 / 件号拉进候选表 ──────
     // 这**不是** BOM 硬过滤：先验件号只是「优先选它」，选不上照常铺别的件。
@@ -1337,6 +1659,7 @@ function fitOnce(voxelGrid, opts, cfg, shared) {
       ? expandCandidates(entries)
       : expandCandidates([
         ...entries,
+        ...plainConnectorEntries,
         // 独立立柱（表面分类判成 round）用圆砖：无 BOM 时也允许，且只会在被判成 round 的格子上被选中。
         ...(localOpts.roundPillars === false ? [] : index.canonicalFamily('round', h, { preferredOnly: true })),
         // 斜坡屋顶/收窄外沿（h=3）：仅当斜坡无凸点低侧上方确为空且高侧上方有料时才允许放置（slopeOk 强约束）。
@@ -1442,6 +1765,53 @@ function fitOnce(voxelGrid, opts, cfg, shared) {
         return true;
       },
     });
+    const makeConnectorCallbacks = (layerY, layerH) => {
+      const active = connectorInference && layerY > 0;
+      return {
+        connectorFitScore: active ? (cand, x, z) => {
+          if (cand.kind === 'snot') {
+            const offsets = sideStudOutwardOffsets(cat, cand.part, cand.rot) || [];
+            let boundary = 0;
+            for (const [dx, dz] of offsets) {
+              if (!occ(grid, x + dx, layerY, z + dz)) boundary++;
+            }
+            return boundary > 0 ? 90 + boundary * 12 : 0;
+          }
+          if (cand.kind === 'wedge' || cand.kind === 'slope' || cand.kind === 'cslope') {
+            const edge = (x === 0 || z === 0 || x + cand.w === X || z + cand.d === Z) ? 1 : 0;
+            // 手性对称成对平衡：具有目录 chiralPair 的零件优先选用本手性对中已放数量较少的一侧，避免单边堆砌。
+            let chiralBonus = 0;
+            const pairId = cat.parts?.[cand.part]?.chiralPair;
+            if (pairId) {
+              const mine = chiralTotals.get(cand.part) || 0;
+              const theirs = chiralTotals.get(pairId) || 0;
+              if (mine < theirs) chiralBonus = 30;
+              else if (mine > theirs) chiralBonus = -30;
+            }
+            return (edge ? 72 : 0) + chiralBonus;
+          }
+          if (cand.kind === 'tile' || cand.kind === 'jumper' || cand.kind === 'clip' || cand.kind === 'barplate') {
+            const aboveClear = layerY + layerH >= Y || !occ(grid, x, layerY + layerH, z);
+            return aboveClear ? 84 : 0;
+          }
+          return 0;
+        } : null,
+        specialGroupFor: active ? (cand) => {
+          if (cand.kind === 'snot') return 'snot';
+          if (cand.kind === 'wedge' || cand.kind === 'slope' || cand.kind === 'cslope') return 'shape';
+          if (cand.kind === 'tile' || cand.kind === 'jumper' || cand.kind === 'clip' || cand.kind === 'barplate') return 'surface-connector';
+          return null;
+        } : null,
+        specialGroupBonus: active ? 110 : 0,
+        specialGroupShare: active ? Number(localOpts.specialGroupShare ?? 0.08) : 1,
+        specialGroupOverQuotaPenalty: active ? 400 : 0,
+        specialGroupTotals: active ? specialGroupTotals : null,
+        specialGroupMaxTotal: active ? specialGroupMaxTotal : Infinity,
+        chiralTotals: active ? chiralTotals : null,
+        chiralPairOf: active ? (id) => cat.parts?.[id]?.chiralPair || null : null,
+      };
+    };
+
     const tiles = tileCourse(cmRows, X, Z, candidates, pattern, {
       ...(prevSeams ? { avoidXSeams: weightedSeams(prevSeams, prevPrevSeams).xSeams, avoidZSeams: weightedSeams(prevSeams, prevPrevSeams).zSeams } : {}),
       ...(bomBudget ? { bomBudget } : {}),
@@ -1453,6 +1823,7 @@ function fitOnce(voxelGrid, opts, cfg, shared) {
       surfaceBonus: localOpts.surfaceBonus,
       ...makeSlopeCallbacks(y, h, Boolean(bomBudget)),
       ...makeSnotCallback(y, h),
+      ...makeConnectorCallbacks(y, h),
       clearAbove: (x, z, w, d) => {
         for (let dz = 0; dz < d; dz++) for (let dx = 0; dx < w; dx++) {
           for (let py = y + h; py < Math.min(Y, y + h + 3); py++) {
@@ -1908,9 +2279,17 @@ function fitOnce(voxelGrid, opts, cfg, shared) {
     const course = seg.courses.find((c) => c.y === y)
       || seg.courses.find((c) => y >= c.y && y < c.y + c.h);
     if (!course) return null;
-    const cm = courseMask(grid, y, course.h);
+    const isShelled = !bomInitial && shell.removedVoxels > 0 && fillBefore >= 0.45;
+    const yStart = isShelled ? course.y : y;
+    if (yStart < 0 || yStart + course.h > Y) return null;
+    const cm = courseMask(grid, yStart, course.h);
     if (cm.count === 0) return null;
-    const kept = curParts.filter((p) => p.at[1] !== y);
+    const kept = isShelled
+      ? curParts.filter((p) => {
+        const footprint = partFootprint(p, cat);
+        return !footprint || footprint.y1 <= yStart || footprint.y0 >= yStart + course.h;
+      })
+      : curParts.filter((p) => p.at[1] !== y);
     const retileBudget = remainingBomFrom(kept, bomInitial);
     const family = course.kind === 'plate' ? 'plate' : 'brick';
     let candidates;
@@ -1936,14 +2315,14 @@ function fitOnce(voxelGrid, opts, cfg, shared) {
     if (!candidates.length) return null;
     const below = curParts.filter((p) => {
       const h = cat.parts?.[p.part]?.h ?? 3;
-      return p.at[1] + h === y;
+      return p.at[1] + h === yStart;
     });
     const belowSupport = below.length
       ? supportFromPlacements(below.map((p) => {
         const r = partFootprint(p, cat);
         return { part: p.part, rot: p.rot || 0, x: r.x0, z: r.z0, w: r.x1 - r.x0, d: r.z1 - r.z0 };
       }), X, Z, cat)
-      : (y === 0 ? null : supportFromPlacements([], X, Z));
+      : (yStart === 0 ? null : supportFromPlacements([], X, Z));
     const alt = tileCourse(cm.rows, X, Z, candidates, pat, {
       ...(belowSupport ? { support: belowSupport } : {}),
       ...(retileBudget ? { bomBudget: retileBudget } : {}),
@@ -1952,7 +2331,7 @@ function fitOnce(voxelGrid, opts, cfg, shared) {
         const prof = topStudProfile(cat, cand.part, cand.rot);
         if (!prof || !prof.partialStuds) return false;
         for (const [dx, dz] of prof.studlessCells) {
-          for (let py = y + course.h; py < Math.min(Y, y + course.h + 3); py++) {
+          for (let py = yStart + course.h; py < Math.min(Y, yStart + course.h + 3); py++) {
             if (occ(grid, x + dx, py, z + dz)) return false;
           }
         }
@@ -1962,7 +2341,7 @@ function fitOnce(voxelGrid, opts, cfg, shared) {
         const offsets = sideStudOutwardOffsets(cat, cand.part, cand.rot);
         if (!offsets) return false;
         for (const [dx, dz] of offsets) {
-          for (let py = y; py < Math.min(Y, y + course.h); py++) {
+          for (let py = yStart; py < Math.min(Y, yStart + course.h); py++) {
             if (occ(grid, x + dx, py, z + dz)) return false;
           }
         }
@@ -1972,7 +2351,7 @@ function fitOnce(voxelGrid, opts, cfg, shared) {
         const offsets = protrusionClearanceOffsets(cat, cand.part, cand.rot);
         if (!offsets) return false;
         for (const [dx, dy, dz] of offsets) {
-          const py = y + dy;
+          const py = yStart + dy;
           if (py < 0) return false;
           if (occ(voxelGrid, x + dx, py, z + dz)) return false;
         }
@@ -1980,19 +2359,19 @@ function fitOnce(voxelGrid, opts, cfg, shared) {
       },
       clearAbove: (x, z, w, d) => {
         for (let dz = 0; dz < d; dz++) for (let dx = 0; dx < w; dx++) {
-          for (let py = y + course.h; py < Math.min(Y, y + course.h + 3); py++) {
+          for (let py = yStart + course.h; py < Math.min(Y, yStart + course.h + 3); py++) {
             if (occ(grid, x + dx, py, z + dz)) return false;
           }
         }
         return true;
       },
     });
-    const fallback = courseColor(grid, y, y + course.h, defaultColor, surfaceWeight, voxelGrid);
+    const fallback = courseColor(grid, yStart, yStart + course.h, defaultColor, surfaceWeight, voxelGrid);
     const reseated = alt.placements.map((t, i) => ({
-      id: `r${y}_${i + 1}`,
+      id: `r${yStart}_${i + 1}`,
       part: t.part,
-      color: resolveColor(grid, t.x, y, y + course.h, t.z, t.w, t.d, fallback, surfaceWeight, voxelGrid),
-      at: [t.x, y, t.z],
+      color: resolveColor(grid, t.x, yStart, yStart + course.h, t.z, t.w, t.d, fallback, surfaceWeight, voxelGrid),
+      at: [t.x, yStart, t.z],
       rot: t.rot,
       step: 1,
       status: partStatus,
@@ -2001,16 +2380,42 @@ function fitOnce(voxelGrid, opts, cfg, shared) {
     return withinBom(combined, bomInitial) ? combined : null;
   };
 
-  const preRepairState = audit(normalizeIdsAndSteps(parts), cat, name);
+  // 无 BOM 的件数预算：按**外露表面格数**推导，而不是按尺寸写死 180。
+  // 每件最多覆盖 `COVERAGE_PER_PART` 个外露格，把「碎到几百件」与「糊成十几件」两极都掐掉：
+  //   · 8×8×29 的实心小屋外露 884 格 → 74 件（与改动前逐位相同）；
+  //   · 10×10×36 的笼状壳外露 1419 格 → 118 件（改动前 180 件碎片）。
+  // 该预算只用于无 BOM 的高密度结果；BOM 路径（库存才是硬约束）不受影响。
+  const plainTarget = Number.isFinite(Number(localOpts.plainPartTarget))
+    ? Number(localOpts.plainPartTarget)
+    : (connectorInference ? (fillBefore < 0.45 ? 60 : 180) : PLAIN_PART_TARGET);
+  const mergeOnly = !bomInitial && parts.length > plainTarget
+    ? compactDenseParts(parts, cat, index, name, plainTarget)
+    : parts;
+
+  const compacted = !bomInitial && localOpts.allowDensePrune !== false
+    ? pruneRedundantDenseParts(mergeOnly, cat, name, plainTarget)
+    : mergeOnly;
+
+  const preRepairState = audit(normalizeIdsAndSteps(compacted), cat, name);
   const preRepairHist = {};
-  for (const p of parts) preRepairHist[p.part] = (preRepairHist[p.part] || 0) + 1;
-  const repaired = repairParts(parts, cat, name, {
+  for (const p of compacted) preRepairHist[p.part] = (preRepairHist[p.part] || 0) + 1;
+  const repaired = repairParts(compacted, cat, name, {
     retile,
     allowedParts: bomInitial ? new Set(bomInitial.keys()) : null,
     bomInitial,
   });
   let finalParts = repaired.parts;
   let finalState = repaired.state;
+
+  if (!bomInitial && !partsWithinGridBounds(finalParts, cat, { xStuds: X, yPlates: Y, zStuds: Z })) {
+    const bounded = finalParts.filter((part) => partsWithinGridBounds([part], cat, { xStuds: X, yPlates: Y, zStuds: Z }));
+    const boundedState = audit(bounded, cat, name);
+    if (bounded.length > 0 && boundedState.errors.length === 0
+      && boundedState.structural === 0 && boundedState.comps === 1) {
+      finalParts = bounded;
+      finalState = boundedState;
+    }
+  }
 
   // 修补后 BOM 残余库存安全吸纳：当修补完成后模型已达 0 error / 0 structural / 单连通，
   // 若 BOM 守恒率仍低于 0.90，在原始雕刻体素 voxelGrid 内部逐层（y=1..Y-1 优先，确保直接扣在已有凸点上）
@@ -2175,39 +2580,71 @@ function fitOnce(voxelGrid, opts, cfg, shared) {
     const snotHints = Array.isArray(priors?.snotHints) ? priors.snotHints.filter((h) => h.side) : [];
     const maxIntents = snotHints.length
       ? Math.max(Number.isFinite(Number(localOpts.snotMaxIntents)) ? Number(localOpts.snotMaxIntents) : 6, snotHints.length)
-      : localOpts.snotMaxIntents;
+      : (connectorInference ? 2 : localOpts.snotMaxIntents);
     const hintLayers = snotHints.reduce((m, h) => Math.max(m, (Number.isInteger(h.snot) ? h.snot : 0) + 1), 0);
     const maxLayers = snotHints.length
       ? Math.max(Number.isFinite(Number(localOpts.snotMaxLayers)) ? Number(localOpts.snotMaxLayers) : 2, hintLayers)
-      : localOpts.snotMaxLayers;
-    const channel = solveSnotChannel(grid, {
-      parts: finalParts,
-      catalog: cat,
-      // 传修补完成后的精确剩余库存（从 finalParts 重算，避免与 repairParts 后的实际消耗脱节）
-      bom: snotBom,
-      partStatus,
-      defaultColor,
-      colorAt: (x, y, z) => {
-        const c = grid.colors ? grid.colors[(y * Z + z) * X + x] : -1;
-        return c >= 0 ? c : defaultColor;
-      },
-      maxIntents,
-      maxLayers,
-    });
-    snotStats = { ...channel.stats, ...(snotHints.length ? { hintedIntents: snotHints.length } : {}) };
-    if (channel.added.length > 0) {
-      const bomOk = withinBom(channel.parts, bomInitial);
-      const nextState = bomOk ? audit(channel.parts, cat, name) : null;
-      if (bomOk && nextState.total <= finalState.total && nextState.comps === 1 && nextState.errors.length === 0) {
-        finalParts = channel.parts;
-        finalState = nextState;
-      } else {
-        snotStats.reasons = [...(snotStats.reasons || []), bomOk ? 'fitter-audit-regression' : 'bom-overuse-rollback'];
-        snotStats.unresolved = snotStats.attempted;
-        snotStats.placed = 0;
-        snotStats.cores = 0;
-        snotStats.claddings = 0;
+      : (connectorInference ? 1 : localOpts.snotMaxLayers);
+    const intentLadder = (Number.isFinite(Number(maxIntents)) && Number(maxIntents) > 2)
+      ? [Number(maxIntents), 2, 1]
+      : (Number(maxIntents) === 2 ? [2, 1] : [maxIntents]);
+    // 侧装叠层阶梯回退：2 层外挂太厚撞出审计回归时，自动降级为 1 层薄装甲，避免整批回滚清零。
+    const resolvedLayers = Number.isFinite(Number(maxLayers)) ? Number(maxLayers) : 2;
+    const layerLadder = resolvedLayers > 1 ? [resolvedLayers, 1] : [resolvedLayers];
+    let snotAccepted = false;
+    for (const tryLayers of layerLadder) {
+      if (snotAccepted) break;
+      for (const tryIntents of intentLadder) {
+        const channel = solveSnotChannel(grid, {
+          parts: finalParts,
+          catalog: cat,
+          // 传修补完成后的精确剩余库存（从 finalParts 重算，避免与 repairParts 后的实际消耗脱节）
+          bom: snotBom,
+          partStatus,
+          defaultColor,
+          colorAt: (x, y, z) => {
+            const c = grid.colors ? grid.colors[(y * Z + z) * X + x] : -1;
+            return c >= 0 ? c : defaultColor;
+          },
+          maxIntents: tryIntents,
+          maxLayers: tryLayers,
+          ...(snotHints.length ? { snotHints, perIntentAudit: true } : {}),
+        });
+        snotStats = { ...channel.stats, ...(snotHints.length ? { hintedIntents: snotHints.length } : {}) };
+        if (channel.added.length > 0) {
+          const bomOk = withinBom(channel.parts, bomInitial);
+          const snotSpan = bomOk ? computeModelSpan({ parts: channel.parts }, cat) : null;
+          const snotGroundedOk = Boolean(snotSpan && snotSpan.minY >= 0);
+          const nextState = (bomOk && snotGroundedOk) ? audit(channel.parts, cat, name) : null;
+          if (bomOk && snotGroundedOk && nextState.total <= finalState.total && nextState.comps === 1 && nextState.errors.length === 0) {
+            finalParts = channel.parts;
+            finalState = nextState;
+            snotAccepted = true;
+            break;
+          }
+          snotStats.reasons = [...(snotStats.reasons || []), !bomOk ? 'bom-overuse-rollback' : (!snotGroundedOk ? 'snot-below-ground' : 'fitter-audit-regression')];
+          snotStats.unresolved = snotStats.attempted;
+          snotStats.placed = 0;
+          snotStats.cores = 0;
+          snotStats.claddings = 0;
+        }
       }
+    }
+  }
+
+  if (!bomInitial && connectorInference && fillBefore < 0.45 && finalState.total === 0 && finalState.comps === 1) {
+    const promoted = promotePlainConnectorFamilies(finalParts, cat, index, name);
+    if (promoted.changed && promoted.state.total <= finalState.total && promoted.state.comps === 1) {
+      finalParts = promoted.parts;
+      finalState = promoted.state;
+    }
+  }
+  if (!bomInitial && finalState.total === 0 && finalState.comps === 1) {
+    const trimmed = trimPlainToCap(finalParts, cat, name, Math.min(PLAIN_PART_CAP, plainTarget), { xStuds: X, zStuds: Z, yPlates: Y });
+    if (trimmed.parts.length < finalParts.length && trimmed.state.errors.length === 0
+      && trimmed.state.structural === 0 && trimmed.state.comps === 1) {
+      finalParts = trimmed.parts;
+      finalState = trimmed.state;
     }
   }
 

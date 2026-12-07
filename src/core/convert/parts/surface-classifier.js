@@ -89,6 +89,86 @@ function inBox(box, x, y, z) {
 }
 
 /**
+ * 找出沿 Y 轴重复、横截面稳定的细柱。
+ *
+ * 纯占据体素没有真实圆弧信息，因此这里只接受连续至少三片、每一层局部
+ * 横截面积不超过 2×2 且不连接到大块实体的柱段。这个证据足以把 1×1 / 2×2
+ * 圆砖柱与普通实心墙区分开，同时不会改变默认分类器的保守行为。
+ */
+function detectRoundColumnCells(g, X, Y, Z, opts = {}) {
+  const minRun = Math.max(3, Math.round(Number(opts.roundColumnMinRun) || 3));
+  const maxArea = Math.max(1, Math.round(Number(opts.roundColumnMaxArea) || 4));
+  const result = new Set();
+  const index = (x, y, z) => `${x},${y},${z}`;
+  const localCrossSection = (x, y, z) => {
+    let count = 0;
+    let minX = X, maxX = -1, minZ = Z, maxZ = -1;
+    for (let dz = -2; dz <= 2; dz++) {
+      for (let dx = -2; dx <= 2; dx++) {
+        if (!g(x + dx, y, z + dz)) continue;
+        count++;
+        minX = Math.min(minX, x + dx);
+        maxX = Math.max(maxX, x + dx);
+        minZ = Math.min(minZ, z + dz);
+        maxZ = Math.max(maxZ, z + dz);
+      }
+    }
+    const width = maxX >= minX ? maxX - minX + 1 : 0;
+    const depth = maxZ >= minZ ? maxZ - minZ + 1 : 0;
+    return { count, width, depth };
+  };
+
+  for (let z = 0; z < Z; z++) {
+    for (let x = 0; x < X; x++) {
+      let y = 0;
+      while (y < Y) {
+        if (!g(x, y, z)) { y++; continue; }
+        const y0 = y;
+        while (y < Y && g(x, y, z)) y++;
+        const y1 = y;
+        if (y1 - y0 < minRun) continue;
+        let stable = true;
+        for (let py = y0; py < y1; py++) {
+          const cross = localCrossSection(x, py, z);
+          if (!(cross.count <= maxArea && cross.width <= 2 && cross.depth <= 2)) {
+            stable = false;
+            break;
+          }
+        }
+        if (!stable) continue;
+        for (let py = y0; py < y1; py++) result.add(index(x, py, z));
+      }
+    }
+  }
+  return result;
+}
+
+/**
+ * 找出一层中连续重复的细柱横截面，供课程和拟合器使用。
+ * 返回值只包含诊断信息，不暴露任何模型名或件号。
+ */
+export function detectRoundColumns(grid, opts = {}) {
+  const { X, Y, Z } = gridDims(grid);
+  const g = (x, y, z) => (x < 0 || x >= X || y < 0 || y >= Y || z < 0 || z >= Z)
+    ? 0
+    : (grid.data[(y * Z + z) * X + x] ? 1 : 0);
+  const cells = detectRoundColumnCells(g, X, Y, Z, opts);
+  const runs = [];
+  const seen = new Set();
+  for (const key of cells) {
+    if (seen.has(key)) continue;
+    const [x, y, z] = key.split(',').map(Number);
+    let y1 = y;
+    while (cells.has(`${x},${y1 + 1},${z}`)) y1++;
+    for (let py = y; py <= y1; py++) seen.add(`${x},${py},${z}`);
+    runs.push({ x, z, y0: y, y1: y1 + 1, h: y1 - y + 1 });
+  }
+  runs.sort((a, b) => a.y0 - b.y0 || a.z - b.z || a.x - b.x);
+  return { cells, runs };
+}
+
+
+/**
  * 盒是否与网格有交集（供 `clipHintBoxToGrid` 与调用方复用）。
  * `undefined` / `null` 端点表示该轴不设限。
  */
@@ -131,6 +211,7 @@ export function clipHintBoxToGrid(box, dims) {
  * @param {object} grid
  * @param {object} [opts]
  * @param {boolean} [opts.roundTips=false]  是否启用「凸尖」round 判据（默认只认独立立柱）
+ * @param {boolean} [opts.roundColumns=false] 是否启用连续竖直细柱证据（1×1 / 2×2）
  * @param {boolean} [opts.tileHint=false]   是否允许把外露平顶判成 tile
  * @param {Array<object>} [opts.hints]      可选表面断言。支持两种形状：
  *   `{kind, region:{x:[a,b],y:[a,b],z:[a,b]}}`（旧）与
@@ -139,11 +220,13 @@ export function clipHintBoxToGrid(box, dims) {
  *   `rot`/`facing` 给出时同时覆盖几何判据的朝向。
  * @returns {{cells:Array<{x:number,y:number,z:number,kind:string,rot:number}>,
  *   histogram:Record<string,number>, columns:Map<string,string>, hintHits:Record<string,number>,
+ *   roundColumns:Array<object>,
  *   hintWarnings:Array<object>}}
  */
 export function classifySurfaceCells(grid, opts = {}) {
   const { X, Y, Z } = gridDims(grid);
   const roundTips = opts.roundTips === true;
+  const roundColumns = opts.roundColumns === true;
   const tileHint = opts.tileHint === true;
   const hintWarnings = [];
   const rawHints = Array.isArray(opts.hints) ? opts.hints : [];
@@ -171,6 +254,7 @@ export function classifySurfaceCells(grid, opts = {}) {
   const g = (x, y, z) => (x < 0 || x >= X || y < 0 || y >= Y || z < 0 || z >= Z)
     ? 0
     : (grid.data[(y * Z + z) * X + x] ? 1 : 0);
+  const roundColumnCells = roundColumns ? detectRoundColumnCells(g, X, Y, Z, opts) : new Set();
 
   const cells = [];
   const histogram = {};
@@ -193,7 +277,9 @@ export function classifySurfaceCells(grid, opts = {}) {
         let kind = 'box';
         let rot = 0;
 
-        if (!up && !dn) {
+        if (roundColumnCells.has(`${x},${y},${z}`)) {
+          kind = 'round';
+        } else if (!up && !dn) {
           // 竖直孤立：1 片厚
           const spansX = nxp && nxn;
           const spansZ = nzp && nzn;
@@ -258,7 +344,19 @@ export function classifySurfaceCells(grid, opts = {}) {
     }
   }
 
-  return { cells, histogram, columns, hintHits, hintWarnings };
+  const roundColumnRuns = [];
+  const seenRound = new Set();
+  for (const key of roundColumnCells) {
+    if (seenRound.has(key)) continue;
+    const [x, y, z] = key.split(',').map(Number);
+    let y1 = y;
+    while (roundColumnCells.has(`${x},${y1 + 1},${z}`)) y1++;
+    for (let py = y; py <= y1; py++) seenRound.add(`${x},${py},${z}`);
+    roundColumnRuns.push({ x, z, y0: y, y1: y1 + 1, h: y1 - y + 1 });
+  }
+  roundColumnRuns.sort((a, b) => a.y0 - b.y0 || a.z - b.z || a.x - b.x);
+
+  return { cells, histogram, columns, hintHits, hintWarnings, roundColumns: roundColumnRuns };
 }
 
 /**

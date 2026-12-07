@@ -84,6 +84,15 @@ export const CANONICAL_BY_SHAPE = Object.freeze({
   'ridge|3|2x2': '3043',
   'ridge|3|4x2': '3041',
   'jumper|1|1x2': '15573',
+  'barplate|1|1x2': '48336',
+  'clip|1|1x2': '63868',
+  'tile|1|1x2': '3069b',
+  'tile|1|2x2': '3068b',
+  'wedge|1|2x4': '41769',
+  'snot|2|2x2': '99206',
+  'snot|3|1x1': '87087',
+  'snot|3|1x2': '11211',
+  'snot|5|1x2': '22885',
 });
 
 /** 目录里可能出现的「同一形状的多个件号」里，哪些是精选目录（`catalog/parts.json`）的件。 */
@@ -122,6 +131,62 @@ function shapeKeyOf(w, d) {
 }
 
 /**
+ * 目录中的连接器字段来自精选目录和 LDraw 合并目录，字段并不完全统一。
+ * 在索引层归一成稳定的能力标签，拟合器据此筛选候选，避免把连接器能力编码
+ * 到任何具体模型或件号清单里。
+ */
+function deriveCapabilities(def, kind) {
+  const sideFaces = Array.isArray(def.sideFaces) ? def.sideFaces.filter((v) => typeof v === 'string') : [];
+  const sideStuds = sideFaces.length > 0 || Array.isArray(def.sideRows);
+  const bars = kind === 'barplate'
+    || Array.isArray(def.bars)
+    || Array.isArray(def.handles)
+    || def.bar === true
+    || def.handle === true;
+  const clips = kind === 'clip'
+    || Array.isArray(def.clips)
+    || def.clip === true
+    || def.endClip === true;
+  const wedge = kind === 'wedge' || typeof def.chiralPair === 'string' || typeof def.side === 'string';
+  const tile = kind === 'tile';
+  const jumper = kind === 'jumper' || Array.isArray(def.centerStuds);
+  const antistuds = Array.isArray(def.antistudCells) || def.antistuds === true;
+  const studs = Array.isArray(def.studCells) || Array.isArray(def.centerStuds);
+  return Object.freeze({
+    sideStuds,
+    sideFaces: Object.freeze(sideFaces.slice()),
+    bars,
+    clips,
+    wedge,
+    tile,
+    jumper,
+    antistuds,
+    studs,
+    chiral: typeof def.chiralPair === 'string' || typeof def.side === 'string',
+    chiralPair: def.chiralPair ? String(def.chiralPair) : null,
+  });
+}
+
+/** 目录字段的公开能力名，供无 BOM 候选入口和诊断使用。 */
+export const CATALOG_CAPABILITIES = Object.freeze([
+  'sideStuds', 'bars', 'clips', 'wedge', 'tile', 'jumper', 'antistuds', 'studs', 'chiral',
+]);
+
+/**
+ * 根据能力标签做确定性过滤。`required` 中的标签全部满足才返回，未知标签返回空表。
+ * 该查询只读索引，不改变 `lookup` / `family` 的既有语义。
+ */
+function matchesCapabilities(entry, required) {
+  if (!required || typeof required !== 'object') return true;
+  const caps = entry.capabilities || {};
+  for (const [key, value] of Object.entries(required)) {
+    if (!CATALOG_CAPABILITIES.includes(key)) continue;
+    if (Boolean(caps[key]) !== Boolean(value)) return false;
+  }
+  return true;
+}
+
+/**
  * 读出目录定义的 `(kind, h, sx, sz)`；形状不合法时返回 null（不猜尺寸）。
  * `h` 缺省按 3（与 `visual-hull.js` 的 `partRect` 同口径）。
  */
@@ -149,6 +214,7 @@ export function readPartShape(id, def) {
     bucketKey: `${kind}|${h}`,
     fullKey: `${kind}|${h}|${Math.min(sx, sz)}x${Math.max(sx, sz)}`,
     name: def.name || '',
+    capabilities: deriveCapabilities(def, kind),
   };
 }
 
@@ -232,12 +298,16 @@ export function buildCatalogIndex(catalog, opts = {}) {
     return out.sort(compareByAreaThenId);
   };
 
+  /** 该 `(kind, h)` 家族里满足连接器/形态能力的条目，仍按面积和件号确定性排序。 */
+  const capabilityFamily = (kind, h = 3, required = {}) => family(kind, h).filter((entry) => matchesCapabilities(entry, required));
+
   return {
     size: entries.size,
     entries,
     preferred,
     lookup,
     family,
+    capabilityFamily,
     canonicalFamily,
     get: (id) => entries.get(String(id)) || null,
     has: (id) => entries.has(String(id)),
@@ -258,6 +328,16 @@ export function canonicalIdFor(ids, preferred = new Set(), fullKey = null) {
   }
   const sorted = list.slice().sort((a, b) => compareIdsCanonical(a, b, preferred));
   return sorted[0];
+}
+
+export function suggestCapabilityCandidates(index, { kind, h = 3, required = {}, bom = null } = {}) {
+  if (!index || typeof index.family !== 'function') return [];
+  const entries = typeof index.capabilityFamily === 'function'
+    ? index.capabilityFamily(kind, h, required)
+    : index.family(kind, h).filter((entry) => matchesCapabilities(entry, required));
+  return entries
+    .filter((entry) => !bom || (bom.get(entry.id) || 0) > 0)
+    .map((entry) => entry.id);
 }
 
 /**

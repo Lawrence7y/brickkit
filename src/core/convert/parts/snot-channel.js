@@ -221,6 +221,8 @@ export function solveSnotChannel(grid, ctx = {}) {
     : () => defaultColor;
   const maxIntents = Number.isFinite(Number(ctx.maxIntents)) ? Math.max(0, Math.round(Number(ctx.maxIntents))) : 6;
   const maxLayers = Number.isFinite(Number(ctx.maxLayers)) ? Math.max(1, Math.round(Number(ctx.maxLayers))) : 2;
+  const snotHints = Array.isArray(ctx.snotHints) ? ctx.snotHints.filter((h) => h && h.side) : [];
+  const perIntentAudit = ctx.perIntentAudit === true;
   const bom = ctx.bom instanceof Map ? new Map(ctx.bom) : null;
   const maxExistingStep = baseParts.reduce((m, p) => (Number.isInteger(p.step) ? Math.max(m, p.step) : m), 1);
   const baseStep = Number.isInteger(ctx.baseStep) ? ctx.baseStep : maxExistingStep + 1;
@@ -254,7 +256,26 @@ export function solveSnotChannel(grid, ctx = {}) {
   }
 
   const baseline = auditModel({ meta: { name: 'snot-baseline' }, parts: baseParts }, cat);
-  const clusters = clusterCells(overhang).slice(0, maxIntents);
+  const allClusters = clusterCells(overhang);
+  if (snotHints.length > 0) {
+    const hintHits = (cluster) => {
+      let hits = 0;
+      for (const cell of cluster) {
+        for (const h of snotHints) {
+          const b = h.box;
+          if (!b) continue;
+          const xOk = b.x0 == null || (cell.x >= b.x0 && cell.x < b.x1);
+          const yOk = b.y0 == null || (cell.y >= b.y0 && cell.y < b.y1);
+          const zOk = b.z0 == null || (cell.z >= b.z0 && cell.z < b.z1);
+          if (xOk && yOk && zOk) { hits++; break; }
+        }
+      }
+      return hits;
+    };
+    allClusters.sort((a, b) => (hintHits(b) - hintHits(a)) || (b.length - a.length)
+      || (a[0].y - b[0].y) || (a[0].z - b[0].z) || (a[0].x - b[0].x));
+  }
+  const clusters = allClusters.slice(0, maxIntents);
 
   const coreCandidates = [...SNOT_CORE_PARTS, ...SNOT_BRACKET_PARTS]
     .filter((id) => cat.parts[id] && (!bom || (bom.get(id) || 0) > 0));
@@ -287,34 +308,53 @@ export function solveSnotChannel(grid, ctx = {}) {
   }
   const covered = buildCoveredMask(grid, baseParts, cat);
   const { X, Y, Z } = gridDims(grid);
-  const markCovered = (part) => {
-    const def = cat.parts[part.part];
-    if (!def) return 0;
-    let boxes = null;
-    try { boxes = partBoxes(part, def); } catch { boxes = null; }
-    if (!Array.isArray(boxes)) return 0;
+  const countAndMarkCovered = (partList, commit = false) => {
+    const seen = commit ? null : new Set();
     let newly = 0;
-    for (const bx of boxes) {
-      const x0 = bx.x0 ?? bx[0], x1 = bx.x1 ?? bx[1];
-      const y0 = bx.y0 ?? bx[2], y1 = bx.y1 ?? bx[3];
-      const z0 = bx.z0 ?? bx[4], z1 = bx.z1 ?? bx[5];
-      for (let y = Math.max(0, Math.floor(y0)); y < Math.min(Y, Math.ceil(y1)); y++) {
-        for (let z = Math.max(0, Math.floor(z0)); z < Math.min(Z, Math.ceil(z1)); z++) {
-          for (let x = Math.max(0, Math.floor(x0)); x < Math.min(X, Math.ceil(x1)); x++) {
-            const i = (y * Z + z) * X + x;
-            if (covered[i]) continue;
-            if (!occ(grid, x, y, z)) continue;
-            covered[i] = 1;
-            newly++;
+    for (const part of partList) {
+      const def = cat.parts[part.part];
+      if (!def) continue;
+      let boxes = null;
+      try { boxes = partBoxes(part, def); } catch { boxes = null; }
+      if (!Array.isArray(boxes)) continue;
+      for (const bx of boxes) {
+        const x0 = bx.x0 ?? bx[0], x1 = bx.x1 ?? bx[1];
+        const y0 = bx.y0 ?? bx[2], y1 = bx.y1 ?? bx[3];
+        const z0 = bx.z0 ?? bx[4], z1 = bx.z1 ?? bx[5];
+        for (let y = Math.max(0, Math.floor(y0)); y < Math.min(Y, Math.ceil(y1)); y++) {
+          for (let z = Math.max(0, Math.floor(z0)); z < Math.min(Z, Math.ceil(z1)); z++) {
+            for (let x = Math.max(0, Math.floor(x0)); x < Math.min(X, Math.ceil(x1)); x++) {
+              const i = (y * Z + z) * X + x;
+              if (covered[i]) continue;
+              if (!occ(grid, x, y, z)) continue;
+              if (commit) {
+                covered[i] = 1;
+                newly++;
+              } else if (!seen.has(i)) {
+                seen.add(i);
+                newly++;
+              }
+            }
           }
         }
       }
     }
     return newly;
   };
+  const allPartsGrounded = (partList) => partList.every((part) => {
+    const def = cat.parts[part.part];
+    if (!def) return false;
+    let boxes = null;
+    try { boxes = partBoxes(part, def); } catch { boxes = null; }
+    return Array.isArray(boxes) && boxes.length > 0 && boxes.every((bx) => (bx.y0 ?? bx[2]) >= -1e-6);
+  });
 
-  for (const cluster of clusters) {
+  for (let ci = 0; ci < clusters.length; ci++) {
+    const cluster = clusters[ci];
     stats.attempted++;
+    let clusterBudget = perIntentAudit
+      ? Math.max(8, Math.ceil(budget / Math.max(1, clusters.length - ci)))
+      : budget;
     // 锚点：找一个「已落位件覆盖的横向邻格」——核心砖要坐在它上面，侧装甲朝悬挑格方向外挑。
     // 允许在竖直方向 ±3 片内找：悬挑格本身往往就在件的**顶面**上（它的同层横向邻格恰好
     // 是件的外沿之上），只看同一层会误判成「无锚点」。
@@ -361,8 +401,9 @@ export function solveSnotChannel(grid, ctx = {}) {
       for (const rot of [0, 90, 180, 270]) {
         if (!(sideDirsByRot.get(corePart)?.get(rot)?.has(dir))) continue;
         for (const near of nearPoints) {
-          if (budget <= 0) break outer;
+          if (budget <= 0 || clusterBudget <= 0) break outer;
           budget--;
+          clusterBudget--;
           const beforeIds = new Set(b.model().parts.map((p) => p.id));
           const rollbackAttempt = () => {
             const addedIds = b.model().parts.filter((p) => !beforeIds.has(p.id)).map((p) => p.id);
@@ -443,10 +484,30 @@ export function solveSnotChannel(grid, ctx = {}) {
               continue;
             }
           }
-          const newly = addedNow.reduce((n, p) => n + markCovered(p), 0);
-          if (newly <= 0) {
-            rollbackAttempt();
-            continue;
+          if (perIntentAudit) {
+            if (!allPartsGrounded(addedNow)) {
+              rollbackAttempt();
+              if (stats.reasons.length < 24) stats.reasons.push(`snot-below-ground:${corePart}`);
+              continue;
+            }
+            const newly = countAndMarkCovered(addedNow, false);
+            if (newly <= 0) {
+              rollbackAttempt();
+              continue;
+            }
+            const stepAudit = auditModel({ meta: { name: 'snot-channel' }, parts: b.model().parts }, cat);
+            if (stepAudit.total > baseline.total) {
+              rollbackAttempt();
+              if (stats.reasons.length < 24) stats.reasons.push(`intent-audit-regression:${baseline.total}->${stepAudit.total}`);
+              continue;
+            }
+            countAndMarkCovered(addedNow, true);
+          } else {
+            const newly = countAndMarkCovered(addedNow, true);
+            if (newly <= 0) {
+              rollbackAttempt();
+              continue;
+            }
           }
           localAdded.push(...addedNow);
           placedAny = true;
