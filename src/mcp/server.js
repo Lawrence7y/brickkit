@@ -837,6 +837,8 @@ export function createMcpServer({ rootDir = DEFAULT_ROOT, allowedRoots = [] } = 
             },
           } : {}),
           ...(diag.scaleDiagnosis ? { scale: diag.scaleDiagnosis } : {}),
+          ...(diag.scaleAnchor ? { scaleAnchor: diag.scaleAnchor } : {}),
+          ...(diag.autoScaleGate ? { autoScaleGate: diag.autoScaleGate } : {}),
           ...(args.modelPath ? {} : { baseline: diag.baseline }),
           ...(planInfo.archetype ? { archetype: planInfo.archetype, archetypeReason: planInfo.archetypeReason } : {}),
           courses: planInfo.courses.length, bytes: code.length,

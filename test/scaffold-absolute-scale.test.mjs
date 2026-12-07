@@ -20,10 +20,12 @@ import {
   buildBaselineModel, computeModelSpan, diagnoseConversion,
 } from '../src/core/photo-convert.js';
 import { baselinePlates } from '../src/core/convert/scaffold-plan.js';
-import { diagnosePhotoOnly } from '../src/core/convert/photo-baseline.js';
+import {
+  diagnosePhotoOnly, detectCalibrationMatAnchor, resolvePhotoScaleAnchor, orthoAxisMap,
+} from '../src/core/convert/photo-baseline.js';
 import { evaluateScaleGate, evaluateScaleBundle, parseDimsOverride } from '../src/core/convert/scale-gate.js';
 import { evaluateScale } from '../tools/photo-loop/gates.mjs';
-import { mergeCatalogParts } from '../src/core/core.js';
+import { mergeCatalogParts, validate } from '../src/core/core.js';
 import { createMcpServer } from '../src/mcp/server.js';
 import { runBrickkit, runProcess, REPO_ROOT } from './e2e/helpers/cli.mjs';
 
@@ -497,4 +499,200 @@ test('P1: package.json 的 test:e2e / test:all 可解析，且 glob 在仓库内
   assert.match(all, /npm run test:e2e\b/);
   // test 仍然只跑顶层套件（历史语义），e2e 由 test:e2e 负责
   assert.match(pkg.scripts.test, /"test\/\*\.test\.mjs"/);
+});
+
+// ------------------------------------------------------------------ 8) 纯照片自动尺度锚点
+//
+// 背景（2026-12-05 实测）：不带 `--dims` 的纯照片模式此前**没有任何物理尺度锚点**——
+// `solveDimensions` 走 `base='yPlates'`，绝对尺度完全挂在 `--base-width 8`（默认值）上：
+//   · mecha   真值 12×6×29  → 纯照片解出 8×4×20（体积比 0.31，scale-mismatch）；
+//   · lantern 真值 10×10×36 → 纯照片解出 8×8×34（X/Z 偏小 20%）。
+// 而没有锚点时 `evaluateScaleBundle` 直接 `available:false`，这些偏差**无人拦截**。
+// 下面三组测试分别钉住：① 有标定垫 → 精确锚定；② 无物理锚点 → 诚实退回基准比例；
+// ③ 三套夹具在纯照片模式下产物与反解自洽（scaleGate.ok）且 0 validate errors。
+
+const MECHA_PHOTOS = 'bench/fixtures/mecha.bench.photos.json';
+const MECHA_DIR = 'bench/fixtures/mecha-photos';
+const LANTERN_PHOTOS = 'examples/lantern.photos.gt.json';
+const LANTERN_DIR = 'examples/lantern-photos-gt';
+
+/** 纯照片三件套：与 CLI 同一入口（`dimsBase:'auto'` 是 CLI 纯照片模式的默认值）。 */
+async function diagnosePurePhoto(photosRel, dirRel) {
+  const photoSet = readJson(path.join(REPO_ROOT, photosRel));
+  return diagnosePhotoOnly({
+    catalog: CATALOG,
+    photoSet,
+    photoDir: path.join(REPO_ROOT, dirRel),
+    baseWidth: 8,
+    diagnose: { dimsBase: 'auto' },
+  });
+}
+
+/**
+ * 合成一张 BrickKit 标定垫俯拍照片：垫子按实寸光栅化，垫面 studGrid 内画一块
+ * `studsX × studsZ` 格的积木（红色，尺寸严格 = 格数 × 8mm × pxPerMm）。
+ */
+async function buildMatPhoto({ studsX, studsZ }) {
+  const { generateCalibrationMatSvg, getCalibrationMatMetadata, STUD_PITCH_MM, A4_LANDSCAPE } =
+    await import('../src/core/photos/calibration-mat.js');
+  const { createCanvas, loadImage } = await import('@napi-rs/canvas');
+  const sharp = (await import('sharp')).default;
+
+  const svg = generateCalibrationMatSvg({ theme: 'neutral-gray' });
+  const meta = getCalibrationMatMetadata({ theme: 'neutral-gray' });
+  const { data: matPng, info: matInfo } = await sharp(Buffer.from(svg), { density: 100 })
+    .png().toBuffer({ resolveWithObject: true });
+  const padX = 110;
+  const padY = 90;
+  const sceneW = matInfo.width + padX * 2;
+  const sceneH = matInfo.height + padY * 2;
+  const canvas = createCanvas(sceneW, sceneH);
+  const ctx = canvas.getContext('2d');
+  // 杂乱桌面背景（标定垫检测必须只认垫子，不认桌面）
+  ctx.fillStyle = '#4a3525';
+  ctx.fillRect(0, 0, sceneW, sceneH);
+  ctx.drawImage(await loadImage(matPng), padX, padY, matInfo.width, matInfo.height);
+
+  const pxPerMm = matInfo.width / A4_LANDSCAPE.widthMm;
+  const g = meta.studGrid;
+  const gx = padX + (g.originMm[0] + 4 * STUD_PITCH_MM) * pxPerMm;
+  const gy = padY + (g.originMm[1] + 4 * STUD_PITCH_MM) * pxPerMm;
+  const bw = Math.round(studsX * STUD_PITCH_MM * pxPerMm);
+  const bh = Math.round(studsZ * STUD_PITCH_MM * pxPerMm);
+  ctx.fillStyle = '#d92121';
+  ctx.fillRect(gx, gy, bw, bh);
+  return canvas.toBuffer('image/png');
+}
+
+/** 合成一张平视照片：矩形宽高比严格等于 `studsX*8 / (plates*3.2)`（真实毫米比例）。 */
+async function buildFlatPhoto({ studsX, plates }) {
+  const { createCanvas } = await import('@napi-rs/canvas');
+  const W = 1200;
+  const H = 1200;
+  const canvas = createCanvas(W, H);
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#f2f2f2';
+  ctx.fillRect(0, 0, W, H);
+  const hh = Math.round(H * 0.8 * 0.9);
+  const ww = Math.round(hh * ((studsX * 8) / (plates * 3.2)));
+  ctx.fillStyle = '#d92121';
+  ctx.fillRect(Math.round((W - ww) / 2), Math.round((H - hh) / 2), ww, hh);
+  return canvas.toBuffer('image/png');
+}
+
+test('P0: 合成标定垫照片 → scaleAnchor=calibration-mat，按真实 px/stud 精确锚定（不靠基准格数）', async () => {
+  const STUDS_X = 12;
+  const STUDS_Z = 8;
+  const PLATES = 36;
+  const dir = fs.mkdtempSync(path.join(TMP, 'mat-'));
+  fs.writeFileSync(path.join(dir, 'mat_top.png'), await buildMatPhoto({ studsX: STUDS_X, studsZ: STUDS_Z }));
+  fs.writeFileSync(path.join(dir, 'front.png'), await buildFlatPhoto({ studsX: STUDS_X, plates: PLATES }));
+
+  const photoSet = {
+    format: 'brickbuild-photos',
+    version: '1.2',
+    photos: [
+      { id: 'mat_top', file: 'mat_top.png', kind: 'top', azimuth: 0, elevation: 90, roll: 0 },
+      { id: 'front', file: 'front.png', kind: 'exterior', azimuth: 0, elevation: 0, roll: 0 },
+    ],
+  };
+
+  // ① 锚点本身：标定垫给出的格数必须就是画上去的真实格数（±0.5 格）
+  const anchor = await detectCalibrationMatAnchor({ photoSet, photoDir: dir });
+  assert.ok(anchor, '垫子可检出时必须给出锚点');
+  assert.equal(anchor.anchor, 'calibration-mat');
+  assert.ok(Math.abs(anchor.xStuds - STUDS_X) <= 0.5, `锚点 X ${anchor.xStuds} 应≈${STUDS_X}`);
+  assert.ok(Math.abs(anchor.zStuds - STUDS_Z) <= 0.5, `锚点 Z ${anchor.zStuds} 应≈${STUDS_Z}`);
+
+  // ② 端到端：纯照片（无 --dims）必须真的按锚点解出真实尺寸，而不是停在 --base-width 8
+  const r = await diagnosePhotoOnly({
+    catalog: CATALOG, photoSet, photoDir: dir, baseWidth: 8, diagnose: { dimsBase: 'auto' },
+  });
+  assert.equal(r.scaleAnchor.anchor, 'calibration-mat');
+  assert.equal(r.scaleAnchor.partial, false, '有正/侧视照片时 Y 也应被锚定（由照片宽高比推导）');
+  assert.ok(r.baseline.anchorRepass, '锚点与默认基准不符时必须重建基准重跑');
+  assert.equal(r.baseline.anchorRepass.reason, 'physical-scale-anchor');
+  const solved = r.diag.solvedDimensions;
+  assert.ok(Math.abs(solved.xStuds - STUDS_X) <= 1, `解出 X ${solved.xStuds} 应≈${STUDS_X}`);
+  assert.ok(Math.abs(solved.zStuds - STUDS_Z) <= 1, `解出 Z ${solved.zStuds} 应≈${STUDS_Z}`);
+  assert.ok(Math.abs(solved.yPlates - PLATES) <= 3, `解出 Y ${solved.yPlates} 应≈${PLATES}`);
+  // ③ 量纲自检：有物理锚点时 absoluteScaleVerified 必须为 true（baseline-proportional 下恒 false）
+  assert.equal(r.autoScaleGate.anchor, 'calibration-mat');
+  assert.equal(r.autoScaleGate.absoluteScaleVerified, true);
+  assert.equal(r.autoScaleGate.ok, true, r.autoScaleGate.reasons.join('；'));
+});
+
+test('P0: 无物理锚点时诚实返回 baseline-proportional，绝不伪造绝对尺寸', async () => {
+  // cottage 夹具是合成渲染图：既没有标定垫，正交图也估不出凸点周期（solver 报 no-pitch）
+  const r = await diagnosePurePhoto(COTTAGE_PHOTOS, COTTAGE_DIR);
+  assert.equal(r.scaleAnchor.anchor, 'baseline-proportional');
+  assert.equal(r.scaleAnchor.dims, null, '没有物理锚点时不得给出任何"绝对尺寸"');
+  assert.deepEqual(r.scaleAnchor.axes, []);
+  assert.match(String(r.scaleAnchor.reason), /no-physical-anchor/);
+  // 基准不得被锚点改写（没有锚点就没有理由重跑）
+  assert.equal(r.baseline.anchorRepass, undefined);
+  // 自检 gate 必须显式说明「未验证绝对尺度」，不得被读成通过
+  assert.equal(r.autoScaleGate.absoluteScaleVerified, false);
+  assert.match(String(r.autoScaleGate.note), /未验证绝对尺度/);
+  // 直接调用解析函数也必须给出同一结论（不依赖 diagnosePhotoOnly 的上下文）
+  const solo = await resolvePhotoScaleAnchor({
+    diag: r.diag,
+    photoSet: readJson(path.join(REPO_ROOT, COTTAGE_PHOTOS)),
+    photoDir: path.join(REPO_ROOT, COTTAGE_DIR),
+  });
+  assert.equal(solo.anchor, 'baseline-proportional');
+  assert.equal(solo.dims, null);
+});
+
+test('P0: orthoAxisMap 只在轴向机位给映射，对角机位返回 null（不猜轴向）', () => {
+  assert.deepEqual(orthoAxisMap({ azimuth: 0, roll: 0 }), { horizontal: 'xStuds', vertical: 'zStuds' });
+  assert.deepEqual(orthoAxisMap({ azimuth: 180, roll: 0 }), { horizontal: 'xStuds', vertical: 'zStuds' });
+  assert.deepEqual(orthoAxisMap({ azimuth: 90, roll: 0 }), { horizontal: 'zStuds', vertical: 'xStuds' });
+  // 相机滚转 90° 会把图像水平轴翻到另一条模型轴
+  assert.deepEqual(orthoAxisMap({ azimuth: 0, roll: 90 }), { horizontal: 'zStuds', vertical: 'xStuds' });
+  // 45°/135° 对角机位无法判定图像轴对应哪条模型轴 → 必须放弃锚点
+  assert.equal(orthoAxisMap({ azimuth: 45, roll: 0 }), null);
+  assert.equal(orthoAxisMap({ azimuth: 135, roll: 0 }), null);
+});
+
+for (const [name, photosRel, dirRel] of [
+  ['cottage', COTTAGE_PHOTOS, COTTAGE_DIR],
+  ['mecha', MECHA_PHOTOS, MECHA_DIR],
+  ['lantern', LANTERN_PHOTOS, LANTERN_DIR],
+]) {
+  test(`P0: ${name} 纯照片（无 --dims）产物与反解自洽：scaleGate.ok 且 0 validate errors`, async () => {
+    const r = await diagnosePurePhoto(photosRel, dirRel);
+    const gate = r.autoScaleGate;
+    assert.equal(gate.available, true, `${name} 应量到产物尺寸（visualHull 未雕刻？）`);
+    assert.equal(gate.ok, true, `${name} 产物 ${JSON.stringify(gate.built)} 偏离反解 ${JSON.stringify(gate.solved)}：${gate.reasons.join('；')}`);
+    // 逐轴 ≤ 15% 且体积比 ≥ 0.55（与 scale-gate 的默认口径一致）
+    const self = gate.checks.find((c) => c.label === 'built-vs-solved');
+    assert.ok(self, '必须存在 built-vs-solved 自洽 check');
+    assert.ok(self.axes.every((a) => a.relError <= 0.15), `逐轴误差必须 ≤15%：${JSON.stringify(self.axes.map((a) => a.relError))}`);
+    assert.ok(self.volumeRatio >= 0.55, `体积比 ${self.volumeRatio} 必须 ≥ 0.55`);
+    // 这三套夹具都没有物理锚点：不得声称验证过绝对尺度
+    assert.equal(gate.anchor, 'baseline-proportional');
+    assert.equal(gate.absoluteScaleVerified, false);
+    // 拟合出的模型必须结构合法
+    const report = validate(r.diag.visualHull.model, CATALOG, { seamAudit: true });
+    assert.equal(report.errors.length, 0, `${name} 产物 validate errors：${JSON.stringify(report.errors.slice(0, 3))}`);
+  });
+}
+
+test('P0: detectCalibrationMatAnchor 对 photoDir:null / 越界相对路径安全返回 null（不抛未处理异常）', async () => {
+  const relSet = {
+    format: 'brickbuild-photos',
+    version: '0.1',
+    photos: [{ id: 'top', file: 'top.png', kind: 'top', azimuth: 0, elevation: 88 }],
+  };
+  const nullDir = await detectCalibrationMatAnchor({ photoSet: relSet, photoDir: null });
+  assert.equal(nullDir, null, 'photoDir: null 时必须返回 null 而不是抛出 path.resolve TypeError');
+
+  const escapeSet = {
+    format: 'brickbuild-photos',
+    version: '0.1',
+    photos: [{ id: 'top', file: '../../package.json', kind: 'top', azimuth: 0, elevation: 88 }],
+  };
+  const escaped = await detectCalibrationMatAnchor({ photoSet: escapeSet, photoDir: path.join(REPO_ROOT, COTTAGE_DIR) });
+  assert.equal(escaped, null, '越出 photoDir 的相对路径必须被拒绝并安全返回 null');
 });
