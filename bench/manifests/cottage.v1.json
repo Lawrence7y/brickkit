@@ -113,8 +113,8 @@
     },
     "photoConvert": {
       "path": "src/core/photo-convert.js",
-      "blob": "c5cce6b12fa8d7c648b064479edf5dbcda73c280",
-      "bytes": 24734
+      "blob": "7646c54de5d900518d6f660ec67fe767d0532e1d",
+      "bytes": 26555
     },
     "scaleGate": {
       "path": "src/core/convert/scale-gate.js",
@@ -412,8 +412,8 @@
   ],
   "expectationDigest": "4de1837c1ef456f27cfa5ff01da5643d6af93c22",
   "frozen": {
-    "at": "2026-12-04T14:01:02.571Z",
-    "reason": "P1+P3: add code.scaleGate & expectation.scale (10x10x36/8x8x29/12x6x29) and refresh runner/test/implementationDoc code bindings",
+    "at": "2026-12-06T14:45:59.820Z",
+    "reason": "P1-3: diagnoseConversion photoDir fail-closed & path boundary guard",
     "hashAlgorithm": "sha1-git-blob-lf-v1"
   }
 }
