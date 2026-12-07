@@ -281,7 +281,8 @@ export async function corroborateStudPitch({
   primary = null,
 } = {}) {
   const estimates = [];
-  if (primary?.ok && Number.isFinite(primary.xStuds) && Number.isFinite(primary.zStuds)) {
+  if (primary?.ok && primary.reliable !== false
+    && Number.isFinite(primary.xStuds) && Number.isFinite(primary.zStuds)) {
     estimates.push({
       photoId: '(solver-ortho-view)',
       file: null,
@@ -339,6 +340,7 @@ export async function corroborateStudPitch({
       xStuds: est.xStuds,
       zStuds: est.zStuds,
       confidence: est.confidence,
+      reliable: est.reliable !== false,
       pitchPx: est.pitchPx,
       source: est.source,
     });
@@ -349,7 +351,7 @@ export async function corroborateStudPitch({
   }
   if (estimates.length === 1) {
     const only = estimates[0];
-    if (!(Number(only.confidence) >= STUD_PITCH_MIN_CONFIDENCE)) {
+    if (!(Number(only.confidence) >= STUD_PITCH_MIN_CONFIDENCE) || only.reliable === false) {
       return { ok: false, views: 1, estimates, reason: 'low-confidence-pitch' };
     }
     return { ok: true, views: 1, estimates };
@@ -494,7 +496,8 @@ export function buildAutoScaleGate({ diag = null, catalog = null, scaleAnchor = 
     ? { xStuds: diag.solvedDimensions.xStuds, zStuds: diag.solvedDimensions.zStuds, yPlates: diag.solvedDimensions.yPlates }
     : null;
   const selfCheck = evaluateScaleGate({ reconstructed: built, expected: solved, label: 'built-vs-solved' });
-  const anchorDims = scaleAnchor?.dims || null;
+  const physicalAnchor = scaleAnchor?.anchor === 'calibration-mat' || scaleAnchor?.anchor === 'stud-pitch';
+  const anchorDims = physicalAnchor ? (scaleAnchor?.dims || null) : null;
   const physical = anchorDims
     ? evaluateScaleGate({
       reconstructed: built,
@@ -514,8 +517,8 @@ export function buildAutoScaleGate({ diag = null, catalog = null, scaleAnchor = 
     ok: reasons.length === 0,
     // 「有东西可比」= 量到了产物尺寸；没有产物时不能冒充通过。
     available: built != null,
-    anchor: scaleAnchor?.anchor ?? 'baseline-proportional',
-    absoluteScaleVerified: Boolean(physical && !physical.skipped),
+    anchor: physicalAnchor ? scaleAnchor.anchor : 'baseline-proportional',
+    absoluteScaleVerified: Boolean(physicalAnchor && physical && !physical.skipped),
     built,
     solved,
     ...(anchorDims ? { anchorDims } : {}),

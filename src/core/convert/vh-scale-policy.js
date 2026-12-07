@@ -76,22 +76,67 @@ function isUsable(candidate) {
     && positive(candidate.span?.yPlates) != null;
 }
 
+function coverageOf(candidate) {
+  const c = candidate?.silhouette || candidate?.coverage || candidate?.fitResult?.silhouette || null;
+  if (!c || typeof c !== 'object') return null;
+  const minCoverage = positive(c.minSilhouetteCoverage);
+  const meanCoverage = positive(c.meanSilhouetteCoverage);
+  const maxEdgeErosion = Number(c.maxEdgeErosion);
+  const meanEdgeErosion = Number(c.meanEdgeErosion);
+  if (minCoverage == null && meanCoverage == null
+    && !Number.isFinite(maxEdgeErosion) && !Number.isFinite(meanEdgeErosion)) return null;
+  return {
+    minCoverage: minCoverage ?? meanCoverage ?? 0,
+    meanCoverage: meanCoverage ?? minCoverage ?? 0,
+    maxEdgeErosion: Number.isFinite(maxEdgeErosion) ? maxEdgeErosion : 1,
+    meanEdgeErosion: Number.isFinite(meanEdgeErosion) ? meanEdgeErosion : 1,
+  };
+}
+
 /**
- * chooseVisualHullCandidate：从多档票选的雕刻/拟合结果里挑一个。
+ * Returns the per-view silhouette quality used for deterministic candidate tie-breaking.
+ * Missing coverage is kept neutral so old callers that only provide spans retain their
+ * historical order. A lower edge erosion and a higher minimum coverage are preferred.
+ */
+export function silhouetteCoverageKey(candidate) {
+  const c = coverageOf(candidate);
+  if (!c) return null;
+  return {
+    maxEdgeErosion: c.maxEdgeErosion,
+    minCoverage: c.minCoverage,
+    meanEdgeErosion: c.meanEdgeErosion,
+    meanCoverage: c.meanCoverage,
+  };
+}
+
+/**
+ * Compare per-view silhouette evidence. Returns -1 when a is scientifically preferable.
+ * Edge preservation is considered before area coverage because a candidate that fills area
+ * while eroding a whole outer edge is a scale failure.
+ */
+function compareCoverage(a, b) {
+  const ca = silhouetteCoverageKey(a);
+  const cb = silhouetteCoverageKey(b);
+  if (!ca || !cb) return 0;
+  if (ca.maxEdgeErosion < cb.maxEdgeErosion) return -1;
+  if (ca.maxEdgeErosion > cb.maxEdgeErosion) return 1;
+  if (ca.minCoverage > cb.minCoverage) return -1;
+  if (ca.minCoverage < cb.minCoverage) return 1;
+  if (ca.meanEdgeErosion < cb.meanEdgeErosion) return -1;
+  if (ca.meanEdgeErosion > cb.meanEdgeErosion) return 1;
+  if (ca.meanCoverage > cb.meanCoverage) return -1;
+  if (ca.meanCoverage < cb.meanCoverage) return 1;
+  return 0;
+}
+
+/**
+ * Choose a hull candidate without using voxel count as a proxy for scale.
  *
- * 排序键（严格字典序，全部并列时按 `order` 升序 = 更严格的票选优先，保证确定性）：
- *   1. validate errors 少者优先；
- *   2. 结构审计 warning（seam/通缝/悬臂/凸点侵占）少者优先；
- *   3. `spanScaleError` 小者优先；
- *   4. `order` 小者优先。
- *
- * `candidates[]` 每项约定：`{ order, voteRatio, voxelCount, span, fitResult, validation: { errors, structuralTotal }, error? }`。
- * 拟合抛错（`error` 非空）或缺 span 的候选直接被排除；全部不可用时返回 `null`，
- * 由调用方决定降级（不得用"最不坏"的候选冒充成功）。
- *
- * @param {Array<object>} candidates
- * @param {{xStuds:number,zStuds:number,yPlates:number}|null} target
- * @returns {object|null} 原候选对象（同一引用，便于调用方读 `fitResult`）
+ * The ordering is structural validity, maximum span error, per-view outer-edge
+ * preservation, per-view silhouette coverage, then the stricter attempt order.
+ * Coverage is a tie-breaker after span error by design. It can resolve two candidates
+ * with the same scale error, but it cannot make a structurally worse or less accurate
+ * span win merely because it contains more pixels.
  */
 export function chooseVisualHullCandidate(candidates, target) {
   const valid = (Array.isArray(candidates) ? candidates : []).filter(isUsable);
@@ -100,21 +145,29 @@ export function chooseVisualHullCandidate(candidates, target) {
   let bestKey = null;
   for (const c of valid) {
     const { errors, warnings } = structuralOf(c);
-    const key = [errors, warnings, spanScaleError(c.span, target), Number(c.order) || 0];
-    if (!bestKey || compareKeys(key, bestKey) < 0) {
+    const spanError = spanScaleError(c.span, target);
+    if (!best) {
       best = c;
-      bestKey = key;
+      bestKey = { errors, warnings, spanError };
+      continue;
+    }
+    const bestErrors = bestKey.errors;
+    const bestWarnings = bestKey.warnings;
+    if (errors < bestErrors
+      || (errors === bestErrors && warnings < bestWarnings)
+      || (errors === bestErrors && warnings === bestWarnings && spanError < bestKey.spanError)) {
+      best = c;
+      bestKey = { errors, warnings, spanError };
+      continue;
+    }
+    if (errors !== bestErrors || warnings !== bestWarnings || spanError !== bestKey.spanError) continue;
+    const coverageOrder = compareCoverage(c, best);
+    if (coverageOrder < 0 || (coverageOrder === 0 && (Number(c.order) || 0) < (Number(best.order) || 0))) {
+      best = c;
+      bestKey = { errors, warnings, spanError };
     }
   }
   return best;
-}
-
-function compareKeys(a, b) {
-  for (let i = 0; i < a.length; i++) {
-    if (a[i] < b[i]) return -1;
-    if (a[i] > b[i]) return 1;
-  }
-  return 0;
 }
 
 /**

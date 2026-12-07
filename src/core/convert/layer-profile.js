@@ -225,28 +225,30 @@ export function estimateStudPitch(maskInfo, opts = {}) {
   if (!cands.length) return { ok: false, reason: 'no-pitch', pitchPx: null, bw, bh };
 
   cands.sort((a, b) => b.confidence - a.confidence);
+  const byAxis = (axis) => cands.find((c) => c.axis === axis) || null;
+  const xPeak = byAxis('x');
+  const zPeak = byAxis('z');
   const best = cands[0];
-  const partner = cands.find((c) => c.axis !== best.axis && Math.abs(c.pitchPx - best.pitchPx) <= best.pitchPx * 0.2);
-  const pitchPx = partner ? (best.pitchPx + partner.pitchPx) / 2 : best.pitchPx;
-  // 半周期/双周期防错：若另一轴给出的周期接近本轴的 1/2 或 2 倍，说明其中一轴取到了谐波，
-  // 此时优先信任**较长**的那个（凸点周期的谐波通常出现在 2×，半周期多来自砖缝而非凸点）。
+  const independentAxes = Number(Boolean(xPeak)) + Number(Boolean(zPeak));
+  let pX = xPeak?.pitchPx ?? best.pitchPx;
+  let pZ = zPeak?.pitchPx ?? best.pitchPx;
+  // A 2× relationship between the two image axes is a harmonic, not a physical
+  // rectangular base. Use the longer period for both axes and expose the decision.
+  // This prevents a half-period brick seam from becoming a false absolute anchor.
   let harmonicWarning = null;
-  if (partner && Math.abs(partner.pitchPx - best.pitchPx) > best.pitchPx * 0.2) {
-    const ratio = Math.max(partner.pitchPx, best.pitchPx) / Math.min(partner.pitchPx, best.pitchPx);
-    if (Math.abs(ratio - 2) <= 0.25) harmonicWarning = `两轴周期呈 ${ratio.toFixed(2)}× 关系，疑似谐波；已分别采用各自峰值`;
+  if (xPeak && zPeak) {
+    const ratio = Math.max(pX, pZ) / Math.max(1e-6, Math.min(pX, pZ));
+    if (Math.abs(ratio - 2) <= 0.25) {
+      const harmonic = Math.max(pX, pZ);
+      pX = harmonic;
+      pZ = harmonic;
+      harmonicWarning = `两轴周期呈 ${ratio.toFixed(2)}× 关系，疑似谐波；已采用较长周期`;
+    }
   }
-  const pitchFor = (axis) => {
-    const same = cands.find((c) => c.axis === axis);
-    if (same) return same.pitchPx;
-    // 该轴无独立峰值：凸点周期在两轴上是同一物理量（透视轻微各向异性已由 partner 平均吸收），
-    // 因此复用另一轴结果，并记录来源，避免整条尺度链静默失败。
-    return pitchPx;
-  };
-  const pX = pitchFor('x');
-  const pZ = pitchFor('z');
+  const pitchPx = (pX + pZ) / 2;
   const axisSource = {
-    x: cands.some((c) => c.axis === 'x') ? 'own-peak' : 'isotropic-fallback',
-    z: cands.some((c) => c.axis === 'z') ? 'own-peak' : 'isotropic-fallback',
+    x: xPeak ? 'own-peak' : 'isotropic-fallback',
+    z: zPeak ? 'own-peak' : 'isotropic-fallback',
   };
   const xStuds = Math.max(2, Math.min(96, Math.round(bw / pX)));
   const zStuds = Math.max(2, Math.min(96, Math.round(bh / pZ)));
@@ -255,8 +257,13 @@ export function estimateStudPitch(maskInfo, opts = {}) {
   if (Math.abs(bboxAspect - studAspect) / Math.max(1e-6, bboxAspect) > 0.20) {
     return { ok: false, reason: 'aspect-mismatch', pitchPx: +pitchPx.toFixed(3), bw, bh, axisSource };
   }
+  const reliable = independentAxes === 2
+    && Number(best.confidence) >= 0.30
+    && !harmonicWarning
+    && !best.relaxedProminence;
   return {
     ok: true,
+    reliable,
     pitchPx: +pitchPx.toFixed(3),
     pitchXPx: +pX.toFixed(3),
     pitchZPx: +pZ.toFixed(3),
@@ -265,6 +272,7 @@ export function estimateStudPitch(maskInfo, opts = {}) {
     confidence: best.confidence,
     source: best.source,
     axisSource,
+    ...(independentAxes < 2 ? { reliabilityReason: 'single-axis-period' } : {}),
     ...(best.relaxedProminence ? { relaxedProminence: true } : {}),
     ...(harmonicWarning ? { harmonicWarning } : {}),
     bw,
@@ -320,7 +328,8 @@ export function solveDimensions(modelSpan, photoAspects, opts = {}) {
           // auto 的额外门槛：凸点解出的格数必须与「照片长宽比」自洽，且落在合理范围。
           // 否则宁可回退到 yPlates 并写明原因——绝不让一个坏尺度静默进入装配。
           if (wantsAuto) {
-            const pitchOk = studPitchEstimate.confidence >= 0.30;
+            const pitchOk = studPitchEstimate.reliable !== false
+              && studPitchEstimate.confidence >= 0.30;
             const inRange = targetXStuds >= 3 && targetXStuds <= 96 && targetZStuds >= 3 && targetZStuds <= 96;
             const xzConsistent = targetXZ == null || targetXZ <= 0
               || Math.abs((targetXStuds / targetZStuds) / targetXZ - 1) <= 0.25;
