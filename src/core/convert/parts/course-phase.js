@@ -44,14 +44,14 @@ function occ(grid, X, Y, Z, x, y, z) {
 /**
  * 逐层竖直邻接统计。
  * @returns {Array<{y:number, occ:number, isolated:number, topOnly:number, bottomOnly:number,
- *   footprint:Uint8Array, cells:number}>}
+ *   verticalRepeat:number, footprint:Uint8Array, cells:number}>}
  */
 export function analyzeLayers(grid) {
   const { X, Y, Z } = gridDims(grid);
   const rows = [];
   for (let y = 0; y < Y; y++) {
     const footprint = new Uint8Array(X * Z);
-    let n = 0, isolated = 0, topOnly = 0, bottomOnly = 0;
+    let n = 0, isolated = 0, topOnly = 0, bottomOnly = 0, verticalRepeat = 0;
     for (let z = 0; z < Z; z++) {
       for (let x = 0; x < X; x++) {
         if (!occ(grid, X, Y, Z, x, y, z)) continue;
@@ -62,9 +62,11 @@ export function analyzeLayers(grid) {
         if (!up && !dn) isolated++;
         else if (!up) topOnly++;
         else if (!dn) bottomOnly++;
+        if (up || dn) verticalRepeat++;
       }
     }
-    rows.push({ y, occ: n, isolated, topOnly, bottomOnly, footprint, cells: n });
+    rows.push({ y, occ: n, isolated, topOnly, bottomOnly, verticalRepeat,
+      verticalRepeatRatio: n > 0 ? verticalRepeat / n : 0, footprint, cells: n });
   }
   return rows;
 }
@@ -210,6 +212,38 @@ export function findTransitionLayers(grid, minJaccard = DEFAULT_TRANSITION_JACCA
   return out;
 }
 
+export function inferCourseHeights(grid, opts = {}) {
+  const { Y } = gridDims(grid);
+  const layers = analyzeLayers(grid);
+  const threshold = Number.isFinite(Number(opts.transitionJaccard))
+    ? Number(opts.transitionJaccard)
+    : DEFAULT_TRANSITION_JACCARD;
+  const requested = Array.isArray(opts.heights) && opts.heights.length
+    ? opts.heights.map((h) => Math.round(Number(h))).filter((h) => h >= 1 && h <= 5)
+    : [5, 3, 2, 1];
+  const out = [];
+  const seen = new Set();
+  const sameEnough = (a, b) => footprintJaccard(a.footprint, b.footprint) >= threshold;
+  for (let y = 0; y < Y; y++) {
+    if (seen.has(y) || !layers[y]?.occ) continue;
+    for (const h of requested) {
+      if (h <= 1 || y + h > Y) continue;
+      const rows = layers.slice(y, y + h);
+      if (rows.some((row) => !row || row.occ === 0)) continue;
+      let stable = true;
+      for (let i = 1; i < rows.length; i++) {
+        if (!sameEnough(rows[i - 1], rows[i])) { stable = false; break; }
+      }
+      if (!stable) continue;
+      out.push({ y, h, reason: h >= 5 ? 'repeated-vertical-profile' : 'stable-course-profile',
+        coverage: +(rows.reduce((n, row) => n + row.occ, 0) / Math.max(1, rows.length * Math.max(...rows.map((row) => row.occ)))).toFixed(4) });
+      for (let py = y; py < y + h; py++) seen.add(py);
+      break;
+    }
+  }
+  return out;
+}
+
 /** 两层足迹的 Jaccard 相似度（位图口径，零分配）。 */
 function footprintJaccard(a, b) {
   let inter = 0;
@@ -267,6 +301,10 @@ export function segmentCourses(grid, opts = {}) {
     ? Number(opts.transitionJaccard)
     : DEFAULT_TRANSITION_JACCARD;
   const phase = Number.isFinite(Number(opts.phase)) ? (((Math.round(Number(opts.phase)) % BRICK_H) + BRICK_H) % BRICK_H) : 0;
+  const structuralHints = opts.preferStructuralHeights === true
+    ? new Map(inferCourseHeights(grid, { heights: opts.courseHeights, transitionJaccard: threshold })
+      .map((hint) => [hint.y, hint]))
+    : new Map();
 
   // ① 足迹游程
   //   · `detectTransitions !== false`：相邻两层足迹 Jaccard ≥ 阈值则归同一个 run。
@@ -302,6 +340,13 @@ export function segmentCourses(grid, opts = {}) {
       if (plateSet.has(y)) {
         courses.push({ y, h: PLATE_H, kind: 'plate', reason: forced.has(y) ? 'forced' : 'detected' });
         y += PLATE_H;
+        continue;
+      }
+      const structural = structuralHints.get(y);
+      if (structural && structural.h > BRICK_H && y + structural.h - 1 <= run.y1
+        && Array.from({ length: structural.h }, (_, k) => y + k).every((py) => !plateSet.has(py))) {
+        courses.push({ y, h: structural.h, kind: 'brick', reason: structural.reason });
+        y += structural.h;
         continue;
       }
       // 相位对齐：把砖课程起点推到 y ≡ phase (mod 3)。
@@ -371,5 +416,6 @@ export function segmentCourses(grid, opts = {}) {
 
   const firstBrick = courses.find((c) => c.kind === 'brick');
   const outPhase = firstBrick ? ((firstBrick.y % BRICK_H) + BRICK_H) % BRICK_H : 0;
-  return { courses, phase: outPhase, plateLayers: [...plateSet].sort((a, b) => a - b), thinRunRatio, splitThinRuns };
+  return { courses, phase: outPhase, plateLayers: [...plateSet].sort((a, b) => a - b), thinRunRatio, splitThinRuns,
+    heightHints: [...structuralHints.values()] };
 }
