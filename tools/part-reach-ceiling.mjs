@@ -58,6 +58,14 @@
  *
  *   · `--occupancy` 省略或指向空模型 → `available:false`、上界记 0，**不得读成通过**。
  *   · 给了 `--out` 且文件已存在 → 按 `models[<model>]` 键**合并**（三次写入同一夹具）。
+ *   · `--source <tag>`（可选）：写入条目的 `provenance.source`，用来区分**真实实拍重建产物**与
+ *     `synthetic-control`（由真值模型无头渲染的控制图）。它是**诚实性标注**，不是分数：任何取值都
+ *     不会改变 reach / 上界算法，只影响读者是否被告知「这份占据体来自合成图而非实拍」。缺省时条目
+ *     不写 `provenance`（历史三条条目逐字不变）。
+ *   · `--provenance-note "<text>"`（可选）：`provenance.note`，给 `--source` 补一句中文说明。
+ *   · `--synthetic-control`（可选，等价 `--source synthetic-control` 的显式短旗标）。
+ *   · `--reproduce "<cmd>"`（可选，可重复）：追加一条复现命令到夹具顶层 `reproduce[]`，并按字符串去重。
+ *     缺省时 `reproduce` 与历史逐字相同——这条旗标只解决「新模型的上界怎么复算」不能只有口头说明的问题。
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -328,6 +336,9 @@ function toRel(p) {
  * @param {string} [opts.familyTier]           `B1a|B1b|B1c|B2`，默认 `B2`
  * @param {object} [opts.catalog]              合并目录（缺省读仓库目录）
  * @param {{dx:number,dy:number,dz:number}} [opts.search] 平移搜索范围
+ * @param {string|null} [opts.source]          **诚实性标注**（可选）：`synthetic-control` 表示占据体来自
+ *   真值模型的合成控制图而非真实实拍。它只被原样回包到 `provenance.source`，**绝不参与任何上界计算**。
+ * @param {string|null} [opts.provenanceNote]  `provenance.note` 补充说明（仅在给了 `source` 时生效）
  * @returns {object} `{ available, gtParts, reach, reachColor, reachColorSurface, partOnlyMax, partColorMax,
  *   partColorSurfaceMax, connMax, ... }`
  */
@@ -339,6 +350,8 @@ export function computeReachCeiling({
   familyTier = 'B2',
   catalog = null,
   search = DEFAULT_SEARCH,
+  source = null,
+  provenanceNote = null,
 } = {}) {
   const { tier, families } = tierFamilies(familyTier);
   const cat = catalog || loadDefaultCatalog();
@@ -411,6 +424,9 @@ export function computeReachCeiling({
     connMax,
     shift: [covered.shift.dx, covered.shift.dy, covered.shift.dz],
     search: { ...search },
+    // 诚实性标注：**只在显式给 `source` 时**出现（缺省时本字段不存在，历史回包逐字不变）。
+    // 它不参与任何上界计算，也不改变 reach / partOnlyMax；读者只该用它判断「这份占据体来自实拍还是合成图」。
+    ...(source ? { provenance: { source, ...(provenanceNote ? { note: provenanceNote } : {}) } } : {}),
     reasons: available ? [] : ['无可达占据体（--occupancy 缺失或为空）：上界只能记 0，不得读成通过'],
   };
 }
@@ -421,8 +437,38 @@ export function defaultModelKey(truthPath) {
   return base.split('.')[0] || 'model';
 }
 
+/**
+ * 夹具顶层 `reproduce[]` 的合成规则（纯函数，零 I/O，测试可直接断言）。
+ *
+ * 三条历史命令是**基线**，不属于任何一次写入：不论谁、带不带 `--reproduce` 写夹具，它们都必须在。
+ * 早先把它们写在 CLI 分支里、再把 `--reproduce` 直接展开进去，等价于「重写一次就丢掉别人加的命令」——
+ * 三个模型各写一次夹具，最后只剩最后一个写入者追加的那条。这里改成「基线 ∪ 既有 ∪ 新增」，按字符串去重。
+ *
+ * @param {object|null} previous 既有夹具（可能缺 `reproduce`）
+ * @param {string[]} additions   `--reproduce` 传入的命令
+ * @returns {string[]}
+ */
+export function buildReproduce(previous = null, additions = []) {
+  const base = [
+    'node cli/brickkit.mjs scaffold --photos examples/lantern.photos.gt.json --dir examples/lantern-photos-gt --dims 10x10x36 -o out/_trackb_baseline/gen-lantern.mjs',
+    'node out/_trackb_baseline/gen-lantern.mjs   # cottage / mecha 同理，见计划 §1 第 3 步',
+    'node tools/part-reach-ceiling.mjs --truth examples/lantern.reconstructed.v10.brick.json --occupancy out/_trackb_baseline/lantern.scaffold.brick.json --tier B1a --model lantern --out bench/fixtures/part-f1-ceilings.v1.json',
+  ];
+  const prev = Array.isArray(previous?.reproduce) ? previous.reproduce : [];
+  const out = [];
+  for (const cmd of [...base, ...prev, ...(Array.isArray(additions) ? additions : [])]) {
+    const s = typeof cmd === 'string' ? cmd.trim() : '';
+    if (!s || out.includes(s)) continue;
+    out.push(s);
+  }
+  return out;
+}
+
 function parseArgs(argv) {
-  const out = { truth: null, occupancy: null, tier: 'B2', model: null, out: null, pretty: false };
+  const out = {
+    truth: null, occupancy: null, tier: 'B2', model: null, out: null, pretty: false,
+    source: null, provenanceNote: null, reproduce: [],
+  };
   for (let i = 0; i < argv.length; i += 1) {
     const a = argv[i];
     if (a === '--truth') out.truth = argv[++i];
@@ -431,6 +477,17 @@ function parseArgs(argv) {
     else if (a === '--model') out.model = argv[++i];
     else if (a === '--out' || a === '-o') out.out = argv[++i];
     else if (a === '--pretty') out.pretty = true;
+    // 诚实性标注（可选，向后兼容）：缺省不写 `provenance`，历史三条条目逐字不变。
+    else if (a === '--source') out.source = argv[++i];
+    else if (a === '--provenance-note') out.provenanceNote = argv[++i];
+    // 复现命令（可选，可重复）：把「这个模型的上界怎么复算」写进夹具，而不是只留在会话记录里。
+    else if (a === '--reproduce') {
+      const cmd = argv[++i];
+      if (cmd) out.reproduce.push(String(cmd));
+    }
+    // 显式短旗标：等价于 `--source synthetic-control`。合成控制图绝不能冒充实拍，所以给它一个
+    // 不会被拼错、也不会被误读成普通取值的专用开关。
+    else if (a === '--synthetic-control') out.source = 'synthetic-control';
   }
   return out;
 }
@@ -438,7 +495,7 @@ function parseArgs(argv) {
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const args = parseArgs(process.argv.slice(2));
   if (!args.truth) {
-    console.error('用法: node tools/part-reach-ceiling.mjs --truth <truth.brick.json> --occupancy <produced.brick.json> --tier B1a [--model lantern] [--out fixture.json] [--pretty]');
+    console.error('用法: node tools/part-reach-ceiling.mjs --truth <truth.brick.json> --occupancy <produced.brick.json> --tier B1a [--model lantern] [--out fixture.json] [--source <tag> | --synthetic-control] [--provenance-note <text>] [--pretty]');
     process.exit(2);
   }
   const model = args.model || defaultModelKey(args.truth);
@@ -446,6 +503,8 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     truthPath: args.truth,
     occupancyPath: args.occupancy,
     familyTier: args.tier,
+    source: args.source,
+    provenanceNote: args.provenanceNote,
   });
   const entry = {
     tier: ceiling.tier,
@@ -464,6 +523,8 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     partColorSurfaceMax: ceiling.partColorSurfaceMax,
     connMax: ceiling.connMax,
     shift: ceiling.shift,
+    // `provenance` 只在 `--source` / `--synthetic-control` 显式给出时出现：缺省时条目字段与历史逐字相同。
+    ...(ceiling.provenance ? { provenance: ceiling.provenance } : {}),
   };
 
   let previous = null;
@@ -492,11 +553,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
       rounding: '上界保留 3 位小数（与计划 §2.10 表同口径）',
     },
     familyTiers: Object.fromEntries(Object.entries(FAMILY_TIERS).map(([k, v]) => [k, v === null ? 'all' : [...v]])),
-    reproduce: [
-      'node cli/brickkit.mjs scaffold --photos examples/lantern.photos.gt.json --dir examples/lantern-photos-gt --dims 10x10x36 -o out/_trackb_baseline/gen-lantern.mjs',
-      'node out/_trackb_baseline/gen-lantern.mjs   # cottage / mecha 同理，见计划 §1 第 3 步',
-      'node tools/part-reach-ceiling.mjs --truth examples/lantern.reconstructed.v10.brick.json --occupancy out/_trackb_baseline/lantern.scaffold.brick.json --tier B1a --model lantern --out bench/fixtures/part-f1-ceilings.v1.json',
-    ],
+    reproduce: buildReproduce(previous, args.reproduce),
     models: { ...((previous && previous.models) || {}), [model]: entry },
   };
 

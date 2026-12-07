@@ -1,7 +1,7 @@
 {
   "schema": "brickkit-part-f1-ceilings/1",
   "note": "可达上界夹具（Track B / B2.1）：由 tools/part-reach-ceiling.mjs 产出，是 Part F1 门禁与 eval-gt --ceilings 的唯一真源。上界高不代表已达标——它只说明「同一份产出体素理论上最多能对多少件」。",
-  "generatedAt": "2026-12-04T16:20:14.760Z",
+  "generatedAt": "2026-12-07T14:41:00.664Z",
   "algorithm": {
     "search": {
       "dx": 6,
@@ -10,7 +10,8 @@
     },
     "reachBox": "真值件：partBoxes 并集 AABB（含 up 侧装朝向）被产出体素完全覆盖",
     "occupancy": "产出侧：partBoxes 逐盒展开的实体积（空心件腔体留空），后写覆盖先写",
-    "color": "覆盖该 AABB 的全部体素里多数颜色 === 真值该件颜色（同票取小色号）",
+    "color": "覆盖该 AABB 的全部体素里多数颜色 === 真值该件颜色（同票取扫描序先到的颜色）",
+    "colorSurface": "旁挂诊断（不进上界、不进门禁）：同上多数票，但只统计占据体外表面体素（6 邻域至少一格为空；y=0 底面的 −y 不计，那是接地阴影面）；该件完全埋在内部时回退全部体素",
     "conn": "2·induced/(induced+gtEdges)，边集口径复用 tools/eval-gt.mjs 的 extractConnectionGraphs",
     "rounding": "上界保留 3 位小数（与计划 §2.10 表同口径）"
   },
@@ -43,9 +44,37 @@
   "reproduce": [
     "node cli/brickkit.mjs scaffold --photos examples/lantern.photos.gt.json --dir examples/lantern-photos-gt --dims 10x10x36 -o out/_trackb_baseline/gen-lantern.mjs",
     "node out/_trackb_baseline/gen-lantern.mjs   # cottage / mecha 同理，见计划 §1 第 3 步",
-    "node tools/part-reach-ceiling.mjs --truth examples/lantern.reconstructed.v10.brick.json --occupancy out/_trackb_baseline/lantern.scaffold.brick.json --tier B1a --model lantern --out bench/fixtures/part-f1-ceilings.v1.json"
+    "node tools/part-reach-ceiling.mjs --truth examples/lantern.reconstructed.v10.brick.json --occupancy out/_trackb_baseline/lantern.scaffold.brick.json --tier B1a --model lantern --out bench/fixtures/part-f1-ceilings.v1.json",
+    "node cli/brickkit.mjs scaffold --photos bench/fixtures/60239.synthetic.photos.json --dir bench/fixtures/60239-synthetic-photos --part-accurate --dims 16x8x15 -o out/phase5-pkg-c/gen-60239.pa.mjs --model-out out/phase5-pkg-c/60239.pa.brick.json",
+    "node out/phase5-pkg-c/gen-60239.pa.mjs   # 产出 out/phase5-pkg-c/60239.pa.brick.json（36 件，独立于真值）",
+    "node tools/part-reach-ceiling.mjs --truth examples/60239.brick.json --occupancy out/phase5-pkg-c/60239.pa.brick.json --tier B2 --model 60239 --synthetic-control --out bench/fixtures/part-f1-ceilings.v1.json"
   ],
   "models": {
+    "60239": {
+      "tier": "B2",
+      "truth": "examples/60239.brick.json",
+      "occupancy": "out/phase5-pkg-c/60239.pa.brick.json",
+      "available": true,
+      "gtParts": 91,
+      "reach": 6,
+      "reachColor": 1,
+      "reachColorSurface": 1,
+      "gtEdges": 116,
+      "inducedEdges": 0,
+      "partOnlyMax": 0.124,
+      "partColorMax": 0.022,
+      "partColorSurfaceMax": 0.022,
+      "connMax": 0,
+      "shift": [
+        5,
+        2,
+        2
+      ],
+      "provenance": {
+        "source": "synthetic-control",
+        "note": "占据体由 bench/fixtures/60239.synthetic.photos.json（六向控制图，source=synthetic-control）经 scaffold --part-accurate --dims 16x8x15 独立生成，非复制真值；上界同时含 synthetic-control 与 synthetic-truth-model 的证据边界见 tools/bench-model-tiers.mjs 的 pendingRealPhotoEvidence"
+      }
+    },
     "lantern": {
       "tier": "B1a",
       "truth": "examples/lantern.reconstructed.v10.brick.json",
