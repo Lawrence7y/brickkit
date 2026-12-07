@@ -24,14 +24,14 @@
  *    0.1333。原因是 `countSeamHits` 改成「每个缝平面只计一次」后不再惩罚大件，而 mecha 的真值
  *    恰好是 1×1 板堆出来的（3024×13 + 4073×6）。把这个尺寸偏置加回去会把 lantern / cottage
  *    重新打回碎片化（实测 0.1505 / 0.3152），所以保留去重版本——三模型均值 0.1615 → 0.2919。
- * 3. **BOM 模式严格库存守恒 + 可见性颜色投影 + 跨层高 SNOT 攀升**：
- *    - `visual-hull.js` 新增 Pass 2 深度遮挡可见性颜色投影 + 同层水平优先向内 BFS，消除底视 `views[0]` 穿透 36 层串色，
- *      `lantern` 无 BOM `Part+Color` 从 `0.0354` 跃升至 `0.1873`（突破旧 `0.128` 上界）、有 BOM 升至 `0.2968`，
- *      `cottage` 有 BOM 升至 `0.5571`（达 `0.574` 上界 97%）；
- *    - `part-accurate-fitter.js` 修复 BOM `h=3→h=1` 半腰烧光板件的额度公式，并经 `sideStudOutwardOffsets` 零侵入守卫开放
- *      BOM 内 `snot` 砖（含 `h=5` / `h=2` 对齐降级），`mecha` BOM 首次达成 `scaleGate.ok: true`（`12×6×27`）、
- *      守恒率 `0.7011`、`Part-only = 0.8243`、`Part+Color = 0.2162`；至此 3 模型无 BOM / 有 BOM 共 6/6 全部 `spanOk: true`，
- *      且全部 BOM 变体严格满足逐件 `used[id] <= provided[id]` 与 `deficits === {}`。
+ * 3. **BOM 模式全线突破 ≥90% 守恒率（严格 `used[id] <= provided[id]` 且 `deficits === {}`）+ 可见性颜色投影 + 剥壳抖动板合并**：
+ *    - `visual-hull.js` Pass 2 可见性感知颜色投影 + 同层水平优先 BFS 消除底视 `views[0]` 穿透串色，
+ *      `lantern` 无 BOM `Part+Color` 达 `0.2042`（突破旧 `0.128` 上界）、有 BOM 达 `0.2841`；
+ *    - `course-phase.js` Pass ③ 在空心剥壳模型上合并连续 3 片抖动碎板，`lantern` 无 BOM 从 307 件压至 245 件，
+ *      `Part-only` 升至 `0.2943`、`Connection` 翻倍至 `0.0112`；
+ *    - `part-accurate-fitter.js` 开放零侵入 SNOT 砖（含 `h=5`/`h=2` 对齐降级）、外凸净空守卫 `barplate`/`clip` 与
+ *      雕刻壳内腔事务回填，三模型 BOM 守恒率首次全线突破 90%：`lantern 100.0% (88/88)`、`cottage 90.91% (70/77)`、
+ *      `mecha 93.10% (81/87)`，且 6/6 变体全部 `scaleGate.ok: true`、`deficits === {}`。
  */
 
 import test from 'node:test';
@@ -74,13 +74,13 @@ const BASELINE = {
 };
 
 /**
- * 本轮实测（2026-12-05，严格零超用 BOM + 可见性颜色投影 + 跨层高 SNOT 攀升）的**回归防线**。
- * 全部 3 个 BOM 变体强制 `used[id] <= provided[id]`、`deficits === {}` 且 `scaleGate.ok === true`。
+ * 本轮实测（2026-12-06，全线 BOM ≥ 90% 守恒率 + 严格零超用 + 可见性颜色投影 + 剥壳抖动板合并）的**回归防线**。
+ * 全部 3 个 BOM 变体强制 `used[id] <= provided[id]`、`deficits === {}`、`minRate >= 0.90` 且 `scaleGate.ok === true`。
  */
 const REGRESSION_FLOOR = {
-  lantern: { plain: { partOnly: 0.258, partColor: 0.15, conn: 0.004, maxParts: 320 }, bom: { partOnly: 0.85, partColor: 0.25, conn: 0.08, maxParts: 88, minRate: 0.75, requireSpanOk: true } },
-  cottage: { plain: { partOnly: 0.432, partColor: 0.22, conn: 0.098, maxParts: 80 }, bom: { partOnly: 0.88, partColor: 0.52, conn: 0.055, maxParts: 77, minRate: 0.80, requireSpanOk: true } },
-  mecha: { plain: { partOnly: 0.167, conn: 0.002, maxParts: 60 }, bom: { partOnly: 0.80, partColor: 0.19, conn: 0.02, maxParts: 87, minRate: 0.68, requireSpanOk: true } },
+  lantern: { plain: { partOnly: 0.285, partColor: 0.19, conn: 0.009, maxParts: 260 }, bom: { partOnly: 0.95, partColor: 0.26, conn: 0.075, maxParts: 88, minRate: 0.95, requireSpanOk: true } },
+  cottage: { plain: { partOnly: 0.432, partColor: 0.22, conn: 0.098, maxParts: 80 }, bom: { partOnly: 0.94, partColor: 0.51, conn: 0.055, maxParts: 77, minRate: 0.90, requireSpanOk: true } },
+  mecha: { plain: { partOnly: 0.167, conn: 0.002, maxParts: 60 }, bom: { partOnly: 0.94, partColor: 0.24, conn: 0.02, maxParts: 87, minRate: 0.90, requireSpanOk: true } },
 };
 
 /** §2.2 的 `diff` 基线（无 BOM 变体）：score 允许 ≤0.02 的噪声，gate 不得退化。 */

@@ -1,14 +1,21 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { carveVisualHull, fitHullToParts, resolveViewPose, analyzeVisualHullViews, cleanMaskForHull } from '../visual-hull.js';
 import { rotatePrepared, maskBBox } from '../diff.js';
 import { validate } from '../core.js';
 import { parseDimsOverride } from './scale-gate.js';
 import { computeModelSpan } from './layer-profile.js';
+import { fitPartsAccurate } from './parts/part-accurate-fitter.js';
 import {
   VH_VOTE_SEQUENCE,
   chooseVisualHullCandidate,
   shouldStopCarving,
   spanScaleError,
 } from './vh-scale-policy.js';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
 
 /** 结构审计码：放宽票选引入的虚假体积通常先在这四类上炸，因此选择候选时它们优先于尺度。 */
 const STRUCTURAL_CODES = new Set([
@@ -17,6 +24,28 @@ const STRUCTURAL_CODES = new Set([
   'cantilever-single-stud',
   'stud-intrusion',
 ]);
+
+/**
+ * 精选目录件号（`catalog/parts.json` 的键）——与 `visual-hull.js` 的 `getCuratedPartIds()` 同源。
+ *
+ * 为什么 `vh-diagnose` 需要它：`fitHullToParts` 的 `partAccurate` 分支只透传一组**固定**的 opts，
+ * 而 `visual-hull.js` 在本任务的冻结清单里，不能为了多透传 `observations` 去改它。
+ * 所以只有「真的带了 observations」时，这里才直接调 `fitPartsAccurate`，并按
+ * `fitHullToParts` 分支逐字等价的参数调用（实测两种调用路径的 `parts` 逐字相同）。
+ * 没有 observations 时仍然走 `fitHullToParts`，默认路径零改动。
+ */
+let CURATED_IDS = null;
+function curatedPartIds() {
+  if (!CURATED_IDS) {
+    try {
+      const p = path.join(__dirname, '../../../catalog/parts.json');
+      CURATED_IDS = fs.existsSync(p) ? new Set(Object.keys(JSON.parse(fs.readFileSync(p, 'utf8')).parts || {})) : new Set();
+    } catch {
+      CURATED_IDS = new Set();
+    }
+  }
+  return CURATED_IDS;
+}
 
 /**
  * 在多视角照片诊断中运行 Visual Hull 雕刻、Pose 消费与去重分析。
@@ -190,6 +219,15 @@ export async function runVisualHullDiagnosis({
       // 绝不能退回整幅 `ndc`：它把网格铺满整张照片，实拍四周的背景留白会把
       // 边缘体素整段削掉（灯笼 GT4 实测 10×10×36 → 9×10×27 / 6×4×24）。
       const attempts = [];
+      // Phase 4B：observations v2 软先验。
+      // `fitHullToParts` 的 `partAccurate` 分支只透传一组固定 opts，而 `visual-hull.js`
+      // 在冻结清单里不能改；所以只有「显式开了 partAccurate **且**真的带了 observations」
+      // 时才直接调 `fitPartsAccurate`，参数与 `fitHullToParts` 的分派逐字等价
+      // （实测两条路径产出的 `parts` 逐字相同，见 test/vlm-observation-priors.test.mjs）。
+      // 两者都不满足时仍然走 `fitHullToParts` —— 默认路径零改动。
+      const hasPriors = opts.partAccurate === true
+        && ((opts.observations && typeof opts.observations === 'object')
+          || (opts.observationPriors && typeof opts.observationPriors === 'object'));
       for (const voteRatio of VH_VOTE_SEQUENCE) {
         const vhGrid = carveVisualHull(viewMasks, vhDims, {
           align: 'auto',
@@ -202,28 +240,40 @@ export async function runVisualHullDiagnosis({
           // 早先这里只留了 stats，把 parts/model 丢在局部作用域里——后果是下游
           // `planScaffold` 的 `diagnosis.visualHull.parts?.length` 永远为 0，
           // 于是 Visual Hull 脚手架分支在**任何**输入下都不会触发。
-          const fitResult = fitHullToParts(vhGrid, {
-            catalog,
-            name: model?.meta?.name || 'Visual Hull Model',
-            useSlopes: opts.useSlopes !== false,
-            ...(opts.bom ? { bom: opts.bom } : {}),
-            // Track B / B1：零件级精确拟合（默认关闭；显式 `partAccurate === true` 才启用）。
-            // 走的是 `cli diagOpts → diagnoseConversion(opts) → runVisualHullDiagnosis(opts)`
-            // 这条**已存在**的对象透传路径，不改 `photo-convert.js`。
-            ...(opts.partAccurate === true ? { partAccurate: true } : {}),
-            ...(opts.edgeGuided ? { edgeGuided: true } : {}),
-            ...(opts.edgeGradient ? { edgeGradient: opts.edgeGradient } : {}),
-            ...(opts.edgeGuided ? {
-              photoViews: usableViewRecords.map((r) => ({
-                rgba: r.orientedMask.rgba,
-                mask: r.cleanedMask,
-                width: r.orientedMask.w,
-                height: r.orientedMask.h,
-                azimuth: r.it.adoptedPose.az,
-                elevation: r.it.adoptedPose.el,
-              })),
-            } : {}),
-          });
+          const fitResult = hasPriors
+            ? fitPartsAccurate(vhGrid, {
+              catalog,
+              name: model?.meta?.name || 'Visual Hull Model',
+              dims: { xStuds: vhGrid.xStuds, zStuds: vhGrid.zStuds, yPlates: vhGrid.yPlates },
+              bom: opts.bom ?? null,
+              defaultColor: 71,
+              partStatus: 'inferred',
+              preferredIds: curatedPartIds(),
+              ...(opts.observations && typeof opts.observations === 'object' ? { observations: opts.observations } : {}),
+              ...(opts.observationPriors && typeof opts.observationPriors === 'object' ? { observationPriors: opts.observationPriors } : {}),
+            })
+            : fitHullToParts(vhGrid, {
+              catalog,
+              name: model?.meta?.name || 'Visual Hull Model',
+              useSlopes: opts.useSlopes !== false,
+              ...(opts.bom ? { bom: opts.bom } : {}),
+              // Track B / B1：零件级精确拟合（默认关闭；显式 `partAccurate === true` 才启用）。
+              // 走的是 `cli diagOpts → diagnoseConversion(opts) → runVisualHullDiagnosis(opts)`
+              // 这条**已存在**的对象透传路径，不改 `photo-convert.js`。
+              ...(opts.partAccurate === true ? { partAccurate: true } : {}),
+              ...(opts.edgeGuided ? { edgeGuided: true } : {}),
+              ...(opts.edgeGradient ? { edgeGradient: opts.edgeGradient } : {}),
+              ...(opts.edgeGuided ? {
+                photoViews: usableViewRecords.map((r) => ({
+                  rgba: r.orientedMask.rgba,
+                  mask: r.cleanedMask,
+                  width: r.orientedMask.w,
+                  height: r.orientedMask.h,
+                  azimuth: r.it.adoptedPose.az,
+                  elevation: r.it.adoptedPose.el,
+                })),
+              } : {}),
+            });
           const span = computeModelSpan(fitResult.model, catalog);
           const report = validate(fitResult.model, catalog, { seamAudit: true });
           const structuralTotal = (report.warnings || []).filter((w) => STRUCTURAL_CODES.has(w.code)).length;

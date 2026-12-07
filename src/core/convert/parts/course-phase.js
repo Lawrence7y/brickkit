@@ -335,6 +335,40 @@ export function segmentCourses(grid, opts = {}) {
     }
   }
 
+  // ③ 合并连续 3 片「非强制、非结构检出」的剥壳壁面抖动余数板（仅当 opts.coalesceJitter === true，即经过空心剥壳的实体）：
+  // 剥壳后的 1 格薄壁常因雕刻边界 1 格抖动把完整 3 片砖层劈成 `1+2`/`2+1` 短游程（如 lantern y=19..21 / 28..30）；
+  // 而天然稀疏/非剥壳模型（如 mecha）的薄层多为真实阶梯板层，不应合并。
+  if (opts.coalesceJitter === true && !splitThinRuns && courses.length >= BRICK_H) {
+    const merged = [];
+    let i = 0;
+    while (i < courses.length) {
+      if (i + 2 < courses.length) {
+        const a = courses[i], b = courses[i + 1], c = courses[i + 2];
+        const canMerge = a.kind === 'plate' && b.kind === 'plate' && c.kind === 'plate'
+          && b.y === a.y + 1 && c.y === a.y + 2
+          && a.reason !== 'forced' && a.reason !== 'detected'
+          && b.reason !== 'forced' && b.reason !== 'detected'
+          && c.reason !== 'forced' && c.reason !== 'detected';
+        if (canMerge) {
+          const la = layers[a.y], lb = layers[b.y], lc = layers[c.y];
+          const fa = la?.footprint, fb = lb?.footprint, fc = lc?.footprint;
+          const minOcc = Math.min(la?.occ || 0, lb?.occ || 0, lc?.occ || 0);
+          const maxOcc = Math.max(la?.occ || 0, lb?.occ || 0, lc?.occ || 0);
+          if (fa && fb && fc && minOcc >= 4 && maxOcc > 0 && (minOcc / maxOcc) >= 0.50
+            && footprintJaccard(fa, fb) >= 0.55 && footprintJaccard(fb, fc) >= 0.55) {
+            merged.push({ y: a.y, h: BRICK_H, kind: 'brick', reason: 'coalesced-jitter' });
+            i += 3;
+            continue;
+          }
+        }
+      }
+      merged.push(courses[i]);
+      i++;
+    }
+    courses.length = 0;
+    courses.push(...merged);
+  }
+
   const firstBrick = courses.find((c) => c.kind === 'brick');
   const outPhase = firstBrick ? ((firstBrick.y % BRICK_H) + BRICK_H) % BRICK_H : 0;
   return { courses, phase: outPhase, plateLayers: [...plateSet].sort((a, b) => a - b), thinRunRatio, splitThinRuns };
