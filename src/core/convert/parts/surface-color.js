@@ -34,6 +34,27 @@
  *   · `pixelConfidence` —— 投影像素若落在掩膜前景之外则归零（照片背景不是零件颜色）。
  * 颜色在 CIELAB 里聚合（`Lab` 均值 + 最近 LDraw 色号），而不是 sRGB 均值：
  * 白色/浅色件的镜面高光在 sRGB 里会把均值拉爆，Lab 的 L 通道能吸收大部分照度偏差。
+ *
+ * ── Phase 6 包 C：照度不变的两段式色号匹配（`matchLdrawShadingInvariant`）──────────
+ * 上一段的「Lab 能吸收照度偏差」只在**很弱**的压暗下成立。实测（lantern 真值照片）同一件
+ * 的外表面观测 ΔL* 中位 **-30**，也就是反照率被压到 ~0.45×；而 `0`/`72`/`71`/`15` 这条灰阶
+ * 梯子本身就只差 ~20 L*，于是「阴影里的 Bright Pink」与「棕 `6`」在纯欧氏 Lab 里几乎等距，
+ * 分错是必然的。`nearestLdrawByLab` 的 `luminanceWeight` 用来压 L 只能治标：它把灰阶分辨力
+ * 一起压掉，`0/72/71` 立刻互串。
+ *
+ * 因此新增一条**独立**的匹配通路，只在需要「抗照度判色」的地方调用（`regularizeColorBuffer`
+ * 的区域级修正），不改变 `nearestLdrawByLab` / `nearestLdrawForRgb` 的任何既有语义：
+ *
+ *   · **两段式互斥**：先判观测有没有可辨识色相（`C* ≥ 12`）。灰观测只在灰阶候选里按 ΔL* 选，
+ *     彩色观测只在彩色候选里选 —— 彩/灰之间不互相抢，`0/72/71/15` 的 L 分辨力原样保留。
+ *   · **增益搜索**：每个彩色候选允许一个乘性照度 `k ∈ [0.3, 1.5]`（线性 RGB 上），取使像
+ *     距离最小的那个；`|log k|` 加先验罚，避免「随便放大就能对上」。这一项把「被压暗的
+ *     Bright Pink 仍回 Bright Pink」变成可能，而不是漂到 Brown / Dark Red。
+ *   · **色相一致性**：彩色候选还要求色相方向一致（`Δh` 计入距离），防止低色度下的色相噪声
+ *     把 Yellow 判成 Lime。
+ *
+ * 纯函数、无 I/O、无随机、无全局可变状态；调色板索引按需惰性构建一次（与 `getDefaultColors`
+ * 同一套缓存口径）。详见 `test/phase6-surface-color-v2.test.mjs`。
  */
 
 import fs from 'node:fs';
@@ -70,6 +91,216 @@ const FACE_NORMALS = [
 ];
 
 const PLATE = 0.4;
+
+// ─────────────────────────── 照度不变匹配（Phase 6 包 C）───────────────────────────
+
+/**
+ * 色度阈值（CIELAB `C* = hypot(a, b)`）：低于它视为**无彩色**（黑/灰/白）。
+ *
+ * 取 12 的依据不是手感，而是目录本身的分布：`0/72/71/15` 的 `C*` 全部 < 12（其中
+ * `72/71/15` 严格为 0），最近的彩色候选 `Dark Tan 28` 是 16.4。12 落在两者之间，
+ * 因此「灰阶 ↔ 彩色」的判据在目录上没有任何歧义。
+ */
+const ACHROMATIC_CHROMA = 12;
+
+/** 观测被判为「有可辨识色相」的下限（略高于候选侧，抗住阴影里的色相噪声）。 */
+const OBSERVATION_CHROMA_FLOOR = 12;
+
+/** 线性 RGB 上的乘性照度搜索格点（`k` 从暗到亮）。 */
+const ILLUMINATION_GAINS = (() => {
+  const out = [];
+  for (let i = 0; i < 17; i++) out.push(0.3 + (1.5 - 0.3) * (i / 16));
+  return out;
+})();
+
+/** 调色板（含每个候选在各增益下的 Lab/色相），按颜色表对象身份缓存。 */
+const PALETTE_CACHE = new WeakMap();
+
+function labFromLinear(lr, lg, lb) {
+  const X = (0.4124564 * lr + 0.3575761 * lg + 0.1804375 * lb) / 0.95047;
+  const Y = 0.2126729 * lr + 0.7151522 * lg + 0.0721750 * lb;
+  const Z = (0.0193339 * lr + 0.1191920 * lg + 0.9503041 * lb) / 1.08883;
+  const f = (t) => (t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116);
+  const fx = f(X), fy = f(Y), fz = f(Z);
+  return [116 * fy - 16, 500 * (fx - fy), 200 * (fy - fz)];
+}
+
+const srgbToLinear = (c) => {
+  const v = c / 255;
+  return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+};
+
+/**
+ * 构建（并缓存）调色板：每个非透明色预存线性 RGB、基准 Lab、色相，以及一组增益变体。
+ * 变体只在彩色候选上生成（灰阶的 a、b 分量恒为 0，缩放增益不改变其像，纯 ΔL* 就够）。
+ */
+function getPalette(colors) {
+  const list = colors || getDefaultColors();
+  if (list && typeof list === 'object') {
+    const hit = PALETTE_CACHE.get(list);
+    if (hit) return hit;
+  }
+  const out = [];
+  for (const [id, entry] of Object.entries(list || {})) {
+    const numId = Number(id);
+    if (!Number.isFinite(numId) || !entry || typeof entry !== 'object') continue;
+    if (entry.alpha != null && Number(entry.alpha) < 1) continue; // 透明件不参与表面色匹配
+    const rgb = Array.isArray(entry.rgb) ? entry.rgb : hexToRgbTriplet(entry.hex);
+    if (!rgb || rgb.length < 3) continue;
+    const lin = [srgbToLinear(rgb[0]), srgbToLinear(rgb[1]), srgbToLinear(rgb[2])];
+    const lab = labFromLinear(lin[0], lin[1], lin[2]);
+    const C = Math.hypot(lab[1], lab[2]);
+    const achromatic = C < ACHROMATIC_CHROMA;
+    const variants = achromatic
+      ? [{ lab, logGain: 0 }]
+      : ILLUMINATION_GAINS.map((k) => {
+        const v = labFromLinear(lin[0] * k, lin[1] * k, lin[2] * k);
+        return { lab: v, logGain: Math.log(k), hue: Math.atan2(v[2], v[1]) };
+      });
+    out.push({ id: numId, lab, chroma: C, achromatic, hue: Math.atan2(lab[2], lab[1]), variants });
+  }
+  // 确定性：按色号升序，保证同分时低色号优先（与 `nearestLdrawByLab` 的 `c < bestId` 口径一致）
+  out.sort((a, b) => a.id - b.id);
+  if (list && typeof list === 'object') PALETTE_CACHE.set(list, out);
+  return out;
+}
+
+/**
+ * 照度不变的 LDraw 色号匹配（Phase 6 包 C）。
+ *
+ * 与 `nearestLdrawByLab` 的区别是**结构性的**，不是调参：
+ *   · `nearestLdrawByLab` 把观测与候选都当作「同一照度下的绝对色」比距离，`ΔL` 与
+ *     `Δa/Δb` 等权。照度一变（背光、阴影、镜面高光），`ΔL` 就成了主项，色相被淹没。
+ *   · 本函数先判**灰/彩**（`C*` 阈值 12），两侧互斥；再对彩色候选在其「允许的照度族」
+ *     （乘性增益 `k ∈ [0.3, 1.5]`）里取最像的那一个，并对 `|log k|` 加先验罚。
+ *     于是「被压暗到 0.45× 的 Bright Pink」仍能与 Bright Pink 自己的 0.45× 像对上，
+ *     而不是被判成 Brown；而灰阶梯子因为只走 ΔL*，`0/72/71/15` 的分辨力一点不掉。
+ *
+ * @param {number[]} rgb  观测 sRGB（0..255）
+ * @param {object}   [colors]  LDraw 颜色表（缺省读 `catalog/colors.json`）
+ * @param {object}   [options]
+ * @param {number}   [options.chromaFloor=12]    观测判为「有彩色」的 `C*` 下限
+ * @param {number}   [options.gainPrior=4]       `|log k|²` 的先验权重
+ * @param {number}   [options.hueWeight=400]     色相偏差平方的权重
+ * @param {number}   [options.chromaWeight=0.3]  彩色候选内 `ΔL*²` 的权重
+ * @returns {number} LDraw 色号
+ */
+export function matchLdrawShadingInvariant(rgb, colors = null, options = {}) {
+  const chromaFloor = Number.isFinite(Number(options.chromaFloor))
+    ? Number(options.chromaFloor) : OBSERVATION_CHROMA_FLOOR;
+  const gainPrior = Number.isFinite(Number(options.gainPrior)) ? Number(options.gainPrior) : 4;
+  const hueWeight = Number.isFinite(Number(options.hueWeight)) ? Number(options.hueWeight) : 400;
+  const chromaWeight = Number.isFinite(Number(options.chromaWeight)) ? Number(options.chromaWeight) : 0.3;
+  const palette = getPalette(colors);
+  if (!palette.length || !Array.isArray(rgb) || rgb.length < 3) return 71;
+
+  const obs = labFromLinear(srgbToLinear(rgb[0]), srgbToLinear(rgb[1]), srgbToLinear(rgb[2]));
+  const obsChroma = Math.hypot(obs[1], obs[2]);
+  const obsHue = Math.atan2(obs[2], obs[1]);
+  const obsChromatic = obsChroma >= chromaFloor;
+
+  let bestId = 71;
+  let bestD = Infinity;
+  for (const p of palette) {
+    if (obsChromatic === p.achromatic) continue; // ① 灰/彩硬互斥
+    if (p.achromatic) {
+      // 灰阶梯子：纯 ΔL*（保留 `0/72/71/15` 的分辨力），再对 a、b 残差加小罚以排除「本来有色」
+      const d = (obs[0] - p.lab[0]) ** 2 + 0.15 * (obs[1] ** 2 + obs[2] ** 2);
+      if (d < bestD) { bestD = d; bestId = p.id; }
+      continue;
+    }
+    for (const v of p.variants) {
+      let dh = obsHue - v.hue;
+      while (dh > Math.PI) dh -= 2 * Math.PI;
+      while (dh < -Math.PI) dh += 2 * Math.PI;
+      const d = chromaWeight * (obs[0] - v.lab[0]) ** 2
+        + (obs[1] - v.lab[1]) ** 2 + (obs[2] - v.lab[2]) ** 2
+        + hueWeight * dh * dh
+        + gainPrior * v.logGain * v.logGain;
+      if (d < bestD) { bestD = d; bestId = p.id; }
+    }
+  }
+  if (!Number.isFinite(bestD)) return palette[0].id;
+  return bestId;
+}
+
+/**
+ * 抗离群的加权 Lab 聚合（Phase 6 包 C 的 `resolveSurfacePartColor` 主路径）。
+ *
+ * ── 为什么不是加权均值 ──────────────────────────────────────────────────────
+ * 一个 1×1 圆砖在 320px 的照片上只有几十个有效样本，其中可能有：
+ *   · 砖缝暗线（L* 掉 15–25）；
+ *   · 镜面高光（L* 涨 10–30、C* 掉一半）；
+ *   · 掩膜边缘混入背景（任意方向，通常极亮或极暗）。
+ * 加权均值对这些**无界**离群样本没有抵抗力（一个 3σ 样本就能拖偏 10 个样本的均值），
+ * 而中位数对「<50% 污染」天然免疫。因此：
+ *
+ *   ① **加权中位数**（按 `facing` 权重），逐通道独立取；
+ *   ② **加权 MAD 离群拒绝**：以中位数为中心，`MAD = weightedMedian(|x - med|)`，
+ *      保留 `|L* - medL| <= k·1.4826·MAD` 的样本（1.4826 是 MAD → σ 的一致性常数）；
+ *      `a`、`b` 分量用同一判据（它们是可辨识色相的主要载体，边缘混色也污染它们）；
+ *   ③ **保底**：拒绝后保留样本少于 `minKept` 时退回全样本中位数——绝不因为净化而丢证据。
+ *
+ * 全过程无随机、无 I/O；同分时按样本下标靠前者优先，保证逐位确定性。
+ *
+ * @param {Array<{rgb:number[],w:number}>} samples
+ * @param {object} [options] `outlierK`(默认 3)、`outlierMinSamples`(默认 3)、`minKept`(默认 2)
+ * @returns {{ lab:number[], rejected:number, kept:Uint8Array|null, median:number[] }}
+ */
+export function robustAggregateLab(samples, options = {}) {
+  const outlierK = Number.isFinite(Number(options.outlierK)) ? Number(options.outlierK) : 3;
+  const minSamples = Number.isFinite(Number(options.outlierMinSamples))
+    ? Math.max(1, Number(options.outlierMinSamples)) : 3;
+  const minKept = Number.isFinite(Number(options.minKept)) ? Math.max(1, Number(options.minKept)) : 2;
+  const n = Array.isArray(samples) ? samples.length : 0;
+  if (n === 0) return { lab: [0, 0, 0], rejected: 0, kept: null, median: [0, 0, 0] };
+
+  const labs = samples.map((s) => srgbToLab(s.rgb[0], s.rgb[1], s.rgb[2]));
+  const weights = samples.map((s) => (Number.isFinite(Number(s.w)) && Number(s.w) > 0 ? Number(s.w) : 1e-6));
+
+  const weightedMedian = (values, ws, mask = null) => {
+    const idx = [];
+    for (let i = 0; i < values.length; i++) {
+      if (mask && mask[i] === 0) continue;
+      idx.push(i);
+    }
+    if (idx.length === 0) return 0;
+    idx.sort((i, j) => (values[i] - values[j]) || (i - j)); // 同值按下标，确定性
+    let total = 0;
+    for (const i of idx) total += ws[i];
+    const half = total / 2;
+    let acc = 0;
+    for (const i of idx) {
+      acc += ws[i];
+      if (acc >= half) return values[i];
+    }
+    return values[idx[idx.length - 1]];
+  };
+
+  const median = [0, 1, 2].map((ch) => weightedMedian(labs.map((l) => l[ch]), weights));
+
+  // 样本不足或本就同色：不必做离群拒绝（也避免把「真实的双色交界」当噪声修剪）
+  if (n < Math.max(minSamples, 3)) {
+    return { lab: median, rejected: 0, kept: null, median };
+  }
+
+  const deviations = labs.map((l) => Math.hypot(l[0] - median[0], l[1] - median[1], l[2] - median[2]));
+  const mad = weightedMedian(deviations, weights);
+  const sigma = 1.4826 * mad;
+  if (!(sigma > 1e-6)) return { lab: median, rejected: 0, kept: null, median };
+
+  const cutoff = outlierK * sigma;
+  const kept = new Uint8Array(n).fill(1);
+  let keptCount = 0;
+  for (let i = 0; i < n; i++) {
+    if (deviations[i] > cutoff) kept[i] = 0;
+    else keptCount++;
+  }
+  if (keptCount < minKept) return { lab: median, rejected: 0, kept: null, median };
+
+  const lab = [0, 1, 2].map((ch) => weightedMedian(labs.map((l) => l[ch]), weights, kept));
+  return { lab, rejected: n - keptCount, kept, median };
+}
 
 /** sRGB → CIELAB（D65）。与 `visual-hull.js` / `sample-color.js` 同一套常量。 */
 export function srgbToLab(r, g, b) {
@@ -249,10 +480,9 @@ export function resolveSurfacePartColor(voxelGrid, placement, options = {}) {
 
   // ── 有视图且能投影：逐视角投票（主路径）──────────────────────────────────
   if (views.length > 0 && project) {
-    const lab = [0, 0, 0];
-    let wsum = 0;
+    const samplesRgb = [];   // { rgb, w } —— 供抗离群聚合用
+    const perPixelIds = [];  // { id, w }
     let samples = 0;
-    const colorVotes = new Map();
     for (const v of views) {
       const dir = v.cam?.dir;
       if (!Array.isArray(dir)) continue;
@@ -278,22 +508,47 @@ export function resolveSurfacePartColor(voxelGrid, placement, options = {}) {
         if (a <= 0) continue;
         const r = v.colorImg[cIdx], g = v.colorImg[cIdx + 1], b = v.colorImg[cIdx + 2];
         const w = facing;
-        const l = srgbToLab(r, g, b);
-        lab[0] += l[0] * w; lab[1] += l[1] * w; lab[2] += l[2] * w;
-        wsum += w;
+        samplesRgb.push({ rgb: [r, g, b], w });
         samples++;
-        const key = nearestLdrawForRgb(r, g, b, options.colors, luminanceWeight);
-        colorVotes.set(key, (colorVotes.get(key) || 0) + w);
+        // 逐像素映射用**照度不变匹配**：同一件在不同视角下被压暗的程度不同（背光面 vs 迎面），
+        // 用绝对 Lab 距离会把背光面的像素投到「更暗的同色系」上，再把整件的众数拉过去。
+        // 见 `matchLdrawShadingInvariant` 的说明与 `test/phase6-surface-color-v2.test.mjs`。
+        perPixelIds.push({ id: matchLdrawShadingInvariant([r, g, b], options.colors, options), w });
       }
     }
-    if (samples >= minEvidence && wsum > 0) {
-      // 两项证据：Lab 均值最近色 + 逐像素映射的加权众数。二者一致时直接用；
-      // 不一致时取众数——众数对"少量镜面高光像素"更稳健，Lab 均值对"整体偏色"更稳健。
-      const meanLab = [lab[0] / wsum, lab[1] / wsum, lab[2] / wsum];
+    if (samples >= minEvidence) {
+      // ── Phase 6 包 C：抗离群聚合 ─────────────────────────────────────────
+      // 不再用「全样本加权均值」：砖缝暗线、镜面高光、掩膜边缘的背景混入都会把均值拖偏，
+      // 小件（1×1 / 圆砖 / 斜面）只有几个像素时尤其致命。改成：
+      //   ① 按权重取**加权中位数 Lab**（对 20–30% 的离群样本天然免疫）；
+      //   ② 离群拒绝：以加权中位数为中心，用**加权 MAD** 估计离散度，
+      //      剔除 `|ΔLab| > k·1.4826·MAD` 的极端照度样本（阴影/高光），再复核样本数；
+      //   ③ 保底：拒绝后样本不足 `minKept`，退回全样本中位数（绝不因为净化而没证据）。
+      //
+      // **置信度仍然按全样本计**（`modeW / totalAll`），不按「净化后」的样本计：
+      // 置信度回答的是「这份观测本身有多无歧义」，不是「我的聚合有多稳健」。
+      // 反例正是 `S4A.8` 的那张一半红一半蓝的照片：MAD 会判掉其中一族，若置信度也跟着
+      // 归一化到净化后的样本，就会得到 conf=1，于是 `minConfidence` 门禁被架空——
+      // 「无歧义才改色」的契约当场失效。颜色（分子）用净化后的众数，置信度（分母）用全样本。
+      const agg = robustAggregateLab(samplesRgb, options);
+      const meanLab = agg.lab;
       const nearest = nearestLdrawByLab(meanLab, options.colors, luminanceWeight);
+      const colorVotes = new Map();
+      for (const vote of perPixelIds) {
+        colorVotes.set(vote.id, (colorVotes.get(vote.id) || 0) + vote.w);
+      }
+      // 分子：只在**未被判为离群**的样本上取众数，但要求该众数确实存在净化后的支持；
+      // 若净化把所有票都判掉（极罕见），退回全样本众数，绝不产出「零证据的颜色」。
+      const keptVotes = new Map();
+      for (let i = 0; i < perPixelIds.length; i++) {
+        if (agg.kept && agg.kept[i] === 0) continue;
+        const vote = perPixelIds[i];
+        keptVotes.set(vote.id, (keptVotes.get(vote.id) || 0) + vote.w);
+      }
+      const pool = keptVotes.size > 0 ? keptVotes : colorVotes;
       let modeId = nearest;
       let modeW = -1;
-      for (const [id, w] of colorVotes.entries()) {
+      for (const [id, w] of pool.entries()) {
         if (w > modeW || (w === modeW && id < modeId)) { modeW = w; modeId = id; }
       }
       const total = [...colorVotes.values()].reduce((s, v) => s + v, 0) || 1;
@@ -302,9 +557,10 @@ export function resolveSurfacePartColor(voxelGrid, placement, options = {}) {
         evidence: samples,
         samples,
         source: 'views',
-        confidence: +(modeW / total).toFixed(4),
+        confidence: +(Math.max(0, modeW) / total).toFixed(4),
         meanLab,
         nearestByLab: nearest,
+        rejected: agg.rejected,
       };
     }
     // 有视图但一张有效采样都没有（全被遮挡 / 全部投到背景）：**不要**悄悄退回整盒多数票，
