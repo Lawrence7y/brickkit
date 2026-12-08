@@ -118,9 +118,9 @@
     },
     "scaleGate": {
       "path": "src/core/convert/scale-gate.js",
-      "blob": "5281fa39d0388a1fb604044e8b0b985fc3b4ab47",
+      "blob": "45ab0d4c3083206891a8071b764be314b46f81fc",
       "note": "evaluateScaleGate / evaluateScaleBundle（绝对尺度的 ±15% 与体积比 0.55 口径）",
-      "bytes": 10877
+      "bytes": 16511
     },
     "loader": {
       "path": "src/ldraw/loader.mjs",
@@ -412,8 +412,8 @@
   ],
   "expectationDigest": "4de1837c1ef456f27cfa5ff01da5643d6af93c22",
   "frozen": {
-    "at": "2026-12-06T14:45:59.820Z",
-    "reason": "P1-3: diagnoseConversion photoDir fail-closed & path boundary guard",
+    "at": "2026-12-08T01:58:13.904Z",
+    "reason": "Phase 6 Pkg B: scale-gate.js additive per-axis depth truncation diagnostics",
     "hashAlgorithm": "sha1-git-blob-lf-v1"
   }
 }
