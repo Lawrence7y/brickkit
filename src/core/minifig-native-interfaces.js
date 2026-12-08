@@ -183,7 +183,7 @@ export function parseDatLine(raw, lineNo) {
 }
 
 /**
- * 只读的官方镜像读取器：带缓存、记录 sha256 与解析顺序。
+ * 只读的官方镜像读取器：带缓存、记录行尾无关的文本 sha256 与解析顺序。
  *
  * 键是「解析后的站内 rel 小写」；引用、零件号与 rel 都走同一条 locate()，
  * 所以同一个文件无论从哪条引用进来都只读一次、只记一次 hash。
@@ -262,7 +262,7 @@ export function createLdrawReader({ root = REPO_ROOT, roots = DEFAULT_LDRAW_ROOT
       root: baseDirs.filter((d) => abs.startsWith(d + path.sep))
         .map((d) => path.relative(root, d).replace(/\\/g, '/'))
         .sort((a, b) => b.length - a.length)[0] || '',
-      sha256: createHash('sha256').update(fs.readFileSync(abs)).digest('hex'),
+      sha256: sha256Text(text),
       name: name ? name[1].trim() : '',
       text,
       lines,
@@ -1053,8 +1053,8 @@ export function measureChain(catalogOrParts, portsIn = null, hip = { id: 'hips',
  * 假报 `collision-cover-stale`，含人仔的整车（如 `examples/60239`）直接无法 validate。
  * 与 `src/core/assets-v1/index.js` 的 `normSha` 同口径。
  *
- * `.dat` 源不适用：它们由 `.gitattributes` 的 `-text` 钉死为仓库原字节，跨平台稳定，
- * 仍按原始字节计算（见 `createLdrawReader().sources()` 与下面的 `sourceChanged`）。
+ * 碰撞覆盖的 `.dat` 源同样按文本归一化，允许工作区与仓库 blob 使用不同的行尾。
+ * `catalog/ldraw/manifest.json` 的源文件完整性校验仍按原始字节进行。
  */
 export function sha256Text(bytes) {
   const text = Buffer.isBuffer(bytes) ? bytes.toString('utf8') : String(bytes);
@@ -1077,8 +1077,7 @@ function loadCollisionCovers() {
     const covers = JSON.parse(fs.readFileSync(path.join(HERE, 'minifig-collision-covers.json'), 'utf8'));
     const poseHash = sha256TextFile(path.join(HERE, 'part-pose.js'));
     const builderHash = sha256TextFile(path.join(HERE, '..', 'ldraw', 'part-pose.mjs'));
-    // `.dat` 碎片按原始字节比对：`.gitattributes` 用 `-text` 钉死其仓库字节，跨平台一致。
-    const sourceChanged = (covers.sourceHashes ?? []).some(s => createHash('sha256').update(fs.readFileSync(path.join(REPO_ROOT, s.path))).digest('hex') !== s.sha256);
+    const sourceChanged = (covers.sourceHashes ?? []).some(s => sha256TextFile(path.join(REPO_ROOT, s.path)) !== s.sha256);
     const loaderHash = sha256TextFile(path.join(HERE, '..', 'ldraw', 'loader.mjs'));
     const catalogHash = sha256TextFile(path.join(REPO_ROOT, 'catalog', 'parts.json'));
     if (covers.version !== 1 || covers.catalogSourceSha256 !== catalogHash || covers.sourceSha256 !== _cachedCavityHash || covers.poseSourceSha256 !== poseHash || covers.poseBuilderSourceSha256 !== builderHash || covers.meshLoaderSha256 !== loaderHash || sourceChanged) {

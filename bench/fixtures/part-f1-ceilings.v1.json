@@ -1,6 +1,6 @@
 {
   "schema": "brickkit-part-f1-ceilings/1",
-  "note": "可达上界夹具（Track B / B2.1）：由 tools/part-reach-ceiling.mjs 产出，是 Part F1 门禁与 eval-gt --ceilings 的唯一真源。上界高不代表已达标——它只说明「同一份产出体素理论上最多能对多少件」。",
+  "note": "可达上界夹具（Track B / B2.1）：由 tools/part-reach-ceiling.mjs 产出，是 Part F1 门禁与 eval-gt --ceilings 的唯一真源。上界高不代表已达标——它只说明「同一份产出体素理论上最多能对多少件」。Track B 复现先重建脚手架，核对零件与坐标后恢复原预测颜色，再复算上界。",
   "generatedAt": "2026-12-07T14:41:00.664Z",
   "algorithm": {
     "search": {
@@ -42,12 +42,21 @@
     "B2": "all"
   },
   "reproduce": [
-    "node cli/brickkit.mjs scaffold --photos examples/lantern.photos.gt.json --dir examples/lantern-photos-gt --dims 10x10x36 -o out/_trackb_baseline/gen-lantern.mjs",
-    "node out/_trackb_baseline/gen-lantern.mjs   # cottage / mecha 同理，见计划 §1 第 3 步",
-    "node tools/part-reach-ceiling.mjs --truth examples/lantern.reconstructed.v10.brick.json --occupancy out/_trackb_baseline/lantern.scaffold.brick.json --tier B1a --model lantern --out bench/fixtures/part-f1-ceilings.v1.json",
+    "node cli/brickkit.mjs scaffold --photos examples/lantern.photos.gt.json --dir examples/lantern-photos-gt --dims 10x10x36 -o out/_trackb_baseline/gen-lantern.mjs --model-out out/_trackb_baseline/lantern.scaffold.brick.json",
+    "node out/_trackb_baseline/gen-lantern.mjs",
+    "node tools/restore-trackb-scaffold-colors.mjs lantern out/_trackb_baseline/lantern.scaffold.brick.json",
+    "node tools/part-reach-ceiling.mjs --truth examples/lantern.reconstructed.v10.brick.json --occupancy out/_trackb_baseline/lantern.scaffold.brick.json --tier B1a --model lantern",
+    "node cli/brickkit.mjs scaffold --photos bench/fixtures/cottage.bench.photos.json --dir bench/fixtures/cottage-photos --dims 8x8x29 -o out/_trackb_baseline/gen-cottage.mjs --model-out out/_trackb_baseline/cottage.scaffold.brick.json",
+    "node out/_trackb_baseline/gen-cottage.mjs",
+    "node tools/restore-trackb-scaffold-colors.mjs cottage out/_trackb_baseline/cottage.scaffold.brick.json",
+    "node tools/part-reach-ceiling.mjs --truth examples/cottage.brick.json --occupancy out/_trackb_baseline/cottage.scaffold.brick.json --tier B1b --model cottage",
+    "node cli/brickkit.mjs scaffold --photos bench/fixtures/mecha.bench.photos.json --dir bench/fixtures/mecha-photos --dims 12x6x29 -o out/_trackb_baseline/gen-mecha.mjs --model-out out/_trackb_baseline/mecha.scaffold.brick.json",
+    "node out/_trackb_baseline/gen-mecha.mjs",
+    "node tools/restore-trackb-scaffold-colors.mjs mecha out/_trackb_baseline/mecha.scaffold.brick.json",
+    "node tools/part-reach-ceiling.mjs --truth examples/mecha.brick.json --occupancy out/_trackb_baseline/mecha.scaffold.brick.json --tier B2 --model mecha",
     "node cli/brickkit.mjs scaffold --photos bench/fixtures/60239.synthetic.photos.json --dir bench/fixtures/60239-synthetic-photos --part-accurate --dims 16x11x14 -o out/phase6-preds/gen-60239.pa.mjs --model-out out/phase6-preds/60239.pa.brick.json",
-    "node out/phase6-preds/gen-60239.pa.mjs   # 产出 out/phase6-preds/60239.pa.brick.json（91 件，独立于真值；跨度 16×11×14 与声明值逐轴一致）",
-    "node tools/part-reach-ceiling.mjs --truth examples/60239.brick.json --occupancy out/phase6-preds/60239.pa.brick.json --tier B2 --model 60239 --synthetic-control --out bench/fixtures/part-f1-ceilings.v1.json"
+    "node out/phase6-preds/gen-60239.pa.mjs",
+    "node tools/part-reach-ceiling.mjs --truth examples/60239.brick.json --occupancy out/phase6-preds/60239.pa.brick.json --tier B2 --model 60239 --synthetic-control"
   ],
   "models": {
     "60239": {
