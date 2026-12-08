@@ -11,8 +11,9 @@
  *      这类写法的危害不是风格问题：它让**一套具体模型的事实**决定通用算法行为，于是同一份
  *      代码对别的套装必然走错路；更糟的是它把「给某个模型特调」伪装成「通用能力」。
  *      改造后事实全部来自数据文件（`src/manual-v2/set-registry.json`、
- *      `src/core/minifig-cavity-boxes.json`），本文件用**静态扫描**把这条不变量钉死，
- *      任何人下次想加分支都会在这里转红。
+ *      `src/core/minifig-cavity-boxes.json`），本文件用**静态回归绊线（tripwire）**拦截
+ *      已知字面量/正则形式的套装条件分支（注：行级静态检查并非针对刻意混淆拼接的完备证明，
+ *      而是防止历史分支形态回流的第一道防线）。
  *   2. `bench/fixtures/part-f1-ceilings.v1.json` 的 60239 条目指向被 `.gitignore` 忽略的
  *      `out/` 产物，而它当时**并不在磁盘上**，复现命令又指向另一个目录。
  *      读者因此无法分辨「上界已验证」还是「上界是一串没人复算过的数字」。
@@ -412,4 +413,38 @@ test('夹具契约：validateCeilingFixture 能逐条报出失效形态（负例
   const rF = validateCeilingFixture(badSchema, { rootDir: ROOT, recompute: false, isIgnored: () => true });
   assert.equal(rF.ok, false);
   assert.ok(rF.errors.some((m) => m.includes('schema 必须是')), JSON.stringify(rF.errors));
+
+  // (g) Phase 7 审计 P1-A：recompute:true 下产物本地缺失必须 fail-closed（ceiling-unverified），
+  //     防止全新克隆里篡改上界数值却静默 ok:true；只有显式 allowUnverified:true 才降级为 warning。
+  const absentTamper = JSON.parse(JSON.stringify(base));
+  absentTamper.models.ok1.occupancy = 'out/_trackb_baseline/__absent__cottage.scaffold.brick.json';
+  absentTamper.models.ok1.occupancyStatus = 'regenerable-from-reproduce';
+  absentTamper.reproduce = ['node tools/part-reach-ceiling.mjs --truth examples/cottage.brick.json --occupancy out/_trackb_baseline/__absent__cottage.scaffold.brick.json --model ok1'];
+  absentTamper.models.ok1.partOnlyMax = 0.05;
+  const rG = validateCeilingFixture(absentTamper, { rootDir: ROOT, recompute: true, isIgnored: () => true });
+  assert.equal(rG.ok, false, '缺失产物且未开 allowUnverified 时必须 fail-closed');
+  assert.ok(rG.errors.some((m) => m.includes('ceiling-unverified')), JSON.stringify(rG.errors));
+  const rGAllow = validateCeilingFixture(absentTamper, { rootDir: ROOT, recompute: true, allowUnverified: true, isIgnored: () => true });
+  assert.equal(rGAllow.ok, true, '显式 allowUnverified:true 时才允许以 warning 放行');
+  assert.ok(rGAllow.warnings.some((m) => m.includes('ceiling-unverified')), JSON.stringify(rGAllow.warnings));
+
+  // (h) Phase 7 审计 P2-B：合成控制图条目的 provenance 诚实性标注不得被删除、改冒实拍或掏空说明
+  const synthBase = JSON.parse(JSON.stringify(base));
+  synthBase.models.ok1.occupancy = 'out/phase6-preds/60239.pa.brick.json';
+  synthBase.models.ok1.occupancyStatus = 'regenerable-from-reproduce';
+  synthBase.reproduce = [
+    'node cli/brickkit.mjs scaffold --photos bench/fixtures/60239.synthetic.photos.json --model-out out/phase6-preds/60239.pa.brick.json',
+    'node tools/part-reach-ceiling.mjs --truth examples/cottage.brick.json --occupancy out/phase6-preds/60239.pa.brick.json --model ok1',
+  ];
+  for (const mutate of [
+    (x) => { delete x.models.ok1.provenance; },
+    (x) => { x.models.ok1.provenance = { source: 'real-photo', note: 'fake' }; },
+    (x) => { x.models.ok1.provenance = { source: 'synthetic-control', note: '   ' }; },
+  ]) {
+    const t = JSON.parse(JSON.stringify(synthBase));
+    mutate(t);
+    const res = validateCeilingFixture(t, { rootDir: ROOT, recompute: false, isIgnored: () => true });
+    assert.equal(res.ok, false, '篡改合成控制图 provenance 必须 fail-closed');
+    assert.ok(res.errors.some((m) => m.includes('provenance')), JSON.stringify(res.errors));
+  }
 });
