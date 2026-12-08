@@ -42,6 +42,7 @@ import {
   mirrorOrbit,
   mirrorPlacement,
   placementKey,
+  regularizeVoxelSymmetry,
   symmetryAxes,
 } from './symmetry-tiler.js';
 
@@ -159,6 +160,8 @@ function tileCourse(mask, W, D, candidates, pattern, ctx = {}) {
   }
   const placements = [];
   const uncovered = [];
+  let symmetryGroups = 0;
+  let symmetryPlacements = 0;
   const avoidX = ctx.avoidXSeams || null;
   const avoidZ = ctx.avoidZSeams || null;
   const bom = ctx.bomBudget || null;
@@ -455,7 +458,14 @@ function tileCourse(mask, W, D, candidates, pattern, ctx = {}) {
       && (normal.part === first.part || normalPair === first.part);
     if (!sameShape) return null;
     const normalScore = scoreCandidate(normal, x, z);
-    return bestScore / best.length < normalScore - 1e-9 ? best : null;
+    // A mirror group is accepted whenever it is **no worse** than the plain greedy pick,
+    // not only when it is strictly better. With the strict `<` comparison the group had
+    // to beat the greedy candidate by a full scoring unit, which on the frozen benchmarks
+    // essentially never happened: measured `symmetryPlacements` was 0 on all six
+    // (model x plain/BOM) combinations even though 29/29 cottage courses and 29/29 mecha
+    // courses clear the `mirrorIoU >= 0.85` gate. Accepting ties lets the geometric
+    // symmetry evidence actually reach the placement stage.
+    return bestScore / best.length <= normalScore + 1e-9 ? best : null;
   };
 
   const pickAt = (x, z) => {
@@ -471,6 +481,8 @@ function tileCourse(mask, W, D, candidates, pattern, ctx = {}) {
   };
 
   const markGroup = (group) => {
+    symmetryGroups++;
+    symmetryPlacements += group.length;
     for (const item of group) markPlaced(item.cand, item.x, item.z);
   };
 
@@ -566,7 +578,7 @@ function tileCourse(mask, W, D, candidates, pattern, ctx = {}) {
     }
   }
 
-  return { placements, uncovered };
+  return { placements, uncovered, symmetryGroups, symmetryPlacements };
 }
 
 /** 缓存每个 (part, rot) 的顶部凸点占位格与无凸点占位格（来自真实目录几何 partConnectors）。 */
@@ -1629,10 +1641,34 @@ function fitOnce(voxelGrid, opts, cfg, shared) {
         };
       })()
       : { grid: voxelGrid, removedVoxels: 0, alreadyHollow: true, shellThickness: 0, before: voxelGrid.count(), after: voxelGrid.count(), rejectedCavities: [], cavityRejected: false });
+  // 体素级双边正则化（Phase 7 包 A）：只修补**壳层**上的 1 格雕刻抖动。
+  // 为什么不放在剥壳之前：实测三个冻结基准的**原始**雕刻体（未剥壳）本就高度双边对称
+  // （`xMirrorIoU` 0.66–1.00），退化恰恰发生在剥壳之后（逐层均值 0.54 → 0.44–0.53）。
+  // 在原始体上补镜像会让剥壳重新吃掉补出来的格（lantern 补 718 格后剥壳再挖 1480 格，
+  // 结果逐字回到未补版本），在壳层上补才有意义。
+  const regularized = regularizeVoxelSymmetry(shell.grid, {
+    symmetryRegularize: localOpts.symmetryRegularize !== false,
+    symmetryThreshold: localOpts.symmetryRegularizeThreshold,
+    cavities: cavityBoxes,
+    // 未剥壳的原始雕刻体：正则化只允许「补回雕刻削掉的格」，绝不允许发明原始体里
+    // 没有的外表面几何（否则会把实拍里本不存在的凸起补出来）。
+    hull: voxelGrid,
+  });
   // 填平壳层内 1 格噪点针孔（默认开）：避免被四邻包住的 1 格空洞把相邻砖切碎。
   const pinholes = cfg.fillPinholes === false || localOpts.fillPinholes === false
-    ? { grid: shell.grid, filled: 0 }
-    : fillPinholes(shell.grid, { maxIterations: localOpts.pinholeIterations });
+    ? { grid: regularized.grid, filled: 0 }
+    : fillPinholes(regularized.grid, { maxIterations: localOpts.pinholeIterations });
+  const regularization = {
+    changed: regularized.changed,
+    added: regularized.added,
+    removed: regularized.removed,
+    axes: regularized.axes,
+    axisStats: regularized.axisStats,
+    before: regularized.before,
+    after: regularized.after,
+    bypassed: regularized.bypassed,
+    rolledBack: regularized.rolledBack,
+  };
   // 显式空腔必须赢过针孔填充：1 格宽的门缝 / 竖格窗正好满足 `fillPinholes` 的判据。
   const cavityAfterPinholes = cavityBoxes.length
     ? carveCavities(pinholes.grid, cavityBoxes, { keepBottomPlates: localOpts.keepBottomPlates ?? 0 })
@@ -1995,6 +2031,8 @@ function fitOnce(voxelGrid, opts, cfg, shared) {
       kind,
       pattern,
       symmetry: layerSymmetry,
+      symmetryGroups: tiles.symmetryGroups || 0,
+      symmetryPlacements: tiles.symmetryPlacements || 0,
       partCount: tiles.placements.length,
       cellCount: cmCount,
       uncovered: tiles.uncovered.length,
@@ -2836,6 +2874,12 @@ function fitOnce(voxelGrid, opts, cfg, shared) {
   const targetSpan = { xStuds: X, zStuds: Z, yPlates: Y };
   const spanGate = evaluateScaleGate({ label: 'visual-hull-span', reconstructed: builtSpan, expected: targetSpan });
 
+  const symmetryActivation = courses.reduce((stats, course) => ({
+    courses: stats.courses + (course.symmetryGroups > 0 ? 1 : 0),
+    groups: stats.groups + (course.symmetryGroups || 0),
+    placements: stats.placements + (course.symmetryPlacements || 0),
+  }), { courses: 0, groups: 0, placements: 0 });
+
   return {
     parts: finalParts,
     courses,
@@ -2857,6 +2901,8 @@ function fitOnce(voxelGrid, opts, cfg, shared) {
     cavityBoxes,
     cavityRejections,
     gridSymmetry,
+    regularization,
+    symmetryActivation,
   };
 }
 
@@ -2877,6 +2923,11 @@ function fitOnce(voxelGrid, opts, cfg, shared) {
  * @param {object} [opts.observations]       ObservationSet v2（原始清单；由本模块编译成软先验）
  * @param {object} [opts.observationPriors]  已编译的软先验（`compileObservationPriors` 的产物）。
  *   两者都不给时，先验通道整体关闭，**既有行为逐位不变**。
+ * @param {boolean} [opts.symmetryRegularize=true] 壳层体素双边正则化开关。
+ *   `false` 时逐位回到未正则化的拟合结果（`stats.partAccurate.symmetryRegularization.bypassed === true`）。
+ *   正则化只修补剥壳引入的 1 格双边抖动，且被证据门槛 / 4 面凹坑门槛 / 原始雕刻体上限 /
+ *   连通分量守卫四道条件约束，详见 `symmetry-tiler.js` 的 `regularizeVoxelSymmetry`。
+ * @param {number} [opts.symmetryRegularizeThreshold=0.72] 启动正则化所需的全局镜像 IoU 门槛。
  * @returns {{parts:Array<object>, model:object, courses:Array<object>, stats:object}}
  */
 export function fitPartsAccurate(voxelGrid, opts = {}) {
@@ -3181,6 +3232,8 @@ export function fitPartsAccurate(voxelGrid, opts = {}) {
       // 而降级回朝上件的意图数——只报实测值，不拿它冒充「侧装已支持」。
       snot: best.snotStats,
       symmetry: best.gridSymmetry,
+      symmetryRegularization: best.regularization,
+      symmetryActivation: best.symmetryActivation,
       symmetryCourses: best.courses.filter((course) => course.symmetry).map((course) => ({
         course: course.course,
         y: course.y,
@@ -3188,6 +3241,8 @@ export function fitPartsAccurate(voxelGrid, opts = {}) {
         xMirrorIoU: course.symmetry.xMirrorIoU,
         zMirrorIoU: course.symmetry.zMirrorIoU,
         fourWayScore: course.symmetry.fourWayScore,
+        symmetryGroups: course.symmetryGroups || 0,
+        symmetryPlacements: course.symmetryPlacements || 0,
       })),
       snotUnresolved: best.snotStats?.unresolved ?? 0,
       audit: {
