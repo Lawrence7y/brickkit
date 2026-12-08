@@ -66,10 +66,24 @@
  *   · `--synthetic-control`（可选，等价 `--source synthetic-control` 的显式短旗标）。
  *   · `--reproduce "<cmd>"`（可选，可重复）：追加一条复现命令到夹具顶层 `reproduce[]`，并按字符串去重。
  *     缺省时 `reproduce` 与历史逐字相同——这条旗标只解决「新模型的上界怎么复算」不能只有口头说明的问题。
+ *   · `--check-fixture <path>`（可选，**只校验不写入**）：按 `validateCeilingFixture` 的契约检查一份既有
+ *     夹具并打印 JSON 结论，通过 exit 0、不通过 exit 1。它把「上界数字从哪来、还能不能复算出来」
+ *     从口头约定变成可执行门禁：
+ *       – 每个条目的 `truth` 必须在磁盘上存在（真值缺失就无从复算）；
+ *       – `reproduce[]` 每条都必须是非空、可照抄的 `node …` 命令；
+ *       – 每个条目必须有明确的 `occupancyStatus`：`present`（产物随仓库分发，缺失即错误）或
+ *         `regenerable-from-reproduce`（产物落在被 `.gitignore` 忽略的中间目录，缺失允许，但必须
+ *         有一条复现命令涉及它的目录）。缺字段时按「产物路径是否落在被忽略目录」唯一推导，
+ *         历史三条条目因此不必改动就能被检查。
+ *       – `occupancy` 在磁盘上存在时，重算 `computeReachCeiling` 必须与记录的数字逐字段一致
+ *         （改算法就要重跑夹具，不许只改表）。
+ *       – 任何复现命令若引用了本条目占据体的文件名，就必须引用**完全相同的路径**，防止
+ *         「夹具记 A 路径、复现命令写 B 路径」这种读者无从分辨的漂移。
  */
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { spawnSync } from 'node:child_process';
 import { partBoxes } from '../src/core/core.js';
 import { extractConnectionGraphs, loadDefaultCatalog } from './eval-gt.mjs';
 
@@ -464,10 +478,197 @@ export function buildReproduce(previous = null, additions = []) {
   return out;
 }
 
+/**
+ * 判定一个仓库相对路径是否落在「被版本控制忽略」的中间产物目录里。
+ *
+ * 用 `git check-ignore` 而不是硬编码 `out/` 前缀：忽略规则是仓库的属性，写死在代码里
+ * 会在 .gitignore 变更后静默失效，而这里的判据直接决定「产物缺失算不算错误」。
+ * git 不可用（无 git、非仓库、超时）时保守退回 false —— 于是缺失会被当成错误报出来，
+ * 而不是被当成「可再生成」放过。
+ */
+function isIgnoredTrackedPath(relPath, { rootDir = ROOT } = {}) {
+  const res = spawnSync('git', ['check-ignore', '-q', '--', relPath], { cwd: rootDir, stdio: 'ignore' });
+  return res.status === 0;
+}
+
+const CEILING_NUMERIC_KEYS = [
+  'gtParts', 'reach', 'reachColor', 'reachColorSurface', 'gtEdges', 'inducedEdges',
+  'partOnlyMax', 'partColorMax', 'partColorSurfaceMax', 'connMax',
+];
+
+/**
+ * 校验一份上界夹具的**可复现契约**（纯校验，零写入）。
+ *
+ * 检查项（每条都对应一种「读者会误以为上界已验证」的失效形态）：
+ *   1. `schema` 必须是本工具产出的版本；`models` 非空。
+ *   2. 每条条目的 `truth` 必须在磁盘上存在——真值不在就无从谈复算。
+ *   3. 每条条目的 `occupancyStatus` 必须是 `present` / `regenerable-from-reproduce` 之一；
+ *      缺省时按「产物路径是否落在被忽略目录」唯一推导（历史三条条目因此不必改）。
+ *   4. `present` 条目的 `occupancy` 必须在磁盘上存在，否则报错。
+ *   5. 顶层 `reproduce[]` 每条都必须是非空、形如 `node …` 的可照抄命令。
+ *   6. 若某条复现命令各自引用了本条目占据体的**文件名**，必须与 `occupancy` 逐字相同
+ *      （防止夹具与复现命令指向两个不同路径，读者无从分辨哪个是真的）。
+ *   7. `regenerable-from-reproduce` 条目必须至少有一条命令涉及它的产物目录——
+ *      「产物既不在磁盘上、也没有流水线能再生成它」是审计里那个静默失效的形态本身。
+ *   8. `occupancy` 存在时，用当前算法重算并与记录的数字逐字段比对；
+ *      任何不一致都报错——「改算法就要重跑夹具，不许只改表」。
+ *
+ * @param {object} fixture 已解析的夹具对象
+ * @param {object} [opts]
+ * @param {string} [opts.rootDir] 仓库根（默认本文件所在仓库）
+ * @param {boolean} [opts.recompute=true] 是否对存在的占据体重算上界（false 只做静态检查）
+ * @param {object|null} [opts.catalog] 复用目录（多次校验时避免重复量测人仔接口）
+ * @param {(rel:string)=>boolean} [opts.isIgnored] 忽略判定注入（测试用，默认走 git）
+ * @returns {{ ok:boolean, errors:string[], warnings:string[], models:object[] }}
+ */
+export function validateCeilingFixture(fixture, {
+  rootDir = ROOT,
+  recompute = true,
+  catalog = null,
+  isIgnored = null,
+} = {}) {
+  const errors = [];
+  const warnings = [];
+  const models = [];
+  const ignored = isIgnored || ((rel) => isIgnoredTrackedPath(rel, { rootDir }));
+
+  if (!fixture || typeof fixture !== 'object') {
+    return { ok: false, errors: ['夹具不是对象'], warnings, models };
+  }
+  if (fixture.schema !== PART_F1_CEILINGS_SCHEMA) {
+    errors.push(`schema 必须是 ${PART_F1_CEILINGS_SCHEMA}，收到 ${JSON.stringify(fixture.schema)}`);
+  }
+  const entries = fixture.models && typeof fixture.models === 'object' ? Object.entries(fixture.models) : [];
+  if (!entries.length) errors.push('夹具 models 为空：一份没有任何模型的上界夹具无法被门禁读取');
+
+  const reproduce = Array.isArray(fixture.reproduce) ? fixture.reproduce : [];
+  if (!reproduce.length) {
+    errors.push('夹具顶层 reproduce[] 为空：读者无法照抄复现命令，上界就成了不可复现的数字');
+  }
+  const badCmds = reproduce.filter((c) => typeof c !== 'string' || !c.trim() || !/^node\s/.test(c.trim()));
+  if (badCmds.length) {
+    errors.push(`reproduce[] 有 ${badCmds.length} 条不是可照抄的 node 命令：${JSON.stringify(badCmds.slice(0, 3))}`);
+  }
+
+  let sharedCatalog = catalog;
+  const getCatalog = () => {
+    if (!sharedCatalog) sharedCatalog = loadDefaultCatalog();
+    return sharedCatalog;
+  };
+
+  for (const [name, e] of entries) {
+    const report = { id: name, errors: [], warnings: [], occupancyStatus: null, recomputed: null };
+    const pushErr = (msg) => { report.errors.push(msg); errors.push(`${name}: ${msg}`); };
+    const pushWarn = (msg) => { report.warnings.push(msg); warnings.push(`${name}: ${msg}`); };
+
+    if (!e || typeof e !== 'object') { pushErr('条目不是对象'); models.push(report); continue; }
+
+    // 2) 真值必须存在
+    if (typeof e.truth !== 'string' || !e.truth.trim()) {
+      pushErr('缺少 truth 路径');
+    } else if (!fs.existsSync(path.resolve(rootDir, e.truth))) {
+      pushErr(`真值模型不存在：${e.truth}`);
+    }
+
+    // 3) occupancyStatus 必须显式，或按「路径是否被版本控制忽略」唯一推导
+    const occPath = typeof e.occupancy === 'string' ? e.occupancy.trim() : '';
+    const occExists = occPath ? fs.existsSync(path.resolve(rootDir, occPath)) : false;
+    const occDir = occPath ? path.posix.dirname(occPath.split(path.sep).join('/')) : '';
+    const occBase = occPath ? path.basename(occPath) : '';
+    const referencingCmds = occBase
+      ? reproduce.filter((c) => typeof c === 'string' && c.includes(occBase))
+      : [];
+    const pathAlignedCmds = occPath
+      ? reproduce.filter((c) => typeof c === 'string' && c.split(/\s+/).includes(occPath))
+      : [];
+    const pipelineCmds = occDir
+      ? reproduce.filter((c) => typeof c === 'string' && c.includes(`${occDir}/`))
+      : [];
+    const declared = e.occupancyStatus;
+    let status = declared;
+    if (status === undefined || status === null) {
+      // 推导口径只有一条：产物落在被忽略的目录里 ⇒ 它是可再生中间物；否则它必须随仓库分发。
+      // 这条推导刻意不依赖「有没有命令引用它」——把「有人写了命令」当成「产物可再生成」，
+      // 正是审计里那个「夹具静默指向不存在的 out/ 路径」的形态。
+      const ignoredPath = occPath ? ignored(occPath) : false;
+      status = ignoredPath ? 'regenerable-from-reproduce' : 'present';
+      pushWarn(`occupancyStatus 未显式声明，按「产物是否落在被忽略目录」推导为 ${status}`);
+    } else if (status !== 'present' && status !== 'regenerable-from-reproduce') {
+      pushErr(`occupancyStatus 只能是 present / regenerable-from-reproduce，收到 ${JSON.stringify(status)}`);
+      status = null;
+    }
+    report.occupancyStatus = status;
+
+    if (!occPath) {
+      pushErr('缺少 occupancy 路径（没有产物就无从复算，只能 available:false）');
+    } else if (status === 'present' && !occExists) {
+      pushErr(`occupancyStatus=present 但产物不在磁盘上：${occPath}`);
+    } else if (status === 'regenerable-from-reproduce') {
+      if (!pipelineCmds.length) {
+        pushErr(`occupancyStatus=regenerable-from-reproduce 但 reproduce[] 里没有任何命令涉及目录 ${occDir}/——产物既不在磁盘上，也没有一条流水线能再生成它`);
+      }
+      if (!occExists) {
+        pushWarn(`产物 ${occPath} 本地缺失，只能靠 reproduce[] 再生成；本次未重算上界`);
+      }
+    }
+
+    // 6) 指向同一件产物的命令必须用同一路径（防止夹具记 A、命令写 B）
+    if (occPath && referencingCmds.length && !pathAlignedCmds.length) {
+      pushErr(`reproduce[] 引用了占据体文件名 ${occBase}，但没有一条使用夹具记录的完整路径 ${occPath}（两份路径对不上，读者无从分辨哪个是真的）`);
+    }
+
+    // 7) 存在就重算，逐字段对账
+    if (recompute && occExists && typeof e.truth === 'string' && fs.existsSync(path.resolve(rootDir, e.truth))) {
+      try {
+        const r = computeReachCeiling({
+          truthPath: path.resolve(rootDir, e.truth),
+          occupancyPath: path.resolve(rootDir, occPath),
+          familyTier: e.tier || 'B2',
+          catalog: getCatalog(),
+          // provenance 只是诚实性标注，不影响数值；这里不传，避免把条目的标注混进比对。
+        });
+        report.recomputed = {
+          reach: r.reach,
+          reachColor: r.reachColor,
+          reachColorSurface: r.reachColorSurface,
+          gtEdges: r.gtEdges,
+          inducedEdges: r.inducedEdges,
+          partOnlyMax: r.partOnlyMax,
+          partColorMax: r.partColorMax,
+          partColorSurfaceMax: r.partColorSurfaceMax,
+          connMax: r.connMax,
+          shift: r.shift,
+          gtParts: r.gtParts,
+        };
+        if (r.available !== e.available) {
+          pushErr(`available 与复算不一致：夹具 ${JSON.stringify(e.available)} / 复算 ${JSON.stringify(r.available)}`);
+        }
+        for (const key of CEILING_NUMERIC_KEYS) {
+          if (e[key] === undefined) continue; // 历史条目可能没有旁挂诊断字段，缺失不算错
+          if (e[key] !== r[key]) {
+            pushErr(`${key} 与复算不一致：夹具 ${JSON.stringify(e[key])} / 复算 ${JSON.stringify(r[key])}（改算法就要重跑夹具，别只改表）`);
+          }
+        }
+        if (Array.isArray(e.shift)) {
+          if (e.shift.length !== r.shift.length || e.shift.some((v, i) => v !== r.shift[i])) {
+            pushErr(`shift 与复算不一致：夹具 ${JSON.stringify(e.shift)} / 复算 ${JSON.stringify(r.shift)}（平移不可复现）`);
+          }
+        }
+      } catch (err) {
+        pushErr(`重算上界失败：${err.message}`);
+      }
+    }
+
+    models.push(report);
+  }
+
+  return { ok: errors.length === 0, errors, warnings, models };
+}
+
 function parseArgs(argv) {
   const out = {
     truth: null, occupancy: null, tier: 'B2', model: null, out: null, pretty: false,
-    source: null, provenanceNote: null, reproduce: [],
+    source: null, provenanceNote: null, reproduce: [], checkFixture: null,
   };
   for (let i = 0; i < argv.length; i += 1) {
     const a = argv[i];
@@ -477,6 +678,7 @@ function parseArgs(argv) {
     else if (a === '--model') out.model = argv[++i];
     else if (a === '--out' || a === '-o') out.out = argv[++i];
     else if (a === '--pretty') out.pretty = true;
+    else if (a === '--check-fixture') out.checkFixture = argv[++i];
     // 诚实性标注（可选，向后兼容）：缺省不写 `provenance`，历史三条条目逐字不变。
     else if (a === '--source') out.source = argv[++i];
     else if (a === '--provenance-note') out.provenanceNote = argv[++i];
@@ -494,8 +696,27 @@ function parseArgs(argv) {
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const args = parseArgs(process.argv.slice(2));
+  // `--check-fixture` 是**只校验不写入**的独立模式：它不需要 --truth，也不会碰任何文件。
+  if (args.checkFixture) {
+    const fixturePath = path.resolve(args.checkFixture);
+    if (!fs.existsSync(fixturePath)) {
+      console.error(`找不到夹具：${args.checkFixture}`);
+      process.exit(1);
+    }
+    let parsed;
+    try {
+      parsed = JSON.parse(fs.readFileSync(fixturePath, 'utf8'));
+    } catch (err) {
+      console.error(`夹具不是合法 JSON：${args.checkFixture}\n  ${err.message}`);
+      process.exit(1);
+    }
+    const result = validateCeilingFixture(parsed, { rootDir: ROOT });
+    console.log(JSON.stringify({ ok: result.ok, fixture: toRel(fixturePath), ...result }, null, args.pretty ? 2 : 0));
+    process.exit(result.ok ? 0 : 1);
+  }
   if (!args.truth) {
-    console.error('用法: node tools/part-reach-ceiling.mjs --truth <truth.brick.json> --occupancy <produced.brick.json> --tier B1a [--model lantern] [--out fixture.json] [--source <tag> | --synthetic-control] [--provenance-note <text>] [--pretty]');
+    console.error('用法: node tools/part-reach-ceiling.mjs --truth <truth.brick.json> --occupancy <produced.brick.json> --tier B1a [--model lantern] [--out fixture.json] [--source <tag> | --synthetic-control] [--provenance-note <text>] [--pretty]\n'
+      + '      node tools/part-reach-ceiling.mjs --check-fixture <fixture.json> [--pretty]   # 只校验既有夹具的可复现契约');
     process.exit(2);
   }
   const model = args.model || defaultModelKey(args.truth);

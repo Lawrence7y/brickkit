@@ -156,13 +156,53 @@ export function createMcpServer({ rootDir = DEFAULT_ROOT, allowedRoots = [] } = 
     ext,
   };
   let _cavityCat = null;
+  /**
+   * 是否需要对目录套用人仔空腔标定（`applyMinifigCavityCalibration`）。
+   *
+   * 历史实现判的是 `m.meta.generator === 'scripts/gen-60239-manual-v3.mjs'`——把某一套模型的
+   * 生成脚本名当成能力开关，等于「只有这份模型能得到正确几何」。这里改成**能力/数据判定**：
+   *   1. 模型自带 `meta.minifigCavityCalibration` 显式声明（作者已知需要标定）；
+   *   2. 模型里真有人仔姿态实例（`pose` 非站姿）——姿态盒/姿态承榫孔只存在于标定后的目录；
+   *   3. 模型里真有「会被标定改写几何」的件号——件号集合从数据文件
+   *      `src/core/minifig-cavity-boxes.json` 的 `parts` 键现取，**不在代码里硬编码任何件号**。
+   * 三条任一成立即标定；否则用原目录（标定器本身有 180ms 量级的量测开销，不能无条件打开）。
+   */
+  const CAVITY_CALIBRATED_PART_IDS = (() => {
+    try {
+      // 用仓库自身的数据文件（随源码分发的受控材料），不用 rootDir：rootDir 是工作区，
+      // 标定件号集合是代码侧的几何事实，跟着代码走才不会在临时工作区里静默变空集。
+      const f = path.join(DEFAULT_ROOT, 'src/core/minifig-cavity-boxes.json');
+      if (!fs.existsSync(f)) return new Set();
+      return new Set(Object.keys(JSON.parse(fs.readFileSync(f, 'utf8')).parts || {}));
+    } catch {
+      return new Set();
+    }
+  })();
+  const hasNonStandingPose = (p) => {
+    const raw = p?.pose;
+    if (raw === undefined || raw === null) return false;
+    const name = typeof raw === 'object' ? raw.name : raw;
+    if (typeof name !== 'string' || !name.trim()) return typeof raw === 'object' ? true : false;
+    return !['stand-v1', 'default'].includes(name.trim());
+  };
+  const modelNeedsMinifigCavityCalibration = (m) => {
+    if (m?.meta?.minifigCavityCalibration) return true;
+    const parts = Array.isArray(m?.parts) ? m.parts : [];
+    return parts.some((p) => hasNonStandingPose(p) || CAVITY_CALIBRATED_PART_IDS.has(String(p?.part)));
+  };
   const catForModel = (m) => {
-    if (m?.meta?.minifigCavityCalibration || m?.meta?.generator === 'scripts/gen-60239-manual-v3.mjs') {
+    if (modelNeedsMinifigCavityCalibration(m)) {
       _cavityCat ||= { ...applyMinifigCavityCalibration(cat).catalog, curated, ext };
       return _cavityCat;
     }
     return cat;
   };
+  /** 供测试/诊断读取：本服务实例认定的「需标定件号集合」与判定结果（纯只读，不参与工具逻辑）。 */
+  const minifigCalibrationPolicy = (m) => ({
+    calibratedPartIds: [...CAVITY_CALIBRATED_PART_IDS],
+    needsCalibration: modelNeedsMinifigCavityCalibration(m),
+  });
+
   const ifacePath = path.join(ROOT, 'catalog/interfaces.json');
   const ifaceData = fs.existsSync(ifacePath) ? readJSON(ifacePath) : null;
   const doorReport = ifaceData ? (model, catalog) => doorInterfaceReport(model, catalog, ifaceData) : null;
@@ -2226,5 +2266,5 @@ export function createMcpServer({ rootDir = DEFAULT_ROOT, allowedRoots = [] } = 
     });
   }
 
-  return { tools: TOOLS, resources: RESOURCES, handleMessage, startStdio };
+  return { tools: TOOLS, resources: RESOURCES, handleMessage, startStdio, minifigCalibrationPolicy };
 }

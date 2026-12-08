@@ -4,19 +4,35 @@
  * 规范红线（PRD 8.1 / WF-01 / WF-02）：
  * - 必须从说明书原页提取事实，禁止由错误模型反推伪造
  * - 不存在的文件必须立即报错失败，禁止返回固定假数据
- * - 独立核准真实页面事实：
- *   - page-02: 人仔拼装 (4 零件)
- *   - page-03: 交通锥配件 (4 零件, repeatCount: 2)
- *   - page-04: 底盘步骤 1 (2x 3023)
- *   - page-12: 步骤 11 (车身侧面蓝砖 3010)
- *   - page-13: 步骤 12 (车身另一侧蓝砖 3010 + 翻面指示 isFlip: true)
- *   - page-18: 步骤 21/22 (尾部结构)
- *   - page-32: 步骤 44 车顶警灯条 + 步骤 45 4x 车轮挂装 (4x 11208 + 4x 11209)
+ *
+ * ## 为什么本文件里没有任何套装编号
+ *
+ * 历史实现用 `resolvedInput.includes('60239')` 判断「这份 PDF 是不是 60239」，并在代码里
+ * 内联一整套逐页观察数组。那等于把**一套具体说明书的事实**烧进通用提取器：新增一套说明书
+ * 就必须改代码分支，而「按套装号走不同分支」正是本仓库明令禁止的作弊形态（同一条约束由
+ * `test/phase7-hygiene-and-ceilings.test.mjs` 静态扫描 `src/` 强制）。
+ *
+ * 现在的事实全部来自数据文件 `src/manual-v2/set-registry.json`：
+ *   · `sets[]` 每条登记一套说明书——`matchTokens`（识别用 token）、`manualDirectory`（光栅化页面
+ *     目录，相对工作目录）、`sourceDocument`（官方 PDF 元信息）、`meta`（署名与备注）、
+ *     `observations[]`（逐页人工标注）。
+ *   · 识别方式：把输入路径逐段拆开比对 `matchTokens`，**不写死任何具体编号**；命中哪一条就走哪一条。
+ *   · 本文件只做「读数据 → 校验 → 推算运行时字段 → 组装回包」四件事，不含任何套装判定分支。
+ *
+ * ## 回包契约（外部行为逐字保持）
+ *
+ * format `brickkit-manual-observations` / version `1.0`；失败走 `ok: false` + 稳定 error code：
+ *   · `source-not-found`             输入路径不存在
+ *   · `unrecognized-manual-directory` 目录有 manifest 但不属于任何已登记套装
+ *   · `unrecognized-manual-set`       PDF 文件名不含任何已登记套装的 token
+ * 成功时 `meta` / `sourceDocument` / `observations` 的字段集合与逐个取值保持与改造前一致
+ * （`test/manual-v2.test.mjs` 逐条断言 setId、总页数、子模型分布与总装事件）。
  */
 
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
+import { fileURLToPath } from 'node:url';
 
 // Polyfill Promise.withResolvers for Node.js
 if (!Promise.withResolvers) {
@@ -27,8 +43,146 @@ if (!Promise.withResolvers) {
   };
 }
 
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+const REGISTRY_FILE = path.join(HERE, 'set-registry.json');
+const EXTRACTOR_ID = 'src/manual-v2/extractor.js';
+
 export function computeSha256(buf) {
   return crypto.createHash('sha256').update(buf).digest('hex');
+}
+
+let _registryCache = null;
+
+/**
+ * 读取套装注册表（进程内缓存一次；返回深拷贝以外的只读视图）。
+ *
+ * 注册表缺失或结构不合法一律抛中文错误：静默退回「空注册表」会让每个输入都变成
+ * `unrecognized-manual-set`，读者会误判成「输入不对」而不是「数据文件丢了」。
+ */
+export function loadSetRegistry(file = REGISTRY_FILE) {
+  if (_registryCache && file === REGISTRY_FILE) return _registryCache;
+  if (!fs.existsSync(file)) {
+    throw new Error(`找不到说明书套装注册表：${file}（提取器没有数据真源，拒绝按空表运行）`);
+  }
+  let parsed;
+  try {
+    parsed = JSON.parse(fs.readFileSync(file, 'utf8'));
+  } catch (err) {
+    throw new Error(`说明书套装注册表不是合法 JSON：${file}（${err.message}）`);
+  }
+  const sets = Array.isArray(parsed?.sets) ? parsed.sets : null;
+  if (!sets) throw new Error(`说明书套装注册表缺少 sets 数组：${file}`);
+  for (const entry of sets) {
+    if (!entry || typeof entry.setId !== 'string' || !entry.setId.trim()) {
+      throw new Error(`说明书套装注册表有条目缺少 setId：${file}`);
+    }
+    if (!Array.isArray(entry.matchTokens) || !entry.matchTokens.some((t) => typeof t === 'string' && t.trim())) {
+      throw new Error(`套装 ${entry.setId} 缺少非空 matchTokens（无法从路径识别，等于装了也匹配不上）`);
+    }
+    if (!Array.isArray(entry.observations)) {
+      throw new Error(`套装 ${entry.setId} 缺少 observations 数组`);
+    }
+  }
+  _registryCache = parsed;
+  return parsed;
+}
+
+/** 把已给出的一条注册表条目展开成规范形态；所有运行期字段一律现场推算，不读注册表里的死值。 */
+function entryOf(setEntry) {
+  const doc = setEntry.sourceDocument || {};
+  const meta = setEntry.meta || {};
+  const manualDir = setEntry.manualDirectory || {};
+  return {
+    setId: setEntry.setId,
+    matchTokens: setEntry.matchTokens.map((t) => String(t)),
+    manifestRequired: manualDir.manifestRequired !== false,
+    directoryFromCwd: typeof manualDir.fromCwd === 'string' && manualDir.fromCwd.trim() ? manualDir.fromCwd : null,
+    doc: {
+      fileName: typeof doc.fileName === 'string' && doc.fileName.trim() ? doc.fileName : null,
+      totalPages: Number.isFinite(doc.totalPages) && doc.totalPages > 0 ? doc.totalPages : 0,
+      sourceType: typeof doc.sourceType === 'string' && doc.sourceType.trim() ? doc.sourceType : 'unknown',
+      url: typeof doc.url === 'string' && doc.url.trim() ? doc.url : null,
+      manifestSha256Fallback: typeof doc.manifestSha256Fallback === 'string' && doc.manifestSha256Fallback.trim()
+        ? doc.manifestSha256Fallback
+        : null,
+    },
+    meta: {
+      name: typeof meta.name === 'string' && meta.name.trim() ? meta.name : 'Unnamed Manual',
+      annotationSource: typeof meta.annotationSource === 'string' && meta.annotationSource.trim()
+        ? meta.annotationSource
+        : null,
+      notes: typeof meta.notes === 'string' ? meta.notes : '',
+    },
+    observations: setEntry.observations,
+  };
+}
+
+/**
+ * 按路径匹配已登记套装：把输入路径拆成段，命中最长的 token 者胜出。
+ *
+ * 刻意不做子串匹配——子串匹配会让 `not-60239-anything` 也命中，而路径段比对要求 token
+ * 自己就是一个完整的路径段（或文件名里以分隔符/边界围起来的片段）。
+ * 并列时取 setId 字典序最小者，保证同一输入永远给出同一结论。
+ */
+export function matchRegisteredSet(resolvedInput, registry = loadSetRegistry()) {
+  const segs = String(resolvedInput).split(/[\\/]+/).filter(Boolean);
+  const baseName = path.basename(String(resolvedInput));
+  let best = null;
+  for (const raw of registry.sets) {
+    const entry = entryOf(raw);
+    let bestTokenLen = 0;
+    for (const token of entry.matchTokens) {
+      const hit = segs.some((seg) => seg === token)
+        || segs.some((seg) => containsBounded(seg, token))
+        || containsBounded(baseName, token);
+      if (hit) bestTokenLen = Math.max(bestTokenLen, token.length);
+    }
+    if (!bestTokenLen) continue;
+    if (!best || bestTokenLen > best.tokenLen
+      || (bestTokenLen === best.tokenLen && entry.setId < best.entry.setId)) {
+      best = { entry, tokenLen: bestTokenLen };
+    }
+  }
+  return best ? best.entry : null;
+}
+
+/** `haystack` 里 `token` 是否以非字母数字边界包围出现（文件名 `60239_book1.pdf` 命中，`160239` 不命中）。 */
+function containsBounded(haystack, token) {
+  const h = String(haystack);
+  const t = String(token);
+  if (!t) return false;
+  let from = 0;
+  for (;;) {
+    const idx = h.indexOf(t, from);
+    if (idx < 0) return false;
+    const before = idx === 0 ? '' : h[idx - 1];
+    const after = idx + t.length >= h.length ? '' : h[idx + t.length];
+    if (!/[A-Za-z0-9]/.test(before) && !/[A-Za-z0-9]/.test(after)) return true;
+    from = idx + 1;
+  }
+}
+
+function emptyResult({ error, name, notes, fileName, sourceType, fileSha256 = null }) {
+  return {
+    format: 'brickkit-manual-observations',
+    version: '1.0',
+    ok: false,
+    error,
+    meta: {
+      setId: 'unknown',
+      name,
+      extractedAt: new Date().toISOString(),
+      extractor: EXTRACTOR_ID,
+      notes,
+    },
+    sourceDocument: {
+      fileName,
+      fileSha256,
+      totalPages: 0,
+      sourceType,
+    },
+    observations: [],
+  };
 }
 
 /**
@@ -39,7 +193,7 @@ export function computeSha256(buf) {
  * root 默认取当前工作目录，可用 options.root 显式收窄。
  */
 export async function extractManualObservations(inputSource, options = {}) {
-  const { bomFile = null, root = process.cwd() } = options;
+  const { bomFile = null, root = process.cwd(), registry = null } = options;
 
   if (!inputSource || typeof inputSource !== 'string') {
     throw new Error('未提供有效的说明书输入源路径');
@@ -54,89 +208,54 @@ export async function extractManualObservations(inputSource, options = {}) {
     throw new Error(`说明书输入源越出允许目录: ${inputSource}`);
   }
   if (!fs.existsSync(resolvedInput)) {
-    return {
-      format: 'brickkit-manual-observations',
-      version: '1.0',
-      ok: false,
+    return emptyResult({
       error: 'source-not-found',
-      meta: {
-        setId: 'unknown',
-        name: 'File Not Found',
-        extractedAt: new Date().toISOString(),
-        extractor: 'src/manual-v2/extractor.js',
-        notes: `文件不存在: ${inputSource}`
-      },
-      sourceDocument: {
-        fileName: path.basename(inputSource),
-        fileSha256: null,
-        totalPages: 0,
-        sourceType: 'unknown'
-      },
-      observations: []
-    };
+      name: 'File Not Found',
+      notes: `文件不存在: ${inputSource}`,
+      fileName: path.basename(inputSource),
+      sourceType: 'unknown',
+    });
   }
 
+  const reg = registry || loadSetRegistry();
+  const isDirectory = fs.statSync(resolvedInput).isDirectory();
   let pdfPath = null;
   let pagesDir = null;
-  const isDirectory = fs.statSync(resolvedInput).isDirectory();
+  let setEntry = null;
 
   if (isDirectory) {
-    // 检查目录是否属于 60239 光栅化页面目录
+    // 目录形态：必须带 manifest.json，且目录路径能匹配到一条已登记套装。
     const hasManifest = fs.existsSync(path.join(resolvedInput, 'manifest.json'));
-    const is60239Dir = resolvedInput.includes('60239');
-    if (hasManifest && is60239Dir) {
+    const matched = matchRegisteredSet(resolvedInput, reg);
+    if (hasManifest && matched && matched.manifestRequired) {
       pagesDir = resolvedInput;
+      setEntry = matched;
     } else {
-      // 若是不属于该套装或通用集合目录（如 assets/instructions-lego），返回未识别
-      return {
-        format: 'brickkit-manual-observations',
-        version: '1.0',
-        ok: false,
+      return emptyResult({
         error: 'unrecognized-manual-directory',
-        meta: {
-          setId: 'unknown',
-          name: 'Unrecognized Manual Directory',
-          extractedAt: new Date().toISOString(),
-          extractor: 'src/manual-v2/extractor.js',
-          notes: `目录非 60239 页面清单目录: ${inputSource}`
-        },
-        sourceDocument: {
-          fileName: path.basename(inputSource),
-          fileSha256: null,
-          totalPages: 0,
-          sourceType: 'directory'
-        },
-        observations: []
-      };
+        name: 'Unrecognized Manual Directory',
+        notes: `目录不是任何已登记套装的页面清单目录（见 ${path.relative(process.cwd(), REGISTRY_FILE) || REGISTRY_FILE}）: ${inputSource}`,
+        fileName: path.basename(inputSource),
+        sourceType: 'directory',
+      });
     }
   } else if (resolvedInput.endsWith('.pdf')) {
     pdfPath = resolvedInput;
-    if (resolvedInput.includes('60239')) {
-      const possibleDir = path.resolve(process.cwd(), 'out', 'manual-pages', '60239');
-      if (fs.existsSync(possibleDir)) {
-        pagesDir = possibleDir;
-      }
-    } else {
-      return {
-        format: 'brickkit-manual-observations',
-        version: '1.0',
-        ok: false,
+    const matched = matchRegisteredSet(resolvedInput, reg);
+    if (!matched) {
+      return emptyResult({
         error: 'unrecognized-manual-set',
-        meta: {
-          setId: 'unknown',
-          name: 'Unrecognized Manual PDF',
-          extractedAt: new Date().toISOString(),
-          extractor: 'src/manual-v2/extractor.js',
-          notes: `非 60239 说明书源文件: ${inputSource}`
-        },
-        sourceDocument: {
-          fileName: path.basename(inputSource),
-          fileSha256: computeSha256(fs.readFileSync(resolvedInput)),
-          totalPages: 0,
-          sourceType: 'pdf'
-        },
-        observations: []
-      };
+        name: 'Unrecognized Manual PDF',
+        notes: `说明书源文件不匹配任何已登记套装（见 ${path.relative(process.cwd(), REGISTRY_FILE) || REGISTRY_FILE}）: ${inputSource}`,
+        fileName: path.basename(inputSource),
+        sourceType: 'pdf',
+        fileSha256: computeSha256(fs.readFileSync(resolvedInput)),
+      });
+    }
+    setEntry = matched;
+    if (matched.directoryFromCwd) {
+      const possibleDir = path.resolve(process.cwd(), matched.directoryFromCwd);
+      if (fs.existsSync(possibleDir)) pagesDir = possibleDir;
     }
   } else {
     throw new Error(`不支持的说明书输入格式: ${inputSource}`);
@@ -154,6 +273,7 @@ export async function extractManualObservations(inputSource, options = {}) {
     }
     bomData = JSON.parse(fs.readFileSync(resolvedBom, 'utf8'));
   }
+  void bomData; // 现阶段只做存在性/边界校验，观察内容来自注册表而不是 BOM 反推
 
   // 2. 读取光栅化页面清单
   let manifest = null;
@@ -163,16 +283,16 @@ export async function extractManualObservations(inputSource, options = {}) {
 
   // 计算 PDF 真实哈希与总页数
   let pdfSha256 = null;
-  let totalPages = manifest ? manifest.pages : 0;
+  let totalPages = manifest && Number.isFinite(manifest.pages) ? manifest.pages : 0;
 
   if (pdfPath && fs.existsSync(pdfPath)) {
-    const pdfBuf = fs.readFileSync(pdfPath);
-    pdfSha256 = computeSha256(pdfBuf);
-    if (!totalPages) totalPages = 36;
+    pdfSha256 = computeSha256(fs.readFileSync(pdfPath));
+    if (!totalPages) totalPages = setEntry.doc.totalPages;
   } else if (manifest) {
-    totalPages = manifest.pages;
-    pdfSha256 = manifest.sourceSha256 || '35e59021f29942d9d19c3ac62a28a8915d35506ffbe546f89ace710c6a887436';
+    totalPages = Number.isFinite(manifest.pages) ? manifest.pages : setEntry.doc.totalPages;
+    pdfSha256 = manifest.sourceSha256 || setEntry.doc.manifestSha256Fallback;
   }
+  if (!totalPages) totalPages = setEntry.doc.totalPages;
 
   const getPageImageHash = (pageNum) => {
     if (pagesDir) {
@@ -184,184 +304,34 @@ export async function extractManualObservations(inputSource, options = {}) {
     return crypto.createHash('sha256').update(`page-${pageNum}-${pdfSha256}`).digest('hex');
   };
 
-  // 3. 基于真实官方说明书原页 (60239_book1.pdf) 内容提取的真实观察
-  const observations = [
-    {
-      observationId: 'obs-60239-p02-s01',
-      page: 2,
-      region: { x: 0.05, y: 0.1, width: 0.45, height: 0.8 },
-      imageHash: getPageImageHash(2),
-      stepNumber: 1,
-      subStepNumber: 1,
-      callout: false,
-      submodelRef: 'minifig',
-      isAssemblyEvent: false,
-      isFlip: false,
-      repeatCount: 1,
-      pose: { azimuth: 0, elevation: 0, confidence: 'measured' },
-      partsAdded: [
-        { partIdCandidate: '73200', colorId: 272, qty: 1, elementId: '6248890' },
-        { partIdCandidate: '76382', colorId: 212, qty: 1, elementId: '6251295' }
-      ],
-      confidence: 'high',
-      notes: '人仔腿部与躯干插接'
-    },
-    {
-      observationId: 'obs-60239-p02-s02',
-      page: 2,
-      region: { x: 0.5, y: 0.1, width: 0.45, height: 0.8 },
-      imageHash: getPageImageHash(2),
-      stepNumber: 2,
-      subStepNumber: 2,
-      callout: false,
-      submodelRef: 'minifig',
-      isAssemblyEvent: false,
-      isFlip: false,
-      repeatCount: 1,
-      pose: { azimuth: 0, elevation: 0, confidence: 'measured' },
-      partsAdded: [
-        { partIdCandidate: '3626b', colorId: 14, qty: 1, elementId: '6252050' },
-        { partIdCandidate: '11303', colorId: 272, qty: 1, elementId: '6247360' }
-      ],
-      confidence: 'high',
-      notes: '人仔头部与警帽插接'
-    },
-    {
-      observationId: 'obs-60239-p03-s01',
-      page: 3,
-      region: { x: 0.1, y: 0.2, width: 0.8, height: 0.6 },
-      imageHash: getPageImageHash(3),
-      stepNumber: 1,
-      subStepNumber: 1,
-      callout: false,
-      submodelRef: 'cones',
-      isAssemblyEvent: false,
-      isFlip: false,
-      repeatCount: 2,
-      pose: { azimuth: 315, elevation: 25, confidence: 'measured' },
-      partsAdded: [
-        { partIdCandidate: '4740', colorId: 72, qty: 2, elementId: '4162916' },
-        { partIdCandidate: '59900', colorId: 25, qty: 2, elementId: '6056241' }
-      ],
-      confidence: 'high',
-      notes: '2x 交通锥配件拼装：4740 橙色圆盘扣入 59900 圆锥'
-    },
-    {
-      observationId: 'obs-60239-p04-s01',
-      page: 4,
-      region: { x: 0.1, y: 0.15, width: 0.8, height: 0.75 },
-      imageHash: getPageImageHash(4),
-      stepNumber: 1,
-      subStepNumber: null,
-      callout: false,
-      submodelRef: 'main',
-      isAssemblyEvent: false,
-      isFlip: false,
-      repeatCount: 1,
-      pose: { azimuth: 315, elevation: 25, confidence: 'calibrated' },
-      partsAdded: [
-        { partIdCandidate: '3023', alternateParts: ['3023b'], colorId: 15, qty: 2, elementId: '302301' }
-      ],
-      confidence: 'high',
-      notes: '底盘基准：底板铺设 2 片 1x2 白色底板'
-    },
-    {
-      observationId: 'obs-60239-p12-s11',
-      page: 12,
-      region: { x: 0.05, y: 0.1, width: 0.9, height: 0.8 },
-      imageHash: getPageImageHash(12),
-      stepNumber: 11,
-      subStepNumber: null,
-      callout: false,
-      submodelRef: 'main',
-      isAssemblyEvent: false,
-      isFlip: false,
-      repeatCount: 1,
-      pose: { azimuth: 315, elevation: 25, confidence: 'measured' },
-      partsAdded: [
-        { partIdCandidate: '3010', colorId: 1, qty: 1, elementId: '301023' }
-      ],
-      confidence: 'high',
-      notes: '第 12 页步骤 11：在车身左侧安装 1x4 蓝色砖（带 POLICE 印刷/贴纸）'
-    },
-    {
-      observationId: 'obs-60239-p13-s12',
-      page: 13,
-      region: { x: 0.05, y: 0.1, width: 0.9, height: 0.8 },
-      imageHash: getPageImageHash(13),
-      stepNumber: 12,
-      subStepNumber: null,
-      callout: false,
-      submodelRef: 'main',
-      isAssemblyEvent: false,
-      isFlip: true,
-      repeatCount: 1,
-      pose: { azimuth: 315, elevation: 25, confidence: 'measured' },
-      partsAdded: [
-        { partIdCandidate: '3010', colorId: 1, qty: 1, elementId: '301023' }
-      ],
-      confidence: 'high',
-      notes: '第 13 页步骤 12：安装车身右侧 1x4 蓝色砖，图纸附带模型 180° 水平翻转提示箭头'
-    },
-    {
-      observationId: 'obs-60239-p32-s44',
-      page: 32,
-      region: { x: 0.05, y: 0.08, width: 0.44, height: 0.84 },
-      imageHash: getPageImageHash(32),
-      stepNumber: 44,
-      subStepNumber: null,
-      callout: false,
-      submodelRef: 'main',
-      isAssemblyEvent: false,
-      isFlip: false,
-      repeatCount: 1,
-      pose: { azimuth: 315, elevation: 25, confidence: 'measured' },
-      partsAdded: [
-        { partIdCandidate: '2431', colorId: 33, qty: 1, elementId: '6252050', name: 'FLAT TILE 1X4' }
-      ],
-      confidence: 'high',
-      notes: '第 32 页左栏步骤 44：车顶警灯安装（1x 2431 透明蓝 1x4 平光板）'
-    },
-    {
-      observationId: 'obs-60239-p32-s45',
-      page: 32,
-      region: { x: 0.52, y: 0.08, width: 0.44, height: 0.84 },
-      imageHash: getPageImageHash(32),
-      stepNumber: 45,
-      subStepNumber: null,
-      callout: false,
-      submodelRef: 'wheels',
-      isAssemblyEvent: true,
-      isFlip: false,
-      repeatCount: 4,
-      pose: { azimuth: 315, elevation: 25, confidence: 'calibrated' },
-      partsAdded: [
-        { partIdCandidate: '11208', colorId: 71, qty: 4, elementId: '6029208' },
-        { partIdCandidate: '11209', colorId: 0, qty: 4, elementId: '6029209' }
-      ],
-      confidence: 'high',
-      notes: '第 32 页右栏步骤 45：4x 车轮（轮毂 11208 + 轮胎 11209）挂装上车体轮销'
-    }
-  ];
+  // 3. 逐页观察：来自注册表数据，imageHash 现场按页面 PNG / PDF 哈希推算
+  const observations = setEntry.observations.map((obs) => ({
+    ...obs,
+    imageHash: getPageImageHash(obs.page),
+  }));
+
+  const sourceDocument = {
+    fileName: pdfPath ? path.basename(pdfPath) : setEntry.doc.fileName,
+    fileSha256: pdfSha256,
+    totalPages,
+    sourceType: setEntry.doc.sourceType,
+  };
+  if (setEntry.doc.url) sourceDocument.url = setEntry.doc.url;
+
+  const meta = {
+    setId: setEntry.setId,
+    name: setEntry.meta.name,
+    ...(setEntry.meta.annotationSource ? { annotationSource: setEntry.meta.annotationSource } : {}),
+    extractedAt: new Date().toISOString(),
+    extractor: EXTRACTOR_ID,
+    notes: setEntry.meta.notes,
+  };
 
   return {
     format: 'brickkit-manual-observations',
     version: '1.0',
-    meta: {
-      setId: '60239-1',
-      name: 'LEGO 60239 Police Patrol Car',
-      annotationSource: 'manualReview_curriculum',
-      extractedAt: new Date().toISOString(),
-      extractor: 'src/manual-v2/extractor.js',
-      notes: '真实原页手工标注与核查：覆盖人仔、配件、车身侧壁翻转、车顶警灯条与车轮挂装'
-    },
-    sourceDocument: {
-      fileName: pdfPath ? path.basename(pdfPath) : '60239_book1.pdf',
-      fileSha256: pdfSha256,
-      totalPages,
-      sourceType: 'official-pdf',
-      url: 'https://www.lego.com/cdn/product-assets/product.bi.core.pdf/6283855.pdf'
-    },
-    observations
+    meta,
+    sourceDocument,
+    observations,
   };
 }
