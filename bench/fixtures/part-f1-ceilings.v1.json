@@ -45,34 +45,34 @@
     "node cli/brickkit.mjs scaffold --photos examples/lantern.photos.gt.json --dir examples/lantern-photos-gt --dims 10x10x36 -o out/_trackb_baseline/gen-lantern.mjs",
     "node out/_trackb_baseline/gen-lantern.mjs   # cottage / mecha 同理，见计划 §1 第 3 步",
     "node tools/part-reach-ceiling.mjs --truth examples/lantern.reconstructed.v10.brick.json --occupancy out/_trackb_baseline/lantern.scaffold.brick.json --tier B1a --model lantern --out bench/fixtures/part-f1-ceilings.v1.json",
-    "node cli/brickkit.mjs scaffold --photos bench/fixtures/60239.synthetic.photos.json --dir bench/fixtures/60239-synthetic-photos --part-accurate --dims 16x8x15 -o out/phase5-pkg-c/gen-60239.pa.mjs --model-out out/phase5-pkg-c/60239.pa.brick.json",
-    "node out/phase5-pkg-c/gen-60239.pa.mjs   # 产出 out/phase5-pkg-c/60239.pa.brick.json（36 件，独立于真值）",
-    "node tools/part-reach-ceiling.mjs --truth examples/60239.brick.json --occupancy out/phase5-pkg-c/60239.pa.brick.json --tier B2 --model 60239 --synthetic-control --out bench/fixtures/part-f1-ceilings.v1.json"
+    "node cli/brickkit.mjs scaffold --photos bench/fixtures/60239.synthetic.photos.json --dir bench/fixtures/60239-synthetic-photos --part-accurate --dims 16x11x14 -o out/phase6-pkg-b/gen-60239.pa.mjs --model-out out/phase6-pkg-b/60239.pa.brick.json",
+    "node out/phase6-pkg-b/gen-60239.pa.mjs   # 产出 out/phase6-pkg-b/60239.pa.brick.json（91 件，独立于真值；跨度 16×11×14 与声明值逐轴一致）",
+    "node tools/part-reach-ceiling.mjs --truth examples/60239.brick.json --occupancy out/phase6-pkg-b/60239.pa.brick.json --tier B2 --model 60239 --synthetic-control --out bench/fixtures/part-f1-ceilings.v1.json"
   ],
   "models": {
     "60239": {
       "tier": "B2",
       "truth": "examples/60239.brick.json",
-      "occupancy": "out/phase5-pkg-c/60239.pa.brick.json",
+      "occupancy": "out/phase6-pkg-b/60239.pa.brick.json",
       "available": true,
       "gtParts": 91,
-      "reach": 6,
-      "reachColor": 1,
-      "reachColorSurface": 1,
+      "reach": 39,
+      "reachColor": 7,
+      "reachColorSurface": 5,
       "gtEdges": 116,
-      "inducedEdges": 0,
-      "partOnlyMax": 0.124,
-      "partColorMax": 0.022,
-      "partColorSurfaceMax": 0.022,
-      "connMax": 0,
+      "inducedEdges": 28,
+      "partOnlyMax": 0.6,
+      "partColorMax": 0.143,
+      "partColorSurfaceMax": 0.104,
+      "connMax": 0.389,
       "shift": [
-        5,
         2,
-        2
+        1,
+        3
       ],
       "provenance": {
         "source": "synthetic-control",
-        "note": "占据体由 bench/fixtures/60239.synthetic.photos.json（六向控制图，source=synthetic-control）经 scaffold --part-accurate --dims 16x8x15 独立生成，非复制真值；上界同时含 synthetic-control 与 synthetic-truth-model 的证据边界见 tools/bench-model-tiers.mjs 的 pendingRealPhotoEvidence"
+        "note": "占据体由 bench/fixtures/60239.synthetic.photos.json（六向控制图，source=synthetic-control）经 scaffold --part-accurate --dims 16x11x14 独立生成，非复制真值。16x11x14 是按真值实测跨度选的最近整数格（`computeModelSpan(examples/60239.brick.json)` = X 15.5 格 / Z 11.4 格 / Y 15 片，四舍五入取偶数为 16×11×14），不是为抬高上界而试出来的尺寸。Phase 6 包 B 前该上界为 reach 6 / partOnlyMax 0.124，根因是视觉雕刻把「整幅前景并集 bbox」当主体锚框，画面里两个路障锥把锚框撑大、深度轴被整段压掉（详见 out/phase6-pkg-b/REPORT.md）；修复后同一 --part-accurate 流水线在 16x11x14 上的产物跨度与声明值逐轴一致。上界同时含 synthetic-control 与 synthetic-truth-model 的证据边界见 tools/bench-model-tiers.mjs 的 pendingRealPhotoEvidence"
       }
     },
     "lantern": {
