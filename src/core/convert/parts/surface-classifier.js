@@ -88,83 +88,137 @@ function inBox(box, x, y, z) {
   return true;
 }
 
+const INWARD_DIRECTIONS = [
+  { dx: 0, dz: -1, rot: 0 },
+  { dx: 1, dz: 0, rot: 90 },
+  { dx: 0, dz: 1, rot: 180 },
+  { dx: -1, dz: 0, rot: 270 },
+];
+
 /**
- * 找出沿 Y 轴重复、横截面稳定的细柱。
- *
- * 纯占据体素没有真实圆弧信息，因此这里只接受连续至少三片、每一层局部
- * 横截面积不超过 2×2 且不连接到大块实体的柱段。这个证据足以把 1×1 / 2×2
- * 圆砖柱与普通实心墙区分开，同时不会改变默认分类器的保守行为。
+ * 找出沿 Y 轴重复的独立细柱段。逐片检查面连通的水平截面：底座、端盖
+ * 和中间平台只终止当前游程。旁边隔着空隙的另一根细柱不计入截面。
  */
-function detectRoundColumnCells(g, X, Y, Z, opts = {}) {
+function detectRoundColumnRuns(g, X, Y, Z, opts, { matchEnds = false } = {}) {
   const minRun = Math.max(3, Math.round(Number(opts.roundColumnMinRun) || 3));
-  const maxArea = Math.max(1, Math.round(Number(opts.roundColumnMaxArea) || 4));
-  const result = new Set();
-  const index = (x, y, z) => `${x},${y},${z}`;
-  const localCrossSection = (x, y, z) => {
-    let count = 0;
-    let minX = X, maxX = -1, minZ = Z, maxZ = -1;
-    for (let dz = -2; dz <= 2; dz++) {
-      for (let dx = -2; dx <= 2; dx++) {
-        if (!g(x + dx, y, z + dz)) continue;
-        count++;
-        minX = Math.min(minX, x + dx);
-        maxX = Math.max(maxX, x + dx);
-        minZ = Math.min(minZ, z + dz);
-        maxZ = Math.max(maxZ, z + dz);
+  const maxArea = Math.min(4, Math.max(1, Math.round(Number(opts.roundColumnMaxArea) || 4)));
+  const cells = new Set();
+  const runs = [];
+  const isNarrow = (x, y, z) => {
+    const section = [{ x, z }];
+    let minX = x, maxX = x, minZ = z, maxZ = z;
+    for (const p of section) {
+      for (const { dx, dz } of INWARD_DIRECTIONS) {
+        const nx = p.x + dx, nz = p.z + dz;
+        if (!g(nx, y, nz) || section.some((q) => q.x === nx && q.z === nz)) continue;
+        minX = Math.min(minX, nx); maxX = Math.max(maxX, nx);
+        minZ = Math.min(minZ, nz); maxZ = Math.max(maxZ, nz);
+        if (section.length === maxArea || maxX - minX > 1 || maxZ - minZ > 1) return false;
+        section.push({ x: nx, z: nz });
       }
     }
-    const width = maxX >= minX ? maxX - minX + 1 : 0;
-    const depth = maxZ >= minZ ? maxZ - minZ + 1 : 0;
-    return { count, width, depth };
+    return true;
   };
 
   for (let z = 0; z < Z; z++) {
     for (let x = 0; x < X; x++) {
       let y = 0;
       while (y < Y) {
-        if (!g(x, y, z)) { y++; continue; }
         const y0 = y;
-        while (y < Y && g(x, y, z)) y++;
-        const y1 = y;
-        if (y1 - y0 < minRun) continue;
-        let stable = true;
-        for (let py = y0; py < y1; py++) {
-          const cross = localCrossSection(x, py, z);
-          if (!(cross.count <= maxArea && cross.width <= 2 && cross.depth <= 2)) {
-            stable = false;
-            break;
+        while (y < Y && g(x, y, z) && isNarrow(x, y, z)) y++;
+        if (y - y0 >= minRun) {
+          runs.push({ x, z, y0, y1: y, h: y - y0 });
+          // 单侧贴着大实体的短截面也可能只是方形突起。拟合分类保留该几何诊断，
+          // 但只在两端都独立或都接到平台时主动选择圆柱类别。
+          if (!matchEnds || g(x, y0 - 1, z) === g(x, y, z)) {
+            for (let py = y0; py < y; py++) cells.add(`${x},${py},${z}`);
           }
         }
-        if (!stable) continue;
-        for (let py = y0; py < y1; py++) result.add(index(x, py, z));
+        y++;
       }
     }
   }
-  return result;
+  runs.sort((a, b) => a.y0 - b.y0 || a.z - b.z || a.x - b.x);
+  return { cells, runs };
 }
 
-/**
- * 找出一层中连续重复的细柱横截面，供课程和拟合器使用。
- * 返回值只包含诊断信息，不暴露任何模型名或件号。
- */
+/** 按相同高度区间和水平面邻接把格列归并成独立细柱。 */
+function groupPillars(runs) {
+  const key = (x, z, { y0, y1 }) => `${x},${z},${y0},${y1}`;
+  const pending = new Map(runs.map((run) => [key(run.x, run.z, run), run]));
+  const pillars = [];
+  for (const run of runs) {
+    if (!pending.delete(key(run.x, run.z, run))) continue;
+    const footprint = [{ x: run.x, z: run.z }];
+    for (const p of footprint) {
+      for (const { dx, dz } of INWARD_DIRECTIONS) {
+        const x = p.x + dx, z = p.z + dz;
+        if (pending.delete(key(x, z, run))) footprint.push({ x, z });
+      }
+    }
+    pillars.push({ y0: run.y0, y1: run.y1, h: run.h, footprint });
+  }
+  return pillars;
+}
+
+/** 返回细柱的格、逐格列游程，以及按稳定截面归并的柱段诊断。 */
 export function detectRoundColumns(grid, opts = {}) {
   const { X, Y, Z } = gridDims(grid);
   const g = (x, y, z) => (x < 0 || x >= X || y < 0 || y >= Y || z < 0 || z >= Z)
     ? 0
     : (grid.data[(y * Z + z) * X + x] ? 1 : 0);
-  const cells = detectRoundColumnCells(g, X, Y, Z, opts);
-  const runs = [];
-  const seen = new Set();
-  for (const key of cells) {
-    if (seen.has(key)) continue;
-    const [x, y, z] = key.split(',').map(Number);
-    let y1 = y;
-    while (cells.has(`${x},${y1 + 1},${z}`)) y1++;
-    for (let py = y; py <= y1; py++) seen.add(`${x},${py},${z}`);
-    runs.push({ x, z, y0: y, y1: y1 + 1, h: y1 - y + 1 });
+  const { cells, runs } = detectRoundColumnRuns(g, X, Y, Z, opts);
+  return { cells, runs, pillars: groupPillars(runs) };
+}
+
+/** 从共高反向斜坡寻找 1～2 格宽的对称屋脊。axis 是屋脊延伸方向。 */
+function findRoofRidges(g, slopes) {
+  const ridges = new Map();
+  for (const { x, y, z, direction, reach } of slopes.values()) {
+    const { dx, dz, rot } = direction;
+    if (dx < 0 || dz < 0) continue;
+    const rx = x + dx * reach, rz = z + dz * reach;
+    let ry = y + 2;
+    while (g(rx, ry + 1, rz)) ry++;
+    if (g(rx - dx, ry, rz - dz)) continue;
+    let width = 1;
+    if (g(rx + dx, ry, rz + dz)) {
+      if (g(rx + dx, ry + 1, rz + dz) || g(rx + 2 * dx, ry, rz + 2 * dz)) continue;
+      width++;
+    }
+    const span = 2 * reach + width - 1;
+    const opposite = slopes.get(`${x + dx * span},${y},${z + dz * span}`);
+    if (opposite?.direction.rot !== (rot + 180) % 360 || opposite.reach !== reach) continue;
+    const axis = dx ? 'z' : 'x';
+    ridges.set(`${rx},${ry},${rz},${axis}`, { x: rx, y: ry, z: rz, axis, width });
   }
-  runs.sort((a, b) => a.y0 - b.y0 || a.z - b.z || a.x - b.x);
-  return { cells, runs };
+  return [...ridges.values()];
+}
+
+/** 以同一屋脊两侧共高、反向的坡格验证低一阶的斜坡。 */
+function roofSlopeSections(slopes, ridges) {
+  const sections = new Map();
+  for (const ridge of ridges) {
+    const key = ridge.axis === 'x' ? `x,${ridge.x}` : `z,${ridge.z}`;
+    if (!sections.has(key)) sections.set(key, []);
+    sections.get(key).push(ridge);
+  }
+  const supported = new Set();
+  for (const [key, { x, y, z, direction, reach }] of slopes) {
+    const { dx, dz, rot } = direction;
+    const ridgesInSection = sections.get(dx ? `z,${z}` : `x,${x}`) || [];
+    for (const ridge of ridgesInSection) {
+      const offset = dx ? ridge.x - x : ridge.z - z;
+      const span = 2 * offset + ridge.width - 1;
+      if (ridge.y <= y || span * (dx || dz) <= 0) continue;
+      const opposite = slopes.get(`${x + Math.abs(dx) * span},${y},${z + Math.abs(dz) * span}`);
+      if (opposite?.direction.rot === (rot + 180) % 360 && opposite.reach === reach) {
+        supported.add(key);
+        break;
+      }
+    }
+  }
+  return supported;
 }
 
 
@@ -220,8 +274,8 @@ export function clipHintBoxToGrid(box, dims) {
  *   `rot`/`facing` 给出时同时覆盖几何判据的朝向。
  * @returns {{cells:Array<{x:number,y:number,z:number,kind:string,rot:number}>,
  *   histogram:Record<string,number>, columns:Map<string,string>, hintHits:Record<string,number>,
- *   roundColumns:Array<object>,
- *   hintWarnings:Array<object>}}
+ *   roundColumns:Array<object>, ridges:Array<{x:number,y:number,z:number,axis:'x'|'z',width:number}>,
+ *   slopeRuns:Array<{x:number,z:number,y0:number,y1:number,rot:number}>, hintWarnings:Array<object>}}
  */
 export function classifySurfaceCells(grid, opts = {}) {
   const { X, Y, Z } = gridDims(grid);
@@ -254,11 +308,11 @@ export function classifySurfaceCells(grid, opts = {}) {
   const g = (x, y, z) => (x < 0 || x >= X || y < 0 || y >= Y || z < 0 || z >= Z)
     ? 0
     : (grid.data[(y * Z + z) * X + x] ? 1 : 0);
-  const roundColumnCells = roundColumns ? detectRoundColumnCells(g, X, Y, Z, opts) : new Set();
+  const round = roundColumns ? detectRoundColumnRuns(g, X, Y, Z, opts, { matchEnds: true }) : { cells: new Set(), runs: [] };
+  const slopes = new Map();
 
   const cells = [];
-  const histogram = {};
-  for (const k of SURFACE_KINDS) histogram[k] = 0;
+  const histogram = Object.fromEntries(SURFACE_KINDS.map((kind) => [kind, 0]));
   const columns = new Map();
 
   for (let y = 0; y < Y; y++) {
@@ -277,7 +331,7 @@ export function classifySurfaceCells(grid, opts = {}) {
         let kind = 'box';
         let rot = 0;
 
-        if (roundColumnCells.has(`${x},${y},${z}`)) {
+        if (round.cells.has(`${x},${y},${z}`)) {
           kind = 'round';
         } else if (!up && !dn) {
           // 竖直孤立：1 片厚
@@ -300,63 +354,73 @@ export function classifySurfaceCells(grid, opts = {}) {
         if (kind === 'box' && !up) {
           // 上方空：看内侧是否更高 —— 斜面 / 台阶判据。
           // `d` 指向「内侧」；外侧一格必须是空的（否则这一格不是外轮廓）。
-          const dirs = [
-            { dx: 0, dz: -1, rot: 0 },
-            { dx: 1, dz: 0, rot: 90 },
-            { dx: 0, dz: 1, rot: 180 },
-            { dx: -1, dz: 0, rot: 270 },
-          ];
-          for (const d of dirs) {
-            if (g(x - d.dx, y, z - d.dz)) continue;          // 外侧还有料 → 不是这个方向的轮廓
-            // 向内找第一格「本层有料、且上方也有料」的邻格（1~3 格内）。
-            // 只找「本层有料」的第一格会漏掉 2 格宽的台阶（它的内沿在第 2 格）。
-            let k = 0;
-            for (let s = 1; s <= 3; s++) {
-              const ix = x + d.dx * s, iz = z + d.dz * s;
-              if (g(ix, y, iz) && g(ix, y + 1, iz)) { k = s; break; }
+          for (const direction of INWARD_DIRECTIONS) {
+            const { dx, dz } = direction;
+            if (g(x - dx, y, z - dz)) continue;
+            // 向内找上方仍有料的一格，保留现有顶面分类。中途有空隙则只保留顶面提示。
+            let reach = 0;
+            let continuous = true;
+            for (let span = 1; span <= 3; span++) {
+              const ix = x + dx * span, iz = z + dz * span;
+              if (!g(ix, y, iz)) continuous = false;
+              else if (g(ix, y + 1, iz)) { reach = span; break; }
             }
-            if (k === 0) continue;
-            const ix = x + d.dx * k, iz = z + d.dz * k;
-            if (g(ix, y + 2, iz)) {
-              // 内侧高、外侧低 → 线性斜面（外侧顶片必须是空的）
-              if (!g(x, y + 2, z)) { kind = 'slope'; rot = d.rot; }
-            } else {
+            if (!reach) continue;
+            const ix = x + dx * reach, iz = z + dz * reach;
+            if (!g(ix, y + 2, iz)) {
               kind = 'step';
-              rot = d.rot;
+            } else if (!g(x, y + 2, z)) {
+              kind = 'slope';
+              if (continuous) slopes.set(`${x},${y},${z}`, { x, y, z, direction, reach });
             }
+            if (kind !== 'box') rot = direction.rot;
             break;
           }
           if (kind === 'box' && tileHint) kind = 'tile';
         }
-
-        // 显式提示覆盖几何判据（多条重叠时按 confidence 升序应用 → 最终生效的是权重最高的那条）。
-        for (const h of hints) {
-          if (!inBox(h.box, x, y, z)) continue;
-          kind = h.kind;
-          if (h.rot !== null) rot = h.rot;
-          hintHits[h.kind] = (hintHits[h.kind] || 0) + 1;
-        }
-
         cells.push({ x, y, z, kind, rot });
-        histogram[kind] = (histogram[kind] || 0) + 1;
-        columns.set(`${x},${y},${z}`, kind);
       }
     }
   }
 
-  const roundColumnRuns = [];
-  const seenRound = new Set();
-  for (const key of roundColumnCells) {
-    if (seenRound.has(key)) continue;
-    const [x, y, z] = key.split(',').map(Number);
-    let y1 = y;
-    while (roundColumnCells.has(`${x},${y1 + 1},${z}`)) y1++;
-    for (let py = y; py <= y1; py++) seenRound.add(`${x},${py},${z}`);
-    roundColumnRuns.push({ x, z, y0: y, y1: y1 + 1, h: y1 - y + 1 });
+  const ridges = findRoofRidges(g, slopes);
+  const roofSlopes = roofSlopeSections(slopes, ridges);
+  const inheritedSlopes = new Map();
+  const slopeRuns = [];
+  for (const [key, { x, y, z, direction: { dx, dz, rot }, reach }] of slopes) {
+    let y0 = y;
+    while (y0 > y - 2) {
+      const py = y0 - 1;
+      if (!g(x, py, z) || g(x - dx, py, z - dz)) break;
+      let span = 1;
+      while (span <= reach && g(x + dx * span, py, z + dz * span)) span++;
+      if (span <= reach) break;
+      y0 = py;
+      // 单侧台阶可由整砖错缝形成，保留其游程证据；双坡汇聚时才用它覆盖下层格。
+      if (roofSlopes.has(key)) inheritedSlopes.set(`${x},${py},${z}`, rot);
+    }
+    slopeRuns.push({ x, z, y0, y1: y + 1, rot });
   }
-  roundColumnRuns.sort((a, b) => a.y0 - b.y0 || a.z - b.z || a.x - b.x);
 
-  return { cells, histogram, columns, hintHits, hintWarnings, roundColumns: roundColumnRuns };
+  for (const cell of cells) {
+    const { x, y, z } = cell;
+    const key = `${x},${y},${z}`;
+    if (cell.kind === 'box' && inheritedSlopes.has(key)) {
+      cell.kind = 'slope';
+      cell.rot = inheritedSlopes.get(key);
+    }
+    // 显式提示仍覆盖几何分类及朝向。
+    for (const h of hints) {
+      if (!inBox(h.box, x, y, z)) continue;
+      cell.kind = h.kind;
+      if (h.rot !== null) cell.rot = h.rot;
+      hintHits[h.kind] = (hintHits[h.kind] || 0) + 1;
+    }
+    histogram[cell.kind]++;
+    columns.set(key, cell.kind);
+  }
+
+  return { cells, histogram, columns, hintHits, hintWarnings, roundColumns: round.runs, ridges, slopeRuns };
 }
 
 /**
