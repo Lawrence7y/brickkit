@@ -316,22 +316,48 @@ const modelScene = createModelScene({
   scene, root, ldrawGeom: LDRAW, geomOn: LDRAW_ON, enableShadows: !SHOT, reduceMotion, onDirty: requestRender,
   onStepChange: () => { if (!inOuterGoStep) syncStepChanged(); },
 });
-const showcaseMotion = createShowcaseMotion({ root, triGrid, onDirty: requestRender });
+const showcaseMotion = createShowcaseMotion({
+  root,
+  triGrid,
+  getCameraBasis: () => {
+    const d = camera.position.clone().sub(controls.target);
+    d.y = 0;
+    const len = Math.hypot(d.x, d.z);
+    const toUser = len > 1e-5 ? { x: d.x / len, y: 0, z: d.z / len } : { x: 0, y: 0, z: 1 };
+    return { toUser, screenRight: { x: toUser.z, y: 0, z: -toUser.x }, up: { x: 0, y: 1, z: 0 } };
+  },
+  onAlignFrontView: (frontAz) => {
+    if (!SHOT && !userMoved.v && !params.has('az') && !params.has('el') && Number.isFinite(frontAz)) {
+      setView(frontAz, 22, 1, false);
+    }
+  },
+  onDirty: requestRender,
+});
 
-let lastDisplayActivityAt = typeof performance !== 'undefined' ? performance.now() : 0;
-function markDisplayActivity() {
-  lastDisplayActivityAt = typeof performance !== 'undefined' ? performance.now() : 0;
+function markDisplayActivity(ev) {
+  const now = typeof performance !== 'undefined' ? performance.now() : 0;
+  showcaseMotion?.markActivity?.(now);
+  if (ev && ev.type === 'keydown' && ['Shift', 'Control', 'Alt', 'Meta'].includes(ev.key)) return;
+  if (ev && (ev.type === 'pointerdown' || ev.type === 'wheel' || ev.type === 'keydown')) {
+    if (ev.target?.closest?.('#btn-motion, #btn-motion-mute')) return;
+    if (showcaseMotion?.getState?.().running) { showcaseMotion.interrupt(); syncMotionBtn(); }
+  }
 }
 function syncCutawayBtn() {
   const btn = $('#btn-cutaway');
   if (btn) btn.setAttribute('aria-pressed', modelScene.S.cutaway ? 'true' : 'false');
 }
 function syncMotionBtn() {
+  const st = showcaseMotion?.getState?.() || {};
   const btn = $('#btn-motion');
-  const on = Boolean(showcaseMotion?.getState?.().active);
   if (btn) {
-    btn.setAttribute('aria-pressed', on ? 'true' : 'false');
-    btn.textContent = on ? '停止行驶' : '行驶';
+    btn.setAttribute('aria-pressed', st.running ? 'true' : 'false');
+    btn.textContent = st.running ? '停止' : '演示';
+  }
+  const mBtn = $('#btn-motion-mute');
+  if (mBtn) {
+    mBtn.setAttribute('aria-pressed', st.muted ? 'true' : 'false');
+    mBtn.textContent = st.muted ? '静音' : '自动';
   }
 }
 
@@ -841,6 +867,8 @@ controls.addEventListener('start', () => {
   userMoved.v = true;
   activeViewRoll = 0;
   camAnim.t = 1;
+  markDisplayActivity();
+  if (showcaseMotion?.getState?.().running) { showcaseMotion.interrupt(); syncMotionBtn(); }
   /**
    * 用户在**展示态**主动动了视角：标记为「不要恢复旧机位」。
    * 这样「返回搭建」不会把他刚调好的角度突然拉回去（规范 §7）。
@@ -3889,7 +3917,7 @@ function resetExplodeToZero({ targetBarMode } = {}) {
   syncBottomBarMode(targetBarMode);
 }
 $('#step-range').addEventListener('input', (e) => { togglePlay(false); goStep(+e.target.value, false); });
-$('#btn-reset').addEventListener('click', () => { userMoved.v = false; setView(...VIEW, 1, true); });
+$('#btn-reset').addEventListener('click', () => { showcaseMotion?.stop?.({ immediate: true }); syncMotionBtn(); userMoved.v = false; setView(...VIEW, 1, true); });
 $('#btn-explode-reset')?.addEventListener('click', () => {
   markDisplayActivity();
   resetExplodeToZero({ targetBarMode: 'explode' });
@@ -4021,19 +4049,22 @@ $('#btn-cutaway')?.addEventListener('click', () => {
 $('#btn-motion')?.addEventListener('click', () => {
   markDisplayActivity();
   if (!showcaseMotion) return;
-  if (showcaseMotion.getState().active) {
+  if (showcaseMotion.getState().running) {
     showcaseMotion.stop();
   } else {
     if (modelScene.S.stepIdx !== modelScene.S.steps.length - 1) goStep(modelScene.S.steps.length - 1, false);
-    if (modelScene.S.explode.target > 0) {
-      resetExplodeToZero({ targetBarMode: 'step' });
-    } else {
-      syncBottomBarMode('step');
-    }
-    showcaseMotion.start();
+    if (modelScene.S.explode.target > 0) resetExplodeToZero({ targetBarMode: 'step' });
+    else syncBottomBarMode('step');
+    showcaseMotion.replay();
   }
   syncMotionBtn();
   requestRender();
+});
+$('#btn-motion-mute')?.addEventListener('click', () => {
+  markDisplayActivity();
+  if (!showcaseMotion) return;
+  showcaseMotion.setMuted(!showcaseMotion.getState().muted);
+  syncMotionBtn();
 });
 $('#btn-panel-toggle')?.addEventListener('click', () => {
   markDisplayActivity();
@@ -5199,6 +5230,10 @@ const bootReady = (async () => {
   renderGate = false;
   requestRender();
   setBootStatus('');
+  if (!SHOT && !reduceMotion() && document.body.dataset.view === 'display' && display.mode === '3d') {
+    showcaseMotion?.playEntrance?.();
+    syncMotionBtn();
+  }
   /**
    * 模型就绪：解除"依赖模型的操作"的门控。
    * 注意顺序——先让闸门打开并渲染一帧，再宣告 ready；否则用户可能在第一帧还没画出来时
@@ -5502,20 +5537,19 @@ renderer.setAnimationLoop((t) => {
   if (renderGate && !SHOT) return;
   modelScene.frameUpdate(dt);
   if (lightingRig?.update(dt, { reduceMotion: reduceMotion() })) requestRender();
-  if (!SHOT && !reduceMotion()
+  const canAutoShowcase = !SHOT && !reduceMotion()
     && document.body.dataset.view === 'display'
     && display.mode === '3d'
     && modelScene.S.explode.target === 0
     && !modelScene.S.playing
-    && !showcaseMotion?.getState?.().active
-    && showcaseMotion?.getState?.().mode !== 'none'
-    && (performance.now() - lastDisplayActivityAt) >= 12000) {
-    if (modelScene.S.stepIdx === modelScene.S.steps.length - 1) {
-      showcaseMotion.start();
-      syncMotionBtn();
-    }
+    && modelScene.S.stepIdx === modelScene.S.steps.length - 1;
+  if (showcaseMotion?.shouldTriggerIdle?.(performance.now(), canAutoShowcase)) {
+    showcaseMotion.playIdleCue();
+    syncMotionBtn();
   }
-  if (showcaseMotion?.update(dt, { reduceMotion: reduceMotion() })) requestRender();
+  const wasShowcaseRunning = Boolean(showcaseMotion?.getState?.().running);
+  if (showcaseMotion?.update(dt, { reduceMotion: reduceMotion(), nowMs: performance.now() })) requestRender();
+  if (wasShowcaseRunning && !showcaseMotion?.getState?.().running) syncMotionBtn();
   // 三向网格按相机方向弱化正对视线的那面墙；同时把相机位置喂进去驱动「远端淡出」
   // （v3 全屏舞台要求网格铺满视口且自然消隐，不能露出几何边缘）。
   triGrid.setTarget(controls.target);
@@ -5755,9 +5789,13 @@ window.brickkit = {
   },
   getCutaway: () => Boolean(modelScene.S.cutaway),
   motion: {
-    start: () => { const r = showcaseMotion?.start?.(); syncMotionBtn(); requestRender(); return Boolean(r); },
+    start: (opts) => { const r = showcaseMotion?.start?.(opts); syncMotionBtn(); requestRender(); return Boolean(r); },
+    replay: (opts) => { const r = showcaseMotion?.replay?.(opts); syncMotionBtn(); requestRender(); return Boolean(r); },
+    playIdleCue: (opts) => { const r = showcaseMotion?.playIdleCue?.(opts); syncMotionBtn(); requestRender(); return Boolean(r); },
+    interrupt: () => { showcaseMotion?.interrupt?.(); syncMotionBtn(); requestRender(); return false; },
     stop: (opts) => { showcaseMotion?.stop?.(opts); syncMotionBtn(); requestRender(); return false; },
     toggle: () => { const r = showcaseMotion?.toggle?.(); syncMotionBtn(); requestRender(); return Boolean(r); },
+    setMuted: (flag) => { const r = showcaseMotion?.setMuted?.(flag); syncMotionBtn(); return Boolean(r); },
     getState: () => showcaseMotion?.getState?.() || null,
   },
   goStep, setView, setMode, setDisplayMode, pickPart, cameraSnapshot, select: selectInScene,

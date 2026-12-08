@@ -1927,6 +1927,7 @@ body[data-ui=v3] #display-bar .db-right .db-sep{
 @media (min-width:768px){
   body[data-ui=v3]:has(#book:not([hidden])) #btn-cutaway,
   body[data-ui=v3]:has(#book:not([hidden])) #btn-motion,
+  body[data-ui=v3]:has(#book:not([hidden])) #btn-motion-mute,
   body[data-ui=v3]:has(#book:not([hidden])) #btn-light-focus,
   body[data-ui=v3]:has(#book:not([hidden])) #btn-panel-toggle,
   body[data-ui=v3]:has(#book:not([hidden])) #display-bar .db-right .db-sep{
@@ -1938,6 +1939,7 @@ body[data-ui=v3] #display-bar .db-right .db-sep{
 @media (max-width:767px){
   body[data-ui=v3]:has(#book:not([hidden])) #btn-cutaway,
   body[data-ui=v3]:has(#book:not([hidden])) #btn-motion,
+  body[data-ui=v3]:has(#book:not([hidden])) #btn-motion-mute,
   body[data-ui=v3]:has(#book:not([hidden])) #btn-light-focus,
   body[data-ui=v3]:has(#book:not([hidden])) #btn-panel-toggle{display:none !important}
 }
@@ -2089,7 +2091,9 @@ body[data-ui=v3] #mechs button[aria-pressed="true"]:hover:not([disabled]){
   color:#fff;
 }
 body[data-ui=v3] #btn-motion[aria-pressed="true"],
-body[data-ui=v3] #btn-motion[aria-pressed="true"]:hover:not([disabled]){
+body[data-ui=v3] #btn-motion[aria-pressed="true"]:hover:not([disabled]),
+body[data-ui=v3] #btn-motion-mute[aria-pressed="true"],
+body[data-ui=v3] #btn-motion-mute[aria-pressed="true"]:hover:not([disabled]){
   background:var(--v3-accent, #9C573B);
   border-color:var(--v3-accent, #9C573B);
   color:#fff;
