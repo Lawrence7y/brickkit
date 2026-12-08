@@ -376,6 +376,7 @@ test('夹具契约：validateCeilingFixture 能逐条报出失效形态（负例
 
   // (b) occupancyStatus=present 但产物不在
   const presentMissing = JSON.parse(JSON.stringify(base));
+  presentMissing.models.ok1.occupancy = 'out/__nonexistent__/cottage.scaffold.brick.json';
   presentMissing.models.ok1.occupancyStatus = 'present';
   const rB = validateCeilingFixture(presentMissing, { rootDir: ROOT, recompute: false, isIgnored: () => true });
   assert.equal(rB.ok, false);
