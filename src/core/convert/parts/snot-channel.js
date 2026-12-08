@@ -34,6 +34,7 @@
 
 import { createBuilder } from '../../builder.js';
 import { validate, partBoxes, partConnectors } from '../../core.js';
+import { detectGridSymmetry, symmetryAxes } from './symmetry-tiler.js';
 
 /** 侧凸点核心砖（第一层侧装件直接扣在它们的侧凸点上）。 */
 export const SNOT_CORE_PARTS = Object.freeze(['87087', '11211', '4733', '22885']);
@@ -164,8 +165,44 @@ function clusterCells(cells) {
   return clusters;
 }
 
-function auditModel(model, cat) {
-  const report = validate(model, cat, { seamAudit: true, motionAudit: true });
+function clusterSignature(cluster) {
+  return cluster.map((cell) => `${cell.x},${cell.y},${cell.z}`).sort().join('|');
+}
+
+function orderSymmetricClusters(clusters, symmetry, X, Z) {
+  const axes = symmetryAxes(symmetry, 0.85);
+  if (axes.length === 0 || clusters.length < 2) return { clusters, pairs: 0 };
+  const bySignature = new Map(clusters.map((cluster) => [clusterSignature(cluster), cluster]));
+  const used = new Set();
+  const ordered = [];
+  let pairs = 0;
+  for (const cluster of clusters) {
+    const signature = clusterSignature(cluster);
+    if (used.has(signature)) continue;
+    used.add(signature);
+    let partner = null;
+    for (const axis of axes) {
+      const reflected = cluster.map((cell) => ({
+        ...cell,
+        ...(axis === 'x' ? { x: X - 1 - cell.x } : { z: Z - 1 - cell.z }),
+      }));
+      const candidate = bySignature.get(clusterSignature(reflected));
+      if (candidate && candidate !== cluster && !used.has(clusterSignature(candidate))) {
+        partner = candidate;
+        break;
+      }
+    }
+    ordered.push(cluster);
+    if (partner) {
+      used.add(clusterSignature(partner));
+      ordered.push(partner);
+      pairs++;
+    }
+  }
+  return { clusters: ordered, pairs };
+}
+
+function auditModel(model, cat) {  const report = validate(model, cat, { seamAudit: true, motionAudit: true });
   const errors = report.errors || [];
   const warnings = report.warnings || [];
   const structural = warnings.filter((w) => STRUCTURAL_CODES.has(w.code)).length;
@@ -207,6 +244,7 @@ export function solveSnotChannel(grid, ctx = {}) {
     cores: 0,
     claddings: 0,
     overhangCells: 0,
+    symmetricPairs: 0,
     reasons: [],
   };
   if (!stats.enabled || baseParts.length === 0 || !ctx.catalog?.parts) {
@@ -275,7 +313,10 @@ export function solveSnotChannel(grid, ctx = {}) {
     allClusters.sort((a, b) => (hintHits(b) - hintHits(a)) || (b.length - a.length)
       || (a[0].y - b[0].y) || (a[0].z - b[0].z) || (a[0].x - b[0].x));
   }
-  const clusters = allClusters.slice(0, maxIntents);
+  const { X: symmetryX, Z: symmetryZ } = gridDims(grid);
+  const orderedClusters = orderSymmetricClusters(allClusters, detectGridSymmetry(grid), symmetryX, symmetryZ);
+  stats.symmetricPairs = orderedClusters.pairs;
+  const clusters = orderedClusters.clusters.slice(0, maxIntents);
 
   const coreCandidates = [...SNOT_CORE_PARTS, ...SNOT_BRACKET_PARTS]
     .filter((id) => cat.parts[id] && (!bom || (bom.get(id) || 0) > 0));

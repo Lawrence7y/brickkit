@@ -36,6 +36,14 @@ import { estimatePhase, segmentCourses } from './course-phase.js';
 import { classifySurfaceCells } from './surface-classifier.js';
 import { solveSnotChannel } from './snot-channel.js';
 import { compileObservationPriors } from '../vlm/observation-priors.js';
+import {
+  detectGridSymmetry,
+  detectLayerSymmetry,
+  mirrorOrbit,
+  mirrorPlacement,
+  placementKey,
+  symmetryAxes,
+} from './symmetry-tiler.js';
 
 /** 结构审计码（与 `vh-diagnose.js` 的 `STRUCTURAL_CODES` 同集合）。 */
 const STRUCTURAL_CODES = new Set([
@@ -267,6 +275,23 @@ function tileCourse(mask, W, D, candidates, pattern, ctx = {}) {
       if (z + pd < D && mask[z + pd]?.[x]) boundaryGrad += zGrad[z + pd] || 0;
     }
     let score = hits * 100 + crossGrad * 12 - boundaryGrad * 4 - bridges * 60 - (pw * pd) * areaWeight;
+    // Cross-layer coupling rewards footprints that land on the same lower-course
+    // studs. Narrow round columns receive the strongest reward because a continuous
+    // vertical stack is a direct connection rather than a merely supported overlap.
+    if (Array.isArray(ctx.lowerPlacements) && ctx.lowerPlacements.length > 0) {
+      let exact = 0;
+      let overlap = 0;
+      for (const lower of ctx.lowerPlacements) {
+        if (lower.x === x && lower.z === z && lower.w === pw && lower.d === pd) exact++;
+        const ox = Math.max(0, Math.min(x + pw, lower.x + lower.w) - Math.max(x, lower.x));
+        const oz = Math.max(0, Math.min(z + pd, lower.z + lower.d) - Math.max(z, lower.z));
+        overlap += ox * oz;
+      }
+      const pillarCell = ctx.surfaceKindAt && ctx.surfaceKindAt(x, z) === 'round';
+      const narrow = pillarCell && (cand.kind === 'round' || (pw <= 2 && pd <= 2 && cand.h >= 3));
+      score -= narrow ? exact * 180 + overlap * 8 : 0;
+    }
+    if (ctx.crossLayerScore) score -= Number(ctx.crossLayerScore(cand, x, z)) || 0;
     // 表面家族奖励：独立立柱用圆砖、外露平顶用瓦、斜屋顶用斜坡——几何上更贴近实物，也更接近真值零件分布。
     const sk = ctx.surfaceKindAt ? ctx.surfaceKindAt(x, z) : null;
     if (sk && sk === cand.kind) score -= surfaceBonus;
@@ -338,18 +363,115 @@ function tileCourse(mask, W, D, candidates, pattern, ctx = {}) {
     return ctx.clearAbove(x, z, cand.w, cand.d);
   };
 
+  const detectedSymmetryAxes = ctx.symmetryPairing === false
+    ? []
+    : symmetryAxes(ctx.symmetry, Number(ctx.symmetryThreshold) || 0.85)
+      .sort((a, b) => Number(ctx.symmetry?.[`${b}MirrorIoU`] ?? ctx.symmetry?.[`mirror${b.toUpperCase()}IoU`] ?? 0)
+        - Number(ctx.symmetry?.[`${a}MirrorIoU`] ?? ctx.symmetry?.[`mirror${a.toUpperCase()}IoU`] ?? 0));
+  // One axis per greedy pass keeps the search bounded and leaves the orthogonal
+  // axis available for later courses. Exact four-way evidence is still exposed by
+  // the detector and can be requested by callers through `symmetryPairAxes`.
+  const activeSymmetryAxes = ctx.symmetryPairAxes === 'both'
+    ? detectedSymmetryAxes
+    : detectedSymmetryAxes.slice(0, 1);
+  const catalogIndex = ctx.catalogIndex || null;
+  const catPartMirror = (part) => {
+    const entry = catalogIndex?.get?.(String(part));
+    return entry?.capabilities?.chiralPair || entry?.chiralPair || part;
+  };
+  const mirroredCandidate = (origin, mirrored) => candidates.find((candidate) => (
+    candidate.part === mirrored.part
+      && candidate.w === mirrored.w
+      && candidate.d === mirrored.d
+      && candidate.rot === mirrored.rot
+  )) || (mirrored.part === origin.part && mirrored.w === origin.w && mirrored.d === origin.d
+    ? origin
+    : null);
+  const strictNegativeHalf = (placement, axis) => {
+    const limit = axis === 'x' ? Math.floor(W / 2) : Math.floor(D / 2);
+    return axis === 'x'
+      ? placement.x + placement.w <= limit
+      : placement.z + placement.d <= limit;
+  };
+  const bomCanUse = (group) => {
+    if (!bom) return true;
+    const need = new Map();
+    for (const item of group) need.set(item.cand.part, (need.get(item.cand.part) || 0) + 1);
+    for (const [part, qty] of need) if ((bom.get(part) || 0) < qty) return false;
+    return true;
+  };
+  const validPlacement = (candidate, x, z) => {
+    if (!canPlace(candidate.w, candidate.d, x, z)) return false;
+    if (!studlessOk(candidate, x, z)) return false;
+    if (support && supportedCells(support, x, z, candidate.w, candidate.d) === 0) return false;
+    return true;
+  };
+  const pickSymmetryAt = (x, z) => {
+    if (activeSymmetryAxes.length === 0) return null;
+    const anchor = { part: null, x, z, w: 1, d: 1, rot: 0 };
+    let best = null;
+    let bestScore = Infinity;
+    for (const cand of candidates) {
+      if (bom && (bom.get(cand.part) || 0) <= 0) continue;
+      anchor.part = cand.part;
+      anchor.w = cand.w;
+      anchor.d = cand.d;
+      anchor.rot = cand.rot;
+      const axes = activeSymmetryAxes.filter((axis) => {
+        if (!strictNegativeHalf(anchor, axis)) return false;
+        const reflected = mirrorPlacement(anchor, axis, axis === 'x' ? W : D, catalogIndex);
+        return placementKey(reflected) !== placementKey(anchor);
+      });
+      if (axes.length === 0) continue;
+      const orbit = mirrorOrbit(anchor, axes, { x: W, z: D }, catalogIndex);
+      if (orbit.length < 2) continue;
+      const group = [];
+      const seen = new Set();
+      let valid = true;
+      for (const placement of orbit) {
+        const key = `${placement.part}|${placement.x}|${placement.z}|${placement.w}|${placement.d}|${placement.rot}`;
+        if (seen.has(key)) continue;
+        seen.add(key);
+        const counterpart = mirroredCandidate(cand, placement);
+        if (!counterpart || !validPlacement(counterpart, placement.x, placement.z)) {
+          valid = false;
+          break;
+        }
+        group.push({ cand: counterpart, x: placement.x, z: placement.z });
+      }
+      if (!valid || group.length < 2 || !bomCanUse(group)) continue;
+      const groupScore = group.reduce((sum, item) => sum + scoreCandidate(item.cand, item.x, item.z), 0);
+      if (groupScore < bestScore) {
+        bestScore = groupScore;
+        best = group;
+      }
+    }
+    if (!best) return null;
+    const normal = pickAt(x, z);
+    if (!normal) return best;
+    const first = best[0].cand;
+    const normalPair = catPartMirror(normal.part, catalogIndex);
+    const sameShape = normal.w === first.w && normal.d === first.d && normal.rot === first.rot
+      && (normal.part === first.part || normalPair === first.part);
+    if (!sameShape) return null;
+    const normalScore = scoreCandidate(normal, x, z);
+    return bestScore / best.length < normalScore - 1e-9 ? best : null;
+  };
+
   const pickAt = (x, z) => {
     let bestCand = null;
     let bestScore = Infinity;
     for (const cand of candidates) {
       if (bom && (bom.get(cand.part) || 0) <= 0) continue;      // BOM 硬过滤
-      if (!canPlace(cand.w, cand.d, x, z)) continue;
-      if (!studlessOk(cand, x, z)) continue;
-      if (support && supportedCells(support, x, z, cand.w, cand.d) === 0) continue; // 支撑硬约束
+      if (!validPlacement(cand, x, z)) continue;
       const sc = scoreCandidate(cand, x, z);
       if (sc < bestScore) { bestScore = sc; bestCand = cand; }
     }
     return bestCand;
+  };
+
+  const markGroup = (group) => {
+    for (const item of group) markPlaced(item.cand, item.x, item.z);
   };
 
   // ── 第一遍：悬空风险格优先 ────────────────────────────────────────────────
@@ -433,6 +555,11 @@ function tileCourse(mask, W, D, candidates, pattern, ctx = {}) {
     for (const x of xOrder) {
       if (!mask[z][x] || covered[z][x]) continue;
       if (placedVolume >= volumeQuota) { uncovered.push([x, z]); continue; }
+      const symmetricGroup = pickSymmetryAt(x, z);
+      if (symmetricGroup && placedVolume + symmetricGroup.reduce((sum, item) => sum + item.cand.w * item.cand.d, 0) <= volumeQuota) {
+        markGroup(symmetricGroup);
+        continue;
+      }
       const bestCand = pickAt(x, z);
       if (bestCand) markPlaced(bestCand, x, z);
       else uncovered.push([x, z]);
@@ -1511,6 +1638,7 @@ function fitOnce(voxelGrid, opts, cfg, shared) {
     ? carveCavities(pinholes.grid, cavityBoxes, { keepBottomPlates: localOpts.keepBottomPlates ?? 0 })
     : { grid: pinholes.grid, removedVoxels: 0, cavities: [] };
   const grid = cavityAfterPinholes.grid;
+  const gridSymmetry = detectGridSymmetry(grid);
   // 空腔被拒收的完整账目（两处减法合并去重），供 `fitPartsAccurate` 判定「要不要丢弃这批 cavity」。
   const cavityRejections = mergeCavityRejections(shell.cavities, cavityAfterPinholes.cavities);
 
@@ -1812,7 +1940,17 @@ function fitOnce(voxelGrid, opts, cfg, shared) {
       };
     };
 
+    const lowerPlacements = parts.flatMap((part) => {
+      const footprint = partFootprint(part, cat);
+      if (!footprint || footprint.y1 !== y) return [];
+      return [{ x: footprint.x0, z: footprint.z0, w: footprint.x1 - footprint.x0, d: footprint.z1 - footprint.z0, part: part.part }];
+    });
+    const layerSymmetry = detectLayerSymmetry(cmRows, X, Z);
     const tiles = tileCourse(cmRows, X, Z, candidates, pattern, {
+      symmetry: layerSymmetry,
+      symmetryPairing: localOpts.symmetryTiling !== false,
+      catalogIndex: index,
+      lowerPlacements,
       ...(prevSeams ? { avoidXSeams: weightedSeams(prevSeams, prevPrevSeams).xSeams, avoidZSeams: weightedSeams(prevSeams, prevPrevSeams).zSeams } : {}),
       ...(bomBudget ? { bomBudget } : {}),
       ...(support ? { support } : {}),
@@ -1856,6 +1994,7 @@ function fitOnce(voxelGrid, opts, cfg, shared) {
       h,
       kind,
       pattern,
+      symmetry: layerSymmetry,
       partCount: tiles.placements.length,
       cellCount: cmCount,
       uncovered: tiles.uncovered.length,
@@ -2035,7 +2174,16 @@ function fitOnce(voxelGrid, opts, cfg, shared) {
       const preCovered = occupiedSpan(y, y + h);
       const belowSupport = supportAt(y);
       const belowSeams = seamsAt(y, cmRows);
+      const lowerPlacements = parts.flatMap((part) => {
+        const footprint = partFootprint(part, cat);
+        if (!footprint || footprint.y1 !== y) return [];
+        return [{ x: footprint.x0, z: footprint.z0, w: footprint.x1 - footprint.x0, d: footprint.z1 - footprint.z0, part: part.part }];
+      });
+      const layerSymmetry = detectLayerSymmetry(cmRows, X, Z);
       const tiles = tileCourse(cmRows, X, Z, cands, pat, {
+        symmetry: layerSymmetry,
+        catalogIndex: index,
+        lowerPlacements,
         ...(belowSupport ? { support: belowSupport } : {}),
         ...(belowSeams ? { avoidXSeams: belowSeams.xSeams, avoidZSeams: belowSeams.zSeams } : {}),
         bomBudget,
@@ -2153,7 +2301,17 @@ function fitOnce(voxelGrid, opts, cfg, shared) {
         }
         const belowSeams = seamsAt(y, fullMask.rows);
         const aboveOcc = occupiedSpan(y + h, Math.min(Y, y + h + 3));
+        const lowerPlacements = parts.flatMap((part) => {
+          const footprint = partFootprint(part, cat);
+          if (!footprint || footprint.y1 !== y) return [];
+          return [{ x: footprint.x0, z: footprint.z0, w: footprint.x1 - footprint.x0, d: footprint.z1 - footprint.z0, part: part.part }];
+        });
+        const layerSymmetry = detectLayerSymmetry(fullMask.rows, X, Z);
         const tiles = tileCourse(fullMask.rows, X, Z, cands, pat, {
+          symmetry: layerSymmetry,
+          symmetryPairing: localOpts.symmetryTiling !== false,
+          catalogIndex: index,
+          lowerPlacements,
           ...(belowSupport ? { support: belowSupport } : {}),
           ...(belowSeams ? { avoidXSeams: belowSeams.xSeams, avoidZSeams: belowSeams.zSeams } : {}),
           bomBudget,
@@ -2324,6 +2482,13 @@ function fitOnce(voxelGrid, opts, cfg, shared) {
       }), X, Z, cat)
       : (yStart === 0 ? null : supportFromPlacements([], X, Z));
     const alt = tileCourse(cm.rows, X, Z, candidates, pat, {
+      symmetry: detectLayerSymmetry(cm.rows, X, Z),
+      symmetryPairing: localOpts.symmetryTiling !== false,
+      catalogIndex: index,
+      lowerPlacements: below.map((part) => {
+        const footprint = partFootprint(part, cat);
+        return footprint ? { x: footprint.x0, z: footprint.z0, w: footprint.x1 - footprint.x0, d: footprint.z1 - footprint.z0, part: part.part } : null;
+      }).filter(Boolean),
       ...(belowSupport ? { support: belowSupport } : {}),
       ...(retileBudget ? { bomBudget: retileBudget } : {}),
       areaWeight: areaWeightOverride ?? localOpts.areaWeight,
@@ -2491,7 +2656,17 @@ function fitOnce(voxelGrid, opts, cfg, shared) {
             const preCov = postOccSpan(work, y, y + h);
             const aboveOcc = postOccSpan(work, y + h, Math.min(Y, y + h + 3));
             const simRem = new Map(postRem);
+            const lowerPlacements = work.flatMap((part) => {
+              const footprint = partFootprint(part, cat);
+              if (!footprint || footprint.y1 !== y) return [];
+              return [{ x: footprint.x0, z: footprint.z0, w: footprint.x1 - footprint.x0, d: footprint.z1 - footprint.z0, part: part.part }];
+            });
+            const layerSymmetry = detectLayerSymmetry(fullMask.rows, X, Z);
             const tiles = tileCourse(fullMask.rows, X, Z, cands, y % 2 === 0 ? 'A' : 'B', {
+              symmetry: layerSymmetry,
+              symmetryPairing: localOpts.symmetryTiling !== false,
+              catalogIndex: index,
+              lowerPlacements,
               support: sup,
               bomBudget: simRem,
               preCovered: preCov,
@@ -2681,6 +2856,7 @@ function fitOnce(voxelGrid, opts, cfg, shared) {
     snotStats,
     cavityBoxes,
     cavityRejections,
+    gridSymmetry,
   };
 }
 
@@ -3004,6 +3180,15 @@ export function fitPartsAccurate(voxelGrid, opts = {}) {
       // SNOT 侧装通道（Track B / B1.5）：`snotUnresolved` 是「试了但求不出零穿模解 / 加了会变差」
       // 而降级回朝上件的意图数——只报实测值，不拿它冒充「侧装已支持」。
       snot: best.snotStats,
+      symmetry: best.gridSymmetry,
+      symmetryCourses: best.courses.filter((course) => course.symmetry).map((course) => ({
+        course: course.course,
+        y: course.y,
+        h: course.h,
+        xMirrorIoU: course.symmetry.xMirrorIoU,
+        zMirrorIoU: course.symmetry.zMirrorIoU,
+        fourWayScore: course.symmetry.fourWayScore,
+      })),
       snotUnresolved: best.snotStats?.unresolved ?? 0,
       audit: {
         errors: finalState.errors.length,
