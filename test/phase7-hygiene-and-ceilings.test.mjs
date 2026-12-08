@@ -284,15 +284,34 @@ test('MCP：真实 60239 模型按数据结构被判定为需要标定，普通�
 
 // ---------------------------------------------------------------- 4) 上界夹具可复现契约
 
-test('夹具契约：--check-fixture 在仓库现行夹具上通过（可复现性可执行）', () => {
+test('夹具契约：从复现命令生成全部产物后，--check-fixture 严格复算通过', (t) => {
+  const outDir = path.join(ROOT, 'out');
+  fs.mkdirSync(outDir, { recursive: true });
+  const scratch = fs.mkdtempSync(path.join(outDir, 'phase7-ceilings-'));
+  t.after(() => fs.rmSync(scratch, { recursive: true, force: true }));
+  const prefix = path.relative(ROOT, scratch).split(path.sep).join('/');
+  const isolate = (value) => value.replaceAll('out/_trackb_baseline/', `${prefix}/trackb/`)
+    .replaceAll('out/phase6-preds/', `${prefix}/phase6/`);
+  const fixture = readJSON(CEILINGS);
+  fixture.reproduce = fixture.reproduce.map(isolate);
+  for (const entry of Object.values(fixture.models)) entry.occupancy = isolate(entry.occupancy);
+
+  for (const command of fixture.reproduce) {
+    const [, ...args] = command.split(/\s+/);
+    const run = spawnSync(process.execPath, args, { cwd: ROOT, encoding: 'utf8', timeout: 120000 });
+    assert.equal(run.status, 0, `${command}\n${run.error?.message || run.stderr}`);
+  }
+  const fixturePath = path.join(scratch, 'ceilings.json');
+  fs.writeFileSync(fixturePath, JSON.stringify(fixture));
   const res = spawnSync(process.execPath, [path.join(ROOT, 'tools/part-reach-ceiling.mjs'),
-    '--check-fixture', path.join(ROOT, CEILINGS)], { cwd: ROOT, encoding: 'utf8', timeout: 300000 });
+    '--check-fixture', fixturePath], { cwd: ROOT, encoding: 'utf8', timeout: 300000 });
   const lastLine = (res.stdout || '').trim().split('\n').pop() || '';
   const parsed = JSON.parse(lastLine);
   assert.equal(res.status, 0, `--check-fixture 必须 exit 0，实得 ${res.status}：${parsed.errors?.join('; ')}`);
   assert.equal(parsed.ok, true);
   assert.deepEqual(parsed.errors, []);
-  // 60239 的产物若在本地存在，必须已被重算并与夹具逐字段对齐（不存在时 validateCeilingFixture 记为 warning）
+  assert.equal(parsed.models.length, Object.keys(fixture.models).length);
+  assert.ok(parsed.models.every((model) => model.recomputed !== null));
   const entry = parsed.models.find((m) => m.id === '60239');
   assert.ok(entry, '检查结果必须覆盖 60239');
   assert.equal(entry.occupancyStatus, 'regenerable-from-reproduce');
@@ -352,10 +371,12 @@ test('夹具契约：lantern / cottage / mecha 三条逐字不变（字段集合
 });
 
 test('夹具契约：validateCeilingFixture 能逐条报出失效形态（负例自检）', () => {
+  const shipped = readJSON(CEILINGS);
   const frozen = {
     schema: PART_F1_CEILINGS_SCHEMA,
-    reproduce: ['node tools/part-reach-ceiling.mjs --truth x --occupancy out/x.brick.json --model x'],
+    reproduce: [...shipped.reproduce, 'node tools/part-reach-ceiling.mjs --truth x --occupancy out/x.brick.json --model x'],
     models: {
+      ...shipped.models,
       ok1: {
         tier: 'B2', truth: 'examples/cottage.brick.json',
         occupancy: 'out/_trackb_baseline/cottage.scaffold.brick.json',
@@ -419,7 +440,7 @@ test('夹具契约：validateCeilingFixture 能逐条报出失效形态（负例
   const absentTamper = JSON.parse(JSON.stringify(base));
   absentTamper.models.ok1.occupancy = 'out/_trackb_baseline/__absent__cottage.scaffold.brick.json';
   absentTamper.models.ok1.occupancyStatus = 'regenerable-from-reproduce';
-  absentTamper.reproduce = ['node tools/part-reach-ceiling.mjs --truth examples/cottage.brick.json --occupancy out/_trackb_baseline/__absent__cottage.scaffold.brick.json --model ok1'];
+  absentTamper.reproduce.push('node tools/part-reach-ceiling.mjs --truth examples/cottage.brick.json --occupancy out/_trackb_baseline/__absent__cottage.scaffold.brick.json --model ok1');
   absentTamper.models.ok1.partOnlyMax = 0.05;
   const rG = validateCeilingFixture(absentTamper, { rootDir: ROOT, recompute: true, isIgnored: () => true });
   assert.equal(rG.ok, false, '缺失产物且未开 allowUnverified 时必须 fail-closed');
@@ -447,4 +468,32 @@ test('夹具契约：validateCeilingFixture 能逐条报出失效形态（负例
     assert.equal(res.ok, false, '篡改合成控制图 provenance 必须 fail-closed');
     assert.ok(res.errors.some((m) => m.includes('provenance')), JSON.stringify(res.errors));
   }
+});
+
+test('夹具契约 NEW-2：复现命令删去 synthetic 字样也不能把控制图改成实拍', () => {
+  const fixture = readJSON(CEILINGS);
+  fixture.reproduce = fixture.reproduce.map((cmd) => cmd
+    .replaceAll('60239.synthetic.photos.json', '60239.photos.json')
+    .replaceAll('60239-synthetic-photos', '60239-photos')
+    .replace(/\s--synthetic-control\b/g, ''));
+  assert.ok(fixture.reproduce.every((cmd) => !/synthetic/i.test(cmd)));
+  fixture.models['60239'].provenance = { source: 'real-photo', note: 'captured from real photos' };
+
+  const result = validateCeilingFixture(fixture, { rootDir: ROOT, recompute: false });
+  assert.equal(result.ok, false);
+  assert.ok(result.errors.some((m) => m.startsWith('60239:') && m.includes('provenance.source')),
+    JSON.stringify(result.errors));
+});
+
+test('夹具契约 NEW-3：删除 mecha 或只留 60239 均缺失必含模型', () => {
+  const fixture = readJSON(CEILINGS);
+  delete fixture.models.mecha;
+  const missingMecha = validateCeilingFixture(fixture, { rootDir: ROOT, recompute: false });
+  assert.equal(missingMecha.ok, false);
+  assert.deepEqual(missingMecha.errors, ['[ceiling-model-missing] 夹具 models 缺少必含模型 mecha']);
+
+  fixture.models = { '60239': fixture.models['60239'] };
+  const singleModel = validateCeilingFixture(fixture, { rootDir: ROOT, recompute: false });
+  assert.equal(singleModel.ok, false);
+  assert.equal(singleModel.errors.filter((m) => m.includes('[ceiling-model-missing]')).length, 3);
 });

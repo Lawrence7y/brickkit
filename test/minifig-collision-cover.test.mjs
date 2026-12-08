@@ -1,5 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import {spawnSync} from 'node:child_process';
+import {fileURLToPath} from 'node:url';
 import {loadCatalog} from '../scripts/gen-60239-manual-v3.mjs';
 import {partBoxes,boxesCollide} from '../src/core/core.js';
 import {measureChain,applyMinifigCavityCalibration} from '../src/core/minifig-native-interfaces.js';
@@ -31,6 +36,44 @@ test('calibration rejects a changed native origin or footprint instead of reusin
   assert.throws(()=>applyMinifigCavityCalibration(raw),e=>e.code==='collision-cover-frame-mismatch');
  }
 });
+test('collision covers validate and reproduce from DAT sources with different line endings', (t) => {
+  const root = fileURLToPath(new URL('../', import.meta.url));
+  const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'brickkit-cover-checkout-'));
+  t.after(() => fs.rmSync(temp, { recursive: true, force: true }));
+  for (const rel of ['src/core', 'src/ldraw', 'catalog/ldraw', 'catalog/parts.json',
+    'tools/build-minifig-collision-covers.mjs', 'package.json']) {
+    const dest = path.join(temp, rel);
+    fs.mkdirSync(path.dirname(dest), { recursive: true });
+    fs.cpSync(path.join(root, rel), dest, { recursive: true });
+  }
+
+  const artifact = JSON.parse(fs.readFileSync(path.join(temp, 'src/core/minifig-collision-covers.json'), 'utf8'));
+  const dat = artifact.sourceHashes.find((source) => source.path === 'catalog/ldraw/p/rect.dat');
+  assert.ok(dat, 'the shared primitive must be covered by a source hash');
+  const datPath = path.join(temp, dat.path);
+  const lineFeeds = fs.readFileSync(datPath, 'utf8').replaceAll('\r\n', '\n');
+  assert.match(lineFeeds, /\n/);
+  const checkoutProbe = `
+    import fs from 'node:fs';
+    import { applyMinifigCavityCalibration } from './src/core/minifig-native-interfaces.js';
+    applyMinifigCavityCalibration(JSON.parse(fs.readFileSync('catalog/parts.json')));
+  `;
+  const run = (args) => spawnSync(process.execPath, args, { cwd: temp, encoding: 'utf8', timeout: 180000 });
+  for (const contents of [lineFeeds, lineFeeds.replaceAll('\n', '\r\n')]) {
+    fs.writeFileSync(datPath, contents);
+    const loaded = run(['--input-type=module', '--eval', checkoutProbe]);
+    assert.equal(loaded.status, 0, loaded.error?.message || loaded.stderr);
+  }
+  const built = run(['tools/build-minifig-collision-covers.mjs', '--check']);
+  assert.equal(built.status, 0, built.error?.message || built.stderr);
+  assert.match(built.stdout, /Collision cover artifact reproduces exactly/);
+
+  fs.writeFileSync(datPath, `${lineFeeds}\n0 Changed source\n`);
+  const stale = run(['--input-type=module', '--eval', checkoutProbe]);
+  assert.equal(stale.status, 1, stale.stderr);
+  assert.match(stale.stderr, /collision-cover-stale/);
+});
+
 test('adding contained coverage does not invalidate native chain contacts',()=>{
  for(const rot of [0,270]){
   const members=measureChain(cat,null,{id:'hips',part:'73200',at:[0,0,0],pose:'seated-v1',rot}).members;

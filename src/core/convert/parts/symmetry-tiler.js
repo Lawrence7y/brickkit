@@ -410,8 +410,10 @@ export function regularizeVoxelSymmetry(grid, opts = {}) {
             && (!hullMatches || Boolean(hullData[targetIndex]));
           if (fillable) {
             out.data[targetIndex] = 1;
-            if (out.colors && grid.colors) out.colors[targetIndex] = grid.colors[sourceIndex];
-            if (out.rgbColors && grid.rgbColors) out.rgbColors[targetIndex] = grid.rgbColors[sourceIndex];
+            // Every cell belongs to one pair per axis, so the source keeps its color
+            // from the start of this pass, including any fill from a previous axis.
+            if (out.colors) out.colors[targetIndex] = out.colors[sourceIndex];
+            if (out.rgbColors) out.rgbColors[targetIndex] = out.rgbColors[sourceIndex];
             axisAdded++;
             continue;
           }

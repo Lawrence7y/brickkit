@@ -198,12 +198,13 @@ test('ceilingSourceKind：合成/未知/其它来源三分类，绝不把「无�
   assert.equal(ceilingSourceKind({ provenance: { source: 42 } }), 'unknown', '非字符串不得被 String() 强行变成来源名');
 });
 
-test('buildReproduce：基线三条永远在、既有条目不被覆盖、追加项按字符串去重', () => {
+test('buildReproduce：基线四条永远在、既有条目不被覆盖、追加项按字符串去重', () => {
   const base = buildReproduce(null, []);
-  assert.equal(base.length, 3, '缺省就是历史的三条基线命令');
+  assert.equal(base.length, 4, '缺省包含脚手架、搭建、冻结取色与上界复算');
+  assert.ok(base.some((cmd) => cmd.startsWith('node tools/restore-trackb-scaffold-colors.mjs lantern ')));
 
   const kept = buildReproduce({ reproduce: ['node tools/part-reach-ceiling.mjs --model 60239'] }, []);
-  assert.equal(kept.length, 4, '既有条目必须保留（重写一次不能丢掉别人加的命令）');
+  assert.equal(kept.length, 5, '既有条目必须保留（重写一次不能丢掉别人加的命令）');
   assert.ok(kept.includes('node tools/part-reach-ceiling.mjs --model 60239'));
 
   const dedup = buildReproduce({ reproduce: ['node a.mjs'] }, ['node a.mjs', ' node b.mjs ', 'node b.mjs', '']);

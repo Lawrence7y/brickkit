@@ -357,6 +357,32 @@ test('Phase 7 审计 P1-B-4: 普通 Array 作为 data/colors 存储的 grid 也�
   assert.deepEqual(Array.from(rPlain.grid.data), Array.from(rTyped.grid.data));
 });
 
+test('Phase 7 复审 NEW-1: z 轴补格继承 x 轴补好的镜像格颜色', () => {
+  const firstFill = [6, 4, 2];
+  const secondFill = [6, 4, 5];
+  const otherDent = [1, 4, 5];
+  // Both sides of the second dent's x pair are empty, leaving it to the z pass.
+  const g = solidBlock(8, 8, 8, [firstFill, secondFill, otherDent]);
+  const hull = solidBlock(8, 8, 8, [otherDent]);
+  g.setColor(1, 4, 2, 27);
+  g.setRgb(1, 4, 2, 15, 32, 47);
+
+  const xOnly = regularizeVoxelSymmetry(g, { hull, axes: ['x'] });
+  assert.equal(xOnly.grid.get(...firstFill), 1);
+  assert.equal(xOnly.grid.get(...secondFill), 0);
+
+  const both = regularizeVoxelSymmetry(g, { hull, axes: ['x', 'z'] });
+  assert.equal(both.added, 2);
+  assert.deepEqual(both.axes, ['x', 'z']);
+  assert.equal(both.grid.get(...secondFill), 1);
+  for (const cell of [firstFill, secondFill]) {
+    assert.equal(both.grid.getColor(...cell), 27);
+    assert.deepEqual(both.grid.getRgb(...cell), [15, 32, 47]);
+    assert.equal(g.getColor(...cell), null);
+    assert.equal(g.getRgb(...cell), null);
+  }
+});
+
 test('Phase 7 审计 P2-A: 删除孤立悬丝时同步清空 colors 与 rgbColors（不留脏色）', () => {
   const g = makeGrid(8, 8, 8);
   for (let py = 0; py < 8; py++) for (let pz = 0; pz < 8; pz++) for (let px = 2; px <= 5; px++) g.set(px, py, pz, 1);

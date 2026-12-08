@@ -454,7 +454,7 @@ export function defaultModelKey(truthPath) {
 /**
  * 夹具顶层 `reproduce[]` 的合成规则（纯函数，零 I/O，测试可直接断言）。
  *
- * 三条历史命令是**基线**，不属于任何一次写入：不论谁、带不带 `--reproduce` 写夹具，它们都必须在。
+ * 灯笼的复现流水线是基线：不论谁、带不带 `--reproduce` 写夹具，它都必须在。
  * 早先把它们写在 CLI 分支里、再把 `--reproduce` 直接展开进去，等价于「重写一次就丢掉别人加的命令」——
  * 三个模型各写一次夹具，最后只剩最后一个写入者追加的那条。这里改成「基线 ∪ 既有 ∪ 新增」，按字符串去重。
  *
@@ -464,9 +464,10 @@ export function defaultModelKey(truthPath) {
  */
 export function buildReproduce(previous = null, additions = []) {
   const base = [
-    'node cli/brickkit.mjs scaffold --photos examples/lantern.photos.gt.json --dir examples/lantern-photos-gt --dims 10x10x36 -o out/_trackb_baseline/gen-lantern.mjs',
-    'node out/_trackb_baseline/gen-lantern.mjs   # cottage / mecha 同理，见计划 §1 第 3 步',
-    'node tools/part-reach-ceiling.mjs --truth examples/lantern.reconstructed.v10.brick.json --occupancy out/_trackb_baseline/lantern.scaffold.brick.json --tier B1a --model lantern --out bench/fixtures/part-f1-ceilings.v1.json',
+    'node cli/brickkit.mjs scaffold --photos examples/lantern.photos.gt.json --dir examples/lantern-photos-gt --dims 10x10x36 -o out/_trackb_baseline/gen-lantern.mjs --model-out out/_trackb_baseline/lantern.scaffold.brick.json',
+    'node out/_trackb_baseline/gen-lantern.mjs',
+    'node tools/restore-trackb-scaffold-colors.mjs lantern out/_trackb_baseline/lantern.scaffold.brick.json',
+    'node tools/part-reach-ceiling.mjs --truth examples/lantern.reconstructed.v10.brick.json --occupancy out/_trackb_baseline/lantern.scaffold.brick.json --tier B1a --model lantern',
   ];
   const prev = Array.isArray(previous?.reproduce) ? previous.reproduce : [];
   const out = [];
@@ -491,6 +492,9 @@ function isIgnoredTrackedPath(relPath, { rootDir = ROOT } = {}) {
   return res.status === 0;
 }
 
+// 夹具/1 的冻结模型与明确的来源要求独立于夹具待校验的内容。
+const REQUIRED_CEILING_MODELS = Object.freeze({ lantern: null, cottage: null, mecha: null, '60239': 'synthetic-control' });
+
 const CEILING_NUMERIC_KEYS = [
   'gtParts', 'reach', 'reachColor', 'reachColorSurface', 'gtEdges', 'inducedEdges',
   'partOnlyMax', 'partColorMax', 'partColorSurfaceMax', 'connMax',
@@ -500,7 +504,7 @@ const CEILING_NUMERIC_KEYS = [
  * 校验一份上界夹具的**可复现契约**（纯校验，零写入）。
  *
  * 检查项（每条都对应一种「读者会误以为上界已验证」的失效形态）：
- *   1. `schema` 必须是本工具产出的版本；`models` 非空。
+ *   1. `schema` 必须是本工具产出的版本，`models` 必须包含全部冻结模型；有固定来源的条目须保留来源和说明。
  *   2. 每条条目的 `truth` 必须在磁盘上存在——真值不在就无从谈复算。
  *   3. 每条条目的 `occupancyStatus` 必须是 `present` / `regenerable-from-reproduce` 之一；
  *      缺省时按「产物路径是否落在被忽略目录」唯一推导（历史三条条目因此不必改）。
@@ -542,6 +546,10 @@ export function validateCeilingFixture(fixture, {
   }
   const entries = fixture.models && typeof fixture.models === 'object' ? Object.entries(fixture.models) : [];
   if (!entries.length) errors.push('夹具 models 为空：一份没有任何模型的上界夹具无法被门禁读取');
+  const modelNames = new Set(entries.map(([name]) => name));
+  for (const name of Object.keys(REQUIRED_CEILING_MODELS)) {
+    if (!modelNames.has(name)) errors.push(`[ceiling-model-missing] 夹具 models 缺少必含模型 ${name}`);
+  }
 
   const reproduce = Array.isArray(fixture.reproduce) ? fixture.reproduce : [];
   if (!reproduce.length) {
@@ -623,7 +631,7 @@ export function validateCeilingFixture(fixture, {
       pushErr(`reproduce[] 引用了占据体文件名 ${occBase}，但没有一条使用夹具记录的完整路径 ${occPath}（两份路径对不上，读者无从分辨哪个是真的）`);
     }
 
-    // 6.5) 合成控制图诚实性标注契约：若条目或复现命令指向 synthetic 控制图，provenance.source 与 note 不可删改
+    // 冻结条目的来源由契约固定，复现命令中的文字只补充识别其它合成控制图。
     const modelCmds = reproduce.filter((c) => typeof c === 'string' && (
       (occBase && c.includes(occBase))
       || (occPath && c.includes(occPath))
@@ -642,9 +650,9 @@ export function validateCeilingFixture(fixture, {
         }
       }
     }
-    if (syntheticByReproduce) {
+    if (REQUIRED_CEILING_MODELS[name] === 'synthetic-control' || syntheticByReproduce) {
       if (e.provenance?.source !== 'synthetic-control') {
-        pushErr(`条目或 reproduce[] 指向合成控制图，provenance.source 必须保持 "synthetic-control"（实得 ${JSON.stringify(e.provenance?.source ?? null)}），不得冒充实拍`);
+        pushErr(`合成控制图条目的 provenance.source 必须保持 "synthetic-control"（实得 ${JSON.stringify(e.provenance?.source ?? null)}），不得冒充实拍`);
       }
       if (typeof e.provenance?.note !== 'string' || !e.provenance.note.trim()) {
         pushErr('合成控制图条目必须保留非空 provenance.note 说明');
@@ -796,7 +804,8 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     ...(previous || {}),
     schema: PART_F1_CEILINGS_SCHEMA,
     note: '可达上界夹具（Track B / B2.1）：由 tools/part-reach-ceiling.mjs 产出，是 Part F1 门禁与 '
-      + 'eval-gt --ceilings 的唯一真源。上界高不代表已达标——它只说明「同一份产出体素理论上最多能对多少件」。',
+      + 'eval-gt --ceilings 的唯一真源。上界高不代表已达标——它只说明「同一份产出体素理论上最多能对多少件」。'
+      + 'Track B 复现先重建脚手架，核对零件与坐标后恢复原预测颜色，再复算上界。',
     generatedAt: new Date().toISOString(),
     algorithm: {
       search: { ...DEFAULT_SEARCH },

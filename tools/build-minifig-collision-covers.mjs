@@ -45,8 +45,7 @@ for(const [id,record]of Object.entries(profile.parts)){
   console.log(JSON.stringify({part:id,pose,materialBoxes:material.length,...measured.stats}));
  }
 }
-// 文本源统一走 sha256Text（CRLF→LF 归一化），与消费端 loadCollisionCovers 同口径；
-// `.dat` 碎片仍由 reader.sources() 按原始字节计算（`.gitattributes` 用 `-text` 钉死）。
+// 源文件（含 reader.sources() 里的 .dat）统一使用行尾无关的文本哈希。
 const result={version:1,sourceSha256:sha256Text(bytes),catalogSourceSha256:sha256Text(fs.readFileSync(new URL('catalog/parts.json',root))),frames:profile.frames,poseSourceSha256:sha256Text(fs.readFileSync(poseSource)),poseBuilderSourceSha256:sha256Text(fs.readFileSync(new URL('src/ldraw/part-pose.mjs',root))),sourceHashes:reader.sources(),meshLoaderSha256:sha256Text(fs.readFileSync(new URL('src/ldraw/loader.mjs',root))),method:'whole material-contained cells; sequential cubic erosion; contained overlapping boxes; originals unchanged',physicalUnits:'studs',pitch:.01,tolerance:.04,parts};
 const text=JSON.stringify(result)+'\n';
 if(process.argv.includes('--check')){
