@@ -207,6 +207,16 @@ test('F22-1: 6 个核心大文件已完成模块拆分并保持入口体积收�
    *             `src/viewer/xray-grade.js`，main.js 改为 import。
    *        合计真实下降 46 行（6270 → 6224），并把预算从 6400 收紧到 6300。
    *      · 剩余空间仍不建议硬拆：再往下抽任何一个 >100 行的函数都要先做 ctx 注入重构。
+   *   4. `src/viewer/main.js` 6300 → **5800**（2026-12 实测 5648，净减 637 行）：
+   *      上一轮「没有可安全抽出的块」的结论本轮被证伪——**可以**抽，前提是先做 ctx 注入。
+   *      两块都是高内聚功能域，抽走后行为逐字不变、无套装名/号分支：
+   *        a) 图纸宿主（新标签页入口 / 内联生成 / 弹窗拦截兜底）→ `src/viewer/booklet-host.js`
+   *           （`createBookletHost`）。生成计数与启动计时器仍留在 main.js，经 `bookState`
+   *           传入，避免同一份状态存两处。
+   *        b) 模块树 + 属性栏 + 状态条 → `src/viewer/workbench-panels.js`
+   *           （`createWorkbenchPanels`）。`selectionIds` / `independentDisconnectMode` /
+   *           `pendingDeleteConfirm` 仍由 main.js 唯一持有，模块经 getter/setter 访问。
+   *      预算随实测收紧到 5800（留 500+ 行缓冲，不再贴线）。
    *
    * 结论口径：**预算值必须与实测值一致**，任何人再往上加代码都要重新论证一次。
    */
@@ -216,7 +226,7 @@ test('F22-1: 6 个核心大文件已完成模块拆分并保持入口体积收�
     ['src/core/photo-convert.js', 550],
     ['src/core/diff.js', 570],
     ['tools/photo-loop.mjs', 650],
-    ['src/viewer/main.js', 6300],
+    ['src/viewer/main.js', 5800],
   ];
   for (const [rel, maxLines] of budgets) {
     const abs = path.join(ROOT, rel);
@@ -270,6 +280,9 @@ test('F22-1: 6 个核心大文件已完成模块拆分并保持入口体积收�
     'src/viewer/geom-refresh.js',
     // 2026-11-29：X-Ray 分级（validate code → 0..3）从 main.js 的 XRAY-GRADE 标记区抽出
     'src/viewer/xray-grade.js',
+    // 2026-12：main.js 6300 → 5800 收口抽出的两个高内聚功能域
+    'src/viewer/booklet-host.js',
+    'src/viewer/workbench-panels.js',
   ];
   for (const rel of submodules) {
     const abs = path.join(ROOT, rel);
@@ -344,6 +357,9 @@ test('F22-2: 门面重导出数量兼容旧调用方且所有子模块可正常�
     ['src/viewer/detail-mount.js', 'createDetailMountFactory'],
     ['src/viewer/viewer-io.js', 'createViewerIO'],
     ['src/viewer/geom-refresh.js', 'createGeomRefresh'],
+    // 2026-12：main.js 6300 → 5800 收口抽出的两个高内聚功能域
+    ['src/viewer/booklet-host.js', 'createBookletHost'],
+    ['src/viewer/workbench-panels.js', 'createWorkbenchPanels'],
   ];
   for (const [rel, fnName] of viewerMods) {
     const abs = path.join(ROOT, rel);

@@ -271,11 +271,15 @@ test('[SP-10b] 姿态探测（运行时）：派生件字节 + 派生引用 + MP
 });
 
 test('[SP-11] 姿态探测（booklet）：认模板字符串与 poseGeometryKey() 两种缓存键写法，缺 pose 一律 false', () => {
+  // 探测读「内联图纸宿主」的源码：该回调已从 main.js 抽到 booklet-host.js
+  // （F22 行数预算收口），实现处随之迁移，探测目标同步改为那个文件。
+  // 若仍读 main.js，会命中 sceneAdapter 的同名回调（签名恰好也含 pose），
+  // 于是「实现丢了 pose」这种回归会被误判为通过 —— 那是假阳性，不是兼容。
   const real = probeBookletPoseSupport({
-    mainSource: fs.readFileSync(path.join(ROOT, 'src/viewer/main.js'), 'utf8'),
+    mainSource: fs.readFileSync(path.join(ROOT, 'src/viewer/booklet-host.js'), 'utf8'),
     bookletSource: fs.readFileSync(path.join(ROOT, 'src/viewer/booklet.js'), 'utf8'),
   });
-  // 现状：main.js 的 geometryFor 已收 pose，booklet 用 poseGeometryKey(part, code, pose) 建键
+  // 现状：booklet-host.js 的 geometryFor 已收 pose，booklet 用 poseGeometryKey(part, code, pose) 建键
   // → 真支持。旧探测只认模板字符串，对它是假阴性（本会话实测并修正）。
   assert.equal(real.mainTakesPose, true, `geometryFor 参数：${real.mainGeometryForArgs}`);
   assert.equal(real.cacheKeyHasPose, true, `booklet 缓存键：${JSON.stringify(real.bookletCacheKey)}`);
