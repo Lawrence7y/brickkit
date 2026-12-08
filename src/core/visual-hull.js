@@ -971,7 +971,7 @@ export function carveVisualHull(viewMasks, dims, opts = {}) {
     const bbox = anchor || { minX: 0, maxX: v.w - 1, minY: 0, maxY: v.h - 1 };
     // 并集锚只进审计（`carveAudit.views[].unionBBox`），让「锚框被第二个物体撑大了多少」
     // 在诊断里可查，而不是只能靠肉眼回看照片。
-    const unionBBox = v.bbox ? null : maskBBox(activeMask, v.w, v.h);
+    const unionBBox = v.unionBBox ?? maskBBox(activeMask, v.w, v.h);
 
     // ── 对齐策略：'bbox' / 'bbox-uniform' / 'ndc' ───────────────────────────
     // `bbox` 把网格投影范围线性映射到掩膜前景 bbox 上，能吸收「相机把主体放偏/放小」的误差，

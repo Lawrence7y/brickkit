@@ -498,3 +498,41 @@ test('P6C.17: partAccurate 颜色通道不引入 color-unknown', () => {
   }
   assert.equal(g.count(), 6 * 5 * 5, '颜色通道改动不得改动占据体素');
 });
+
+test('P6C.18: 审计回归 —— 非有限 RGB（NaN/Infinity）与越界 RGB 必须夹紧/过滤，绝不产出 NaN Lab 或随机色号', () => {
+  assert.equal(matchLdrawShadingInvariant([NaN, 0, 0], CAT.colors), 71);
+  assert.equal(matchLdrawShadingInvariant([Infinity, 0, 0], CAT.colors), 71);
+  assert.equal(matchLdrawShadingInvariant([0, -Infinity, 0], CAT.colors), 71);
+  assert.equal(matchLdrawShadingInvariant([], CAT.colors), 71);
+  assert.equal(matchLdrawShadingInvariant([NaN, 0, 0], CAT.colors, { fallback: 15 }), 15);
+
+  // 有限越界值夹紧到 [0, 255] 后与合法端点一致
+  assert.equal(
+    matchLdrawShadingInvariant([-1000, 1000, 1000], CAT.colors),
+    matchLdrawShadingInvariant([0, 255, 255], CAT.colors),
+  );
+  assert.equal(
+    matchLdrawShadingInvariant([999, -50, -50], CAT.colors),
+    matchLdrawShadingInvariant([255, 0, 0], CAT.colors),
+  );
+
+  // 混合非法样本时跳过非法项，仅用有效样本聚合，所有 Lab 必须有限
+  const mixed = robustAggregateLab([
+    { rgb: [NaN, 0, 0], w: 1 },
+    { rgb: [255, 0, 0], w: 1 },
+  ]);
+  assert.ok(mixed.lab.every(Number.isFinite), `混合 NaN 样本不得污染 Lab：${JSON.stringify(mixed.lab)}`);
+  assert.equal(mixed.rejected, 1);
+
+  const allBad = robustAggregateLab([
+    { rgb: [Infinity, 0, 0], w: 1 },
+    { rgb: [NaN, NaN, NaN], w: 2 },
+  ]);
+  assert.ok(allBad.lab.every(Number.isFinite), `全非法样本必须回退有限零向量：${JSON.stringify(allBad.lab)}`);
+  assert.deepEqual(allBad.lab, [0, 0, 0]);
+  assert.equal(allBad.rejected, 2);
+
+  const clamped = robustAggregateLab([{ rgb: [-1000, 1000, 1000], w: 1 }]);
+  const exact = robustAggregateLab([{ rgb: [0, 255, 255], w: 1 }]);
+  assert.deepEqual(clamped.lab, exact.lab, '有限越界 RGB 必须夹紧到 [0,255]');
+});

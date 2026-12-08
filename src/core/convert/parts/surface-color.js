@@ -185,16 +185,29 @@ function getPalette(colors) {
  * @param {number}   [options.chromaWeight=0.3]  彩色候选内 `ΔL*²` 的权重
  * @returns {number} LDraw 色号
  */
+function sanitizeRgb(rgb) {
+  if (!Array.isArray(rgb) || rgb.length < 3) return null;
+  const r = Number(rgb[0]), g = Number(rgb[1]), b = Number(rgb[2]);
+  if (!Number.isFinite(r) || !Number.isFinite(g) || !Number.isFinite(b)) return null;
+  return [
+    Math.max(0, Math.min(255, r)),
+    Math.max(0, Math.min(255, g)),
+    Math.max(0, Math.min(255, b)),
+  ];
+}
+
 export function matchLdrawShadingInvariant(rgb, colors = null, options = {}) {
+  const fallback = Number.isFinite(Number(options.fallback)) ? Number(options.fallback) : 71;
   const chromaFloor = Number.isFinite(Number(options.chromaFloor))
     ? Number(options.chromaFloor) : OBSERVATION_CHROMA_FLOOR;
   const gainPrior = Number.isFinite(Number(options.gainPrior)) ? Number(options.gainPrior) : 4;
   const hueWeight = Number.isFinite(Number(options.hueWeight)) ? Number(options.hueWeight) : 400;
   const chromaWeight = Number.isFinite(Number(options.chromaWeight)) ? Number(options.chromaWeight) : 0.3;
   const palette = getPalette(colors);
-  if (!palette.length || !Array.isArray(rgb) || rgb.length < 3) return 71;
+  const cleanRgb = sanitizeRgb(rgb);
+  if (!palette.length || !cleanRgb) return fallback;
 
-  const obs = labFromLinear(srgbToLinear(rgb[0]), srgbToLinear(rgb[1]), srgbToLinear(rgb[2]));
+  const obs = labFromLinear(srgbToLinear(cleanRgb[0]), srgbToLinear(cleanRgb[1]), srgbToLinear(cleanRgb[2]));
   const obsChroma = Math.hypot(obs[1], obs[2]);
   const obsHue = Math.atan2(obs[2], obs[1]);
   const obsChromatic = obsChroma >= chromaFloor;
@@ -255,8 +268,27 @@ export function robustAggregateLab(samples, options = {}) {
   const n = Array.isArray(samples) ? samples.length : 0;
   if (n === 0) return { lab: [0, 0, 0], rejected: 0, kept: null, median: [0, 0, 0] };
 
-  const labs = samples.map((s) => srgbToLab(s.rgb[0], s.rgb[1], s.rgb[2]));
-  const weights = samples.map((s) => (Number.isFinite(Number(s.w)) && Number(s.w) > 0 ? Number(s.w) : 1e-6));
+  const labs = new Array(n);
+  const weights = new Array(n);
+  const validMask = new Uint8Array(n);
+  let validCount = 0;
+  for (let i = 0; i < n; i++) {
+    const clean = sanitizeRgb(samples[i]?.rgb);
+    if (!clean) {
+      labs[i] = [0, 0, 0];
+      weights[i] = 0;
+      continue;
+    }
+    validMask[i] = 1;
+    validCount++;
+    labs[i] = srgbToLab(clean[0], clean[1], clean[2]);
+    const rawW = Number(samples[i]?.w);
+    weights[i] = (Number.isFinite(rawW) && rawW > 0) ? rawW : 1e-6;
+  }
+  if (validCount === 0) {
+    return { lab: [0, 0, 0], rejected: n, kept: new Uint8Array(n), median: [0, 0, 0] };
+  }
+  const invalidCount = n - validCount;
 
   const weightedMedian = (values, ws, mask = null) => {
     const idx = [];
@@ -277,26 +309,27 @@ export function robustAggregateLab(samples, options = {}) {
     return values[idx[idx.length - 1]];
   };
 
-  const median = [0, 1, 2].map((ch) => weightedMedian(labs.map((l) => l[ch]), weights));
+  const median = [0, 1, 2].map((ch) => weightedMedian(labs.map((l) => l[ch]), weights, validMask));
 
   // 样本不足或本就同色：不必做离群拒绝（也避免把「真实的双色交界」当噪声修剪）
-  if (n < Math.max(minSamples, 3)) {
-    return { lab: median, rejected: 0, kept: null, median };
+  if (validCount < Math.max(minSamples, 3)) {
+    return { lab: median, rejected: invalidCount, kept: invalidCount > 0 ? validMask : null, median };
   }
 
-  const deviations = labs.map((l) => Math.hypot(l[0] - median[0], l[1] - median[1], l[2] - median[2]));
-  const mad = weightedMedian(deviations, weights);
+  const deviations = labs.map((l, i) => (validMask[i] ? Math.hypot(l[0] - median[0], l[1] - median[1], l[2] - median[2]) : Infinity));
+  const mad = weightedMedian(deviations, weights, validMask);
   const sigma = 1.4826 * mad;
-  if (!(sigma > 1e-6)) return { lab: median, rejected: 0, kept: null, median };
+  if (!(sigma > 1e-6)) return { lab: median, rejected: invalidCount, kept: invalidCount > 0 ? validMask : null, median };
 
   const cutoff = outlierK * sigma;
-  const kept = new Uint8Array(n).fill(1);
+  const kept = new Uint8Array(validMask);
   let keptCount = 0;
   for (let i = 0; i < n; i++) {
+    if (!validMask[i]) continue;
     if (deviations[i] > cutoff) kept[i] = 0;
     else keptCount++;
   }
-  if (keptCount < minKept) return { lab: median, rejected: 0, kept: null, median };
+  if (keptCount < minKept) return { lab: median, rejected: invalidCount, kept: invalidCount > 0 ? validMask : null, median };
 
   const lab = [0, 1, 2].map((ch) => weightedMedian(labs.map((l) => l[ch]), weights, kept));
   return { lab, rejected: n - keptCount, kept, median };

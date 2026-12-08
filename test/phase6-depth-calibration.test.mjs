@@ -418,4 +418,18 @@ test('Phase6B: carveAudit 暴露主体锚框 vs 并集的审计字段（深度�
     grid.carveAudit.views.some((v) => v.anchorAbsorbed < v.anchorComponents),
     '60239 控制图必须能观测到「第二物体被排除在主体锚框外」',
   );
+  // 显式传 subject bbox + unionBBox 时，carveAudit.views[].unionBBox 必须被完整保留，不得静默置 null。
+  const subjectViews = await loadViewMasks(SYN_PHOTOS, SYN_DIR, { anchor: 'subject' });
+  const explicitUnion = subjectViews.map((v) => ({
+    ...v,
+    unionBBox: { minX: 1, maxX: v.w - 2, minY: 2, maxY: v.h - 3 },
+  }));
+  const explicitGrid = carveVisualHull(explicitUnion, { xStuds: 16, zStuds: 12, yPlates: 12 }, { align: 'auto' });
+  for (let i = 0; i < explicitGrid.carveAudit.views.length; i++) {
+    assert.deepEqual(
+      explicitGrid.carveAudit.views[i].unionBBox,
+      explicitUnion[i].unionBBox,
+      `显式传入 bbox 与 unionBBox 时不得把 carveAudit.views[${i}].unionBBox 置空`,
+    );
+  }
 });
