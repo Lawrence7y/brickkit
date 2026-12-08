@@ -1,8 +1,12 @@
 # BrickKit P0–P3 Optimization & Verification Readiness (`TEST_READY`)
 
-**Status（本轮唯一数字真源，2026-12-08）:** 继 Phase 5（`2ddd6ccd`）与 Phase 6（`7b8d7823`）收口后，本轮完成 **Phase 7 双包 + 独立对抗复审 `READY`**（`eb6f7db4..5d8beb71`）以及 **3D 展示态阶段动画与纯乐高积木 VFX 系统**（`134e6992..45e26368`）全部合入 `main`：
+**Status（本轮唯一数字真源，2026-12-08）:** 继 Phase 5（`2ddd6ccd`）与 Phase 6（`7b8d7823`）收口后，本轮完成 **Phase 7 双包 + 独立对抗复审 `READY`**（`eb6f7db4..5d8beb71`）、**3D 展示态阶段动画与纯乐高积木 VFX 系统**（`134e6992..ea198175`）以及 **收口止损双包（包 A `c8cd449e`/`f5250662` + 包 B `5193a7d`）** 全部合入 `main` 并完成全量验证：
+- **收口止损双包（`c8cd449e` / `f5250662` / `5193a7d`）**：
+  - **包 A（Fresh-clone 碰撞覆盖根治 + Phase 7 P2 清零）**：`src/core/minifig-native-interfaces.js` 与 `tools/build-minifig-collision-covers.mjs` 将 76 个 `.dat` 源指纹统一为行尾无关 `sha256Text`（CRLF→LF 归一化），重建 `src/core/minifig-collision-covers.json` 且不改 `.gitattributes` 与 `catalog/ldraw/manifest.json`；新增 `test/minifig-collision-cover.test.mjs` 回归（5/5 PASS），真实 `git clone --no-hardlinks` 下 `build-minifig-collision-covers.mjs --check` exit 0、`test/part-f1-ceiling.test.mjs` **13/13 PASS**。同步关闭 `out/phase7-audit/REAUDIT-REPORT.md` 全部 4 项 P2（`NEW-1` 跨轴填充读 `out.colors`/`out.rgbColors`、`NEW-2` 显式 `provenance` 契约、`NEW-3` 模型清单完整校验、`P2-D` 补齐 `cottage`/`mecha` 完整可复现命令）。
+  - **包 B（`src/viewer/main.js` 架构瘦身）**：沿用显式 `ctx` 工厂模式抽离 `src/viewer/booklet-host.js`（`createBookletHost`，251 行）与 `src/viewer/workbench-panels.js`（`createWorkbenchPanels`，511 行）并纳入 F22 门禁，`src/viewer/main.js` 从 `6,285` 行降至 **`5,648` 行**（净减 637 行，F22 预算由 `6,300` 收紧至 **`5,800`**，留 152 行缓冲）；重建 `dist/viewer.html`（`10,028 KB`，`baked parts: 120`，SHA-1 `cf132cdf7fde4d7267728efe16c99ecd29d47535`）。
+  - **全量回归实测（`main@5193a7d`，2026-12-08）**：单条命令 `npm run test:all`（17m11s）全绿 exit 0——`npm test` **2,295 / 2,295 PASS（11 suites，0 fail / 0 skip / 0 cancelled，886.8s）** + `npm run test:e2e` **142 / 142 PASS（142.3s）**，合计 **2,437 / 2,437 PASS**；`catalog-verify` **4,609 / 4,609**、`--check-fixture` 严格模式 exit 0（4/4 全复算匹配）、三份冻结基准 `--only hash` 全 `bench-passed`、`eval-holdout.mjs` exit 4（0 字节 ledger），13 个已合并残留 child worktree 已清理。
 - **3D 展示态阶段动画与纯乐高 VFX（`134e6992..45e26368`）**：
-  - 模块化拆分 `src/editor/showcase/{classifier,director,choreography,lego-vfx}.js` + 门面 `src/editor/showcase-motion.js`，`src/viewer/main.js` 收敛至 `6,284` 行（守住 F22 `<= 6,300` 行上限），`src/` 下保持零套装名/套装号硬编码。
+  - 模块化拆分 `src/editor/showcase/{classifier,director,choreography,lego-vfx}.js` + 门面 `src/editor/showcase-motion.js`，`src/` 下保持零套装名/套装号硬编码。
   - 双层品类识别（优先读 `.brick.json` 可选 `showcase` 字段，缺省离线按零件几何/能力/机关识别 `vehicle / aircraft / rocket / creature / architecture` 与锚点）；五态阶段状态机与五次 Hermite `0.20×` 子弹时间引擎（快速入场 → 静止 → 12s 闲置彩蛋 → 任意交互 `0.28s` 平滑让权，`?shot=1` 无头模式与 `prefers-reduced-motion` 强制零偏移隔离）；纯乐高积木对象池 VFX（1×1 圆板/凸点胎烟与火箭烟圈、圆锥尾焰、28 段双翼尖空气划痕、警灯原位脉冲）与横切角色（掀盖人仔打招呼 + 车辆随机撞路障锥抛物线弹跳）。
   - 实测验证：`test/showcase-classifier-director.test.mjs`（19 项）+ `test/showcase-choreography.test.mjs`（14 项）+ `test/showcase-lego-vfx.test.mjs`（2 项）+ `test/m4-optimizations.test.mjs`（5 项）+ `test/phase7-hygiene-and-ceilings.test.mjs`（11 项）+ `test/docs-spec-consistency.test.mjs`（3 项）**54 / 54 PASS**；`npm run test:e2e` **142 / 142 PASS（139.5s）**，含新增 Playwright 真实浏览器 E2E `test/e2e/tier4-browser-workflows/02-showcase-fx-e2e.test.mjs`（2/2 PASS）。
 - **P7-B（仓库治理与上界夹具可复现契约，`eb6f7db4` / `7fab597a` / `53fb11e4`）**：
@@ -35,7 +39,7 @@
 
 | Check | Command | Verified Result |
 |---|---|---|
-| Viewer & Geometry Asset Build | `npm run build`（`node build.mjs`） | exit `0`，`1.8s`；`dist/viewer.html` `10027 KB`，`baked parts: 120`；精选包 `724` 个 `.dat` / `229` 件（`gzip 231 KB`）；按件懒加载清单 `4609` 件（声明 `13792k` 三角形 / `gzip 93.5 MB`）；可添加零件 `3958`（全库 `4609`，剔除 `651`）。`dist/viewer.html` SHA-1：`4f642eba9af9e7ddbcd30213945dce8dfece8022`（合入 3D 展示阶段动画与乐高 VFX 后的最新产物） |
+| Viewer & Geometry Asset Build | `npm run build`（`node build.mjs`） | exit `0`，`1.8s`；`dist/viewer.html` `10028 KB`，`baked parts: 120`；精选包 `724` 个 `.dat` / `229` 件（`gzip 231 KB`）；按件懒加载清单 `4609` 件（声明 `13792k` 三角形 / `gzip 93.5 MB`）；可添加零件 `3958`（全库 `4609`，剔除 `651`）。`dist/viewer.html` SHA-1：`cf132cdf7fde4d7267728efe16c99ecd29d47535`（合入 3D 展示阶段动画与 `main.js` 模块瘦身后的最新产物） |
 | Catalog Verify | `node cli/brickkit.mjs catalog-verify` | exit `0`：`ok: true`、`total: 4609`、`verified: 4609`、`missing: 0`；`byStatus` `stud-offset: 1134` / `protrudes: 599` / `height-error: 1894` / `match: 430` / `smaller: 552`（与上一版一致，本轮未改目录/几何） |
 
 ---
@@ -198,7 +202,7 @@ gate 现在会拦住而不是让 diff 面积归一掩盖它。要真正解决需
 |---|---|---|---|
 | `src/core/photo-convert.js` | `544`（测试内计数 `545`） | `<= 550` | 计数口径：`544` 是 `wc -l`（换行符数），`test/m4-optimizations.test.mjs` 用 `split(/\r?\n/).length` 得 `545`（末行无换行也算一行）；预算 550 以测试口径判定，`545 <= 550` 通过。照片目录/文件 fail-closed 边界在 `src/core/convert/photo-io.js`（Phase 4 P1-3 抽离，249 行）；纯照片基准在 `photo-baseline.js`、量纲判定在 `scale-gate.js`。facade 导出数仍为 **30**（`Object.keys(await import(...))` 实测 30） |
 | `src/core/convert/photo-io.js` | `249` | 无独立预算（新子模块） | P1-3 抽出的照片读取边界：`normalizePhotoDir` / `resolveSafePhotoPath` / `readPhotoBufferSafe` / `extractMaskWithRescue` / `readPhotoMask` / `isPhotoPathSafe` / `toPhotoWarning`。越界路径**不做任何 fs 调用**就拒绝 |
-| `src/core/core.js` / `builder.js` / `diff.js` / `tools/photo-loop.mjs` / `src/viewer/main.js` | `1553` / `1998` / `560` / `544` / `6242` | `<=1600` / `<=2000` / `<=570` / `<=650` / `<=6300` | 全部在 F22 预算内（`test/m4-optimizations.test.mjs` 实测通过） |
+| `src/core/core.js` / `builder.js` / `diff.js` / `tools/photo-loop.mjs` / `src/viewer/main.js` | `1553` / `1998` / `560` / `544` / `5648` | `<=1600` / `<=2000` / `<=570` / `<=650` / `<=5800` | 全部在 F22 预算内（`main.js` 抽出 `booklet-host.js` 与 `workbench-panels.js`，预算由 `6300` 收紧至 `5800`，`test/m4-optimizations.test.mjs` 实测通过） |
 
 新增子模块（已加入 F22 子模块清单，2026-11-30 那批）：`src/core/convert/scale-gate.js`、`src/core/convert/photo-baseline.js`。
 
