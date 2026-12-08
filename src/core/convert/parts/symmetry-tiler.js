@@ -237,7 +237,7 @@ export function mirrorOrbit(placement, axes, spans, catalogIndex) {
   const out = [];
   const seen = new Set();
   const visit = (current, index) => {
-    const key = `${current.part}|${current.x}|${current.z}|${current.w}|${current.d}|${current.rot}`;
+    const key = placementKey(current);
     if (!seen.has(key)) {
       seen.add(key);
       out.push(current);

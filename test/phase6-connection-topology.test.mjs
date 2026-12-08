@@ -11,6 +11,7 @@ import { solveSnotChannel } from '../src/core/convert/parts/snot-channel.js';
 import {
   detectGridSymmetry,
   detectLayerSymmetry,
+  mirrorOrbit,
   mirrorPlacement,
 } from '../src/core/convert/parts/symmetry-tiler.js';
 import { extractConnectionGraphs } from '../tools/eval-gt.mjs';
@@ -141,4 +142,15 @@ test('Phase 6: symmetry implementation contains no model-specific anchors', () =
   const source = fs.readFileSync(path.join(ROOT, 'src/core/convert/parts/symmetry-tiler.js'), 'utf8');
   assert.doesNotMatch(source, /lantern|cottage|mecha|60239/);
   assert.doesNotMatch(source, /console\.log/);
+});
+
+test('Phase 6: mirrorOrbit deduplicates model placements by at[0]/at[2] without collapsing reflections', () => {
+  const orbit = mirrorOrbit(
+    { part: '3005', at: [1, 0, 1], rot: 0, w: 1, d: 1 },
+    ['x', 'z'],
+    { x: 5, z: 5 },
+  );
+  assert.equal(orbit.length, 4, `expected 4 distinct reflected placements, got ${orbit.length}`);
+  const coords = new Set(orbit.map((p) => `${p.at[0]},${p.at[2]}`));
+  assert.deepEqual([...coords].sort(), ['1,1', '1,3', '3,1', '3,3']);
 });
