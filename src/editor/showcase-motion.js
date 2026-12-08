@@ -1,585 +1,571 @@
-// 展示态动态演示：车型自动识别、轮毂/轮胎共轴真实滚动、车身微悬架起伏、路边道具相对后移、
-// 地面网格同步滚动，以及贴合车身轮廓的空气动力学流体风线。
+// 展示态阶段导演门面：编排双层分类器、子弹时间状态机、五品类程序化剧本与纯乐高对象池 VFX。
 import * as THREE from 'three';
+import { classifyShowcaseModel } from './showcase/classifier.js';
+import { createShowcaseDirector } from './showcase/director.js';
+import { getChoreographySpec, createChoreographyRunner } from './showcase/choreography.js';
+import { createLegoVfxSystem } from './showcase/lego-vfx.js';
 
-const WHEEL_EXCLUDE_RE = /(steering|mudguard|fender|arch|wheel\s*pin|axle|holder|bracket|方向盘|轮拱|轮眉|轮轴|挡泥板)/i;
-const WHEEL_RE = /(\btyre\b|\btire\b|\bwheel\s*rim\b|\bwheel\s*hub\b|\bwheel\s+\d|轮胎|轮毂|轮辋)/i;
-const WHEEL_PART_IDS = new Set([
-  '11208', '11209', '6014', '6015', '56902', '42610', '30391', '30285',
-  '50945', '50951', '55981', '55982', '44309', '58090', '92402', '87697',
-]);
-
-function frontVector(frontTag) {
-  switch (String(frontTag || '-x').trim().toLowerCase()) {
-    case '+x': return new THREE.Vector3(1, 0, 0);
-    case '-x': return new THREE.Vector3(-1, 0, 0);
-    case '+z': return new THREE.Vector3(0, 0, 1);
-    case '-z': return new THREE.Vector3(0, 0, -1);
-    default: return new THREE.Vector3(-1, 0, 0);
+function boxCenterOf(boxes, objs, fallback) {
+  const b = new THREE.Box3();
+  for (const o of objs) {
+    const ob = boxes.get(o);
+    if (ob) b.union(ob);
   }
+  if (b.isEmpty()) return fallback.clone();
+  return b.getCenter(new THREE.Vector3());
 }
 
-function isWheelPart(o, cat) {
-  if (WHEEL_PART_IDS.has(String(o.p.part))) return true;
-  const def = o.def || cat?.parts?.[o.p.part];
-  const label = `${o.p.id || ''} ${o.p.part || ''} ${def?.name || ''} ${def?.zh || ''}`;
-  if (WHEEL_EXCLUDE_RE.test(label)) return false;
-  return WHEEL_RE.test(label);
+function canopyHingeOf(boxes, objs, fwd, fallback) {
+  const b = new THREE.Box3();
+  for (const o of objs) {
+    const ob = boxes.get(o);
+    if (ob) b.union(ob);
+  }
+  if (b.isEmpty()) return fallback.clone();
+  const c = b.getCenter(new THREE.Vector3());
+  const sz = b.getSize(new THREE.Vector3());
+  // 车顶后缘底部作为俏皮掀盖铰链
+  return new THREE.Vector3(
+    c.x - fwd.x * sz.x * 0.45,
+    b.min.y,
+    c.z - fwd.z * sz.z * 0.45,
+  );
 }
 
-function makeWindShaderMaterial({ colorA = 0x6289ac, colorB = 0xffffff, phase = 0, baseAlpha = 0.48 } = {}) {
-  return new THREE.ShaderMaterial({
-    transparent: true,
-    depthWrite: false,
-    side: THREE.DoubleSide,
-    uniforms: {
-      uTime: { value: 0 },
-      uOpacity: { value: 0 },
-      uPhase: { value: phase },
-      uBaseAlpha: { value: baseAlpha },
-      uColorA: { value: new THREE.Color(colorA) },
-      uColorB: { value: new THREE.Color(colorB) },
-    },
-    vertexShader: /* glsl */`
-      varying vec2 vUv;
-      void main() {
-        vUv = uv;
-        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-      }
-    `,
-    fragmentShader: /* glsl */`
-      uniform float uTime;
-      uniform float uOpacity;
-      uniform float uPhase;
-      uniform float uBaseAlpha;
-      uniform vec3 uColorA;
-      uniform vec3 uColorB;
-      varying vec2 vUv;
+export function createShowcaseMotion({
+  root,
+  triGrid = null,
+  getCameraBasis = null,
+  onAlignFrontView = null,
+  onDirty = () => {},
+} = {}) {
+  const vfx = createLegoVfxSystem({ parent: root });
+  const director = createShowcaseDirector({ idleDelayMs: 12000, returnDuration: 0.28 });
 
-      void main() {
-        if (uOpacity <= 0.002) discard;
-        // 沿流线从车头向车尾流动的柔顺流体波段
-        float endMask = smoothstep(0.0, 0.16, vUv.x) * (1.0 - smoothstep(0.76, 1.0, vUv.x));
-        float flow1 = fract(vUv.x * 2.1 - uTime * 1.45 + uPhase);
-        float streak1 = smoothstep(0.05, 0.34, flow1) * (1.0 - smoothstep(0.45, 0.88, flow1));
-        float flow2 = fract(vUv.x * 3.4 - uTime * 2.05 + uPhase * 1.7 + 0.37);
-        float streak2 = smoothstep(0.15, 0.42, flow2) * (1.0 - smoothstep(0.50, 0.85, flow2));
-        float intensity = clamp(0.14 + streak1 * 0.72 + streak2 * 0.38, 0.0, 1.0);
-        float radial = 1.0 - abs(vUv.y - 0.5) * 2.0;
-        radial = smoothstep(0.0, 0.75, radial);
-        float a = endMask * intensity * radial * uBaseAlpha * uOpacity;
-        if (a <= 0.004) discard;
-        vec3 col = mix(uColorA, uColorB, streak1 * 0.65);
-        gl_FragColor = vec4(col, a);
-      }
-    `,
-  });
-}
-
-export function createShowcaseMotion({ root, triGrid, onDirty = () => {} }) {
-  const windGroup = new THREE.Group();
-  windGroup.name = 'bk-showcase-wind';
-  windGroup.visible = false;
-  root.add(windGroup);
-
-  const state = {
-    active: false,
-    wantActive: false,
-    mode: 'none',       // 'drive' | 'turntable' | 'none'
-    speedFactor: 0,     // 0..1
-    elapsed: 0,
-    roadDist: 0,
-    wheelAngle: 0,
-    fwd: new THREE.Vector3(-1, 0, 0),
-    right: new THREE.Vector3(0, 0, 1),
-    axleAxis: new THREE.Vector3(0, 0, 1),
-    wheelGroups: [],    // [{ objs, center: Vector3, radius: number }]
-    bodyObjs: [],
-    propObjs: [],
-    allObjs: [],
-    bodyBox: new THREE.Box3(),
-    bodyCenter: new THREE.Vector3(),
-    wheelRadius: 0.75,
-    windStreams: [],    // [{ mesh, mat }]
-    modelScene: null,
-  };
+  let modelScene = null;
+  let classification = null;
+  let runner = null;
+  let wheelAngle = 0;
+  let lastKnockedProp = false;
+  let restYawOffset = 0;
+  let lightOverrides = []; // [{ mesh, origMat, cloneMat, sideSign }]
+  let mechRestSnapshot = null; // Map<mech, number>
+  let minifigRigs = []; // [{ legs, torso, head, hat, canopyObjs, torsoC, headC, hatC, canopyHinge }]
+  let returnSnapshots = null; // Map<obj, { pos, quat, scale }>
 
   const _M = new THREE.Matrix4();
-  const _B = new THREE.Box3();
+  const _M2 = new THREE.Matrix4();
+  const _BodyM = new THREE.Matrix4();
   const _T1 = new THREE.Matrix4();
   const _T2 = new THREE.Matrix4();
-  const _R = new THREE.Matrix4();
+  const _S = new THREE.Matrix4();
+  const _R1 = new THREE.Matrix4();
+  const _R2 = new THREE.Matrix4();
+  const _R3 = new THREE.Matrix4();
   const _Euler = new THREE.Euler();
-  const _V = new THREE.Vector3();
+  const _Pos = new THREE.Vector3();
+  const _Quat = new THREE.Quaternion();
+  const _Scale = new THREE.Vector3();
+  const _IdPos = new THREE.Vector3(0, 0, 0);
+  const _IdQuat = new THREE.Quaternion();
+  const _IdScale = new THREE.Vector3(1, 1, 1);
+  const _Fwd = new THREE.Vector3(0, 0, 1);
+  const _Axle = new THREE.Vector3(1, 0, 0);
+  const _Up = new THREE.Vector3(0, 1, 0);
+  const _ColA = new THREE.Color();
 
-  function clearWind() {
-    for (const s of state.windStreams) {
-      windGroup.remove(s.mesh);
-      s.mesh.geometry?.dispose?.();
-      s.mat?.dispose?.();
+  function restoreLights() {
+    for (const item of lightOverrides) {
+      if (item.mesh && item.origMat) item.mesh.material = item.origMat;
+      item.cloneMat?.dispose?.();
     }
-    state.windStreams = [];
-    windGroup.visible = false;
+    lightOverrides = [];
   }
 
-  function buildWindStreams() {
-    clearWind();
-    if (state.mode !== 'drive' || state.bodyBox.isEmpty()) return;
-
-    const fwd = state.fwd;
-    const right = state.right;
-    const up = new THREE.Vector3(0, 1, 0);
-    const min = state.bodyBox.min;
-    const max = state.bodyBox.max;
-    const c = state.bodyCenter;
-
-    // 计算车身在 (fwd, right, up) 坐标轴下的包络范围
-    const corners = [];
-    for (let i = 0; i < 8; i++) {
-      corners.push(new THREE.Vector3(
-        i & 1 ? max.x : min.x,
-        i & 2 ? max.y : min.y,
-        i & 4 ? max.z : min.z,
-      ).sub(c));
-    }
-    let fMin = Infinity, fMax = -Infinity, rMin = Infinity, rMax = -Infinity;
-    for (const v of corners) {
-      const pf = v.dot(fwd);
-      const pr = v.dot(right);
-      fMin = Math.min(fMin, pf);
-      fMax = Math.max(fMax, pf);
-      rMin = Math.min(rMin, pr);
-      rMax = Math.max(rMax, pr);
-    }
-    const halfW = Math.max(1.2, (rMax - rMin) * 0.5);
-    const yFloor = min.y;
-    const h = Math.max(1.8, max.y - yFloor);
-
-    const pt = (fCoord, rCoord, yCoord) => c.clone()
-      .addScaledVector(fwd, fCoord)
-      .addScaledVector(right, rCoord)
-      .setY(yCoord);
-
-    const addStream = (points, radius, opts) => {
-      const curve = new THREE.CatmullRomCurve3(points, false, 'catmullrom', 0.45);
-      const geo = new THREE.TubeGeometry(curve, 52, radius, 6, false);
-      const mat = makeWindShaderMaterial(opts);
-      const mesh = new THREE.Mesh(geo, mat);
-      mesh.raycast = () => {};
-      mesh.renderOrder = 2;
-      windGroup.add(mesh);
-      state.windStreams.push({ mesh, mat });
-    };
-
-    // 1. 四条掠过机盖、前挡风、车顶与尾翼的顶部流线（顺着 -fwd 流动：points 从前到后）
-    const roofSpecs = [
-      { rFrac: -0.64, phase: 0.08, lift: 0.06 },
-      { rFrac: -0.22, phase: 0.42, lift: 0.14 },
-      { rFrac: 0.22, phase: 0.71, lift: 0.14 },
-      { rFrac: 0.64, phase: 0.25, lift: 0.06 },
-    ];
-    for (const sp of roofSpecs) {
-      const rOff = halfW * sp.rFrac;
-      const arch = sp.lift;
-      addStream([
-        pt(fMax + 3.4, rOff, yFloor + h * 0.28),
-        pt(fMax + 0.6, rOff * 0.96, yFloor + h * 0.46),
-        pt(fMax * 0.35, rOff * 0.9, yFloor + h * (0.88 + arch)),
-        pt(fMin * 0.28, rOff * 0.88, yFloor + h * (1.03 + arch)),
-        pt(fMin - 0.5, rOff * 0.94, yFloor + h * (0.80 + arch * 0.5)),
-        pt(fMin - 3.0, rOff * 1.05, yFloor + h * 0.58),
-        pt(fMin - 5.8, rOff * 1.12, yFloor + h * 0.52),
-      ], 0.044, { colorA: 0x4b78a3, colorB: 0xffffff, phase: sp.phase, baseAlpha: 0.62 });
-    }
-
-    // 2. 四条车身两侧翼子板与侧裙绕流线
-    const flankSpecs = [
-      { side: -1, yFrac: 0.26, rMul: 1.08, phase: 0.19 },
-      { side: 1, yFrac: 0.26, rMul: 1.08, phase: 0.63 },
-      { side: -1, yFrac: 0.58, rMul: 1.12, phase: 0.51 },
-      { side: 1, yFrac: 0.58, rMul: 1.12, phase: 0.87 },
-    ];
-    for (const fl of flankSpecs) {
-      const s = fl.side;
-      const y = yFloor + h * fl.yFrac;
-      addStream([
-        pt(fMax + 2.8, s * halfW * 0.84, y),
-        pt(fMax * 0.72, s * halfW * fl.rMul, y + 0.04),
-        pt(0, s * halfW * (fl.rMul + 0.07), y + 0.08),
-        pt(fMin * 0.75, s * halfW * fl.rMul, y + 0.04),
-        pt(fMin - 2.4, s * halfW * 0.82, y + 0.14),
-        pt(fMin - 5.2, s * halfW * 0.76, y + 0.18),
-      ], 0.038, { colorA: 0x4b78a3, colorB: 0xfefcf8, phase: fl.phase, baseAlpha: 0.54 });
-    }
-
-    // 3. 四条贴地速度流线，增强贴地疾驰的流体速度感
-    const groundSpecs = [
-      { rMul: -1.32, y: yFloor + 0.12, phase: 0.11 },
-      { rMul: 1.32, y: yFloor + 0.12, phase: 0.55 },
-      { rMul: -1.62, y: yFloor + 0.22, phase: 0.34 },
-      { rMul: 1.62, y: yFloor + 0.22, phase: 0.79 },
-    ];
-    for (const gs of groundSpecs) {
-      addStream([
-        pt(fMax + 4.2, halfW * gs.rMul, gs.y),
-        pt(0, halfW * gs.rMul, gs.y),
-        pt(fMin - 6.0, halfW * gs.rMul, gs.y),
-      ], 0.028, { colorA: 0x5c82a8, colorB: 0xffffff, phase: gs.phase, baseAlpha: 0.44 });
+  function ensureLightOverrides() {
+    if (lightOverrides.length || !classification?.lightObjs?.length) return;
+    const c = classification.bodyCenter;
+    const right = classification.right;
+    for (const o of classification.lightObjs) {
+      const sideSign = ((o.p?.at?.[0] ?? 0) - c.x) * right.x + ((o.p?.at?.[2] ?? 0) - c.z) * right.z >= 0 ? 1 : -1;
+      o.group?.traverse?.((child) => {
+        if (!child.isMesh || !child.material || Array.isArray(child.material)) return;
+        const origMat = child.material;
+        const cloneMat = origMat.clone();
+        child.material = cloneMat;
+        lightOverrides.push({ mesh: child, origMat, cloneMat, sideSign });
+      });
     }
   }
 
-  function resetPartTransforms() {
-    for (const o of state.allObjs) {
-      o.motionActive = false;
-      o.motionMat.identity();
-      o.group.visible = o.group.visible;
+  function applyLightPulse(pulse) {
+    if (!pulse || !pulse.active || pulse.intensity <= 0.01 || pulse.mode === 'none') {
+      if (lightOverrides.length) restoreLights();
+      return;
     }
-    state.modelScene?.S?.objs?.forEach((o) => {
-      if (!o) return;
-      o.motionActive = false;
-      o.motionMat?.identity?.();
-      o.group.scale.setScalar(1);
-    });
-    triGrid?.setGroundScroll?.(0, 0);
-    if (state.modelScene) {
-      for (const o of state.modelScene.S.objs) {
-        if (!o.group.visible) continue;
-        state.modelScene.compose(o, o.group.matrix, false);
-        o.group.matrixWorldNeedsUpdate = true;
+    ensureLightOverrides();
+    for (const item of lightOverrides) {
+      const m = item.cloneMat;
+      if (!m || !m.emissive) continue;
+      if (pulse.mode === 'emergency') {
+        const blink = Math.sin(pulse.phase * 22 + (item.sideSign > 0 ? 0 : Math.PI));
+        const flash = blink > 0 ? 1 : 0.18;
+        _ColA.setHex(item.sideSign > 0 ? 0x2488ff : 0xff2b2b);
+        m.emissive.copy(_ColA);
+        m.emissiveIntensity = pulse.intensity * flash * 1.4;
+      } else {
+        _ColA.setHex(0xffc966);
+        m.emissive.copy(_ColA);
+        m.emissiveIntensity = pulse.intensity * 0.85;
       }
     }
+  }
+
+  function restoreMechs() {
+    if (!mechRestSnapshot) return;
+    for (const [mm, val] of mechRestSnapshot.entries()) {
+      mm.cur = val;
+    }
+    mechRestSnapshot = null;
+  }
+
+  function applyMechPulse(amount) {
+    const mechs = modelScene?.S?.mechs;
+    if (!mechs || !mechs.length) return;
+    if (amount <= 1e-4) {
+      restoreMechs();
+      return;
+    }
+    if (!mechRestSnapshot) {
+      mechRestSnapshot = new Map();
+      for (const mm of mechs) mechRestSnapshot.set(mm, mm.cur);
+    }
+    for (let i = 0; i < mechs.length; i++) {
+      const mm = mechs[i];
+      const base = mechRestSnapshot.get(mm) ?? mm.target ?? 0;
+      const range = Number(mm.m?.range) || 45;
+      const sign = i % 2 === 0 ? 1 : -1;
+      const delta = Math.sin(amount * Math.PI) * Math.min(28, Math.abs(range) * 0.45) * sign;
+      mm.cur = base + delta;
+    }
+  }
+
+  function composeAll() {
+    if (!modelScene) return;
+    for (const o of modelScene.S.objs) {
+      if (!o.group.visible) continue;
+      modelScene.compose(o, o.group.matrix, false);
+      o.group.matrixWorldNeedsUpdate = true;
+    }
+  }
+
+  function resetPartTransforms({ keepRestYaw = false } = {}) {
+    restoreLights();
+    restoreMechs();
+    returnSnapshots = null;
+    if (!keepRestYaw) restYawOffset = 0;
+
+    const objs = modelScene?.S?.objs || [];
+    if (keepRestYaw && Math.abs(restYawOffset) > 1e-4 && classification) {
+      const c = classification.bodyCenter;
+      _T1.makeTranslation(-c.x, -c.y, -c.z);
+      _R1.makeRotationY(restYawOffset);
+      _T2.makeTranslation(c.x, c.y, c.z);
+      _BodyM.copy(_T2).multiply(_R1).multiply(_T1);
+      const propSet = new Set();
+      for (const cl of classification.propClusters) for (const po of cl.objs) propSet.add(po);
+      for (const o of objs) {
+        if (!o) continue;
+        o.group.scale.setScalar(1);
+        if (propSet.has(o)) {
+          o.motionActive = false;
+          o.motionMat.identity();
+        } else {
+          o.motionActive = true;
+          o.motionMat.copy(_BodyM);
+        }
+      }
+    } else {
+      for (const o of objs) {
+        if (!o) continue;
+        o.motionActive = false;
+        o.motionMat.identity();
+        o.group.scale.setScalar(1);
+      }
+    }
+    triGrid?.setGroundScroll?.(0, 0);
+    composeAll();
     onDirty();
   }
 
-  function rebuild(modelScene, cat) {
-    state.modelScene = modelScene;
-    clearWind();
-    state.wheelGroups = [];
-    state.bodyObjs = [];
-    state.propObjs = [];
-    state.allObjs = modelScene ? modelScene.S.objs.slice() : [];
-    state.elapsed = 0;
-    state.roadDist = 0;
-    state.wheelAngle = 0;
+  function composeBodyMatrix(bodyPose, out) {
+    const c = classification.bodyCenter;
+    _Fwd.set(classification.fwd.x, classification.fwd.y, classification.fwd.z);
+    _Axle.set(classification.axleAxis.x, classification.axleAxis.y, classification.axleAxis.z);
+    _T1.makeTranslation(-c.x, -c.y, -c.z);
+    _S.makeScale(1, bodyPose.scaleY ?? 1, 1);
+    _R1.makeRotationAxis(_Fwd, bodyPose.roll || 0);
+    _R2.makeRotationAxis(_Axle, bodyPose.pitch || 0);
+    _R3.makeRotationY(bodyPose.yaw || 0);
+    _T2.makeTranslation(c.x + bodyPose.pos.x, c.y + bodyPose.pos.y, c.z + bodyPose.pos.z);
+    return out.copy(_T2).multiply(_R3).multiply(_R2).multiply(_R1).multiply(_S).multiply(_T1);
+  }
 
-    if (!modelScene || !modelScene.S.model || !state.allObjs.length) {
-      state.mode = 'none';
+  function applyChoreographyFrame(frame) {
+    if (!modelScene || !classification || !frame) return;
+    composeBodyMatrix(frame.bodyPose, _BodyM);
+    restYawOffset = frame.restYawOffset || 0;
+    lastKnockedProp = Boolean(frame.knockedProp);
+
+    // 1. 主体零件
+    for (const o of classification.bodyObjs) {
+      o.motionActive = true;
+      o.motionMat.copy(_BodyM);
+    }
+
+    // 2. 轮组共轴自转 + 随车体漂移运动
+    wheelAngle += frame.wheelSpinDelta || 0;
+    _Axle.set(classification.axleAxis.x, classification.axleAxis.y, classification.axleAxis.z);
+    for (const wg of classification.wheelGroups) {
+      const c = wg.center;
+      _T1.makeTranslation(-c.x, -c.y, -c.z);
+      _R1.makeRotationAxis(_Axle, wheelAngle);
+      _T2.makeTranslation(c.x, c.y, c.z);
+      _M.copy(_T2).multiply(_R1).multiply(_T1);
+      _M2.copy(_BodyM).multiply(_M);
+      for (const o of wg.objs) {
+        o.motionActive = true;
+        o.motionMat.copy(_M2);
+      }
+    }
+
+    // 3. 车顶盖微掀 + 人仔打招呼（叠加在车体变换之上）
+    const cp = frame.canopyPose;
+    const mp = frame.minifigPose;
+    if (minifigRigs.length && (cp || mp)) {
+      _Fwd.set(classification.fwd.x, classification.fwd.y, classification.fwd.z);
+      for (const rig of minifigRigs) {
+        if (cp && cp.openAngle > 1e-4 && rig.canopyObjs.length) {
+          const h = rig.canopyHinge;
+          _T1.makeTranslation(-h.x, -h.y, -h.z);
+          _R1.makeRotationAxis(_Axle, -cp.openAngle);
+          _T2.makeTranslation(h.x, h.y, h.z);
+          _M2.copy(_BodyM).multiply(_T2).multiply(_R1).multiply(_T1);
+          for (const o of rig.canopyObjs) {
+            o.motionActive = true;
+            o.motionMat.copy(_M2);
+          }
+        }
+        if (mp) {
+          const applyMinifigPart = (objs, pivot, liftY, yawY, nodX, tiltZ) => {
+            if (!objs.length) return;
+            _T1.makeTranslation(-pivot.x, -pivot.y, -pivot.z);
+            _R1.makeRotationAxis(_Fwd, tiltZ);
+            _R2.makeRotationAxis(_Axle, nodX);
+            _R3.makeRotationY(yawY);
+            _T2.makeTranslation(pivot.x, pivot.y + liftY, pivot.z);
+            _M2.copy(_BodyM).multiply(_T2).multiply(_R3).multiply(_R2).multiply(_R1).multiply(_T1);
+            for (const o of objs) {
+              o.motionActive = true;
+              o.motionMat.copy(_M2);
+            }
+          };
+          applyMinifigPart(rig.torso, rig.torsoC, mp.liftY, mp.yawToUser, 0, mp.torsoSway);
+          applyMinifigPart(rig.head, rig.headC, mp.liftY, mp.yawToUser, mp.headNod, mp.headTilt);
+          applyMinifigPart(rig.hat, rig.hatC, mp.liftY + mp.hatLiftY, mp.yawToUser, mp.headNod, mp.headTilt + mp.hatTilt);
+        }
+      }
+    }
+
+    // 4. 独立地面道具（路障锥等）刚体抛物线/弹跳
+    if (frame.propPoses?.length) {
+      const byId = new Map(classification.propClusters.map((c) => [c.id, c]));
+      for (const pp of frame.propPoses) {
+        const cl = byId.get(pp.clusterId);
+        if (!cl) continue;
+        if (!pp.knocked && Math.abs(pp.pos.x) < 1e-5 && Math.abs(pp.pos.y) < 1e-5 && Math.abs(pp.pos.z) < 1e-5) {
+          for (const o of cl.objs) {
+            o.motionActive = false;
+            o.motionMat.identity();
+          }
+          continue;
+        }
+        const c = cl.center;
+        _Euler.set(pp.rot.x, pp.rot.y, pp.rot.z, 'XYZ');
+        _R1.makeRotationFromEuler(_Euler);
+        _T1.makeTranslation(-c.x, -c.y, -c.z);
+        _T2.makeTranslation(c.x + pp.pos.x, c.y + pp.pos.y, c.z + pp.pos.z);
+        _M.copy(_T2).multiply(_R1).multiply(_T1);
+        for (const o of cl.objs) {
+          o.motionActive = true;
+          o.motionMat.copy(_M);
+        }
+      }
+    }
+
+    // 5. 灯件脉冲、临时机关微动与纯乐高 VFX
+    applyLightPulse(frame.lightPulse);
+    applyMechPulse(frame.mechPulse || 0);
+    if (frame.vfxCommands?.length) vfx.emit(frame.vfxCommands);
+
+    composeAll();
+    onDirty();
+  }
+
+  function applyReturningFrame(alpha) {
+    if (!modelScene) return;
+    if (!returnSnapshots) {
+      returnSnapshots = new Map();
+      for (const o of modelScene.S.objs) {
+        if (!o.motionActive) continue;
+        const pos = new THREE.Vector3();
+        const quat = new THREE.Quaternion();
+        const scale = new THREE.Vector3();
+        o.motionMat.decompose(pos, quat, scale);
+        returnSnapshots.set(o, { pos, quat, scale });
+      }
+    }
+    for (const [o, snap] of returnSnapshots.entries()) {
+      _Pos.lerpVectors(_IdPos, snap.pos, alpha);
+      _Quat.copy(_IdQuat).slerp(snap.quat, alpha);
+      _Scale.lerpVectors(_IdScale, snap.scale, alpha);
+      o.motionActive = true;
+      o.motionMat.compose(_Pos, _Quat, _Scale);
+    }
+    restoreLights();
+    restoreMechs();
+    composeAll();
+    onDirty();
+  }
+
+  function configureFromClassification(cls) {
+    classification = cls;
+    const spec = getChoreographySpec(cls);
+    director.configure({
+      archetype: cls.archetype,
+      entranceDuration: spec.entranceDuration,
+      idleDuration: spec.idleDuration,
+      entranceBt: spec.entranceBt,
+      idleBt: spec.idleBt,
+      bulletTimeEnabled: cls.bulletTimeEnabled,
+    });
+    runner = createChoreographyRunner(cls);
+  }
+
+  function rebuild(nextModelScene, cat) {
+    modelScene = nextModelScene;
+    vfx.clear();
+    restoreLights();
+    restoreMechs();
+    returnSnapshots = null;
+    wheelAngle = 0;
+    lastKnockedProp = false;
+    restYawOffset = 0;
+    minifigRigs = [];
+
+    const objs = modelScene ? modelScene.S.objs.slice() : [];
+    const model = modelScene?.S?.model || null;
+    if (!modelScene || !model || !objs.length) {
+      configureFromClassification(classifyShowcaseModel({ objs: [], model: null, catalog: cat }));
+      director.stop({ immediate: true });
       return;
     }
 
-    const fwd = frontVector(modelScene.S.model.meta?.front);
-    state.fwd.copy(fwd);
-    state.axleAxis.set(0, 1, 0).cross(fwd).normalize();
-    state.right.copy(fwd).cross(new THREE.Vector3(0, 1, 0)).normalize();
-
-    // 计算每个零件在静息完整姿态下的包围盒（不含 root.position 居中位移）
     const boxes = new Map();
-    const wheelCandidates = [];
-    for (const o of state.allObjs) {
+    for (const o of objs) {
       o.motionActive = false;
       o.motionMat.identity();
       o.group.scale.setScalar(1);
       const b = new THREE.Box3().copy(o.localBox).applyMatrix4(modelScene.compose(o, _M, true, false));
       boxes.set(o, b);
-      if (isWheelPart(o, cat)) wheelCandidates.push(o);
     }
 
-    if (wheelCandidates.length >= 2) {
-      state.mode = 'drive';
+    const cls = classifyShowcaseModel({ objs, boxes, model, catalog: cat });
+    configureFromClassification(cls);
 
-      // 按 XZ 距离将同一轮角的轮辋+轮胎合并，保证共轴同心转动无偏摆
-      const visited = new Set();
-      let radiusSum = 0;
-      for (const w of wheelCandidates) {
-        if (visited.has(w)) continue;
-        visited.add(w);
-        const bw = boxes.get(w);
-        const cw = bw.getCenter(new THREE.Vector3());
-        const grp = [w];
-        const merged = bw.clone();
-        for (const w2 of wheelCandidates) {
-          if (visited.has(w2)) continue;
-          const b2 = boxes.get(w2);
-          const c2 = b2.getCenter(new THREE.Vector3());
-          if (Math.hypot(cw.x - c2.x, cw.z - c2.z) < 1.35 && Math.abs(cw.y - c2.y) < 1.2) {
-            visited.add(w2);
-            grp.push(w2);
-            merged.union(b2);
-          }
-        }
-        const center = merged.getCenter(new THREE.Vector3());
-        const size = merged.getSize(new THREE.Vector3());
-        const rad = Math.max(0.4, size.y * 0.5);
-        radiusSum += rad;
-        state.wheelGroups.push({ objs: grp, center, radius: rad });
-      }
-      state.wheelRadius = radiusSum / Math.max(1, state.wheelGroups.length);
-
-      // 连通分量：与轮组相连的属于车身；地面独立路障锥等归为路边道具
-      const wheelSet = new Set(wheelCandidates);
-      const adj = new Map(state.allObjs.map((o) => [o, []]));
-      const tol = 0.32;
-      for (let i = 0; i < state.allObjs.length; i++) {
-        const a = state.allObjs[i];
-        const ba = boxes.get(a).clone().expandByScalar(tol);
-        for (let j = i + 1; j < state.allObjs.length; j++) {
-          const b = state.allObjs[j];
-          if (ba.intersectsBox(boxes.get(b))) {
-            adj.get(a).push(b);
-            adj.get(b).push(a);
-          }
-        }
-      }
-
-      const carReachable = new Set();
-      const q = [...wheelCandidates];
-      for (const w of q) carReachable.add(w);
-      while (q.length) {
-        const cur = q.shift();
-        for (const nb of adj.get(cur) || []) {
-          if (!carReachable.has(nb)) {
-            carReachable.add(nb);
-            q.push(nb);
-          }
-        }
-      }
-
-      state.bodyBox.makeEmpty();
-      for (const o of state.allObjs) {
-        if (wheelSet.has(o)) {
-          state.bodyBox.union(boxes.get(o));
-        } else if (carReachable.has(o)) {
-          state.bodyObjs.push(o);
-          state.bodyBox.union(boxes.get(o));
-        } else {
-          state.propObjs.push(o);
-        }
-      }
-      if (state.bodyBox.isEmpty()) state.bodyBox.set(new THREE.Vector3(-2, -1, -2), new THREE.Vector3(2, 2, 2));
-      state.bodyBox.getCenter(state.bodyCenter);
-
-      buildWindStreams();
-    } else {
-      state.mode = 'turntable';
-      state.bodyObjs = state.allObjs.slice();
-      state.bodyBox.makeEmpty();
-      for (const o of state.allObjs) state.bodyBox.union(boxes.get(o));
-      state.bodyBox.getCenter(state.bodyCenter);
+    const fwdVec = new THREE.Vector3(cls.fwd.x, cls.fwd.y, cls.fwd.z);
+    for (const mg of cls.minifigGroups) {
+      const centerVec = new THREE.Vector3(mg.center.x, mg.center.y, mg.center.z);
+      minifigRigs.push({
+        legs: mg.legs,
+        torso: mg.torso,
+        head: mg.head,
+        hat: mg.hat,
+        canopyObjs: mg.canopyObjs,
+        torsoC: boxCenterOf(boxes, mg.torso, centerVec),
+        headC: boxCenterOf(boxes, mg.head, centerVec),
+        hatC: boxCenterOf(boxes, mg.hat, centerVec),
+        canopyHinge: canopyHingeOf(boxes, mg.canopyObjs, fwdVec, centerVec),
+      });
     }
+    director.stop({ immediate: true });
   }
 
-  function applyDrivingFrame() {
-    const sf = state.speedFactor;
-    if (sf <= 1e-4 && !state.wantActive) {
-      resetPartTransforms();
-      windGroup.visible = false;
-      return false;
+  function readBasis() {
+    const raw = typeof getCameraBasis === 'function' ? getCameraBasis() : null;
+    if (raw && raw.toUser && raw.screenRight) return raw;
+    if (!classification) return { toUser: { x: 0, y: 0, z: 1 }, screenRight: { x: 1, y: 0, z: 0 }, up: { x: 0, y: 1, z: 0 } };
+    const toUser = { ...classification.fwd };
+    const screenRight = {
+      x: _Up.y * toUser.z - _Up.z * toUser.y,
+      y: 0,
+      z: _Up.x * toUser.y - _Up.y * toUser.x,
+    };
+    return { toUser, screenRight, up: { x: 0, y: 1, z: 0 } };
+  }
+
+  function startRun(kind, opts = {}) {
+    if (!classification) return false;
+    let activeCls = classification;
+    if (opts.forceArchetype && opts.forceArchetype !== classification.archetype) {
+      activeCls = { ...classification, archetype: opts.forceArchetype };
+      configureFromClassification(activeCls);
     }
-
-    const t = state.elapsed;
-    const fwd = state.fwd;
-    const right = state.right;
-
-    // 1. 轮胎与轮辋：贴地共轴顺向转动，确保无任何偏摆
-    for (const wg of state.wheelGroups) {
-      const c = wg.center;
-      _T1.makeTranslation(-c.x, -c.y, -c.z);
-      _R.makeRotationAxis(state.axleAxis, state.wheelAngle);
-      _T2.makeTranslation(c.x, c.y, c.z);
-      _M.copy(_T2).multiply(_R).multiply(_T1);
-      for (const o of wg.objs) {
-        o.motionActive = true;
-        o.motionMat.copy(_M);
-      }
+    if (activeCls.archetype === 'none') return false;
+    if (kind === 'entrance' && activeCls.archetype === 'vehicle' && typeof onAlignFrontView === 'function') {
+      onAlignFrontView(activeCls.frontAz);
     }
-
-    // 2. 车身主体：柔和悬架微起伏 + 细微俯仰/侧倾，轮胎依然稳踩地面
-    const bounceY = (Math.sin(t * 10.5) * 0.026 + Math.sin(t * 22.0) * 0.011) * sf;
-    const pitch = Math.sin(t * 5.2) * 0.008 * sf;
-    const roll = Math.sin(t * 3.7 + 0.8) * 0.0045 * sf;
-    const c = state.bodyCenter;
-    _Euler.set(
-      state.axleAxis.x * pitch + fwd.x * roll,
-      0,
-      state.axleAxis.z * pitch + fwd.z * roll,
-    );
-    _R.makeRotationFromEuler(_Euler);
-    _T1.makeTranslation(-c.x, -c.y, -c.z);
-    _T2.makeTranslation(c.x, c.y + bounceY, c.z);
-    _M.copy(_T2).multiply(_R).multiply(_T1);
-    for (const o of state.bodyObjs) {
-      o.motionActive = true;
-      o.motionMat.copy(_M);
-    }
-
-    // 3. 路边道具（如锥桶）：沿行驶反方向后退，并在 32 格长走廊无缝循环
-    if (state.propObjs.length) {
-      const spanMin = -16;
-      const spanLen = 32;
-      // 如果正在减速收尾，让道具回到原地附近的平滑偏移；正常行驶时沿赛道循环掠过
-      let shift = 0;
-      let scale = 1;
-      if (state.wantActive) {
-        const raw = (-state.roadDist) % spanLen;
-        shift = raw < spanMin ? raw + spanLen : raw;
-        const edge = Math.min(Math.abs(shift - spanMin), Math.abs(shift - (spanMin + spanLen)));
-        scale = Math.max(0.01, Math.min(1, edge / 2.4));
-      } else {
-        shift = 0;
-        scale = 1;
-      }
-      _V.copy(fwd).multiplyScalar(shift);
-      _M.makeTranslation(_V.x, _V.y, _V.z);
-      for (const o of state.propObjs) {
-        o.motionActive = true;
-        o.motionMat.copy(_M);
-        o.group.scale.setScalar(scale);
-      }
-    }
-
-    // 4. 地面网格按车速与轮径精确同步后移（v = ω * R，零打滑）
-    triGrid?.setGroundScroll?.(-fwd.x * state.roadDist, -fwd.z * state.roadDist);
-
-    // 5. 流体风线着色器推进
-    windGroup.visible = sf > 0.01;
-    for (const s of state.windStreams) {
-      s.mat.uniforms.uTime.value = t;
-      s.mat.uniforms.uOpacity.value = sf;
-    }
-
-    // 应用矩阵到场景实体
-    if (state.modelScene) {
-      for (const o of state.modelScene.S.objs) {
-        if (!o.group.visible) continue;
-        state.modelScene.compose(o, o.group.matrix, false);
-        o.group.matrixWorldNeedsUpdate = true;
-      }
+    vfx.clear();
+    returnSnapshots = null;
+    wheelAngle = 0;
+    lastKnockedProp = false;
+    runner.beginRun({
+      kind,
+      basis: readBasis(),
+      forceKnockProp: opts.forceKnockProp ?? null,
+    });
+    const ok = kind === 'idle_cue' ? director.playIdleCue(opts) : director.playEntrance(opts);
+    if (ok) {
+      const firstFrame = runner.evaluate({ kind, simT: 0, simDt: 0, btIntensity: 0 });
+      applyChoreographyFrame(firstFrame);
     }
     onDirty();
-    return true;
+    return ok;
   }
 
-  function applyTurntableFrame() {
-    const sf = state.speedFactor;
-    if (sf <= 1e-4 && !state.wantActive) {
-      resetPartTransforms();
-      return false;
-    }
-    const c = state.bodyCenter;
-    const yaw = state.elapsed * 0.28 * sf;
-    const floatY = Math.sin(state.elapsed * 1.8) * 0.06 * sf;
-    _T1.makeTranslation(-c.x, -c.y, -c.z);
-    _R.makeRotationY(yaw);
-    _T2.makeTranslation(c.x, c.y + floatY, c.z);
-    _M.copy(_T2).multiply(_R).multiply(_T1);
-    for (const o of state.bodyObjs) {
-      o.motionActive = true;
-      o.motionMat.copy(_M);
-    }
-    if (state.modelScene) {
-      for (const o of state.modelScene.S.objs) {
-        if (!o.group.visible) continue;
-        state.modelScene.compose(o, o.group.matrix, false);
-        o.group.matrixWorldNeedsUpdate = true;
-      }
-    }
+  function playEntrance(opts = {}) { return startRun('entrance', opts); }
+  function playIdleCue(opts = {}) { return startRun('idle_cue', opts); }
+  function replay(opts = {}) { return startRun('entrance', opts); }
+  function start(opts = {}) { return startRun('entrance', opts); }
+
+  function interrupt() {
+    director.interrupt();
     onDirty();
-    return true;
-  }
-
-  function update(dt, { reduceMotion = false } = {}) {
-    if (reduceMotion || state.mode === 'none') {
-      if (state.active || state.speedFactor > 0) {
-        state.active = false;
-        state.wantActive = false;
-        state.speedFactor = 0;
-        clearWind();
-        resetPartTransforms();
-      }
-      return false;
-    }
-
-    if (!state.wantActive && state.speedFactor <= 1e-4) {
-      if (state.active) {
-        state.active = false;
-        resetPartTransforms();
-        windGroup.visible = false;
-      }
-      return false;
-    }
-
-    const stepDt = Math.min(0.05, Math.max(0, dt));
-    const targetSpeed = state.wantActive ? 1 : 0;
-    const rate = state.wantActive ? 1.8 : 2.6;
-    state.speedFactor += (targetSpeed - state.speedFactor) * (1 - Math.exp(-stepDt * rate));
-    if (!state.wantActive && state.speedFactor < 0.012) {
-      state.speedFactor = 0;
-      state.active = false;
-      state.roadDist = 0;
-      state.wheelAngle = 0;
-      resetPartTransforms();
-      windGroup.visible = false;
-      return true;
-    }
-
-    state.active = true;
-    state.elapsed += stepDt;
-
-    if (state.mode === 'drive') {
-      const roadSpeed = 11.5 * state.speedFactor;
-      const ds = roadSpeed * stepDt;
-      state.roadDist += ds;
-      state.wheelAngle += ds / Math.max(0.35, state.wheelRadius);
-      return applyDrivingFrame();
-    }
-    return applyTurntableFrame();
-  }
-
-  function start() {
-    if (state.mode === 'none') return false;
-    state.wantActive = true;
-    state.active = true;
-    onDirty();
-    return true;
   }
 
   function stop({ immediate = false } = {}) {
-    state.wantActive = false;
+    director.stop({ immediate });
     if (immediate) {
-      state.speedFactor = 0;
-      state.active = false;
-      state.roadDist = 0;
-      state.wheelAngle = 0;
-      windGroup.visible = false;
-      resetPartTransforms();
+      vfx.clear();
+      resetPartTransforms({ keepRestYaw: false });
     }
     onDirty();
     return false;
   }
 
   function toggle() {
-    return state.wantActive ? stop() : start();
+    const st = director.getState();
+    return st.running ? stop({ immediate: false }) : replay();
+  }
+
+  function setMuted(flag) {
+    director.setMuted(flag);
+    onDirty();
+    return director.getState().muted;
+  }
+
+  function markActivity(nowMs = performance.now()) {
+    director.markActivity(nowMs);
+  }
+
+  function shouldTriggerIdle(nowMs = performance.now(), canAutoPlay = true) {
+    return director.shouldTriggerIdle(nowMs, canAutoPlay);
+  }
+
+  function update(dt, { reduceMotion = false, nowMs = performance.now() } = {}) {
+    const res = director.step(dt, { reduceMotion, nowMs });
+    if (reduceMotion) {
+      if (vfx.getActiveCount() > 0 || restYawOffset !== 0) {
+        vfx.clear();
+        resetPartTransforms({ keepRestYaw: false });
+        return true;
+      }
+      return false;
+    }
+
+    if (res.phase === 'entrance' || res.phase === 'idle_cue') {
+      const frame = runner.evaluate({
+        kind: res.phase,
+        simT: res.simT,
+        simDt: res.simDt,
+        btIntensity: res.btIntensity,
+      });
+      applyChoreographyFrame(frame);
+      vfx.update(res.simDt);
+      return true;
+    }
+
+    if (res.phase === 'returning') {
+      applyReturningFrame(res.returnAlpha);
+      vfx.update(res.realDt);
+      return true;
+    }
+
+    if (res.finished) {
+      const keepRestYaw = classification?.archetype === 'vehicle' && Math.abs(restYawOffset) > 1e-4 && !returnSnapshots;
+      resetPartTransforms({ keepRestYaw });
+    }
+
+    if (vfx.getActiveCount() > 0) {
+      const alive = vfx.update(Math.min(0.05, Math.max(0, dt)));
+      if (alive || vfx.getActiveCount() === 0) onDirty();
+      return true;
+    }
+    return Boolean(res.changed);
   }
 
   function getState() {
+    const ds = director.getState();
+    const vfxStats = vfx.getPoolStats();
     return {
-      active: state.wantActive,
-      running: state.active,
-      mode: state.mode,
-      speedFactor: Math.round(state.speedFactor * 100) / 100,
-      wheelGroups: state.wheelGroups.length,
-      props: state.propObjs.length,
-      windStreams: state.windStreams.length,
+      active: ds.active,
+      running: ds.running,
+      phase: ds.phase,
+      mode: ds.archetype,
+      archetype: ds.archetype,
+      muted: ds.muted,
+      timeScale: ds.timeScale,
+      btIntensity: ds.btIntensity,
+      bulletTimeActive: ds.bulletTimeActive,
+      wheelGroups: classification?.wheelGroups?.length || 0,
+      props: classification?.propClusters?.length || 0,
+      hasMinifig: (classification?.minifigGroups?.length || 0) > 0,
+      knockedProp: lastKnockedProp,
+      activeParticles: vfxStats.activeParticles,
+      activeTrails: vfxStats.activeTrails,
     };
   }
 
+  function dispose() {
+    stop({ immediate: true });
+    vfx.dispose();
+  }
+
   return {
-    windGroup,
+    vfxGroup: vfx.group,
     rebuild,
     update,
+    playEntrance,
+    playIdleCue,
+    replay,
+    interrupt,
     start,
     stop,
     toggle,
+    setMuted,
+    markActivity,
+    shouldTriggerIdle,
     getState,
+    dispose,
   };
 }
