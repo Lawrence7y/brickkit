@@ -1,18 +1,17 @@
 # BrickKit P0–P3 Optimization & Verification Readiness (`TEST_READY`)
 
-**Status（本轮唯一数字真源，2026-12-08）:** 继 Phase 4 收口（`90d1195a`）后，本轮完成 **Phase 5 四个并行包（A/B/C/D）+ F22 子模块补齐** 全部合入 `main`（`f4b9c80f..d34411d7`）：① 包 A 升级无 BOM 精确拟合的连接器家族推断（目录 `chiralPair` 平衡 / `detectRoundColumns` / `inferCourseHeights` / 碎片上限 ≤180 / `snot-channel` 接入 `snotHints` 聚类排序与按意图事务审计）；② 包 B 修复纯照片 Visual Hull 整轴内蚀坍缩（`mecha` `4×4×17 → 8×4×20`）并加固双轴 `stud-pitch` 可靠性门禁与 `absoluteScaleVerified: false` 诚实降级；③ 包 C 补齐 `60239` 六向 `synthetic-control` 控制图与真实 B2 上界夹具（消除 `ceiling-missing`，明确保留 `syntheticControlSamples` 与 `pendingRealPhotoEvidence`）；④ 包 D 落地 `src/core/convert/vlm/reconstruct-with-priors.js` 闭环桥接与 `tools/vlm-ab-eval.mjs` A/B 评测框架（无凭证零网络 `pending-live-llm-api`）；⑤ F22 增补 4 个 Phase 4/5 子模块入预算与解析门禁。
-测试口径严格区分「历史全量基线」与「Phase 5 收尾全量复跑」：
-- **Phase 4 收口全量实跑（2026-12-07，`90d1195a`）**：`npm test` **2,142 / 2,142 PASS（11 suites，758.7s）**、`npm run test:e2e` **140 / 140 PASS（106.9s）**、`test/part-fit-accurate.test.mjs` **32 / 32 PASS**。日志见 [out/phase4-closeout/REPORT.md](out/phase4-closeout/REPORT.md)。
-- **Phase 5 全量联调复跑（2026-12-08，`d34411d7`）**：`npm test` **2,191 / 2,191 PASS（11 suites，0 fail / 0 cancelled / 0 skipped / 0 todo，732.3s）**、`npm run test:e2e` **140 / 140 PASS（109.1s）**、Phase 5 专项 + F22 + 规范三副本套件 **53 / 53 PASS**、`catalog-verify` **4,609 / 4,609（`hardErrors: []`）**、三份冻结基准 `--only hash` 全部 `bench-passed`、`eval-holdout.mjs` **`exit 4`（0 字节 ledger）**。
-- **Phase 5 独立白盒 + 黑盒对抗审查（2026-12-08，裁定 `READY`）**：由独立跨模型工兵（`pi / magpie/codex/gpt-6.2-sol`）对 `90d1195a..d34411d7` 只读审查并执行全部黑盒探针，报告见 [out/phase5-audit/AUDIT-REPORT.md](out/phase5-audit/AUDIT-REPORT.md)：**`P0 = 0 / P1 = 0 / P2 = 1`**（唯一 P2 为 `60239` `synthetic-control` 深度 Z 跨度截断标定缺口，已纳入 Phase 6 计划）。
+**Status（本轮唯一数字真源，2026-12-08）:** 继 Phase 5 收口（`2ddd6ccd`）后，本轮完成 **Phase 6 三个正交并行包（P6-A/P6-B/P6-C）+ F22 登记 + 三份冻结基准全量实跑刷新 `code.scaleGate` + 独立对抗审查复审 `READY`** 全部合入 `main`（`075c446f..b6d3bd66`）：
+- **P6-B（关闭 Phase 5 审计 P2：`60239` 深度跨度截断）**：在 `visual-hull.js` / `vh-diagnose.js` 落地主体锚框 `resolveAnchorBBox`（最大连通分量 + 裂缝级吸收，排除画面中第二独立物体如路障锥撑大并集框，单分量掩膜与 `maskBBox` 逐值相同）；在 `scale-gate.js` 新增纯附加逐轴截断诊断字段（`axisSpanRatios` / `truncatedAxes` / `depthTruncationWarning` / `truncationReasons`，绝不放宽或收紧既有 `ok` 口径）。`60239` 实搭跨度恢复至 `16×11×14`（逐轴比 1.00，0 error / 0 warning），B2 理论可达上界 **`reach 6/91 → 39/91`、`partOnlyMax 0.124 → 0.600`、`partColorMax 0.022 → 0.143`、`connMax 0 → 0.389`**（完整保留 `synthetic-control` 与 `pendingRealPhotoEvidence`）。
+- **P6-A（对称约束与连接拓扑基础）**：新增 `src/core/convert/parts/symmetry-tiler.js`（零模型名硬编码体素/砖层镜像 IoU 与 `chiralPair` 反射），并在 `part-accurate-fitter.js` / `snot-channel.js` 接入高置信镜像配对、立柱跨层对齐与对称 SNOT 聚类排序。如实发现：三套真实基准雕刻体素因边界 1 格抖动，多数砖层未达 `mirrorIoU >= 0.85` 门槛而保守退回（合成测试路径全通、真实基准零回归），为 Phase 7 明确指出「铺砌前体素级双边正则化」的下一步靶点。
+- **P6-C（外露表面颜色融合 v2）**：在 `surface-color.js` 新增两段式灰/彩互斥线性域照度不变匹配 `matchLdrawShadingInvariant`（性能快 **4.3×**：`13.29µs → 3.10µs/px`）与加权中位数 + MAD 离群拒绝 `robustAggregateLab`（含非有限/越界 RGB 夹紧过滤与中性回退 `71`，并守住全样本 `minConfidence` 分母）。通过 Oracle 实验如实证明 `mecha plain` 纯颜色物理天花板仅 `0.0816`，上游件号识别才是 Part+Color 的第一瓶颈。
+- **全量联调与独立复审（2026-12-08）**：
+  - `main@2825acb7` 全量复跑：`npm test` **2,224 / 2,224 PASS（11 suites，205 顶层测试文件，0 fail / 0 skip，804.3s）**、`npm run test:e2e` **140 / 140 PASS（109.7s）**、三份冻结基准 **全阶段完整实跑** 全部 `bench-passed`（`lantern-gt 0.9025` / `cottage 0.9917` / `mecha 0.9762`，仅刷新 `code.scaleGate`）、`catalog-verify` **4,609 / 4,609（`hardErrors: []`）**、`eval-holdout.mjs` **`exit 4`（0 字节 ledger）**。
+  - 独立跨模型对抗审查（`pi / magpie/codex/gpt-6.2-sol`）：首轮 [out/phase6-audit/AUDIT-REPORT.md](out/phase6-audit/AUDIT-REPORT.md) 检出包 C 非有限 RGB 传播（P1）及包 A/B 两项 P2，已在 `b6d3bd66` 全部修复并补回归；复审 [out/phase6-audit/REAUDIT-REPORT.md](out/phase6-audit/REAUDIT-REPORT.md) 裁定 **`READY`（`P0 = 0 / P1 = 0 / P2 = 1`）**，复跑 Phase 6 + F22 + 规范三副本 + 表面取色套件 **57 / 57 PASS**（含 35/35 Phase 6 专项）与三份冻结基准 `--only hash` 全绿。
 **零件级还原进展与真实缺口（本轮如实报出，不粉饰）**：
 - **区分两项不同口径**：`outsideBom === 0` 仅代表「未出现库存清单之外的件号」，真正的严格零超用口径是逐件 `used[id] <= provided[id]` 且 `deficits === {}`。
-- **最新 Phase 5 实测（`bench-model-tiers --suite --pred-dir out/phase5-preds`，四模型 4/4 非自比独立评测，`selfCompareSamples: []`、`pendingSamples: []`）**：
-  - **包 A（无 BOM `--part-accurate` 提质降碎）**：四模型均值 Part-only F1 由 Phase 4 的 `0.2368` 提升至 **`0.2834`（+0.0466）**、均值 Graph F1 由 `0.0310` 升至 **`0.0327`**；其中 `lantern` 件数由 `245 → 174`（-29%）、Part-only 由 `0.2943 → 0.3511`（+0.0568）、Part+Color 由 `0.2042 → 0.2672`（+0.0630，达标）；`mecha` Part-only 由 `0.1727 → 0.2585`（+0.0858 / +50%）、Part+Color `0.0288 → 0.0408`、Connection `0.0034 → 0.0103`（3×），且稳定覆盖 `snot` / 双手性对 `wedge` / `barplate` / `clip` / `round`；`cottage`（`0.4371 / 0.2517 / 0.1095`）继续全过 3 项 Part F1 门禁；但 `lantern`、`mecha` 与 `60239` 无 BOM 仍未过门禁（如实留白）。
+- **最新 Phase 6 实测（`bench-model-tiers --suite --pred-dir out/phase6-preds`，四模型 4/4 非自比独立评测，`selfCompareSamples: []`、`pendingSamples: []`）**：
+  - 四模型无 BOM `--part-accurate`：`cottage`（`0.4371 / 0.2517 / 0.1095`）全过 3 项 Part F1 门禁；`lantern`（174 件，`0.3511 / 0.2672 / 0.0109`，加通用 `observations v2` 离线 A/B 升至 `0.4580` 跨过 `0.3908` 门限）；`mecha`（60 件，`0.2585 / 0.0408 / 0.0103`，加先验 `0.2857`）；`60239`（`16×11×14` `synthetic-control` 91 件，`0.0659 / 0.0330 / 0`，B2 上界已恢复至 **`0.600 / 0.143 / 0.389`**，保留 `syntheticControlSamples` 与 `pendingRealPhotoEvidence`）；四模型均值 Part-only `0.2782`、Graph `0.0327`。
   - **BOM 守恒率（严格逐件零超用 `deficits: {}`，`spanOk: true`）**：三模型全线保持 ≥ 90%：`lantern` **`100.0%`（88/88）**、`cottage` **`90.91%`（70/77）**、`mecha` **`93.10%`（81/87）**。
-  - **包 B（纯照片 Visual Hull & 尺度诚实性）**：修复严格投票导致的整轴内蚀坍缩（`mecha` 纯照片 `4×4×17 → 8×4×20`，`maxEdgeErosion = 0`）；单轴 `stud-pitch` 显式判 `reliable: false (single-axis-period)` 并回退至 `baseline-proportional`，无物理锚点时一律 `absoluteScaleVerified: false`，绝不伪造绝对尺度。
-  - **包 C（`60239` `synthetic-control` 与 B2 上界）**：补齐六向 320×320 控制图与真实 B2 上界条目（`reach 6/91`、`partOnlyMax 0.124`、`partColorMax 0.022`、`connMax 0`、`provenance.source: "synthetic-control"`），`60239` 在 `--suite --pred-dir` 中由 `ceiling-missing` 转为实测 `0.0870 / 0.0174 / 0`（`part-only-low`），并明确保留 `syntheticControlSamples: ["60239"]` 与 `pendingRealPhotoEvidence`（控制图≠实拍复原）。
-  - **包 D（VLM v2 先验闭环与 A/B 框架）**：新增 [`reconstruct-with-priors.js`](src/core/convert/vlm/reconstruct-with-priors.js) 与 [`tools/vlm-ab-eval.mjs`](tools/vlm-ab-eval.mjs)。离线通用几何先验 A/B 实测（0 网络调用）：`lantern` Part-only `0.3511 → 0.4580`（**+0.1069**，跨过 `0.3908` 门限，`round` 家族 F1 `0.1579 → 0.4783`）；`mecha` Part-only `0.2585 → 0.2857`（**+0.0272**，`snot` 家族 F1 `0.7368 → 0.8000`，`wedge` `1.0000`）。无凭证运行退出码 `3`、`pending-live-llm-api`、`networkCalls: 0`、B 组 `null`。
 
 **Verification Date:** 2026-12-08（Node 22.22.2 / npm 10.9.7 / Windows）
 
@@ -86,7 +85,7 @@ gate 现在会拦住而不是让 diff 面积归一掩盖它。要真正解决需
 | cottage | 默认有 BOM / `--part-accurate` 有 BOM（`deficits: {}`，`spanOk: true`，**90.91%**） | 97 / **70** | 77 | 0.1494 / **0.5306** | 0.6092 / **0.9524** | 0.0147 / **0.0621** |
 | mecha | 默认无 BOM / `--part-accurate` 无 BOM | 48 / **60** | 87 | 0.0000 / **0.0408** | 0.1333 / **0.2585** | 0.0036 / **0.0103** |
 | mecha | 默认有 BOM / `--part-accurate` 有 BOM（`deficits: {}`，`spanOk: true`，**93.10%**） | 46 / **81** | 87 | 0.0000 / **0.2619** | 0.1353 / **0.9643** | 0.0000 / **0.0276** |
-| 60239 | `--part-accurate` 无 BOM（`synthetic-control` `16×8×15`） | **139** | 91 | **0.0174** | **0.0870** | **0.0000** |
+| 60239 | `--part-accurate` 无 BOM（`synthetic-control` `16×11×14`，P6-B 修复后） | **91** | 91 | **0.0330** | **0.0659** | **0.0000** |
 
 > 2026-12-08 Phase 5 最新 CLI 实测口径（`out/phase5-closeout/bench-model-tiers.json` + `test/part-fit-accurate.test.mjs` 32/32 + `test/part-fit-accurate-phase5.test.mjs` 5/5）：所有 `--part-accurate` 产物均通过 `validate --seam-audit --motion-audit`（0 errors、6 结构审计码全 0、单连通、`status` 全 `inferred`），3 个 BOM 变体保持逐件严格零超用（`deficits: {}`）与 ≥ 90% 守恒率；无 BOM 变体 `scaleGate` 与 `diffGate` 全绿。`lantern` 与 `mecha` 在离线 `observations v2` 通用几何先验下通过 `tools/vlm-ab-eval.mjs` 进一步提升至 `lantern Part-only 0.4580 (+0.1069)`、`mecha Part-only 0.2857 (+0.0272)`。
 
@@ -130,10 +129,11 @@ gate 现在会拦住而不是让 diff 面积归一掩盖它。要真正解决需
 | 本轮 4 项任务集成复验（2026-12-06） | 20 文件集成套件（`242/242`）+ `test/part-fit-accurate.test.mjs`（`32/32`）+ 3 份冻结 `--only hash` + `eval-holdout` | 覆盖全部 4 项任务与冻结安全（未重跑 21 分钟全量 `npm test`） | **274 / 274** | 0 | `0` |
 | Phase 4 独立复审定向套件（2026-12-06，**[REAUDIT-REPORT.md](out/phase4-audit/REAUDIT-REPORT.md)** 裁定 `READY`） | 11 文件审计定向套件（含极端空腔、region 越界、`photoDir:null`/越界零读盘、损坏图片 fail-closed）+ 4 个极端拟合案例 + 5 项 VLM 对抗探针 + `git diff --check` + 3 份 `--only hash` + `eval-holdout` | 见 [out/phase4-audit/REAUDIT-REPORT.md](out/phase4-audit/REAUDIT-REPORT.md) | **235 / 235**（98.951s） | 0 | `0` |
 | Phase 4 收尾全量复跑（2026-12-07） | `npm test` + `npm run test:e2e` | `2,142` + `140` | `2,142 / 2,142` + `140 / 140` | 0 | `0` |
-| **Phase 5 收尾全量复跑（2026-12-08 最新）** | `npm test`（`node --test --test-concurrency=2 "test/*.test.mjs"`，202 顶层测试文件） | **2,191**（11 suites，732.3s） | **2,191 / 2,191**（`fail 0` / `cancelled 0` / `skipped 0` / `todo 0`） | 0 | `0` |
-| Phase 5 收尾 E2E 复跑（2026-12-08） | `npm run test:e2e` | **140**（109.1s） | **140 / 140** | 0 | `0` |
-| Phase 5 专项 + F22 + 规范一致性（2026-12-08） | `node --test test/m4-optimizations.test.mjs test/docs-spec-consistency.test.mjs test/phase5-scale-and-vh.test.mjs test/phase5-60239-ceiling.test.mjs test/phase5-vlm-ab-harness.test.mjs test/part-fit-accurate-phase5.test.mjs` | **53**（194.1s） | **53 / 53** | 0 | `0` |
-| Phase 5 独立对抗审查（2026-12-08，**[AUDIT-REPORT.md](out/phase5-audit/AUDIT-REPORT.md)** 裁定 `READY`） | 白盒审查 `90d1195a..d34411d7` + 包 A/B/C/D 黑盒探针 + 3 份 `--only hash` + `eval-holdout` | `P0=0 / P1=0 / P2=1`（60239 Z-span 标定缺口） | **READY** | 0 | `0` |
+| Phase 5 收尾全量复跑（2026-12-08） | `npm test` + `npm run test:e2e` | `2,191` + `140` | `2,191 / 2,191` + `140 / 140` | 0 | `0` |
+| **Phase 6 收尾全量复跑（2026-12-08，`2825acb7`）** | `npm test`（`node --test --test-concurrency=2 "test/*.test.mjs"`，205 顶层测试文件） | **2,224**（11 suites，804.3s） | **2,224 / 2,224**（`fail 0` / `cancelled 0` / `skipped 0` / `todo 0`） | 0 | `0` |
+| Phase 6 收尾 E2E 复跑（2026-12-08） | `npm run test:e2e` | **140**（109.7s） | **140 / 140** | 0 | `0` |
+| Phase 6 冻结基准全阶段实跑（2026-12-08） | 3 份 manifest 全阶段 `--verify`（刷新 `code.scaleGate` 后） | `lantern-gt 0.9025` / `cottage 0.9917` / `mecha 0.9762` | **3 / 3 `bench-passed`** | 0 | `0` |
+| Phase 6 审计修复复审（2026-12-08，`b6d3bd66`，**[REAUDIT-REPORT.md](out/phase6-audit/REAUDIT-REPORT.md)** 裁定 `READY`） | Phase 6 三套件 + `surface-color-projection` + F22 + 规范三副本 + 3 份 `--only hash` + `eval-holdout` | `P0=0 / P1=0 / P2=1`（`60239` `occupancy` `out/` 路径记录） | **57 / 57**（含 35/35 Phase 6）+ **READY** | 0 | `0` |
 
 历史口径（保留对照，勿与本轮 2,142 混读）：Track B 全量 2,060 中的 2,059 + `fix-underside-thumbs` 单跑 8/8（2026-12-05）；Phase 3 审计定向 113/113（`out/phase3-4tasks/AUDIT-REPORT.md`，2026-12-06，9 文件套件 + 5 项对抗探针）。用例数从 **2,060 增至 2,142（+82）**，其中可逐文件核对的增量是：Phase 4 新增 3 个测试文件（`photo-convert-boundary` 14 例 + `surface-color-projection` 11 例 + `vlm-observation-priors` 24 例 = **+49**），既有文件新增顶层断言 `vlm-live-adapter` **+19**、`scaffold-absolute-scale` **+4**、`eval-gt-and-tiers` **+1**（**+24**），合计 **+73**，与顶层 `test()` 声明数从 HEAD 的 2,004 增至 2,077 吻合。余下 **+9** 未逐条归因（`npm test` 的总数包含 `t.test()` 嵌套子用例，两套计数口径不同），此处如实留白而不编造归因。`test/` 顶层文件数由 195 增至 **198**。
 
@@ -170,11 +170,12 @@ gate 现在会拦住而不是让 diff 面积归一掩盖它。要真正解决需
 
 ## 5. 仍未复核 / 仍为红的项（不粉饰）
 
-- **零件级还原（主线，已有提升但仍未过门禁）**：无 BOM `--part-accurate` 的 Part-only F1 现为 `lantern 0.3511` / `cottage 0.4371` / `mecha 0.2585` / `60239 0.0870`（可达上界 `0.977` / `0.923` / `0.792` / `0.124`），相对 Phase 4 均值由 `0.2368` 升至 `0.2834`（+0.0466），但仍仅 `cottage` 过 Part F1 门禁。**Connection F1 是全仓最大瓶颈**（无 BOM `lantern 0.0109`、`mecha 0.0103`、`60239 0`，即便有 BOM 也仅 `0.0276–0.0845`）。
-- **颜色通道仍受小件体积主导**：`src/core/visual-hull.js` 的默认路径 `resolvePlacementColor` 依旧按**整盒体积**多数票；按外露面取样只在 `partAccurate === true` 分支生效，默认路径未改。
-- **`60239` 实拍证据仍 pending 且存在 Z 跨度截断（审计 P2）**：Phase 5 包 C 已补齐六向 `synthetic-control` 控制图与真实 B2 上界（消除 `ceiling-missing`），但 `16×8×15` 实搭 Z 跨度仅 `5`、`16×12×12` 实搭 Z 跨度仅 `7`（均通过结构校验，需显式深度跨度诊断）；且 `60239` 仍无真实多角度实拍照片（`pendingRealPhotoEvidence` 保留）。
-- **自动复原绝对尺度**：`mecha` 纯照片 Visual Hull 整轴坍缩已在包 B 修复（`4×4×17 → 8×4×20`），但灯笼无标定垫仍解出 `8×10×31` vs 实物 `10×10×36`；无物理标定垫 / 双轴 `stud-pitch` 时 `autoScaleGate.absoluteScaleVerified` 恒为 `false`。
-- **`bench-model-tiers --suite --pred-dir out/phase5-preds` 仍非全绿**：4/4 样本均已独立评测（`selfCompareSamples: []`、`pendingSamples: []`），均值 Part-only F1 `0.2834` / Graph F1 `0.0327`，`partF1Summary.allEvaluatedPassed: false`（仅 `cottage` 通过，`lantern` / `mecha` / `60239` 均如实报 `part-only-low`）。
+- **零件级还原（主线，仍未过门禁）**：无 BOM `--part-accurate` 的 Part-only F1 现为 `lantern 0.3511` / `cottage 0.4371` / `mecha 0.2585` / `60239 0.0659`（可达上界 `0.977` / `0.923` / `0.792` / **`0.600`**），仍仅 `cottage` 过 Part F1 门禁。**Connection F1 仍是全仓最大瓶颈**（无 BOM `0.00–0.11`，有 BOM 亦仅 `0.028–0.085`）；P6-A 如实验证真实雕刻体素因边界 1 格抖动未达 `mirrorIoU >= 0.85`，需在 Phase 7 做铺砌前体素双边正则化。
+- **颜色通道受上游件号上限主导**：P6-C 已在 `surface-color.js` 落地线性域照度不变匹配（快 4.3×）与抗离群 MAD 聚合，但 Oracle 实验证明 `mecha plain` 颜色完美也仅 `0.0816`，说明必须先解件号/骨架精度；且生产路径默认保持 `surfaceColor` 采样关闭以避免骨架不洁时劣化。
+- **`60239` 深度截断已闭环，但实拍证据仍 pending**：Phase 6 包 B 通过 `resolveAnchorBBox` 将 `60239` 跨度恢复至 `16×11×14`、B2 上界拉升至 `reach 39/91 / partOnlyMax 0.600 / connMax 0.389`，关闭 Phase 5 审计 P2；但 `60239` 仍无真实多角度实拍照片（`pendingRealPhotoEvidence` 保留）。
+- **自动复原绝对尺度**：无物理标定垫 / 双轴 `stud-pitch` 时 `autoScaleGate.absoluteScaleVerified` 恒为 `false`；灯笼无标定垫仍解出 `8×10×31` vs 实物 `10×10×36`。
+- **`bench-model-tiers --suite --pred-dir out/phase6-preds` 仍非全绿**：4/4 样本均已独立评测（`selfCompareSamples: []`、`pendingSamples: []`），均值 Part-only F1 `0.2782` / Graph F1 `0.0327`，`partF1Summary.allEvaluatedPassed: false`（仅 `cottage` 通过，`lantern` / `mecha` / `60239` 均如实报 `part-only-low`）。
+- **历史遗留债务（Phase 6 审计记录，入 Phase 7 队列）**：`src/manual-v2/extractor.js:86,114` 与 `src/mcp/server.js:160` 存在 `2ddd6ccd` 之前的历史 `60239` 路径/生成器判断，待 Phase 7 改为数据驱动配置。
 - **`holdout` 留出集与线上 VLM 实测仍未采集**：`eval-holdout.mjs` 仍为 **exit 4 / `holdout-not-collected`**（ledger **0 字节**）；线上 VLM（`tools/vlm-ab-eval.mjs` 无凭证）仍诚实返回 **exit 3 / `pending-live-llm-api`**（`networkCalls: 0`）；第三方盲拼与实物物理签收同样待采集。
 - **`bench/manifests/*.json` 的代码绑定**：P1-3 改了 `src/core/photo-convert.js`（抽 `photo-io.js`），三份清单的 `code.photoConvert` 绑定已**先实跑后重冻**（`blob c5cce6b1… → 7646c54d…`、`bytes 24734 → 26555`，`frozen.reason: "P1-3: diagnoseConversion photoDir fail-closed & path boundary guard"`）；`expectation` / `gateProbes` / `negatives[].expect` / `expectationDigest` 均未改动。后续再改这些文件仍必须重跑再冻，顺序不能颠倒。
 
@@ -192,7 +193,7 @@ gate 现在会拦住而不是让 diff 面积归一掩盖它。要真正解决需
 
 新增子模块（已加入 F22 子模块清单，2026-11-30 那批）：`src/core/convert/scale-gate.js`、`src/core/convert/photo-baseline.js`。
 
-**Phase 4/5 新增子模块均已补齐列入 F22 门禁（`6f6d4035`）**：`src/core/convert/photo-io.js`、`src/core/convert/parts/surface-color.js`、`src/core/convert/vlm/observation-priors.js`、`src/core/convert/vlm/reconstruct-with-priors.js` 均已加入 `test/m4-optimizations.test.mjs` 的 `submodules` 与 `nodeSubmodules` 列表并通过预算与解析检查（`5/5 PASS`）。
+**Phase 4/5/6 新增子模块均已补齐列入 F22 门禁（`6f6d4035` / `2f909374`）**：`src/core/convert/photo-io.js`、`src/core/convert/parts/surface-color.js`、`src/core/convert/parts/symmetry-tiler.js`、`src/core/convert/vlm/observation-priors.js`、`src/core/convert/vlm/reconstruct-with-priors.js` 均已加入 `test/m4-optimizations.test.mjs` 的 `submodules` 与 `nodeSubmodules` 列表并通过预算与解析检查（`5/5 PASS`）。
 
 ---
 
