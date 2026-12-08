@@ -378,6 +378,10 @@ function syncViewVisualMode(isDisplay) {
   lightingRig?.setShowIndicator(false);
   if (isDisplay) {
     markDisplayActivity();
+    const mst = showcaseMotion?.getState?.();
+    if (!reduceMotion() && display.mode === '3d' && !mst?.muted && !mst?.running && modelScene.S.explode.target === 0 && modelScene.S.stepIdx === modelScene.S.steps.length - 1) {
+      showcaseMotion?.playEntrance?.(); syncMotionBtn();
+    }
   } else {
     showcaseMotion?.stop({ immediate: false });
     syncMotionBtn();

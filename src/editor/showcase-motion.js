@@ -534,6 +534,7 @@ export function createShowcaseMotion({
       mode: ds.archetype,
       archetype: ds.archetype,
       muted: ds.muted,
+      simT: ds.simT,
       timeScale: ds.timeScale,
       btIntensity: ds.btIntensity,
       bulletTimeActive: ds.bulletTimeActive,
