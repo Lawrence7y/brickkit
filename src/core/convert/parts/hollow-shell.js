@@ -28,6 +28,8 @@
  * 本模块是纯函数：不读盘、不改 `scale-gate` / `diff` 的任何阈值。
  */
 
+import { detectRoundColumns } from './surface-classifier.js';
+
 const DEFAULT_THICKNESS = 1;
 
 /** 浅拷贝一个体素网格（保留原型与附加审计字段，数据数组全部重建）。 */
@@ -326,6 +328,7 @@ export function carveShell(grid, opts = {}) {
   const cavityList = Array.isArray(opts.cavities) ? opts.cavities : [];
   let appliedCavities = [];
   let cavityVoxels = 0;
+  let working = src;
   if (cavityList.length > 0) {
     const applied = applyCavityBoxes(src, cavityList, { X, Y, Z }, {
       keepBottomPlates,
@@ -334,14 +337,14 @@ export function carveShell(grid, opts = {}) {
     });
     cavityVoxels = applied.cavityVoxels;
     appliedCavities = applied.cavities;
-    if (cavityVoxels > 0) out.data.set(applied.data);
+    if (cavityVoxels > 0) {
+      working = applied.data;
+      out.data.set(working);
+    }
   }
-  const working = cavityVoxels > 0 ? out.data : src;
-
 
   // ① 到「外部」的 6 邻域距离：网格外与空体素都是外部（距离 0）。
-  //    `working` 在有显式空腔时是「已扣掉空腔」的 `out.data`，否则逐位等于 `src`——
-  //    于是无 cavities 时整条剥壳逻辑与旧实现完全一致。
+  //    保留显式空腔减法之后的占据快照，供剥壳后的细柱接点恢复使用。
   const dist = new Int16Array(total).fill(-1);
   let frontier = [];
   for (let y = 0; y < Y; y++) {
@@ -391,12 +394,29 @@ export function carveShell(grid, opts = {}) {
     }
   }
 
-  // ③b 对角桥接（可选）：壳层里「阶梯状对角相接」的两格在 6 邻域下不连通，
-  //     而乐高零件只能靠面相邻扣合——这类壳层铺出来的模型必然断成好几块。
-  //     这里在**原始占据**允许的前提下补一格桥接，让壳层在层内面相邻连通。
-  //     桥接只允许拿 `working` 里还占着的格——显式空腔挖掉的格绝不会被补回来。
+  // 细柱本身都是外表面，但端部伸入厚平台时，紧贴柱端的承接格可能在壳内。
+  // 沿两端的原始料柱补到现存壳面，保证这些细柱在连通块筛选前仍与平台相接。
+  if (removed > 0) {
+    const { runs } = detectRoundColumns({ data: working, xStuds: X, yPlates: Y, zStuds: Z });
+    // 按原始剥壳距离判断路径是否到达壳面；不能把另一根柱刚恢复的格误当作壳面。
+    for (const { x, z, y0, y1 } of runs) {
+      for (const { start, step } of [{ start: y0 - 1, step: -1 }, { start: y1, step: 1 }]) {
+        for (let y = start; y >= keepBottomPlates && y < Y; y += step) {
+          const i = idx(x, y, z);
+          if (!working[i] || (dist[i] >= 1 && dist[i] <= thickness)) break;
+          if (!out.data[i]) {
+            out.data[i] = working[i];
+            removed--;
+          }
+        }
+      }
+    }
+  }
+
+  // ③b 对角桥接（可选）：无显式空腔减法的壳层中，对角相接的两格在 6 邻域下不连通。
+  //     从原始占据补一个面邻接格。显式空腔路径沿用已减材的壳层，不做这种通用回填。
   let bridged = 0;
-  if (opts.bridgeDiagonals === true) {
+  if (opts.bridgeDiagonals === true && cavityVoxels === 0) {
     const has = (g, x, y, z) => (x < 0 || x >= X || y < 0 || y >= Y || z < 0 || z >= Z) ? 0 : (g[idx(x, y, z)] ? 1 : 0);
     for (let y = 0; y < Y; y++) {
       for (let z = 0; z < Z; z++) {
