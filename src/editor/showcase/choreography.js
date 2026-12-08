@@ -96,60 +96,108 @@ function hermite(a, b, va, vb, elapsed, duration) {
 }
 
 function driftArc(u) {
-  const startAngle = 0.58;
-  const sweep = 1.5 * PI - startAngle;
+  const startAngle = -0.05;
+  const endAngle = PI;
+  const sweep = endAngle - startAngle;
   const angle = startAngle + sweep * u;
-  const radius = 0.62 + 0.18 * Math.sin(PI * u) - 0.51 * smooth(u);
-  const radiusSlope = 0.18 * PI * Math.cos(PI * u) - 0.51 * 6 * u * (1 - u);
+  const radius = 0.68 - 0.50 * smooth(u);
+  const radiusSlope = -0.50 * 6 * u * (1 - u);
+  const centerX = 0.04 + 0.14 * smooth(u);
+  const centerXSlope = 0.14 * 6 * u * (1 - u);
+  const centerZ = -0.26 * (1 - 0.42 * smooth(u));
+  const centerZSlope = 0.26 * 0.42 * 6 * u * (1 - u);
   const cos = Math.cos(angle);
   const sin = Math.sin(angle);
   return {
-    x: radius * cos,
-    z: -radius * sin,
-    vx: (radiusSlope * cos - radius * sin * sweep) / 0.64,
-    vz: (-radiusSlope * sin - radius * cos * sweep) / 0.64,
+    x: centerX + radius * cos,
+    z: centerZ - radius * sin,
+    vx: (centerXSlope + radiusSlope * cos - radius * sin * sweep) / 0.64,
+    vz: (centerZSlope - radiusSlope * sin - radius * cos * sweep) / 0.64,
   };
 }
 
 const DRIFT_START = driftArc(0);
 const DRIFT_END = driftArc(1);
 
+function hermiteSlope(a, b, va, vb, elapsed, duration) {
+  const u = elapsed / duration;
+  const ds = 6 * u * (1 - u);
+  const h01 = ds / duration;
+  const m0 = 1 - 4 * u + 3 * u * u;
+  const m1 = -2 * u + 3 * u * u;
+  return (b - a) * h01 + va * m0 + vb * m1;
+}
+
+function vehiclePath(t) {
+  if (t < 0.42) {
+    return {
+      x: hermite(-2.1, -0.35, 4.9, 3.3, t, 0.42),
+      z: hermite(0.15, 0.14, 0, -0.15, t, 0.42),
+      vx: hermiteSlope(-2.1, -0.35, 4.9, 3.3, t, 0.42),
+      vz: hermiteSlope(0.15, 0.14, 0, -0.15, t, 0.42),
+    };
+  }
+  if (t < 0.78) {
+    const elapsed = t - 0.42;
+    return {
+      x: hermite(-0.35, DRIFT_START.x, 3.3, DRIFT_START.vx, elapsed, 0.36),
+      z: hermite(0.14, DRIFT_START.z, -0.15, DRIFT_START.vz, elapsed, 0.36),
+      vx: hermiteSlope(-0.35, DRIFT_START.x, 3.3, DRIFT_START.vx, elapsed, 0.36),
+      vz: hermiteSlope(0.14, DRIFT_START.z, -0.15, DRIFT_START.vz, elapsed, 0.36),
+    };
+  }
+  if (t < 1.42) {
+    return driftArc((t - 0.78) / 0.64);
+  }
+  const elapsed = t - 1.42;
+  return {
+    x: hermite(DRIFT_END.x, 0, DRIFT_END.vx, 0, elapsed, 0.30),
+    z: hermite(DRIFT_END.z, 0, DRIFT_END.vz, 0, elapsed, 0.30),
+    vx: hermiteSlope(DRIFT_END.x, 0, DRIFT_END.vx, 0, elapsed, 0.30),
+    vz: hermiteSlope(DRIFT_END.z, 0, DRIFT_END.vz, 0, elapsed, 0.30),
+  };
+}
+
+function unwrapCounterClockwise(rawAngle, refAngle) {
+  let a = rawAngle;
+  while (a - refAngle > PI) a -= 2 * PI;
+  while (a - refAngle < -PI) a += 2 * PI;
+  return a;
+}
+
 function vehicleEntrance(ctx, t) {
   const { targetYaw } = ctx;
   const body = pose(targetYaw);
   if (t >= VEHICLE_BRAKED) return body;
   const startYaw = targetYaw - 1.5 * PI;
-  let x;
-  let z;
+  const { x, z, vx, vz } = vehiclePath(t);
   if (t < 0.42) {
-    x = hermite(-2.1, -0.47, 4.7, 2.5, t, 0.42);
-    z = hermite(0.15, 0.04, 0, -0.85, t, 0.42);
+    const u = smooth(t / 0.42);
     body.yaw = startYaw;
-    body.pitch = -0.055 * (1 - 0.45 * smooth(t / 0.42));
-  } else if (t < 0.78) {
-    const elapsed = t - 0.42;
-    x = hermite(-0.47, DRIFT_START.x, 2.5, DRIFT_START.vx, elapsed, 0.36);
-    z = hermite(0.04, DRIFT_START.z, -0.85, DRIFT_START.vz, elapsed, 0.36);
-    body.yaw = startYaw + 1.05 * smooth(elapsed / 0.36);
-    body.pitch = lerp(-0.055 * 0.55, 0, smooth(elapsed / 0.36));
+    body.pitch = -0.055 * (1 - 0.45 * u);
   } else if (t < 1.42) {
-    const u = (t - 0.78) / 0.64;
-    ({ x, z } = driftArc(u));
-    body.yaw = lerp(startYaw + 1.05, targetYaw, smooth(u));
+    // True oversteer drift: nose LEADS velocity tangent inward (+slip), tail swings outward
+    const prog = (t - 0.42) / 1.00;
+    const expected = -1.5 * PI + 1.5 * PI * prog;
+    const velDelta = unwrapCounterClockwise(Math.atan2(vx, vz), expected);
+    const slip = 0.66 * pulse(t, 0.42, 0.96, 1.42);
+    body.yaw = Math.min(targetYaw + 0.04, targetYaw + velDelta + slip);
+    if (t < 0.78) body.pitch = lerp(-0.055 * 0.55, 0, smooth((t - 0.42) / 0.36));
   } else {
-    const elapsed = t - 1.42;
-    const u = elapsed / 0.30;
-    x = hermite(DRIFT_END.x, 0, DRIFT_END.vx, 0, elapsed, 0.30);
-    z = hermite(DRIFT_END.z, 0, DRIFT_END.vz, 0, elapsed, 0.30);
+    const u = (t - 1.42) / 0.30;
     const damp = smooth(clamp(u / 0.12)) * (1 - u) ** 2;
+    const prev = vehiclePath(1.42);
+    const endVel = unwrapCounterClockwise(Math.atan2(prev.vx, prev.vz), 0);
+    body.yaw = lerp(targetYaw + endVel, targetYaw, smooth(clamp(u / 0.45)));
     body.pitch = 0.13 * Math.sin(2 * PI * u) * damp;
   }
   body.pos = stagePosition(ctx, x, 0, z);
-  body.roll = -0.14 * pulse(t, 0.42, 1.02, 1.42);
+  // Outward centrifugal body roll (+roll leans roof toward car's right during a left/CCW turn)
+  body.roll = 0.14 * pulse(t, 0.42, 1.02, 1.42);
   if (t > 1.42) {
     const u = (t - 1.42) / 0.30;
     const damp = smooth(clamp(u / 0.12)) * (1 - u) ** 2;
-    body.roll = 0.075 * Math.sin(3 * PI * u) * damp;
+    body.roll = -0.075 * Math.sin(3 * PI * u) * damp;
   }
   return body;
 }
@@ -185,7 +233,7 @@ function vehicleCue(ctx, frame, t, dt) {
   body.yaw = targetYaw + PI / 2 * smooth(u);
   if (t < 1.30) {
     const drift = Math.sin(PI * u);
-    body.roll = -0.11 * drift;
+    body.roll = 0.11 * drift;
     body.pitch = -0.05 * drift;
     frame.wheelSpinDelta = 2 * u * 2.4 * model.scale * dt / (0.85 * model.wheelRadius);
     frame.lightPulse = lights(ctx, t, drift);

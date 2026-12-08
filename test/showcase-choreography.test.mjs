@@ -88,9 +88,13 @@ test('vehicle sweeps 270 degrees, drifts with rear wheel smoke, and parks facing
   const peak = at(runner, 1.02, { simDt: 0.01, btIntensity: 1 });
   const beforePeak = at(runner, 1.019).bodyPose.pos;
   const velocityAngle = Math.atan2(peak.bodyPose.pos.x - beforePeak.x, peak.bodyPose.pos.z - beforePeak.z);
-  const slip = Math.acos(Math.cos(velocityAngle - peak.bodyPose.yaw));
-  assert.ok(slip > 0.3);
-  assert.ok(Math.abs(peak.bodyPose.roll) > 0.12);
+  const signedSlip = Math.atan2(
+    Math.sin(peak.bodyPose.yaw - velocityAngle),
+    Math.cos(peak.bodyPose.yaw - velocityAngle),
+  );
+  // True oversteer: nose MUST lead velocity counter-clockwise (+signedSlip), never lag backwards
+  assert.ok(signedSlip > 0.35 && signedSlip < 1.2, `expected positive oversteer slip, got ${signedSlip}`);
+  assert.ok(peak.bodyPose.roll > 0.12, `expected outward centrifugal roll > 0.12, got ${peak.bodyPose.roll}`);
   assert.ok(peak.wheelSpinDelta > 0);
   assert.equal(peak.lightPulse.mode, 'emergency');
   assert.ok(peak.lightPulse.active && peak.lightPulse.intensity > 0);
