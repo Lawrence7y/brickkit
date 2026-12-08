@@ -622,6 +622,119 @@ export function cleanMaskForHull(mask, w, h) {
   return { mask: out, removedPixels, componentsKept: kept, componentsDropped: dropped };
 }
 
+/**
+ * resolveAnchorBBox：从**掩膜自身**求「主体锚框」，而不是拿并集 bbox 当锚。
+ *
+ * 为什么需要单独一个函数（2026-12-08，Phase 6 包 B 实测）：
+ * `carveVisualHull` 的 `align:'bbox'` / `'bbox-uniform'` 都把这个 bbox 当作
+ * 「网格投影框 ↔ 照片像素」的线性映射基准。若 bbox 取**整幅前景并集**，
+ * 那么任何「主体之外还有第二个物体」的照片都会把主体自身的锚框撑大：
+ * 实测 `60239`（跑车 16×11.4×14.5 格 + 右侧两个橙色路障锥）——
+ *   · `flat_270`（实拍左侧）：主体 bbox `43,155-184,230`（142×76 px），
+ *     并集却是 `38,105-286,244`（249×140 px），**横向被路障锥拉宽 75%**；
+ *   · `bottom`（仰视）：主体 `63,143-269,259`，并集 `25,61-286,259`（纵向多 38 px）。
+ * 主体锚框一旦被撑大，网格的 Z 向就被压进并集里很小的一段：
+ * `--dims 16x12x12` 实测雕刻 Z 只有 `z=0..6`（并集锚）vs `z=0..11`（主体锚），
+ * 随后 `fitPartsAccurate` 又沿 Z 吃掉边角，产物 `spanZ` 从 12 塌到 7（0.58×），
+ * 而 `validate` 报 0 error——低矮细长模型（车/船/机翼）就是在这里被整段削掉深度。
+ *
+ * 判据纯几何、与模型名无关，且对「只有单个物体」的掩膜恒等（返回并集 bbox）：
+ *   1. 按 8 邻域取连通分量，面积降序；
+ *   2. 从最大分量出发，迭代吸收「与本簇当前 bbox 的**间隙** ≤ `gap`」的分量——
+ *      吸收裂缝/发丝级断开（抗锯齿、细高光把一件零件切成两块），
+ *      但不吸收「明显分离的第二个物体」；
+ *   3. 返回吸收后的 bbox。
+ * `gap` 取 `max(2, 2% 图幅短边)`：远小于任何真实物体间的间距（实测 60239 主体与锥
+ * 相距 ≥ 26 px），又足以跨过 1~2 px 的抗锯齿缝。
+ *
+ * @param {Uint8Array} mask 二值掩膜（0/1）
+ * @param {number} w 掩膜宽
+ * @param {number} h 掩膜高
+ * @param {object} [opts]
+ * @param {number} [opts.gap] 吸收间隙（像素），缺省 `max(2, round(0.02·min(w,h)))`
+ * @returns {{minX:number,maxX:number,minY:number,maxY:number,components:number,absorbed:number}|null}
+ *   空掩膜返回 null；`components` 是原始分量数，`absorbed` 是被吸收进主体锚框的分量数。
+ */
+export function resolveAnchorBBox(mask, w, h, opts = {}) {
+  if (!mask || !w || !h) return null;
+  const n = w * h;
+  const vis = new Uint8Array(n);
+  const comps = [];
+  const queue = new Int32Array(n);
+
+  for (let i = 0; i < n; i++) {
+    if (!mask[i] || vis[i]) continue;
+    let qh = 0, qt = 0;
+    queue[qt++] = i;
+    vis[i] = 1;
+    let minX = i % w, maxX = minX, minY = (i / w) | 0, maxY = minY, area = 0;
+    while (qh < qt) {
+      const cur = queue[qh++];
+      const cx = cur % w;
+      const cy = (cur / w) | 0;
+      area++;
+      if (cx < minX) minX = cx;
+      if (cx > maxX) maxX = cx;
+      if (cy < minY) minY = cy;
+      if (cy > maxY) maxY = cy;
+      for (let dy = -1; dy <= 1; dy++) {
+        const ny = cy + dy;
+        if (ny < 0 || ny >= h) continue;
+        for (let dx = -1; dx <= 1; dx++) {
+          if (dx === 0 && dy === 0) continue;
+          const nx = cx + dx;
+          if (nx < 0 || nx >= w) continue;
+          const ni = ny * w + nx;
+          if (mask[ni] && !vis[ni]) { vis[ni] = 1; queue[qt++] = ni; }
+        }
+      }
+    }
+    comps.push({ area, minX, maxX, minY, maxY });
+  }
+
+  if (comps.length === 0) return null;
+  // 单分量：主体锚框就是并集 bbox —— 对绝大多数输入（合成渲染图、填充良好的实拍）零改动。
+  if (comps.length === 1) {
+    const c = comps[0];
+    return { minX: c.minX, maxX: c.maxX, minY: c.minY, maxY: c.maxY, components: 1, absorbed: 1 };
+  }
+
+  comps.sort((a, b) => b.area - a.area);
+  const gap = Number.isFinite(opts.gap) && opts.gap >= 0
+    ? opts.gap
+    : Math.max(2, Math.round(Math.min(w, h) * 0.02));
+
+  const kept = [comps[0]];
+  const taken = new Uint8Array(comps.length);
+  taken[0] = 1;
+  let box = { ...comps[0] };
+  let grew = true;
+  while (grew) {
+    grew = false;
+    for (let i = 1; i < comps.length; i++) {
+      if (taken[i]) continue;
+      const c = comps[i];
+      // 分量 bbox 与当前簇 bbox 的轴向间隙（重叠记 0）。两者都 ≤ gap 才吸收。
+      const gx = Math.max(0, box.minX - c.maxX, c.minX - box.maxX);
+      const gy = Math.max(0, box.minY - c.maxY, c.minY - box.maxY);
+      if (gx <= gap && gy <= gap) {
+        taken[i] = 1;
+        kept.push(c);
+        grew = true;
+        if (c.minX < box.minX) box.minX = c.minX;
+        if (c.maxX > box.maxX) box.maxX = c.maxX;
+        if (c.minY < box.minY) box.minY = c.minY;
+        if (c.maxY > box.maxY) box.maxY = c.maxY;
+      }
+    }
+  }
+
+  return {
+    minX: box.minX, maxX: box.maxX, minY: box.minY, maxY: box.maxY,
+    components: comps.length, absorbed: kept.length,
+  };
+}
+
 function viewUnitVector(azDeg, elDeg) {
   const a = (Number(azDeg || 0) * Math.PI) / 180;
   const e = (Number(elDeg || 0) * Math.PI) / 180;
@@ -843,7 +956,22 @@ export function carveVisualHull(viewMasks, dims, opts = {}) {
     const roll = v.camRoll ?? v.roll ?? v.adoptedPose?.roll ?? 0;
     const cam = getCameraProjection(az, el, roll, grid.dims, pad);
     const activeMask = (!v.bbox && denoiseMask) ? cleanMaskForHull(v.mask, v.w, v.h).mask : v.mask;
-    const bbox = v.bbox || maskBBox(activeMask, v.w, v.h) || { minX: 0, maxX: v.w - 1, minY: 0, maxY: v.h - 1 };
+    // ── 锚框口径：主体分量 vs 整幅前景并集 ─────────────────────────────────
+    // 调用方显式给了 `bbox` 就照用（历史契约，逐字不变）；否则从掩膜求**主体锚框**
+    // （`resolveAnchorBBox`：最大分量 + 裂缝级吸收），而不是拿整幅并集当锚。
+    // 原因见 `resolveAnchorBBox` 头注释：并集锚会被画面里第二个物体撑大，
+    // 低矮细长模型（车/船/翼）的深度轴会因此被压掉一半以上，而 `validate` 仍报 0 error。
+    // 只有单个连通分量时两者逐值相同，所以合成渲染图与填充良好的实拍零改动。
+    //
+    // 审计用的分量统计**无论走哪条分支都算**：即使调用方自带 `bbox`（`vh-diagnose` 会传主体锚框），
+    // 「这个掩膜有几个分量、主体吸收了几个」仍是判断锚框是否被第二物体撑大的唯一证据。
+    // 早先把统计挂在 `v.bbox ||` 的短路后面，导致显式 bbox 路径永远报 `anchorComponents: 0`。
+    const anchorStats = resolveAnchorBBox(activeMask, v.w, v.h);
+    const anchor = v.bbox || anchorStats;
+    const bbox = anchor || { minX: 0, maxX: v.w - 1, minY: 0, maxY: v.h - 1 };
+    // 并集锚只进审计（`carveAudit.views[].unionBBox`），让「锚框被第二个物体撑大了多少」
+    // 在诊断里可查，而不是只能靠肉眼回看照片。
+    const unionBBox = v.bbox ? null : maskBBox(activeMask, v.w, v.h);
 
     // ── 对齐策略：'bbox' / 'bbox-uniform' / 'ndc' ───────────────────────────
     // `bbox` 把网格投影范围线性映射到掩膜前景 bbox 上，能吸收「相机把主体放偏/放小」的误差，
@@ -912,6 +1040,12 @@ export function carveVisualHull(viewMasks, dims, opts = {}) {
       alignMode: uniform ? 'bbox-uniform' : (alignMode === 'bbox-uniform' ? 'ndc' : alignMode),
       uniform,
       aspectMismatch,
+      // 锚框审计（只进 `carveAudit`）：`anchorComponents` 是掩膜原始连通分量数，
+      // `anchorAbsorbed` 是被吸收进主体锚框的分量数，`unionBBox` 是旧口径的整幅并集。
+      // 三者的差值就是「画面里第二物体把锚框撑大了多少」，是深度轴被压扁的直接证据。
+      anchorComponents: anchorStats?.components ?? 0,
+      anchorAbsorbed: anchorStats?.absorbed ?? 0,
+      unionBBox,
       photoId: v.photoId ?? v.adoptedPose?.photoId ?? null,
     };
   });
@@ -1370,6 +1504,12 @@ export function carveVisualHull(viewMasks, dims, opts = {}) {
       roll: v.roll,
       alignMode: v.alignMode,
       aspectMismatch: +Number(v.aspectMismatch ?? 0).toFixed(4),
+      // 锚框口径审计：主体锚 vs 整幅并集。`anchorAbsorbed < anchorComponents`
+      // 说明画面里有被排除的第二物体，`unionBBox` 与 `bbox` 的差值即被排除的那部分。
+      // 深度轴被压扁时，这两行的差值就是最直接的证据。
+      anchorComponents: v.anchorComponents ?? 0,
+      anchorAbsorbed: v.anchorAbsorbed ?? 0,
+      unionBBox: v.unionBBox ?? null,
       ...(silhouetteAudit?.views.find((s) => s.photoId === v.photoId) || {}),
     })),
   };

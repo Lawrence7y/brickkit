@@ -30,6 +30,18 @@ export const DEFAULT_SCALE_TOLERANCE = 0.15;
  *  同时仍能拦住“某一轴偏小 30% 以上”的产物（0.7×1×1 = 0.7 > 0.55，但那已被逐轴容差拦住）。 */
 export const DEFAULT_MIN_VOLUME_RATIO = 0.55;
 
+/** 逐轴「深度/跨度被截断」判据：任一轴实测/期望 < 此值即视为截断。
+ *
+ *  为什么不能只靠既有的 ±15% 容差：容差是**双向**的绝对值口径，它把「某一轴少了 20%」
+ *  和「某一轴多了 20%」记成同一类，也无法区分「整体均匀偏小」与「单一轴被整段削掉」。
+ *  单轴截断是低矮细长模型（车/船/翼）的典型失效：`60239` 六向控制图上
+ *  `--dims 16x12x12` 曾把雕刻 Z 削到 `z=0..6`、产物 `spanZ=7`（0.58×），
+ *  而 `validate` 报 0 error、`yPlates`/`xStuds` 都在容差内，整体体积比 0.72 也过了 0.55 下限。
+ *  0.70 的取值依据：正常铺砖取整吃掉的是「零散边角」，逐层累计后单轴损失 ≤ 5%（cottage 实测 3.4%）；
+ *  而真实的轴截断量级是 25%~45%（60239 Z 轴 0.58×，mecha 旧缺陷 X 轴 0.33×），两者之间有明确间隔。
+ *  它与 `DEFAULT_SCALE_TOLERANCE` 互补而非替代：容差继续管双向偏差，本判据专门管单向收缩。 */
+export const DEFAULT_TRUNCATION_RATIO = 0.70;
+
 const AXES = [
   { key: 'xStuds', label: '宽(X, 格)' },
   { key: 'zStuds', label: '深(Z, 格)' },
@@ -62,12 +74,14 @@ export function normalizeDims(dims) {
  * @param {string[]} [o.axes]       只比较这些轴（默认三轴）；例如凸点锚点只能证明 X/Z
  * @param {number} [o.tolerance]    逐轴相对误差上限，默认 0.2
  * @param {number} [o.minVolumeRatio] 体积比下限，默认 0.5（只按被比较的轴计算）
+ * @param {number} [o.truncationRatio] 单轴收缩判据下限（实测/期望 < 此值即判截断），默认 0.70
  * @param {string} [o.label]        结果标签，便于在多层嵌套输出里定位
  * @returns {{ok:boolean, skipped?:string, label:string, tolerance:number,
  *   minVolumeRatio:number, reconstructed:object|null, expected:object|null,
  *   volumeRatio:number|null, tooSmall:boolean|null,
  *   axes:Array<{axis:string,label:string,reconstructed:number,expected:number,
  *     relError:number,pass:boolean,direction:'under'|'over'|'match'}>,
+ *   axisSpanRatios:object|null, truncatedAxes:string[], depthTruncationWarning:boolean,
  *   reasons:string[]}}
  */
 export function evaluateScaleGate({
@@ -76,36 +90,73 @@ export function evaluateScaleGate({
   axes = null,
   tolerance = DEFAULT_SCALE_TOLERANCE,
   minVolumeRatio = DEFAULT_MIN_VOLUME_RATIO,
+  truncationRatio = DEFAULT_TRUNCATION_RATIO,
   label = 'scale',
 } = {}) {
   const rec = normalizeDims(reconstructed);
   const exp = normalizeDims(expected);
   const tol = Number.isFinite(tolerance) && tolerance >= 0 ? tolerance : DEFAULT_SCALE_TOLERANCE;
   const minVol = Number.isFinite(minVolumeRatio) && minVolumeRatio >= 0 ? minVolumeRatio : DEFAULT_MIN_VOLUME_RATIO;
+  const trunc = Number.isFinite(truncationRatio) && truncationRatio >= 0 ? truncationRatio : DEFAULT_TRUNCATION_RATIO;
   const reasons = [];
 
   if (!rec || !exp) {
     return {
       ok: false,
       skipped: !rec ? 'reconstructed-dims-missing' : 'expected-dims-missing',
-      label, tolerance: tol, minVolumeRatio: minVol,
+      label, tolerance: tol, minVolumeRatio: minVol, truncationRatio: trunc,
       reconstructed: rec, expected: exp,
-      volumeRatio: null, tooSmall: null, axes: [], reasons,
+      volumeRatio: null, tooSmall: null, axes: [],
+      // 诊断字段在任何返回分支都保持同一形状：下游不必按分支判 `undefined` vs `null`。
+      axisSpanRatios: null, truncatedAxes: [], depthTruncationWarning: false,
+      truncationReasons: [],
+      reasons,
     };
   }
 
   const checked = axes && axes.length ? AXES.filter((a) => axes.includes(a.key)) : AXES;
   const rows = [];
+  // 逐轴实测/期望比（单轴收缩诊断）。与 `relError` 的区别：后者是绝对值、双向；
+  // 这里保留方向，`< truncationRatio` 才是「这一轴被整段削掉」的信号。
+  const axisSpanRatios = {};
+  const truncatedAxes = [];
   for (const a of checked) {
     const r = rec[a.key];
     const e = exp[a.key];
     const relError = +Math.abs(r - e) / e;
     const pass = relError <= tol + 1e-9;
     const direction = r < e * (1 - tol) ? 'under' : (r > e * (1 + tol) ? 'over' : 'match');
-    rows.push({ axis: a.key, label: a.label, reconstructed: r, expected: e, relError: +relError.toFixed(4), pass, direction });
+    const spanRatio = e > 0 ? +(r / e).toFixed(4) : null;
+    if (spanRatio != null) axisSpanRatios[a.key] = spanRatio;
+    if (spanRatio != null && spanRatio < trunc - 1e-9) truncatedAxes.push(a.key);
+    rows.push({
+      axis: a.key, label: a.label, reconstructed: r, expected: e,
+      relError: +relError.toFixed(4), pass, direction, spanRatio,
+    });
     if (!pass) {
       reasons.push(`${a.label} 实测 ${r} 与期望 ${e} 相差 ${(relError * 100).toFixed(1)}% > 容差 ${(tol * 100).toFixed(0)}%`);
     }
+  }
+
+  // ── 单轴收缩告警（`depthTruncationWarning`）───────────────────────────────
+  // 只做**旁挂诊断**，绝不参与 `ok` 判定，也不写进 `reasons`：
+  // 既有调用方（`evaluateScaleBundle` / photo-loop 门禁 / 上界工具 / 各基准）都以
+  // `ok` 与 `reasons` 作为唯一口径，把新判据塞进去会改变它们的历史结论。
+  // 这条告警的用途是「`ok:true` 时也能看见某一轴被整段削掉」——那正是本包修的失效模式：
+  // `60239` 曾以 `spanZ=7/12`、`validate` 0 error 的姿态静默通过全部既有门禁。
+  const depthTruncationWarning = truncatedAxes.length > 0;
+  const truncationReasons = [];
+  if (depthTruncationWarning) {
+    const detail = truncatedAxes
+      .map((k) => {
+        const a = AXES.find((x) => x.key === k);
+        return `${a.label} ${rec[k]}/${exp[k]} = ${(rec[k] / exp[k] * 100).toFixed(1)}%`;
+      })
+      .join('，');
+    truncationReasons.push(
+      `单轴截断告警：${detail} < ${(trunc * 100).toFixed(0)}%（该轴被整段削掉，`
+      + '典型原因是多视角雕刻把主体锚框撑大或票选把外缘削掉；validate 仍可能报 0 error）',
+    );
   }
 
   const recVol = checked.reduce((n, a) => n * rec[a.key], 1);
@@ -118,9 +169,15 @@ export function evaluateScaleGate({
 
   return {
     ok: reasons.length === 0,
-    label, tolerance: tol, minVolumeRatio: minVol,
+    label, tolerance: tol, minVolumeRatio: minVol, truncationRatio: trunc,
     reconstructed: rec, expected: exp,
     volumeRatio, tooSmall, axes: rows,
+    axisSpanRatios: Object.keys(axisSpanRatios).length ? axisSpanRatios : null,
+    truncatedAxes,
+    depthTruncationWarning,
+    // 旁挂告警文本（不进 `reasons`、不进 `ok`）：`reasons` 是「为什么没通过」的口径，
+    // 截断告警恰恰是在**通过**时也要能看见的那一类，两者语义不同，不能混在一个数组里。
+    ...(truncationReasons.length ? { truncationReasons } : { truncationReasons: [] }),
     ...(reasons.length ? { reasons } : { reasons: [] }),
   };
 }
@@ -166,17 +223,22 @@ export function parseDimsOverride(dims) {
  * @param {object|null} [o.expected]   外部已知的真实尺寸
  * @param {number} [o.tolerance]       逐轴相对误差上限（透传 evaluateScaleGate）
  * @param {number} [o.minVolumeRatio]  体积比下限（透传 evaluateScaleGate）
+ * @param {number} [o.truncationRatio] 单轴收缩判据下限（透传 evaluateScaleGate）
  * @returns {{ok:boolean, available:boolean, built:object|null, declared:object|null,
- *   expected:object|null, checks:object[], reasons:string[], note?:string}}
+ *   expected:object|null, checks:object[], reasons:string[],
+ *   axisSpanRatios:object|null, truncatedAxes:string[], depthTruncationWarning:boolean,
+ *   truncationReasons:string[], note?:string}}
  */
 export function evaluateScaleBundle({
-  built = null, declared = null, expected = null, tolerance, minVolumeRatio,
+  built = null, declared = null, expected = null, tolerance, minVolumeRatio, truncationRatio,
 } = {}) {
   const checks = [];
   const reasons = [];
   const run = (label, exp) => {
     if (!exp) return;
-    const check = evaluateScaleGate({ label, reconstructed: built, expected: exp, tolerance, minVolumeRatio });
+    const check = evaluateScaleGate({
+      label, reconstructed: built, expected: exp, tolerance, minVolumeRatio, truncationRatio,
+    });
     checks.push(check);
     if (check.skipped) reasons.push(`${label}：量纲验收未执行（${check.skipped}）`);
     else if (!check.ok) for (const reason of check.reasons) reasons.push(`${label}：${reason}`);
@@ -184,6 +246,18 @@ export function evaluateScaleBundle({
   run('built-vs-declared', declared);
   run('built-vs-expected', expected);
   const available = checks.some((c) => !c.skipped);
+  // 单轴截断诊断只做**汇总旁挂**：任一检查报截断即整体告警（按首个报告的检查取名，
+  // 避免同一份产物的两条检查各写一遍同样的三段轴名）。
+  const truncated = checks.filter((c) => c.depthTruncationWarning);
+  const anyTruncated = truncated.length > 0;
+  const worstRatios = {};
+  for (const c of checks) {
+    for (const [k, v] of Object.entries(c.axisSpanRatios || {})) {
+      if (worstRatios[k] == null || v < worstRatios[k]) worstRatios[k] = v;
+    }
+  }
+  const truncatedAxes = Object.keys(worstRatios)
+    .filter((k) => worstRatios[k] < (checks[0]?.truncationRatio ?? DEFAULT_TRUNCATION_RATIO) - 1e-9);
   return {
     ok: reasons.length === 0,
     available,
@@ -193,8 +267,20 @@ export function evaluateScaleBundle({
     // 阈值随结果一起回传：下游（photo-loop 状态、基准报告）不必再 import 默认值才能复述口径。
     tolerance: checks[0]?.tolerance ?? DEFAULT_SCALE_TOLERANCE,
     minVolumeRatio: checks[0]?.minVolumeRatio ?? DEFAULT_MIN_VOLUME_RATIO,
+    truncationRatio: checks[0]?.truncationRatio ?? DEFAULT_TRUNCATION_RATIO,
     checks,
     reasons,
+    // ── 单轴截断旁挂诊断（不参与 `ok`）──────────────────────────────────────
+    axisSpanRatios: Object.keys(worstRatios).length ? worstRatios : null,
+    truncatedAxes,
+    depthTruncationWarning: anyTruncated,
+    truncationReasons: truncated.flatMap((c) => c.truncationReasons || []),
+    ...(anyTruncated
+      ? {
+        depthTruncationNote: '单轴截断只作诊断、不改变 ok：它标记「某一条轴被整段削掉」，'
+          + '此时 validate 仍可能报 0 error，须回看多视角雕刻的主体锚框与票选阈值。',
+      }
+      : {}),
     ...(available ? {} : { note: '没有可比对的声明/期望尺寸：本次未执行量纲验收（不等于通过）' }),
   };
 }

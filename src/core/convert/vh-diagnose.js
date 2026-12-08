@@ -1,10 +1,10 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { carveVisualHull, fitHullToParts, resolveViewPose, analyzeVisualHullViews, cleanMaskForHull } from '../visual-hull.js';
+import { carveVisualHull, fitHullToParts, resolveViewPose, analyzeVisualHullViews, cleanMaskForHull, resolveAnchorBBox } from '../visual-hull.js';
 import { rotatePrepared, maskBBox } from '../diff.js';
 import { validate } from '../core.js';
-import { parseDimsOverride } from './scale-gate.js';
+import { parseDimsOverride, evaluateScaleGate } from './scale-gate.js';
 import { computeModelSpan } from './layer-profile.js';
 import { fitPartsAccurate } from './parts/part-accurate-fitter.js';
 import {
@@ -45,6 +45,35 @@ function curatedPartIds() {
     }
   }
   return CURATED_IDS;
+}
+
+/**
+ * occupiedVoxelSpan：雕刻网格里**被占据体素**的三轴跨度（不含空的边缘格）。
+ *
+ * 为什么不能直接用 `grid.dims`：`dims` 是雕刻目标（声明值），体素可以只占其中一段。
+ * `60239` 的失效正是「网格声明 `16×12×12`，但占据体素只有 `z=0..6`」——
+ * 用 `dims` 当实测跨度会把这段空洞完全掩盖掉。
+ *
+ * @param {import('../visual-hull.js').VoxelGrid} grid
+ * @returns {{xStuds:number,zStuds:number,yPlates:number}|null} 空网格返回 null
+ */
+function occupiedVoxelSpan(grid) {
+  let minX = Infinity, maxX = -1, minY = Infinity, maxY = -1, minZ = Infinity, maxZ = -1;
+  for (let y = 0; y < grid.yPlates; y++) {
+    for (let z = 0; z < grid.zStuds; z++) {
+      for (let x = 0; x < grid.xStuds; x++) {
+        if (!grid.get(x, y, z)) continue;
+        if (x < minX) minX = x;
+        if (x > maxX) maxX = x;
+        if (y < minY) minY = y;
+        if (y > maxY) maxY = y;
+        if (z < minZ) minZ = z;
+        if (z > maxZ) maxZ = z;
+      }
+    }
+  }
+  if (maxX < 0) return null;
+  return { xStuds: maxX - minX + 1, zStuds: maxZ - minZ + 1, yPlates: maxY - minY + 1 };
 }
 
 /**
@@ -113,13 +142,30 @@ export async function runVisualHullDiagnosis({
       ? it.maskInfo
       : (rot90 ? rotatePrepared(it.rawMaskInfo || it.maskInfo, rot90) : (it.rawMaskInfo || it.maskInfo));
     const cleaned = cleanMaskForHull(orientedMask.mask, orientedMask.w, orientedMask.h);
-    const bbox = maskBBox(cleaned.mask, orientedMask.w, orientedMask.h);
+    // ── 锚框必须是**主体**锚框，不是整幅前景并集 ─────────────────────────────────
+    // 这个 bbox 会作为显式 `bbox` 透传给 `carveVisualHull`，成为「网格投影框 ↔ 照片像素」
+    // 的线性映射基准。取整幅并集时，只要画面里还有第二个物体，主体锚框就被撑大，
+    // 低矮细长模型的深度轴随之被整段压掉——而 `validate` 仍报 0 error。
+    // 实测 60239（跑车 + 两个橙色路障锥，六向控制图）：
+    //   `flat_270` 主体 `43,155-184,230`(142×76) vs 并集 `38,105-286,244`(249×140)，
+    //   横向被锥拉宽 75%；`--dims 16x12x12` 的雕刻 Z 只剩 `z=0..6`，
+    //   `fitPartsAccurate` 再吃掉边角后产物 `spanZ` 从声明 12 塌到 7（0.58×），
+    //   B2 上界 reach 掉到 `6/91`（`partOnlyMax = 0.124`）却一路静默通过。
+    // `resolveAnchorBBox` 的判据是纯几何的（最大连通分量 + 裂缝级吸收），
+    // 只有单个分量时与 `maskBBox` 逐值相同，因此合成渲染图/填充良好的实拍零改动。
+    const anchor = resolveAnchorBBox(cleaned.mask, orientedMask.w, orientedMask.h);
+    const bbox = anchor
+      ? { minX: anchor.minX, maxX: anchor.maxX, minY: anchor.minY, maxY: anchor.maxY }
+      : maskBBox(cleaned.mask, orientedMask.w, orientedMask.h);
+    const unionBBox = maskBBox(cleaned.mask, orientedMask.w, orientedMask.h);
     const camRoll = -(it.adoptedPose.roll - rot90);
     return {
       it,
       orientedMask,
       cleanedMask: cleaned.mask,
       bbox,
+      unionBBox,
+      anchor,
       camRoll,
       audit: {
         photoId: it.photoId,
@@ -130,6 +176,11 @@ export async function runVisualHullDiagnosis({
         poseReason: it.poseReason,
         isClipped: it.isClipped,
         bbox,
+        // 审计：主体锚框 vs 整幅并集。两者不同就说明画面里有被排除的第二物体，
+        // 差值即「锚框被撑大了多少」——低矮细长模型深度轴塌陷的直接证据。
+        unionBBox,
+        anchorComponents: anchor?.components ?? 0,
+        anchorAbsorbed: anchor?.absorbed ?? 0,
       },
     };
   });
@@ -199,7 +250,10 @@ export async function runVisualHullDiagnosis({
         w: r.orientedMask.w,
         h: r.orientedMask.h,
         colorImg: r.orientedMask.rgba || null,
+        // 主体锚框（见上方 `resolveAnchorBBox` 注释）：不能退回整幅并集，
+        // 否则画面里的第二个物体会把深度轴压掉。`unionBBox` 只进审计。
         bbox: r.bbox || undefined,
+        unionBBox: r.unionBBox || undefined,
         // 只进审计（`carveAudit.views[].photoId`），不参与任何投影/票选计算：
         // 没有它，候选审计里的逐视角对齐模式只能按数组下标猜是哪张照片。
         photoId: r.it.photoId ?? null,
@@ -235,6 +289,11 @@ export async function runVisualHullDiagnosis({
         });
         const voxelCount = vhGrid.count();
         if (voxelCount === 0) continue;
+        // 占据体素的三轴 span（**拟合之前**）。与 `fitResult` 的产物 span 并排看，
+        // 就能把「雕刻阶段就削掉了」和「拟合阶段吃掉边角」直接分开——
+        // 本包修的 60239 深度塌陷正是前者：雕刻 Z 只有 5~7 格，拟合随后再压一点，
+        // 而只看产物 span 会把两段损失混成一句「尺度不对」。
+        const occupiedSpan = occupiedVoxelSpan(vhGrid);
         try {
           // 拟合结果必须整份带出去：`fitHullToParts` 返回 { parts, model, courses, stats }，
           // 早先这里只留了 stats，把 parts/model 丢在局部作用域里——后果是下游
@@ -282,6 +341,20 @@ export async function runVisualHullDiagnosis({
             voteRatio: voteRatio ?? vhGrid.carveAudit?.minVoteRatio ?? null,
             voxelCount,
             span,
+            // 雕刻阶段的占据跨度 + 该档的逐轴截断诊断（旁挂，不改变候选胜负）。
+            occupiedSpan,
+            occupiedSpanGate: evaluateScaleGate({
+              label: 'voxel-occupied-span',
+              reconstructed: occupiedSpan,
+              expected: vhDims,
+            }),
+            // 产物 span 的逐轴截断诊断（拟合之后）。与 `occupiedSpanGate` 并排，
+            // 才能分清「雕刻就削掉了」与「拟合又吃掉边角」。
+            spanGate: evaluateScaleGate({
+              label: 'built-vs-declared',
+              reconstructed: span,
+              expected: vhDims,
+            }),
             spanError: spanScaleError(span, vhDims),
             silhouette: vhGrid.carveAudit?.silhouette ?? null,
             fitResult,
@@ -366,6 +439,25 @@ export async function runVisualHullDiagnosis({
           // `--dims` 是否真的贯通到 Visual Hull，靠这两个字段就能直接核对，不必反推产物 bbox。
           dims: vhDims,
           dimsSource: carveDimsSource,
+          // ── 逐轴深度/跨度截断诊断（本包新增）───────────────────────────────
+          // 把三件事摆在一起，谁削掉了哪条轴一眼可查：
+          //   · `axisSpanGate`        —— 选中的**产物** span vs 声明 dims（拟合之后）；
+          //   · `selectedOccupiedSpanGate` —— 选中的**占据体素** span vs 声明 dims（拟合之前）。
+          // 两者都带 `axisSpanRatios` / `truncatedAxes` / `depthTruncationWarning`。
+          // 全是旁挂诊断：不进 `validate`、不改候选胜负、不改变任何历史 `ok` 口径。
+          axisSpanGate: chosen ? chosen.spanGate ?? null : null,
+          selectedOccupiedSpan: chosen?.occupiedSpan ?? null,
+          selectedOccupiedSpanGate: chosen?.occupiedSpanGate ?? null,
+          // 逐轴截断汇总拆分两层，语义不同不能混：
+          //   · `depthTruncationWarning` —— **交付产物**（选中的那一档）是否仍有轴被削；
+          //     这是读者真正需要看的那一个，也是唯一可能代表"本次结果有病"的字段。
+          //   · `anyAttemptTruncated`   —— 任一审过候选是否出现截断。它几乎总是 true
+          //     （严格全票档本来就削外缘），只用于回答"放宽票选是否治好了截断"。
+          // 早先把两层合并成一个字段，导致每次成功交付也都带 `depthTruncationWarning: true`，
+          // 那是把"候选搜索过程"的中间态误报成"最终结果"的告警，比不报更糟。
+          depthTruncationWarning: Boolean(chosen?.spanGate?.depthTruncationWarning),
+          anyAttemptTruncated: attempts.some((a) => a.spanGate?.depthTruncationWarning
+            || a.occupiedSpanGate?.depthTruncationWarning),
           // 候选审计：每一档用了什么票选阈值、雕出多少体素、产物 span 多大、
           // 结构校验如何、每张照片各自走了哪种对齐策略（`audit`）。
           // 尺度错在票选削掉还是拟合吃掉边角，靠这份记录就能直接读出来，不必反推。
@@ -375,6 +467,10 @@ export async function runVisualHullDiagnosis({
             voxelCount: a.voxelCount,
             span: a.span,
             spanError: a.spanError,
+            // 逐轴截断诊断（拟合前 / 拟合后各一份），旁挂不进胜负判定。
+            occupiedSpan: a.occupiedSpan ?? null,
+            occupiedSpanGate: a.occupiedSpanGate ?? null,
+            spanGate: a.spanGate ?? null,
             silhouette: a.silhouette ?? null,
             validation: a.validation,
             error: a.error ?? null,
