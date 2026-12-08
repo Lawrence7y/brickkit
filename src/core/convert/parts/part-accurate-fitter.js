@@ -143,6 +143,308 @@ function supportedCells(support, x, z, w, d) {
 }
 
 /**
+ * 课程精化：把「夹在两段砖课程之间的 3 个 1 片课程」合并回 3 片砖课程。
+ *
+ * 为什么需要它（GT-Voxel 消融实测）：`segmentCourses` 先按「相邻层足迹 Jaccard」切游程，
+ * 再在游程内部按 3 片切砖课程。当某一片的足迹突变（雕刻噪声、剥壳、真值里的大平台收窄），
+ * 那一层就被单独切成一个 1 片游程 → 变成 1 片板课程。灯笼的 `y=7/8/9` 正是这样被切碎的：
+ * 它们本该是一个从 `y=7` 起的 3 片砖课程。
+ *
+ * 后果不是「少铺两件」，而是**整根立柱的相位被推后一格**：砖课程改成从 `y=10` 起，
+ * 叠出来的 `3062b` 落在 `8/11/14/…`，而真值是 `7/10/13/…`；`6060` 的每一条竖向连接边
+ * 都整体错一格，Connection F1 停在 0.16，`meanPositionErrorStuds` 也卡在 0.5 以上。
+ *
+ * 判据（五条同时成立才合并，刻意保守）：
+ *   1. 连续三层都是 `h === 1`，且 `reason` 不是 `forced`（调用方显式声明的板层）也不是
+ *      `detected`（`findPlateLayers` 真的判出「上下皆空」的真薄片层）——这两类绝不吞掉；
+ *   2. 这 3 片**夹在两段非 1 片课程之间**（上面紧接着有课程、下面紧接着有课程）——
+ *      真值里的薄板段通常就在模型顶部/底部或独立一段，不会夹在两层砖中间；
+ *   3. 合并后的 3 片掩膜格数 ≥ 最宽那一片的 `minDensity`（默认 0.6）——
+ *      问的是「合并会不会把最宽那一片的大部分丢掉」；
+ *   4. 厚度证据：3 片掩膜（每列 ≥2 片有料）占「任一片有料」格的比例 ≥ `minThickness`（默认 0.5）——
+ *      真正三片各自独立的薄板这个比例接近 0；
+ *   5. **塔架证据**：这段区间里必须存在 ≥`minPillars` 根「贯穿 ≥`minPillarRun` 片」的细柱
+ *      （见 `detectIsolatedColumns`）。这一条是给 mecha 这类模型的否决权：它的 `y=7..9`
+ *      是 1 片厚的夹板臂 + 5 片 SNOT 行，三段掩膜同样「够密够厚」，但合并会把薄臂压成
+ *      3 片砖、Part+Color 从 0.345 掉到 0.286。真正的合并理由是**细柱跨课程的相位对齐**，
+ *      没有这种塔架就不该动它。
+ *
+ * @param {{courses:Array<{y:number,h:number,kind:string,reason:string}>}} seg
+ * @param {object} grid
+ * @param {object} [opts]
+ * @returns {Array<{y:number,h:number,kind:string,reason:string}>} 新的课程序列（不修改入参）
+ */
+function refineCourses(seg, grid, opts = {}) {
+  const courses = Array.isArray(seg?.courses) ? seg.courses : [];
+  if (opts.enabled === false || courses.length < 3) return courses;
+  const minDensity = Number.isFinite(Number(opts.minDensity)) ? Number(opts.minDensity) : 0.6;
+  const minThickness = Number.isFinite(Number(opts.minThickness)) ? Number(opts.minThickness) : 0.5;
+  const minPillars = Math.max(1, Math.round(Number(opts.minPillars) || 2));
+  const minPillarRun = Math.max(3, Math.round(Number(opts.minPillarRun) || 6));
+  const maxNarrowRatio = Number.isFinite(Number(opts.maxNarrowRatio)) ? Number(opts.maxNarrowRatio) : 0.5;
+  const Y = grid.yPlates;
+  // `opts.feasible(y, h)` 回答「这个课程有没有本钱铺成砖层」（BOM 模式下就是「库存里 3 片砖够不够」）。
+  // 库存不够时合并只会把三层薄板压成一个铺不出来的空洞层。
+  const feasible = typeof opts.feasible === 'function' ? opts.feasible : () => true;
+  const pillarRuns = Array.isArray(opts.pillarRuns) ? opts.pillarRuns : [];
+  const tallPillarsIn = (y0, y1) => pillarRuns.filter((run) => run.h >= minPillarRun && run.y0 < y1 && run.y1 > y0).length;
+  const mergeable = (c) => c && c.h === 1 && c.reason !== 'forced' && c.reason !== 'detected';
+  const out = [];
+  let i = 0;
+  while (i < courses.length) {
+    const c0 = courses[i];
+    if (i + 2 < courses.length
+      && mergeable(c0) && mergeable(courses[i + 1]) && mergeable(courses[i + 2])
+      && courses[i + 1].y === c0.y + 1 && courses[i + 2].y === c0.y + 2
+      && c0.y + 3 <= Y) {
+      const prevCourse = out.length ? out[out.length - 1] : null;
+      const nextCourse = courses[i + 3] || null;
+      const below = prevCourse && prevCourse.y + prevCourse.h === c0.y;
+      const above = nextCourse && nextCourse.y === c0.y + 3;
+      // 已经连续 ≥4 个 1 片课程时不动：那是真正的薄片段，不是交界抖动。
+      const fourthContinues = i + 3 < courses.length && courses[i + 3].h === 1 && courses[i + 3].y === c0.y + 3;
+      if (below && above && !fourthContinues && feasible(c0.y, 3) && tallPillarsIn(c0.y, c0.y + 3) >= minPillars) {
+        const three = courseMask(grid, c0.y, 3).count;
+        // 归一化到**最宽的那一片**，不是三段之和：真值里灯笼 y=7 是 16 格的宽环、y=8 是 24 格的板层、
+        // y=9 只剩 8 格的四根角柱——三段之和 48 会把「3 片里 ≥2 片」的 16 格算成密度 0.33 而拒绝合并，
+        // 但这三段其实是同一个砖课程（真值的 4 颗 `3062b` 恰好跨 y=7..9）。用 max 归一（16/24 = 0.67）
+        // 问的才是真问题：「合并会不会把最宽那一片的大部分丢掉」。
+        let widest = 0;
+        for (let dy = 0; dy < 3; dy++) widest = Math.max(widest, courseMask(grid, c0.y + dy, 1).count);
+        // 厚度证据：三段里有料片数 ≥2 的格（`courseMask` 用的就是这条口径）占「任一片有料」格的比例。
+        // 真实的三片薄板各自独立时这个比例接近 0（每列只有 1 片有料）；同一砖课程里的
+        // 立柱/平台交界才有 ≥2 片（实测灯笼 16/24 = 0.67、mecha 稀疏夹板行 20/28 = 0.71）。
+        const anyRows = (() => {
+          let any = 0;
+          for (let z = 0; z < grid.zStuds; z++) {
+            for (let x = 0; x < grid.xStuds; x++) {
+              if (occ(grid, x, c0.y, z) || occ(grid, x, c0.y + 1, z) || occ(grid, x, c0.y + 2, z)) any++;
+            }
+          }
+          return any;
+        })();
+        const thickness = anyRows > 0 ? three / anyRows : 0;
+        const narrowCount = narrowCells(courseMask(grid, c0.y, 3).rows, grid.xStuds, grid.zStuds).count;
+        // 窄格率否决：合并后的课程若**过半**是 1 格宽通道，它就不是砖层而是薄臂/檐口。
+        // 3 片厚的砖会把 1 片薄臂压成 3 片（灯笼 y=7 的 12/16 格是 1 格宽手臂，
+        // 真值是 1 片厚 `3023`），合并后 Part+Color 从 0.76 掉到 0.69、Connection 从 0.31 掉到 0.24。
+        const narrowRatio = maxNarrowRatio > 0 ? narrowCount / three : 0;
+        if (three > 0 && widest > 0 && three / widest >= minDensity && thickness >= minThickness
+          && narrowRatio <= maxNarrowRatio) {
+          out.push({ y: c0.y, h: 3, kind: 'brick', reason: 'merged-plate-triplet' });
+          i += 3;
+          continue;
+        }
+      }
+    }
+    out.push(c0);
+    i++;
+  }
+  return out;
+}
+
+/**
+ * 隔离细柱检测：逐片扫描每一列，只有「局部横截面积 ≤ 2×2」的连续片段才算细柱。
+ *
+ * 与 `surface-classifier.detectRoundColumnCells` 的差别是**按片分段**而不是按整根柱段判定：
+ * 分类器要求整段 `[y0, y1)` 每一片的横截面都 ≤ 2×2，一根从大平台里钻出来的立柱
+ * （底部几片嵌在平台里、横截面被邻件撑大）因此整根被判掉——实测灯笼 4 根角柱 + 中心柱
+ * 全部漏检（`roundColumns: 0`），拟合器只好把 `3062b` 撒到普通墙体里补缝。
+ *
+ * 这里改成：先找出所有「该片局部横截面 ≤ 2×2」的格，再把竖直连续的格并成段，
+ * 段长 ≥ `minRun`（默认 3 片）才算细柱。横截面用 5×5 邻域的**占据格数**与外包尺寸共同判定。
+ *
+ * @returns {{cells:Set<string>, runs:Array<{x:number,z:number,y0:number,y1:number,h:number,area:number}>}}
+ */
+function detectIsolatedColumns(grid, opts = {}) {
+  const X = grid.xStuds, Y = grid.yPlates, Z = grid.zStuds;
+  const minRun = Math.max(3, Math.round(Number(opts.minRun) || 3));
+  const maxArea = Math.max(1, Math.round(Number(opts.maxArea) || 4));
+  const cells = new Set();
+  const areaAt = new Map();
+  const cross = (x, y, z) => {
+    let count = 0, minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
+    for (let dz = -2; dz <= 2; dz++) {
+      for (let dx = -2; dx <= 2; dx++) {
+        if (!occ(grid, x + dx, y, z + dz)) continue;
+        count++;
+        minX = Math.min(minX, x + dx); maxX = Math.max(maxX, x + dx);
+        minZ = Math.min(minZ, z + dz); maxZ = Math.max(maxZ, z + dz);
+      }
+    }
+    return { count, width: maxX >= minX ? maxX - minX + 1 : 0, depth: maxZ >= minZ ? maxZ - minZ + 1 : 0 };
+  };
+  for (let z = 0; z < Z; z++) {
+    for (let x = 0; x < X; x++) {
+      let y = 0;
+      while (y < Y) {
+        if (!occ(grid, x, y, z)) { y++; continue; }
+        const y0 = y;
+        while (y < Y && occ(grid, x, y, z)) y++;
+        const y1 = y;
+        if (y1 - y0 < minRun) continue;
+        // 逐片打标：thin[y] = 该片局部横截面是否「细」
+        const thin = [];
+        for (let py = y0; py < y1; py++) {
+          const c = cross(x, py, z);
+          thin.push(c.count > 0 && c.count <= maxArea && c.width <= 2 && c.depth <= 2);
+        }
+        // 连续 thin 片并成段
+        let a = 0;
+        while (a < thin.length) {
+          if (!thin[a]) { a++; continue; }
+          let b = a;
+          while (b + 1 < thin.length && thin[b + 1]) b++;
+          const len = b - a + 1;
+          if (len >= minRun) {
+            const c = cross(x, y0 + a, z);
+            for (let k = a; k <= b; k++) {
+              const key = `${x},${y0 + k},${z}`;
+              cells.add(key);
+              areaAt.set(key, { area: Math.min(4, Math.max(1, c.count)), width: c.width, depth: c.depth });
+            }
+          }
+          a = b + 1;
+        }
+      }
+    }
+  }
+  const runs = [];
+  const seen = new Set();
+  for (const key of cells) {
+    if (seen.has(key)) continue;
+    const [x, y, z] = key.split(',').map(Number);
+    let y1 = y;
+    while (cells.has(`${x},${y1 + 1},${z}`)) y1++;
+    for (let py = y; py <= y1; py++) seen.add(`${x},${py},${z}`);
+    const info = areaAt.get(key) || { area: 1 };
+    runs.push({ x, z, y0: y, y1: y1 + 1, h: y1 - y + 1, area: info.area });
+  }
+  runs.sort((p, q) => p.y0 - q.y0 || p.z - q.z || p.x - q.x);
+  return { cells, cellArea: areaAt, runs };
+}
+
+/** 课程聚合时的表面类别优先级（越靠前越具体，覆盖越泛的类别）。 */
+const COURSE_KIND_PRIORITY = Object.freeze(['round', 'slope', 'cslope', 'step', 'tile', 'box']);
+const COURSE_KIND_RANK = new Map(COURSE_KIND_PRIORITY.map((k, i) => [k, i]));
+/**
+ * 聚合时**丢掉**的类别：`plate` 与 `arch` 是「1 片厚」的语义，只对单层课程成立。
+ *
+ * 把它们提升到 3 片砖课程会引发真实事故：mecha 的 `y=13..15` 课程中段有一排 1 片厚夹板，
+ * 聚合后这些格被标成 `plate`，铺砌器随即在**砖课程**里发薄板/大面积平板，
+ * Part+Color 从 0.357 掉到 0.345。1 片厚的证据已经由 `segmentCourses` 的课程切分承担，
+ * 这里不再重复消费。
+ */
+const COURSE_KIND_DROP = new Set(['plate', 'arch']);
+
+/**
+ * 课程级表面特征聚合。
+ *
+ * 旧实现只看 `yStart` 这一片的 `surface.columns`。对 3 片砖课程那等于只看最底下 1 片：
+ *   · 斜屋顶外沿的收窄恰好出现在课程**顶部**（第 2/3 片），单看底层一律是 `box` →
+ *     斜坡件永远拿不到家族奖励，`3010` 等矩形大砖把屋顶贪心吞掉（实拍观测：54 颗 `3010`）；
+ *   · 细柱在课程内只有 1 片是「水平 4 邻域全空」，另外 2 片被上下件包住 → 单看底层判不出 `round`。
+ *
+ * 聚合规则：把课程区间 `[yStart, yStart+h)` 内每格的类别按 `COURSE_KIND_PRIORITY` 取**最具体**者；
+ * 同时把隔离细柱的格并入 `pillarAt`（细柱证据胜过表面类别，因为它是三维连续的）。
+ *
+ * @returns {{kindAt:Map<string,string>, pillarAt:Map<string,{area:number}>, histogram:Record<string,number>}}
+ */
+function aggregateCourseSurface(surface, yStart, h, isolated = null) {
+  const kindAt = new Map();
+  const pillarAt = new Map();
+  const histogram = {};
+  for (const cell of (surface.cells || [])) {
+    if (cell.y < yStart || cell.y >= yStart + h) continue;
+    if (COURSE_KIND_DROP.has(cell.kind)) continue;
+    const xy = `${cell.x},${cell.z}`;
+    const prev = kindAt.get(xy);
+    if (prev === undefined || (COURSE_KIND_RANK.get(cell.kind) ?? 99) < (COURSE_KIND_RANK.get(prev) ?? 99)) kindAt.set(xy, cell.kind);
+  }
+  if (isolated && isolated.cells && isolated.cells.size) {
+    for (const key of isolated.cells) {
+      const [x, y, z] = key.split(',');
+      const py = Number(y);
+      if (py < yStart || py >= yStart + h) continue;
+      const info = isolated.cellArea?.get(key) || null;
+      const xy = `${x},${z}`;
+      if (!pillarAt.has(xy)) pillarAt.set(xy, { area: info?.area ?? 1 });
+    }
+  }
+  for (const kind of kindAt.values()) histogram[kind] = (histogram[kind] || 0) + 1;
+  return { kindAt, pillarAt, histogram };
+}
+
+/**
+ * 窄格统计：课程掩膜里「任何 2×2 全满块都盖不到」的格，且必须落在一条**长度 ≥ `minRun`** 的
+ * 1 格宽通道上。
+ *
+ * 这些格**只能**由 1 格宽件（`min(w,d) === 1`，含 1×1）覆盖。BOM 模式下的真实事故：
+ * 灯笼 y=7 的四条手臂是 1 格宽的 12 格，而更早的密实课程（y=0 平台 24 格）把 `3024`（1×1 板）
+ * 一次性吃干净，轮到手臂时库存只剩 2×2 / 4×4 大板 → 手臂整段不铺，上一层的 4 根角柱
+ * 跟着失去支撑（实测 `y=8` 课程 24 格里只铺出 1 件，Connection F1 停在 0.31）。
+ *
+ * 为什么要 `minRun`：单格的 2×2 空洞（凹角、内檐）在实物上通常由跨过去的 2×2 件盖住
+ * （跨缝咬合还更好），只有**真正的 1 格宽通道**才是「非小件不可」。不设这条时，
+ * cottage 每个密实课程的角落都被判成窄格，无 BOM 结果被拆碎（Part-only 0.56 → 0.37）。
+ *
+ * @param {Uint8Array[]} rows 课程掩膜（`courseMask().rows`）
+ * @param {number} W
+ * @param {number} D
+ * @param {number} [minRun=3] 1 格宽通道的最短长度（格）
+ * @returns {{cells:Array<[number,number]>, count:number}}
+ */
+function narrowCells(rows, W, D, minRun = 3) {
+  const loose = Array.from({ length: D }, () => new Uint8Array(W));
+  for (let z = 0; z < D; z++) {
+    for (let x = 0; x < W; x++) {
+      if (!rows[z]?.[x]) continue;
+      let fits = false;
+      for (const [ox, oz] of [[-1, -1], [-1, 0], [0, -1], [0, 0]]) {
+        const bx = x + ox, bz = z + oz;
+        if (bx < 0 || bz < 0 || bx + 1 >= W || bz + 1 >= D) continue;
+        if (rows[bz][bx] && rows[bz][bx + 1] && rows[bz + 1][bx] && rows[bz + 1][bx + 1]) { fits = true; break; }
+      }
+      if (!fits) loose[z][x] = 1;
+    }
+  }
+  // 只保留「沿 x 或 z 方向连续 ≥ minRun 格」的松散格：单格凹角不算窄格。
+  const runOk = Array.from({ length: D }, () => new Uint8Array(W));
+  for (let z = 0; z < D; z++) {
+    let x = 0;
+    while (x < W) {
+      if (!loose[z][x]) { x++; continue; }
+      let e = x;
+      while (e + 1 < W && loose[z][e + 1]) e++;
+      if (e - x + 1 >= minRun) for (let k = x; k <= e; k++) runOk[z][k] = 1;
+      x = e + 1;
+    }
+  }
+  for (let x = 0; x < W; x++) {
+    let z = 0;
+    while (z < D) {
+      if (!loose[z][x]) { z++; continue; }
+      let e = z;
+      while (e + 1 < D && loose[e + 1][x]) e++;
+      if (e - z + 1 >= minRun) for (let k = z; k <= e; k++) runOk[k][x] = 1;
+      z = e + 1;
+    }
+  }
+  const cells = [];
+  for (let z = 0; z < D; z++) for (let x = 0; x < W; x++) if (runOk[z][x]) cells.push([x, z]);
+  return { cells, count: cells.length };
+}
+
+/**
+ * 一件候选是否属于「1 格宽带」：`min(w, d) === 1`。
+ *
+ * 1 格宽通道只能由 1 格宽带覆盖——1×2 / 1×4 / 1×6 砖与 1×1 小件都算，**不能**再按面积收紧：
+ * 1 格厚的墙体正是靠 1×4 砖咬合起来的，把它排掉会让每一次窄格预留都变成碎片化
+ * （实测 cottage 围墙全是 1 格厚，收紧后 Part+Color 从 0.60 掉到 0.45）。
+ */
+const isNarrowPiece = (cand) => Math.min(cand.w, cand.d) === 1;
+
+/**
  * 逐课程铺砌。
  *
  * 评分沿用既有 `tileRegion` 的口径（错缝 100 > 连通桥接 60 > 面积 1.5），
@@ -168,6 +470,12 @@ function tileCourse(mask, W, D, candidates, pattern, ctx = {}) {
   const support = ctx.support || null;
   const volumeQuota = Number.isFinite(ctx.volumeQuota) ? ctx.volumeQuota : Infinity;
   let placedVolume = 0;
+  // 窄格簿记（见 `narrowCells` 与 `scoreCandidate` 里的预留罚分）。
+  const narrowCells = ctx.narrowCells || null;
+  const narrowRemaining = narrowCells
+    ? Array.from({ length: D }, (_, z) => Uint8Array.from({ length: W }, (_, x) => (narrowCells[z]?.[x] ? 1 : 0)))
+    : null;
+  let narrowLeftCount = narrowCells ? (ctx.narrowCount ?? 0) : 0;
   const specialGroupsSeen = new Set();
   const xGrad = ctx.edgeGradient?.xGrad || null;
   const zGrad = ctx.edgeGradient?.zGrad || null;
@@ -278,6 +586,18 @@ function tileCourse(mask, W, D, candidates, pattern, ctx = {}) {
       if (z + pd < D && mask[z + pd]?.[x]) boundaryGrad += zGrad[z + pd] || 0;
     }
     let score = hits * 100 + crossGrad * 12 - boundaryGrad * 4 - bridges * 60 - (pw * pd) * areaWeight;
+    // ── BOM 模式窄格预留 ─────────────────────────────────────────────────────
+    // 1 格宽的小件（1×1 / 1×2 / 1×3）是窄手臂、细柱、檐口的**唯一**可行解。
+    // 大板件提前把它们吃干净，后面整段窄结构就铺不上、上层跟着塌（实测灯笼 y=7/8 两段）。
+    // 判据：本课程还有窄格没铺时，大件每盖住 1 格窄格加一笔重罚；窄格铺完之后罚分自动消失
+    // （由调用方把 `narrowLeft` 归零），因此不会无辜压制密实课程里的正常大件。
+    if (narrowLeftCount > 0 && !isNarrowPiece(cand) && narrowCells) {
+      let narrowHit = 0;
+      for (let dz = 0; dz < pd; dz++) {
+        for (let dx = 0; dx < pw; dx++) if (narrowCells[z + dz]?.[x + dx]) narrowHit++;
+      }
+      if (narrowHit > 0) score += narrowHit * (ctx.narrowPenalty ?? 90);
+    }
     // Cross-layer coupling rewards footprints that land on the same lower-course
     // studs. Narrow round columns receive the strongest reward because a continuous
     // vertical stack is a direct connection rather than a merely supported overlap.
@@ -298,6 +618,32 @@ function tileCourse(mask, W, D, candidates, pattern, ctx = {}) {
     // 表面家族奖励：独立立柱用圆砖、外露平顶用瓦、斜屋顶用斜坡——几何上更贴近实物，也更接近真值零件分布。
     const sk = ctx.surfaceKindAt ? ctx.surfaceKindAt(x, z) : null;
     if (sk && sk === cand.kind) score -= surfaceBonus;
+    // 隔离细柱：几何证据（三维连续 ≤2×2 的柱段）胜过表面类别，单独给一档强奖励。
+    // 没有这条时，`roundColumns` 判出的柱子在 3 片砖课程里只有最底 1 片够得到 `round`
+    // 类别，另外 2 片的 `box` 让普通砖把柱位吃掉（实测灯笼 4 根角柱全部丢位）。
+    //
+    // 只在 `h >= 3` 的砖课程上启用：1 片板课程里「横截面细」是薄片层的常态（夹板行、
+    // 光面瓦行），拿它当立柱证据会把正常的薄臂拆成 1×1 堆（实测 mecha 无 BOM
+    // `meanErr` 从 1.43 涨到 1.80）。
+    const pillarH = Number.isFinite(Number(ctx.pillarMinH)) ? Number(ctx.pillarMinH) : 3;
+    const pillar = (Number(ctx.courseH || 3) >= pillarH) && ctx.pillarAt
+      ? (typeof ctx.pillarAt === 'function' ? ctx.pillarAt(x, z) : ctx.pillarAt.get(`${x},${z}`))
+      : null;
+    if (pillar) {
+      if (cand.kind === 'round') {
+        const wantArea = Math.max(1, Math.min(4, Math.round(Number(pillar.area) || 1)));
+        // 1×1 柱位用 1×1 圆柱、2×2 柱位用 2×2 圆柱；尺寸不合的圆砖不给这份奖励。
+        if (pw * pd === wantArea || (wantArea >= 3 && pw * pd >= 2 && pw * pd <= 4)) score -= ctx.pillarBonus ?? 320;
+      } else if (pw * pd >= 6) {
+        // 大矩形件**跨越**细柱会让柱心失去垂直连续性（上一层的圆柱接不到同一轴），
+        // 罚它把柱位让给 ≤2×2 的件（圆柱或 1×1/1×2 砖）。
+        //
+        // 阈值刻意定在 6 格（≥2×3）而不是「>2×2」：2×2 / 1×2 / 1×3 都是柱位本身合理的
+        // 覆盖件（2×2 圆柱、2×2 砖、1×3 砖都在真值里出现），罚它们只会把柱位拆碎
+        // （实测 mecha 四个 2×2 柱位被拆成 1×1 堆，meanErr 从 1.49 涨到 1.80）。
+        score += (pw * pd) * 6;
+      }
+    }
     if (cand.kind === 'slope' && ctx.slopeFitScore) {
       score -= ctx.slopeFitScore(cand, x, z);
     }
@@ -314,7 +660,13 @@ function tileCourse(mask, W, D, candidates, pattern, ctx = {}) {
 
   const markPlaced = (cand, x, z) => {
     for (let dz = 0; dz < cand.d; dz++) {
-      for (let dx = 0; dx < cand.w; dx++) covered[z + dz][x + dx] = 1;
+      for (let dx = 0; dx < cand.w; dx++) {
+        covered[z + dz][x + dx] = 1;
+        if (narrowRemaining && narrowRemaining[z + dz]?.[x + dx]) {
+          narrowRemaining[z + dz][x + dx] = 0;
+          narrowLeftCount = Math.max(0, narrowLeftCount - 1);
+        }
+      }
     }
     if (bom && (bom.get(cand.part) || 0) > 0) bom.set(cand.part, bom.get(cand.part) - 1);
     placedVolume += cand.w * cand.d;
@@ -574,7 +926,9 @@ function tileCourse(mask, W, D, candidates, pattern, ctx = {}) {
       }
       const bestCand = pickAt(x, z);
       if (bestCand) markPlaced(bestCand, x, z);
-      else uncovered.push([x, z]);
+      else {
+        uncovered.push([x, z]);
+      }
     }
   }
 
@@ -1714,6 +2068,51 @@ function fitOnce(voxelGrid, opts, cfg, shared) {
     ...(localOpts.splitThinRuns !== undefined ? { splitThinRuns: localOpts.splitThinRuns } : {}),
   });
 
+  // 隔离细柱（按片分段，见 `detectIsolatedColumns`）：BOM 模式也开——库存里有没有圆柱是
+  // 候选过滤的事，不该拿它当「这根柱子存不存在」的判据（旧实现只在无 BOM 时判，BOM 下
+  // 圆柱全靠 `surfaceKindAt === 'round'` 偶然命中，28 颗 `3062b` 被撒在墙里补缝）。
+  // 它同时是课程精化的**塔架证据**，所以必须先于 `refineCourses` 算好。
+  const isolated = localOpts.detectPillars === false
+    ? { cells: new Set(), cellArea: new Map(), runs: [] }
+    : detectIsolatedColumns(grid, { minRun: localOpts.pillarMinRun, maxArea: localOpts.pillarMaxArea });
+
+  // 课程精化：把「夹在两段砖课程之间的 3 个 1 片课程」合并回 3 片砖课程（详见 `refineCourses`）。
+  // 这条不做会让整根立柱的相位后退 1 格、Connection F1 归零；显式 `refineCourses: false` 可关闭。
+  // `feasible` 是 BOM 侧的否决权：库存里 3 片砖的**可铺面积**不够撑起这门课程时，
+  // 合并只会把三层薄板压成一个铺不出来的空洞（实测 mecha 的稀疏夹板行）。
+  const brickStockArea = (() => {
+    if (!bomInitial) return Infinity;
+    let area = 0;
+    for (const [id, qty] of bomInitial.entries()) {
+      if (!(qty > 0)) continue;
+      const e = index.get(id);
+      if (e && e.h === 3) area += qty * e.area;
+    }
+    return area;
+  })();
+  const refineFeasible = (y, h) => {
+    if (!bomInitial) return true;
+    const cells = courseMask(grid, y, h).count;
+    return brickStockArea >= cells;
+  };
+  const refined = localOpts.refineCourses === false
+    ? { courses: seg.courses }
+    : {
+      courses: refineCourses(seg, grid, {
+        phase: localOpts.phase ?? phaseInfo.phase,
+        minDensity: localOpts.refineCourseMinDensity,
+        minThickness: localOpts.refineCourseMinThickness,
+        minPillars: localOpts.refineCourseMinPillars,
+        minPillarRun: localOpts.refineCourseMinPillarRun,
+        maxNarrowRatio: localOpts.refineCourseMaxNarrowRatio,
+        feasible: refineFeasible,
+        pillarRuns: isolated.runs,
+      }),
+    };
+  if (refined.courses !== seg.courses) {
+    seg.courses = refined.courses;
+  }
+
   const connectorInference = !bomInitial && fillBefore < 0.45;
   const specialGroupTotals = new Map();
   const specialGroupMaxTotal = Math.max(2, Math.ceil(seg.courses.length * 0.22));
@@ -1729,6 +2128,7 @@ function fitOnce(voxelGrid, opts, cfg, shared) {
     // 后者在前（权重高），重叠时由分类器按 confidence 裁决。
     hints: [...surfaceHints, ...(Array.isArray(localOpts.surfaceHints) ? localOpts.surfaceHints : [])],
   });
+  // （`isolated` 已在课程精化之前算好，见上方。）
 
   const bomBudget = bomInitial ? new Map(bomInitial) : null;
   const parts = [];
@@ -1982,19 +2382,49 @@ function fitOnce(voxelGrid, opts, cfg, shared) {
       return [{ x: footprint.x0, z: footprint.z0, w: footprint.x1 - footprint.x0, d: footprint.z1 - footprint.z0, part: part.part }];
     });
     const layerSymmetry = detectLayerSymmetry(cmRows, X, Z);
+    const courseSurface = localOpts.courseSurfaceAggregate === false
+      ? {
+        kindAt: { get: (x, z) => surface.columns.get(`${x},${y},${z}`) || null },
+        pillarAt: new Map(),
+        histogram: {},
+      }
+      : aggregateCourseSurface(surface, y, h, localOpts.coursePillars === false ? null : isolated);
+    // 1 格宽小件预留：只在本课程确实有窄格、且库存里还有 1 格宽小件时启用
+    // （无 BOM 时小件供应无限，预留恒开；BOM 时库存为 0 就自然失效，不会把整层拖住）。
+    const narrow = narrowCells(cmRows, X, Z);
+    const narrowRows = (() => {
+      const rows = Array.from({ length: Z }, () => new Uint8Array(X));
+      for (const [x, z] of narrow.cells) rows[z][x] = 1;
+      return rows;
+    })();
     const tiles = tileCourse(cmRows, X, Z, candidates, pattern, {
       symmetry: layerSymmetry,
       symmetryPairing: localOpts.symmetryTiling !== false,
       catalogIndex: index,
       lowerPlacements,
       ...(prevSeams ? { avoidXSeams: weightedSeams(prevSeams, prevPrevSeams).xSeams, avoidZSeams: weightedSeams(prevSeams, prevPrevSeams).zSeams } : {}),
-      ...(bomBudget ? { bomBudget } : {}),
+      ...(bomBudget ? {
+        bomBudget,
+        bomInitial,
+      } : {}),
       ...(support ? { support } : {}),
       volumeQuota: quota,
       spreadOrder: Boolean(bomBudget),
       areaWeight: localOpts.areaWeight,
-      surfaceKindAt: (x, z) => surface.columns.get(`${x},${y},${z}`) || null,
+      // `surfaceKindAt` 必须按 `(x, z)` 两参调用（`tileCourse` 就是这么用的），
+      // 直接 `.get.bind(map)` 会拿 `x` 当键、`z` 当默认值，一律查不到（实测 round 家族整批丢失）。
+      surfaceKindAt: (x, z) => courseSurface.kindAt.get(`${x},${z}`) || null,
+      pillarAt: courseSurface.pillarAt,
+      pillarMinH: localOpts.pillarMinCourseH,
+      courseH: h,
       surfaceBonus: localOpts.surfaceBonus,
+      // 窄格预留只在 BOM 模式启用：无 BOM 时小件供应无限，大件盖住窄格之后仍可用 1×1 补缝，
+      // 强行预留反而把密实课程拆碎（实测 cottage 无 BOM Part-only 从 0.56 掉到 0.37）。
+      ...(bomBudget && narrow.count > 0 ? {
+        narrowCells: narrowRows,
+        narrowCount: narrow.count,
+        narrowPenalty: localOpts.narrowReservePenalty,
+      } : {}),
       ...makeSlopeCallbacks(y, h, Boolean(bomBudget)),
       ...makeSnotCallback(y, h),
       ...makeConnectorCallbacks(y, h),
@@ -2036,6 +2466,11 @@ function fitOnce(voxelGrid, opts, cfg, shared) {
       partCount: tiles.placements.length,
       cellCount: cmCount,
       uncovered: tiles.uncovered.length,
+      // 未铺格坐标（诊断用）：`uncovered` 只是计数，看不出「哪一片塌了」。
+      // GT-Voxel 消融里正是靠它定位「y=8 只铺 1 件 / 24 格」这类逐层塌陷。
+      uncoveredCells: tiles.uncovered.map(([x, z]) => [x, z]),
+      surfaceHistogram: courseSurface.histogram,
+      pillarCells: courseSurface.pillarAt.size,
     });
     return tiles;
   };
@@ -3264,4 +3699,4 @@ export function fitPartsAccurate(voxelGrid, opts = {}) {
   return { parts: finalParts, model, courses: best.courses, stats };
 }
 
-export { CANONICAL_BY_SHAPE };
+export { CANONICAL_BY_SHAPE, detectIsolatedColumns, refineCourses, aggregateCourseSurface };

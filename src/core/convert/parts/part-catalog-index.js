@@ -282,14 +282,23 @@ export function buildCatalogIndex(catalog, opts = {}) {
     return out.sort(compareByAreaThenId);
   };
 
-  /** 该家族下**每个形状只留一个规范件**的候选表（铺砌用）。 */
+  /**
+   * 该家族下**每个形状只留一个规范件**的候选表（铺砌用）。
+   *
+   * `preferredOnly` 是「有精选目录时只发精选件」的约束，**不是**「没有精选目录时一律返回空」：
+   * 调用方（`fitPartsAccurate(grid, { catalog })` 的纯目录调用）常常不传 `preferredIds`，
+   * 旧实现会因此把每个家族都过滤成空表，铺砌器一件候选也拿不到 → 非空输入直接产出
+   * `parts: []`（`hardGate.reasons: ['empty-model', 'not-single-component']`）。
+   * 修法是把「无精选目录」当成「不设白名单」，退回该形状桶的完整件号表。
+   */
   const canonicalFamily = (kind, h = 3, { preferredOnly = false } = {}) => {
     const bucketKey = `${String(kind || '').trim().toLowerCase()}|${Math.round(Number(h) || 3)}`;
     const bucket = buckets.get(bucketKey);
     if (!bucket) return [];
     const out = [];
+    const whitelist = preferredOnly && preferred.size > 0;
     for (const [shapeKey, list] of bucket.entries()) {
-      const usable = preferredOnly ? list.filter((id) => isPreferredId(id, preferred)) : list;
+      const usable = whitelist ? list.filter((id) => isPreferredId(id, preferred)) : list;
       if (usable.length === 0) continue;
       const canonicalId = canonicalIdFor(usable, preferred, `${bucketKey}|${shapeKey.replace(',', 'x')}`);
       const entry = entries.get(canonicalId);
