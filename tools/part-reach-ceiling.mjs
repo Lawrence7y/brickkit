@@ -519,11 +519,13 @@ const CEILING_NUMERIC_KEYS = [
  * @param {boolean} [opts.recompute=true] 是否对存在的占据体重算上界（false 只做静态检查）
  * @param {object|null} [opts.catalog] 复用目录（多次校验时避免重复量测人仔接口）
  * @param {(rel:string)=>boolean} [opts.isIgnored] 忽略判定注入（测试用，默认走 git）
+ * @param {boolean} [opts.allowUnverified=false] 允许跳过本地缺失产物的数值重算（默认 fail-closed，防止全新克隆静默放过篡改）
  * @returns {{ ok:boolean, errors:string[], warnings:string[], models:object[] }}
  */
 export function validateCeilingFixture(fixture, {
   rootDir = ROOT,
   recompute = true,
+  allowUnverified = false,
   catalog = null,
   isIgnored = null,
 } = {}) {
@@ -608,13 +610,45 @@ export function validateCeilingFixture(fixture, {
         pushErr(`occupancyStatus=regenerable-from-reproduce 但 reproduce[] 里没有任何命令涉及目录 ${occDir}/——产物既不在磁盘上，也没有一条流水线能再生成它`);
       }
       if (!occExists) {
-        pushWarn(`产物 ${occPath} 本地缺失，只能靠 reproduce[] 再生成；本次未重算上界`);
+        if (recompute && !allowUnverified) {
+          pushErr(`[ceiling-unverified] 产物 ${occPath} 本地缺失，无法重算核对上界数值（请先执行 reproduce[] 重新生成，或显式传 --allow-unverified 跳过数值重算）`);
+        } else {
+          pushWarn(`[ceiling-unverified] 产物 ${occPath} 本地缺失，只能靠 reproduce[] 再生成；本次未重算上界`);
+        }
       }
     }
 
     // 6) 指向同一件产物的命令必须用同一路径（防止夹具记 A、命令写 B）
     if (occPath && referencingCmds.length && !pathAlignedCmds.length) {
       pushErr(`reproduce[] 引用了占据体文件名 ${occBase}，但没有一条使用夹具记录的完整路径 ${occPath}（两份路径对不上，读者无从分辨哪个是真的）`);
+    }
+
+    // 6.5) 合成控制图诚实性标注契约：若条目或复现命令指向 synthetic 控制图，provenance.source 与 note 不可删改
+    const modelCmds = reproduce.filter((c) => typeof c === 'string' && (
+      (occBase && c.includes(occBase))
+      || (occPath && c.includes(occPath))
+      || new RegExp(`--model\\s+${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`).test(c)
+    ));
+    const syntheticByReproduce = modelCmds.some((c) => /synthetic/i.test(c)) || /synthetic/i.test(occPath);
+    if (e.provenance !== undefined && e.provenance !== null) {
+      if (typeof e.provenance !== 'object' || Array.isArray(e.provenance)) {
+        pushErr('provenance 必须是对象');
+      } else {
+        if (typeof e.provenance.source !== 'string' || !e.provenance.source.trim()) {
+          pushErr('provenance.source 必须是非空字符串');
+        }
+        if (typeof e.provenance.note !== 'string' || !e.provenance.note.trim()) {
+          pushErr('provenance.note 必须是非空说明字符串');
+        }
+      }
+    }
+    if (syntheticByReproduce) {
+      if (e.provenance?.source !== 'synthetic-control') {
+        pushErr(`条目或 reproduce[] 指向合成控制图，provenance.source 必须保持 "synthetic-control"（实得 ${JSON.stringify(e.provenance?.source ?? null)}），不得冒充实拍`);
+      }
+      if (typeof e.provenance?.note !== 'string' || !e.provenance.note.trim()) {
+        pushErr('合成控制图条目必须保留非空 provenance.note 说明');
+      }
     }
 
     // 7) 存在就重算，逐字段对账
@@ -668,7 +702,7 @@ export function validateCeilingFixture(fixture, {
 function parseArgs(argv) {
   const out = {
     truth: null, occupancy: null, tier: 'B2', model: null, out: null, pretty: false,
-    source: null, provenanceNote: null, reproduce: [], checkFixture: null,
+    source: null, provenanceNote: null, reproduce: [], checkFixture: null, allowUnverified: false,
   };
   for (let i = 0; i < argv.length; i += 1) {
     const a = argv[i];
@@ -679,6 +713,7 @@ function parseArgs(argv) {
     else if (a === '--out' || a === '-o') out.out = argv[++i];
     else if (a === '--pretty') out.pretty = true;
     else if (a === '--check-fixture') out.checkFixture = argv[++i];
+    else if (a === '--allow-unverified') out.allowUnverified = true;
     // 诚实性标注（可选，向后兼容）：缺省不写 `provenance`，历史三条条目逐字不变。
     else if (a === '--source') out.source = argv[++i];
     else if (a === '--provenance-note') out.provenanceNote = argv[++i];
@@ -710,13 +745,13 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
       console.error(`夹具不是合法 JSON：${args.checkFixture}\n  ${err.message}`);
       process.exit(1);
     }
-    const result = validateCeilingFixture(parsed, { rootDir: ROOT });
+    const result = validateCeilingFixture(parsed, { rootDir: ROOT, allowUnverified: args.allowUnverified });
     console.log(JSON.stringify({ ok: result.ok, fixture: toRel(fixturePath), ...result }, null, args.pretty ? 2 : 0));
     process.exit(result.ok ? 0 : 1);
   }
   if (!args.truth) {
     console.error('用法: node tools/part-reach-ceiling.mjs --truth <truth.brick.json> --occupancy <produced.brick.json> --tier B1a [--model lantern] [--out fixture.json] [--source <tag> | --synthetic-control] [--provenance-note <text>] [--pretty]\n'
-      + '      node tools/part-reach-ceiling.mjs --check-fixture <fixture.json> [--pretty]   # 只校验既有夹具的可复现契约');
+      + '      node tools/part-reach-ceiling.mjs --check-fixture <fixture.json> [--allow-unverified] [--pretty]   # 只校验既有夹具的可复现契约');
     process.exit(2);
   }
   const model = args.model || defaultModelKey(args.truth);

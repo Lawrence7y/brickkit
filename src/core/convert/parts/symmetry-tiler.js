@@ -148,14 +148,18 @@ export function detectLayerSymmetry(cmRows, X, Z) {
   return layerSymmetryFromCells(rowsToCells(cmRows, width, depth), width, depth);
 }
 
+function copyVoxelBuffer(buf) {
+  return Array.isArray(buf) ? buf.slice() : new buf.constructor(buf);
+}
+
 function cloneVoxelLike(grid) {
   if (!grid || !grid.data) return grid;
   const out = Object.create(Object.getPrototypeOf(grid));
   Object.assign(out, grid);
   if (grid.dims && typeof grid.dims === 'object') out.dims = { ...grid.dims };
-  out.data = new grid.data.constructor(grid.data);
-  if (grid.colors) out.colors = new grid.colors.constructor(grid.colors);
-  if (grid.rgbColors) out.rgbColors = new grid.rgbColors.constructor(grid.rgbColors);
+  out.data = copyVoxelBuffer(grid.data);
+  if (grid.colors) out.colors = copyVoxelBuffer(grid.colors);
+  if (grid.rgbColors) out.rgbColors = copyVoxelBuffer(grid.rgbColors);
   return out;
 }
 
@@ -324,8 +328,10 @@ function componentStats(data, X, Y, Z) {
 export function regularizeVoxelSymmetry(grid, opts = {}) {
   const { X, Y, Z } = dimensionsOf(grid);
   const disabled = opts.symmetryRegularize === false;
-  const threshold = Number.isFinite(Number(opts.symmetryThreshold))
-    ? Number(opts.symmetryThreshold)
+  const rawThreshold = opts.symmetryThreshold;
+  const threshold = (typeof rawThreshold === 'number' && Number.isFinite(rawThreshold)
+    && rawThreshold > 0 && rawThreshold <= 1)
+    ? rawThreshold
     : 0.72;
   const before = detectGridSymmetry(grid);
   const empty = {
@@ -342,18 +348,26 @@ export function regularizeVoxelSymmetry(grid, opts = {}) {
   };
   if (disabled || !grid?.data || X <= 0 || Y <= 0 || Z <= 0) return empty;
 
-  const allowedAxes = Array.isArray(opts.axes) && opts.axes.length ? opts.axes : ['x', 'z'];
+  const hasHull = opts.hull != null;
+  const hullData = opts.hull?.data || null;
+  const hullX = opts.hull ? Math.round(Number(opts.hull.xStuds ?? opts.hull.dims?.xStuds ?? 0)) : 0;
+  const hullY = opts.hull ? Math.round(Number(opts.hull.yPlates ?? opts.hull.dims?.yPlates ?? 0)) : 0;
+  const hullZ = opts.hull ? Math.round(Number(opts.hull.zStuds ?? opts.hull.dims?.zStuds ?? 0)) : 0;
+  const hullMatches = Boolean(hullData) && hullX === X && hullY === Y && hullZ === Z;
+  if (hasHull && !hullMatches) {
+    return { ...empty, bypassed: true, reason: 'hull-dim-mismatch', before, after: before };
+  }
+
+  const allowedAxes = opts.axes === undefined
+    ? ['x', 'z']
+    : (Array.isArray(opts.axes) ? opts.axes : []);
+  if (allowedAxes.length === 0) return { ...empty, bypassed: false, before, after: before };
   const eligibleAxes = [];
   if (allowedAxes.includes('x') && before.xMirrorIoU >= threshold) eligibleAxes.push('x');
   if (allowedAxes.includes('z') && before.zMirrorIoU >= threshold) eligibleAxes.push('z');
   if (eligibleAxes.length === 0) return { ...empty, bypassed: false, before, after: before };
 
   const out = cloneVoxelLike(grid);
-  const hullData = opts.hull?.data || null;
-  const hullX = opts.hull ? Math.round(Number(opts.hull.xStuds ?? opts.hull.dims?.xStuds ?? 0)) : 0;
-  const hullY = opts.hull ? Math.round(Number(opts.hull.yPlates ?? opts.hull.dims?.yPlates ?? 0)) : 0;
-  const hullZ = opts.hull ? Math.round(Number(opts.hull.zStuds ?? opts.hull.dims?.zStuds ?? 0)) : 0;
-  const hullMatches = Boolean(hullData) && hullX === X && hullY === Y && hullZ === Z;
   const protectedCells = cavityMask(grid, opts.cavities);
   const baselineComponents = componentStats(grid.data, X, Y, Z).components;
   const axisStats = {};
@@ -364,7 +378,7 @@ export function regularizeVoxelSymmetry(grid, opts = {}) {
   for (const axis of eligibleAxes) {
     // Snapshot the axis input so both sides of every mirrored pair are judged against the
     // same state — otherwise filling the first cell would make its own mirror "supported".
-    const sourceData = new grid.data.constructor(out.data);
+    const sourceData = copyVoxelBuffer(out.data);
     let axisAdded = 0;
     let axisRemoved = 0;
     const limit = axis === 'x' ? X : Z;
@@ -408,6 +422,8 @@ export function regularizeVoxelSymmetry(grid, opts = {}) {
           if (source[1] > 0 && localSupport(sourceData, source[0], source[1], source[2], X, Y, Z) <= 1
             && !protectedCells.has(sourceKey)) {
             out.data[sourceIndex] = 0;
+            if (out.colors) out.colors[sourceIndex] = -1;
+            if (out.rgbColors) out.rgbColors[sourceIndex] = -1;
             axisRemoved++;
           }
         }

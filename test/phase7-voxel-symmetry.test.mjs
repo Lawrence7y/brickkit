@@ -300,3 +300,75 @@ test('Phase 7: 正则化实现零模型名硬编码与零 console.log（静态�
     assert.doesNotMatch(source, /console\.log/, `${rel} 出现 console.log`);
   }
 });
+
+// ───────────────────────── Phase 7 审计加固（P1-B / P2-A） ─────────────────────────
+
+test('Phase 7 审计 P1-B-1: hull 尺寸不匹配时 fail-closed（不得丢弃上限并发明外表面）', () => {
+  const g = solidBlock(8, 8, 8, [[1, 4, 4]]);
+  const wrongHull = solidBlock(6, 6, 6);
+  const r = regularizeVoxelSymmetry(g, { hull: wrongHull, axes: ['x'] });
+  assert.equal(r.added, 0);
+  assert.equal(r.changed, 0);
+  assert.equal(r.bypassed, true);
+  assert.equal(r.reason, 'hull-dim-mismatch');
+  assert.equal(r.grid, g);
+  assert.equal(r.grid.get(1, 4, 4), 0);
+});
+
+test('Phase 7 审计 P1-B-2: 非法/假值 symmetryThreshold 不得拉低证据门槛（回退 0.72）', () => {
+  const g = makeGrid(8, 8, 8);
+  for (let py = 0; py < 8; py++) for (let pz = 0; pz < 8; pz++) for (let px = 0; px < 3; px++) g.set(px, py, pz, 1);
+  // 留一个单格凹坑，如果门槛被错误降到 0 会把它改掉
+  g.set(1, 4, 4, 0);
+  for (const bad of [null, false, '', 0, -5, Number.NaN, 1.5, '0']) {
+    const r = regularizeVoxelSymmetry(g, { symmetryThreshold: bad, axes: ['x'] });
+    assert.deepEqual(r.axes, [], `symmetryThreshold=${JSON.stringify(bad)} 不得让低对称体素过门槛`);
+    assert.equal(r.changed, 0);
+    assert.equal(r.grid, g);
+  }
+});
+
+test('Phase 7 审计 P1-B-3: 显式传入 axes:[] 表示不处理任何轴（不得静默回退到双轴）', () => {
+  const g = solidBlock(8, 8, 8, [[1, 4, 4]]);
+  const r = regularizeVoxelSymmetry(g, { hull: solidBlock(8, 8, 8), axes: [] });
+  assert.deepEqual(r.axes, []);
+  assert.equal(r.changed, 0);
+  assert.equal(r.grid, g);
+  assert.equal(r.grid.get(1, 4, 4), 0);
+});
+
+test('Phase 7 审计 P1-B-4: 普通 Array 作为 data/colors 存储的 grid 也能正确克隆并正则化', () => {
+  const typed = solidBlock(8, 8, 8, [[1, 4, 4]]);
+  const plain = {
+    xStuds: 8,
+    yPlates: 8,
+    zStuds: 8,
+    dims: { xStuds: 8, yPlates: 8, zStuds: 8 },
+    data: Array.from(typed.data),
+    colors: Array.from(typed.colors),
+    rgbColors: Array.from(typed.rgbColors),
+  };
+  const hull = solidBlock(8, 8, 8);
+  const rTyped = regularizeVoxelSymmetry(typed, { hull, axes: ['x'] });
+  const rPlain = regularizeVoxelSymmetry(plain, { hull, axes: ['x'] });
+  assert.equal(rTyped.added, 1);
+  assert.equal(rPlain.added, 1, 'Array 底层不得因 new Array(arr) 变成单元素数组而静默失效');
+  assert.equal(rPlain.grid.data.length, 8 * 8 * 8);
+  assert.deepEqual(Array.from(rPlain.grid.data), Array.from(rTyped.grid.data));
+});
+
+test('Phase 7 审计 P2-A: 删除孤立悬丝时同步清空 colors 与 rgbColors（不留脏色）', () => {
+  const g = makeGrid(8, 8, 8);
+  for (let py = 0; py < 8; py++) for (let pz = 0; pz < 8; pz++) for (let px = 2; px <= 5; px++) g.set(px, py, pz, 1);
+  g.set(6, 4, 4, 1);
+  g.setColor(6, 4, 4, 27);
+  g.setRgb(6, 4, 4, 9, 9, 9);
+  const r = regularizeVoxelSymmetry(g, { axes: ['x'] });
+  assert.equal(r.removed, 1);
+  assert.equal(r.grid.get(6, 4, 4), 0);
+  const idx = (4 * 8 + 4) * 8 + 6;
+  assert.equal(r.grid.getColor(6, 4, 4), null, '删掉的格 getColor 必须为 null');
+  assert.equal(r.grid.colors[idx], -1, '删掉的格底层 colors 槽必须清成 -1');
+  assert.equal(r.grid.getRgb(6, 4, 4), null, '删掉的格 RGB 通道必须清成未着色');
+  assert.equal(r.grid.rgbColors[idx], -1, '删掉的格底层 rgbColors 槽必须清成 -1');
+});
