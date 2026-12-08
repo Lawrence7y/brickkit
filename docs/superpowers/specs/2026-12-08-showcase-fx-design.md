@@ -2,7 +2,7 @@
 
 - **日期**：2026-12-08
 - **适用范围**：`src/editor/showcase-motion.js`、`src/editor/showcase/*`、`src/viewer/main.js`、`src/viewer/template.html`、`docs/数据格式.md`、`dist/viewer.html`
-- **状态**：待审定（设计已确认，规格落盘复核中）
+- **状态**：已实现并验收（`main@45e26368`，单元测试 35/35 + Playwright E2E 2/2 + 全量 E2E 142/142 全绿）
 
 ---
 
@@ -151,11 +151,11 @@ src/editor/showcase/
   1. **高速切入（`0.00–0.42s`）**：起点在屏幕左侧 `(-2.1*S * screenRight, +0.15*S * toUser)`，车头朝右（`+screenRight`，3 点钟方向），高速冲向中心，轮胎高速滚动、车身轻微抬头后仰（加速俯仰）。
   2. **侧后方甩尾偏转（`0.42–0.78s`）**：接近中心前弧线拉向屏幕侧后方（`-toUser` 方向，12 点钟方向），车尾开始向外甩出、侧滑角（车身朝向与速度切线夹角）拉升至 ~42°。
   3. **270° 漂移回旋 + 子弹时间（`0.78–1.42s`）**：
-     - 车体绕中心完成余下回旋（3 点 → 12 点 → 9 点 → **6 点正对用户**，累计逆时针转过精确 **270°**）；
-     - **子弹时间窗口**落在侧滑角最大、车侧正掠过镜头的高光区间（`simT ∈ [0.92, 1.12]`，`minScale = 0.20, rampFrac = 0.25`，真实拉长 ~0.69s）；
-     - 漂移全程左右后轮接地点持续发射密集多层**乐高 1×1 圆板/凸点白色胎烟**；警灯高光脉冲交替闪烁；车身随离心力外倾（roll ~8°）。
-  4. **刹停回弹（`1.42–1.72s`）**：车头稳稳锁定 `6 点钟` 正对用户停住，胎烟收停并渐散；车身做一次阻尼侧倾回正 + 车头微沉点头回弹后完全静止。
-  5. **人仔致意尾声（`1.72–2.25s`，若检测到人仔）**：见 §5.6。
+     - 车体绕中心完成余下回旋（3 点 → 12 点 → 9 点 → **6 点正对用户**，累计逆时针转过精确 **270°**），采用正向过度转向角（`body.yaw = targetYaw + velYaw + slip`，车头始终领先速度切线切向弯心、车尾甩向弯外）；
+     - **子弹时间窗口**落在侧滑角最大、车头前 3/4 正掠过镜头的高光区间（`simT ∈ [0.92, 1.12]`，`minScale = 0.20, rampFrac = 0.25`，真实拉长 ~0.69s）；
+     - 漂移全程左右后轮接地点持续发射密集多层**乐高 1×1 圆板/凸点白色胎烟**；警灯高光脉冲交替闪烁；车身随离心力向外侧倾（`roll = +0.14`）。
+  4. **刹停回弹（`1.42–1.72s`）**：车头沿中轴直线锁定 `6 点钟` 正对用户停住，胎烟收停并渐散；车身做一次沉稳单次阻尼点头与柔和侧倾回正（无高频抽动）后完全静止。
+  5. **人仔致意尾声（`1.72–2.25s`，若检测到人仔）**：见 §5.6（尾段 `u = 0.90` 前完成合盖落座，留 10% 静止缓冲，自然收尾时定格精确终态无 1 帧闪现）。
 - **闲置彩蛋剧本（12s 触发）**：
   1. 原地引擎预热高频微震 + 警灯快闪 + 后轮冒出两团起步白烟（`0.45s`）；
   2. 原地猛甩尾 **90° 加速漂移退场**，拖着胎烟冲出屏幕右侧（`0.85s`）；
@@ -194,7 +194,7 @@ src/editor/showcase/
   - *闲置 12s*：透明窗/灯芯温柔闪烁呼吸，或将门/窗类 `mechanisms` 轻微开合窥探一次后合拢。
 
 ### 5.5 随机趣味事件：车辆漂移撞倒路障锥
-- **触发条件**：`archetype === 'vehicle'` 且 `propClusters.length >= 1` 且 `events.knockProp > 0`（默认概率 `0.45`，支持通过 `window.__bk.motion.replay({ forceKnockProp: true })` 确定性触发供测试验证）。
+- **触发条件**：`archetype === 'vehicle'` 且 `propClusters.length >= 1` 且 `events.knockProp > 0`（默认概率 `0.45`，支持通过 `window.brickkit.motion.replay({ forceKnockProp: true })` 确定性触发供测试验证）。
 - **物理与视觉表现**：
   - 每次入场或闲置返场开局抽取是否触发及目标路障块（优先选取离漂移弧外缘最近的 1 个锥桶，其余锥桶保持静止）；
   - 当车尾在漂移段（约 `simT ≈ 0.88–0.98s`，恰好紧邻或进入子弹时间窗口！）掠过该锥桶时，触发刚体撞击：赋予锥桶沿切线向外上方飞出的初速度、3 轴角速度与重力加速度；
@@ -230,12 +230,13 @@ src/editor/showcase/
 ## 7. UI 控件、接口兼容与边界保障
 
 1. **按钮与交互（`template.html` + `main.js`）**：
-   - 将现有 `#btn-motion` 文案升级为清晰的阶段控制：默认展示「重播入场」（播放中显示「停止演出」），同时在旁提供轻量静音切换（或复用右键/小图标开关 `#btn-motion-mute`，`aria-pressed` 同步状态）用于关闭/开启 12s 自动触发。
-   - 保持 `window.__bk.motion` 原有 `start / stop / toggle / getState` 100% 兼容，新增：
+   - 将现有 `#btn-motion` 文案升级为清晰的阶段控制：默认展示「演示」（播放中显示「停止」），同时在旁提供静音开关 `#btn-motion-mute`（「自动 / 静音」，`aria-pressed` 同步状态）用于关闭/开启 12s 自动触发。
+   - 保持 `window.brickkit.motion` 原有 `start / stop / toggle / getState` 100% 兼容，新增：
      - `replay(opts)`：立刻重播一次入场动画（支持 `{ forceKnockProp, forceArchetype }` 供自动化测试使用）；
      - `playIdleCue(opts)`：立刻触发一次闲置彩蛋；
+     - `interrupt()`：平滑打断并归零；
      - `setMuted(bool)`：切换自动触发静音态；
-     - `getState()` 返回 `{ active, running, phase, mode, archetype, timeScale, bulletTimeActive, muted, hasMinifig, props, activeParticles, knockedProp }`。
+     - `getState()` 返回 `{ active, running, phase, mode, archetype, muted, simT, timeScale, btIntensity, bulletTimeActive, wheelGroups, props, hasMinifig, knockedProp, activeParticles, activeTrails }`。
 2. **错误处理与边界兜底**：
    - 任意零件缺 `localBox` 或退化包围盒（零体积）时安全跳过该件锚点计算，不抛异常。
    - 切模型（`loadModel` / `rebuild`）立即清空所有粒子池、翼尖缓冲与临时状态，再重建分类结果；销毁时调用 `dispose()` 释放所有共享几何与材质。
