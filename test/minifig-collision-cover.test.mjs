@@ -48,10 +48,15 @@ test('collision covers validate and reproduce from DAT sources with different li
   }
 
   const artifact = JSON.parse(fs.readFileSync(path.join(temp, 'src/core/minifig-collision-covers.json'), 'utf8'));
+  for (const { path: sourcePath } of artifact.sourceHashes) {
+    const file = path.join(temp, sourcePath);
+    const text = fs.readFileSync(file, 'utf8');
+    fs.writeFileSync(file, text.replaceAll('\r\n', '\n'));
+  }
   const dat = artifact.sourceHashes.find((source) => source.path === 'catalog/ldraw/p/rect.dat');
   assert.ok(dat, 'the shared primitive must be covered by a source hash');
   const datPath = path.join(temp, dat.path);
-  const lineFeeds = fs.readFileSync(datPath, 'utf8').replaceAll('\r\n', '\n');
+  const lineFeeds = fs.readFileSync(datPath, 'utf8');
   assert.match(lineFeeds, /\n/);
   const checkoutProbe = `
     import fs from 'node:fs';
@@ -59,15 +64,17 @@ test('collision covers validate and reproduce from DAT sources with different li
     applyMinifigCavityCalibration(JSON.parse(fs.readFileSync('catalog/parts.json')));
   `;
   const run = (args) => spawnSync(process.execPath, args, { cwd: temp, encoding: 'utf8', timeout: 180000 });
-  for (const contents of [lineFeeds, lineFeeds.replaceAll('\n', '\r\n')]) {
-    fs.writeFileSync(datPath, contents);
+  const checkLoad = () => {
     const loaded = run(['--input-type=module', '--eval', checkoutProbe]);
     assert.equal(loaded.status, 0, loaded.error?.message || loaded.stderr);
-  }
+  };
+  checkLoad();
   const built = run(['tools/build-minifig-collision-covers.mjs', '--check']);
   assert.equal(built.status, 0, built.error?.message || built.stderr);
   assert.match(built.stdout, /Collision cover artifact reproduces exactly/);
 
+  fs.writeFileSync(datPath, lineFeeds.replaceAll('\n', '\r\n'));
+  checkLoad();
   fs.writeFileSync(datPath, `${lineFeeds}\n0 Changed source\n`);
   const stale = run(['--input-type=module', '--eval', checkoutProbe]);
   assert.equal(stale.status, 1, stale.stderr);
