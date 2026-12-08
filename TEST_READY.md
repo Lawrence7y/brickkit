@@ -1,6 +1,10 @@
 # BrickKit P0–P3 Optimization & Verification Readiness (`TEST_READY`)
 
-**Status（本轮唯一数字真源，2026-12-08）:** 继 Phase 5（`2ddd6ccd`）与 Phase 6（`7b8d7823`）收口后，本轮完成 **Phase 7 双包（P7-A 体素双边正则化与对称配对实激活 + P7-B 全仓零套装条件分支治理与上界夹具可复现契约）+ 独立对抗审查复审 `READY`** 全部合入 `main`（`eb6f7db4..53fb11e4`）：
+**Status（本轮唯一数字真源，2026-12-08）:** 继 Phase 5（`2ddd6ccd`）与 Phase 6（`7b8d7823`）收口后，本轮完成 **Phase 7 双包 + 独立对抗复审 `READY`**（`eb6f7db4..5d8beb71`）以及 **3D 展示态阶段动画与纯乐高积木 VFX 系统**（`134e6992..45e26368`）全部合入 `main`：
+- **3D 展示态阶段动画与纯乐高 VFX（`134e6992..45e26368`）**：
+  - 模块化拆分 `src/editor/showcase/{classifier,director,choreography,lego-vfx}.js` + 门面 `src/editor/showcase-motion.js`，`src/viewer/main.js` 收敛至 `6,284` 行（守住 F22 `<= 6,300` 行上限），`src/` 下保持零套装名/套装号硬编码。
+  - 双层品类识别（优先读 `.brick.json` 可选 `showcase` 字段，缺省离线按零件几何/能力/机关识别 `vehicle / aircraft / rocket / creature / architecture` 与锚点）；五态阶段状态机与五次 Hermite `0.20×` 子弹时间引擎（快速入场 → 静止 → 12s 闲置彩蛋 → 任意交互 `0.28s` 平滑让权，`?shot=1` 无头模式与 `prefers-reduced-motion` 强制零偏移隔离）；纯乐高积木对象池 VFX（1×1 圆板/凸点胎烟与火箭烟圈、圆锥尾焰、28 段双翼尖空气划痕、警灯原位脉冲）与横切角色（掀盖人仔打招呼 + 车辆随机撞路障锥抛物线弹跳）。
+  - 实测验证：`test/showcase-classifier-director.test.mjs`（19 项）+ `test/showcase-choreography.test.mjs`（14 项）+ `test/showcase-lego-vfx.test.mjs`（2 项）+ `test/m4-optimizations.test.mjs`（5 项）+ `test/phase7-hygiene-and-ceilings.test.mjs`（11 项）+ `test/docs-spec-consistency.test.mjs`（3 项）**54 / 54 PASS**；`npm run test:e2e` **142 / 142 PASS（139.5s）**，含新增 Playwright 真实浏览器 E2E `test/e2e/tier4-browser-workflows/02-showcase-fx-e2e.test.mjs`（2/2 PASS）。
 - **P7-B（仓库治理与上界夹具可复现契约，`eb6f7db4` / `7fab597a` / `53fb11e4`）**：
   - 彻底清除 `src/manual-v2/extractor.js`（改为数据驱动 `src/manual-v2/set-registry.json`）与 `src/mcp/server.js`（`catForModel` 改为 `minifigCalibrationPolicy(model)` 三项模型数据能力判定）的历史 `60239` 条件分支；全仓 `src/**/*.{js,mjs}` 运行期套装名/套装号条件分支清零，由 `test/phase7-hygiene-and-ceilings.test.mjs` 建立静态回归绊线。
   - 在 `tools/part-reach-ceiling.mjs` 新增 `validateCeilingFixture` 与 `--check-fixture` CLI，并将 `bench/fixtures/part-f1-ceilings.v1.json` 中 `60239` 条目的 `occupancy` 与 `reproduce[]` 统一到 canonical 路径 `out/phase6-preds/60239.pa.brick.json`（保留冻结数值与 `synthetic-control` 标注，`lantern`/`cottage`/`mecha` 逐字不动）。经审计加固后，`--check-fixture` 在产物本地缺失时默认 **fail-closed（`[ceiling-unverified]`，exit 1）**（仅显式 `--allow-unverified` 降级为 warning），并对合成控制图 `provenance` 做了防篡改校验。
@@ -31,7 +35,7 @@
 
 | Check | Command | Verified Result |
 |---|---|---|
-| Viewer & Geometry Asset Build | `npm run build`（`node build.mjs`） | exit `0`，`1.7s`；`dist/viewer.html` `9989 KB`，`baked parts: 120`；精选包 `724` 个 `.dat` / `229` 件（`gzip 231 KB`）；按件懒加载清单 `4609` 件（声明 `13792k` 三角形 / `gzip 93.5 MB`）；可添加零件 `3958`（全库 `4609`，剔除 `651`）。重建后 `dist/viewer.html` SHA-1 仍为 `8c0cb138e307af820ea08829949bf4f5a3337ec2`（可复现，无新增 dist 漂移） |
+| Viewer & Geometry Asset Build | `npm run build`（`node build.mjs`） | exit `0`，`1.8s`；`dist/viewer.html` `10027 KB`，`baked parts: 120`；精选包 `724` 个 `.dat` / `229` 件（`gzip 231 KB`）；按件懒加载清单 `4609` 件（声明 `13792k` 三角形 / `gzip 93.5 MB`）；可添加零件 `3958`（全库 `4609`，剔除 `651`）。`dist/viewer.html` SHA-1：`4f642eba9af9e7ddbcd30213945dce8dfece8022`（合入 3D 展示阶段动画与乐高 VFX 后的最新产物） |
 | Catalog Verify | `node cli/brickkit.mjs catalog-verify` | exit `0`：`ok: true`、`total: 4609`、`verified: 4609`、`missing: 0`；`byStatus` `stud-offset: 1134` / `protrudes: 599` / `height-error: 1894` / `match: 430` / `smaller: 552`（与上一版一致，本轮未改目录/几何） |
 
 ---
