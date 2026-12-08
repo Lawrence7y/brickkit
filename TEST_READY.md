@@ -1,17 +1,22 @@
 # BrickKit P0–P3 Optimization & Verification Readiness (`TEST_READY`)
 
-**Status（本轮唯一数字真源，2026-12-08）:** 继 Phase 5 收口（`2ddd6ccd`）后，本轮完成 **Phase 6 三个正交并行包（P6-A/P6-B/P6-C）+ F22 登记 + 三份冻结基准全量实跑刷新 `code.scaleGate` + 独立对抗审查复审 `READY`** 全部合入 `main`（`075c446f..b6d3bd66`）：
-- **P6-B（关闭 Phase 5 审计 P2：`60239` 深度跨度截断）**：在 `visual-hull.js` / `vh-diagnose.js` 落地主体锚框 `resolveAnchorBBox`（最大连通分量 + 裂缝级吸收，排除画面中第二独立物体如路障锥撑大并集框，单分量掩膜与 `maskBBox` 逐值相同）；在 `scale-gate.js` 新增纯附加逐轴截断诊断字段（`axisSpanRatios` / `truncatedAxes` / `depthTruncationWarning` / `truncationReasons`，绝不放宽或收紧既有 `ok` 口径）。`60239` 实搭跨度恢复至 `16×11×14`（逐轴比 1.00，0 error / 0 warning），B2 理论可达上界 **`reach 6/91 → 39/91`、`partOnlyMax 0.124 → 0.600`、`partColorMax 0.022 → 0.143`、`connMax 0 → 0.389`**（完整保留 `synthetic-control` 与 `pendingRealPhotoEvidence`）。
-- **P6-A（对称约束与连接拓扑基础）**：新增 `src/core/convert/parts/symmetry-tiler.js`（零模型名硬编码体素/砖层镜像 IoU 与 `chiralPair` 反射），并在 `part-accurate-fitter.js` / `snot-channel.js` 接入高置信镜像配对、立柱跨层对齐与对称 SNOT 聚类排序。如实发现：三套真实基准雕刻体素因边界 1 格抖动，多数砖层未达 `mirrorIoU >= 0.85` 门槛而保守退回（合成测试路径全通、真实基准零回归），为 Phase 7 明确指出「铺砌前体素级双边正则化」的下一步靶点。
-- **P6-C（外露表面颜色融合 v2）**：在 `surface-color.js` 新增两段式灰/彩互斥线性域照度不变匹配 `matchLdrawShadingInvariant`（性能快 **4.3×**：`13.29µs → 3.10µs/px`）与加权中位数 + MAD 离群拒绝 `robustAggregateLab`（含非有限/越界 RGB 夹紧过滤与中性回退 `71`，并守住全样本 `minConfidence` 分母）。通过 Oracle 实验如实证明 `mecha plain` 纯颜色物理天花板仅 `0.0816`，上游件号识别才是 Part+Color 的第一瓶颈。
-- **全量联调与独立复审（2026-12-08）**：
-  - `main@2825acb7` 全量复跑：`npm test` **2,224 / 2,224 PASS（11 suites，205 顶层测试文件，0 fail / 0 skip，804.3s）**、`npm run test:e2e` **140 / 140 PASS（109.7s）**、三份冻结基准 **全阶段完整实跑** 全部 `bench-passed`（`lantern-gt 0.9025` / `cottage 0.9917` / `mecha 0.9762`，仅刷新 `code.scaleGate`）、`catalog-verify` **4,609 / 4,609（`hardErrors: []`）**、`eval-holdout.mjs` **`exit 4`（0 字节 ledger）**。
-  - 独立跨模型对抗审查（`pi / magpie/codex/gpt-6.2-sol`）：首轮 [out/phase6-audit/AUDIT-REPORT.md](out/phase6-audit/AUDIT-REPORT.md) 检出包 C 非有限 RGB 传播（P1）及包 A/B 两项 P2，已在 `b6d3bd66` 全部修复并补回归；复审 [out/phase6-audit/REAUDIT-REPORT.md](out/phase6-audit/REAUDIT-REPORT.md) 裁定 **`READY`（`P0 = 0 / P1 = 0 / P2 = 1`）**，复跑 Phase 6 + F22 + 规范三副本 + 表面取色套件 **57 / 57 PASS**（含 35/35 Phase 6 专项）与三份冻结基准 `--only hash` 全绿。
+**Status（本轮唯一数字真源，2026-12-08）:** 继 Phase 5（`2ddd6ccd`）与 Phase 6（`7b8d7823`）收口后，本轮完成 **Phase 7 双包（P7-A 体素双边正则化与对称配对实激活 + P7-B 全仓零套装条件分支治理与上界夹具可复现契约）+ 独立对抗审查复审 `READY`** 全部合入 `main`（`eb6f7db4..53fb11e4`）：
+- **P7-B（仓库治理与上界夹具可复现契约，`eb6f7db4` / `7fab597a` / `53fb11e4`）**：
+  - 彻底清除 `src/manual-v2/extractor.js`（改为数据驱动 `src/manual-v2/set-registry.json`）与 `src/mcp/server.js`（`catForModel` 改为 `minifigCalibrationPolicy(model)` 三项模型数据能力判定）的历史 `60239` 条件分支；全仓 `src/**/*.{js,mjs}` 运行期套装名/套装号条件分支清零，由 `test/phase7-hygiene-and-ceilings.test.mjs` 建立静态回归绊线。
+  - 在 `tools/part-reach-ceiling.mjs` 新增 `validateCeilingFixture` 与 `--check-fixture` CLI，并将 `bench/fixtures/part-f1-ceilings.v1.json` 中 `60239` 条目的 `occupancy` 与 `reproduce[]` 统一到 canonical 路径 `out/phase6-preds/60239.pa.brick.json`（保留冻结数值与 `synthetic-control` 标注，`lantern`/`cottage`/`mecha` 逐字不动）。经审计加固后，`--check-fixture` 在产物本地缺失时默认 **fail-closed（`[ceiling-unverified]`，exit 1）**（仅显式 `--allow-unverified` 降级为 warning），并对合成控制图 `provenance` 做了防篡改校验。
+- **P7-A（体素双边正则化与对称配对实激活，`31c028b0` / `53fb11e4`）**：
+  - 在 `src/core/convert/parts/symmetry-tiler.js` 落地 `regularizeVoxelSymmetry`（8 条硬不变量：证据门槛 `0.72` / 4 面凹坑 / `opts.hull` 上限 fail-closed / 6 连通分量守卫 / 不挖 `y=0` 地面 / `cavities` 优先 / 可旁路 / 确定性，移除同步清空 `colors`/`rgbColors` 并兼容 `Array` 与 TypedArray 底层）。
+  - 在 `src/core/convert/parts/part-accurate-fitter.js` 修正对称配对 tie-break（`<` → `<=`），彻底解决 Phase 6「`symmetryCourses` 11–19 条而 `symmetryPlacements` 恒为 0」的问题，并新增 `symmetryRegularization` / `symmetryActivation` 可观测字段。
+  - **如实边界（经独立对抗审计核实）**：① 4 面凹坑 + `hull` 上限在 1 格厚壳层上极为保守，四套冻结无 BOM 基准上正则化实测修改 `0` 格（零回归，完整保留 8 条契约与 19 项单测）；② 对称配对在 **`cottage BOM` 变体上三项全升**（Part-only `0.9524 → 0.9664`、Part+Color `0.5306 → 0.5638`、Connection `0.0621 → 0.0669`、守恒率 `0.9091 → 0.9351`），其余 7 个完整管线变体及四套冻结无 BOM 基准均零回归；③ 通过 `lantern BOM`（88/88 件全对 `Part-only = 1.0000`、边数 `101 vs 112`，但仅 `21/88` 落位、`meanPositionErrorStuds = 2.0014`）定性证明 **Connection F1 的核心瓶颈是全局刚体位姿配准残差，而非局部铺砌拓扑**。
+- **全量联调与 Phase 7 独立复审（2026-12-08）**：
+  - `main@31c028b0` 全量复跑：`npm test` **2,251 / 2,251 PASS（11 suites，207 顶层测试文件，0 fail / 0 skip，846.5s）**、`npm run test:e2e` **140 / 140 PASS（134.3s）**、`catalog-verify` **4,609 / 4,609（`hardErrors: []`）**、三份冻结基准 `--only hash` 全部 `bench-passed`、`eval-holdout.mjs` **`exit 4`（0 字节 ledger）**。
+  - 独立对抗审查（[out/phase7-audit/AUDIT-REPORT.md](out/phase7-audit/AUDIT-REPORT.md)）首轮检出 `P0=0 / P1=2 / P2=4`（`--check-fixture` 缺失产物静默通过、`regularizeVoxelSymmetry` 四处边界 fail-open/克隆问题及 P2 项），全部在 `53fb11e4` 修复并补 5 项负例回归（全仓顶层用例升至 2,256 项）；独立复审（[out/phase7-audit/REAUDIT-REPORT.md](out/phase7-audit/REAUDIT-REPORT.md)）含真实 fresh-clone 对照，裁定 **`READY`（`P0 = 0 / P1 = 0 / P2 = 2`）**，8 个核心回归套件 **72 / 72 PASS**，`--check-fixture` exit `0`（4 模型全重算匹配），三份冻结基准 `--only hash` 与 `eval-holdout` exit `4` 均通过。
+- **Phase 6 成果保留摘要（`075c446f..b6d3bd66`，复审 `READY`）**：P6-B `resolveAnchorBBox` + 逐轴截断诊断（`60239` 恢复 `16×11×14`，B2 上界 `0.600 / 0.143 / 0.389`）；P6-A `symmetry-tiler.js` 对称检测与对称 SNOT；P6-C `surface-color.js` 线性域照度不变匹配（快 4.3×）与抗离群 MAD 聚合；三份冻结基准全阶段实跑 `bench-passed`（`lantern-gt 0.9025` / `cottage 0.9917` / `mecha 0.9762`）。
 **零件级还原进展与真实缺口（本轮如实报出，不粉饰）**：
 - **区分两项不同口径**：`outsideBom === 0` 仅代表「未出现库存清单之外的件号」，真正的严格零超用口径是逐件 `used[id] <= provided[id]` 且 `deficits === {}`。
-- **最新 Phase 6 实测（`bench-model-tiers --suite --pred-dir out/phase6-preds`，四模型 4/4 非自比独立评测，`selfCompareSamples: []`、`pendingSamples: []`）**：
-  - 四模型无 BOM `--part-accurate`：`cottage`（`0.4371 / 0.2517 / 0.1095`）全过 3 项 Part F1 门禁；`lantern`（174 件，`0.3511 / 0.2672 / 0.0109`，加通用 `observations v2` 离线 A/B 升至 `0.4580` 跨过 `0.3908` 门限）；`mecha`（60 件，`0.2585 / 0.0408 / 0.0103`，加先验 `0.2857`）；`60239`（`16×11×14` `synthetic-control` 91 件，`0.0659 / 0.0330 / 0`，B2 上界已恢复至 **`0.600 / 0.143 / 0.389`**，保留 `syntheticControlSamples` 与 `pendingRealPhotoEvidence`）；四模型均值 Part-only `0.2782`、Graph `0.0327`。
-  - **BOM 守恒率（严格逐件零超用 `deficits: {}`，`spanOk: true`）**：三模型全线保持 ≥ 90%：`lantern` **`100.0%`（88/88）**、`cottage` **`90.91%`（70/77）**、`mecha` **`93.10%`（81/87）**。
+- **最新 Phase 7 实测（`bench-model-tiers --suite --pred-dir out/phase7-preds`，四模型 4/4 非自比独立评测，`selfCompareSamples: []`、`pendingSamples: []`）**：
+  - 四模型无 BOM `--part-accurate`：`cottage`（74 件，`0.4371 / 0.2517 / 0.1095`）全过 3 项 Part F1 门禁；`lantern`（174 件，`0.3511 / 0.2672 / 0.0109`，加通用 `observations v2` 离线 A/B 升至 `0.4580` 跨过 `0.3908` 门限）；`mecha`（60 件，`0.2585 / 0.0408 / 0.0103`，加先验 `0.2857`）；`60239`（`16×11×14` `synthetic-control` 91 件，`0.0659 / 0.0330 / 0`，B2 上界 `0.600 / 0.143 / 0.389`，保留 `syntheticControlSamples` 与 `pendingRealPhotoEvidence`）；四模型均值 Part-only `0.2782`、Graph `0.0327`、`validatePassRate: 1.0`。
+  - **BOM 守恒率（严格逐件零超用 `deficits: {}`，`spanOk: true`）**：三模型全线保持 ≥ 93%：`lantern` **`100.0%`（88/88）**、`cottage` **`93.51%`（72/77，P7-A 提升 +2.60%）**、`mecha` **`93.10%`（81/87）**。
 
 **Verification Date:** 2026-12-08（Node 22.22.2 / npm 10.9.7 / Windows）
 
@@ -82,7 +87,7 @@ gate 现在会拦住而不是让 diff 面积归一掩盖它。要真正解决需
 | lantern | 默认无 BOM / `--part-accurate` 无 BOM | 244 / **174** | 88 | 0.0663 / **0.2672** | 0.1928 / **0.3511** | 0.0099 / **0.0109** |
 | lantern | 默认有 BOM / `--part-accurate` 有 BOM（`deficits: {}`，`spanOk: true`，**100.0%**） | 261 / **88** | 88 | 0.0000 / **0.2841** | 0.1834 / **1.0000** | 0.0155 / **0.0845** |
 | cottage | 默认无 BOM / `--part-accurate` 无 BOM | 62 / **74** | 77 | 0.0432 / **0.2517** | 0.1583 / **0.4371** | 0.0000 / **0.1095** |
-| cottage | 默认有 BOM / `--part-accurate` 有 BOM（`deficits: {}`，`spanOk: true`，**90.91%**） | 97 / **70** | 77 | 0.1494 / **0.5306** | 0.6092 / **0.9524** | 0.0147 / **0.0621** |
+| cottage | 默认有 BOM / `--part-accurate` 有 BOM（`deficits: {}`，`spanOk: true`，**93.51%**，P7-A 提升） | 97 / **72** | 77 | 0.1494 / **0.5638** | 0.6092 / **0.9664** | 0.0147 / **0.0669** |
 | mecha | 默认无 BOM / `--part-accurate` 无 BOM | 48 / **60** | 87 | 0.0000 / **0.0408** | 0.1333 / **0.2585** | 0.0036 / **0.0103** |
 | mecha | 默认有 BOM / `--part-accurate` 有 BOM（`deficits: {}`，`spanOk: true`，**93.10%**） | 46 / **81** | 87 | 0.0000 / **0.2619** | 0.1353 / **0.9643** | 0.0000 / **0.0276** |
 | 60239 | `--part-accurate` 无 BOM（`synthetic-control` `16×11×14`，P6-B 修复后） | **91** | 91 | **0.0330** | **0.0659** | **0.0000** |
