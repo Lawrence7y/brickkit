@@ -132,18 +132,18 @@ function vehiclePath(t) {
   if (t < 0.42) {
     return {
       x: hermite(-2.1, -0.35, 4.9, 3.3, t, 0.42),
-      z: hermite(0.15, 0.14, 0, -0.15, t, 0.42),
+      z: hermite(0.15, 0.14, 0, 0, t, 0.42),
       vx: hermiteSlope(-2.1, -0.35, 4.9, 3.3, t, 0.42),
-      vz: hermiteSlope(0.15, 0.14, 0, -0.15, t, 0.42),
+      vz: hermiteSlope(0.15, 0.14, 0, 0, t, 0.42),
     };
   }
   if (t < 0.78) {
     const elapsed = t - 0.42;
     return {
       x: hermite(-0.35, DRIFT_START.x, 3.3, DRIFT_START.vx, elapsed, 0.36),
-      z: hermite(0.14, DRIFT_START.z, -0.15, DRIFT_START.vz, elapsed, 0.36),
+      z: hermite(0.14, DRIFT_START.z, 0, DRIFT_START.vz, elapsed, 0.36),
       vx: hermiteSlope(-0.35, DRIFT_START.x, 3.3, DRIFT_START.vx, elapsed, 0.36),
-      vz: hermiteSlope(0.14, DRIFT_START.z, -0.15, DRIFT_START.vz, elapsed, 0.36),
+      vz: hermiteSlope(0.14, DRIFT_START.z, 0, DRIFT_START.vz, elapsed, 0.36),
     };
   }
   if (t < 1.42) {
@@ -174,30 +174,29 @@ function vehicleEntrance(ctx, t) {
   if (t < 0.42) {
     const u = smooth(t / 0.42);
     body.yaw = startYaw;
-    body.pitch = -0.055 * (1 - 0.45 * u);
+    body.pitch = -0.05 * (1 - 0.5 * u);
   } else if (t < 1.42) {
-    // True oversteer drift: nose LEADS velocity tangent inward (+slip), tail swings outward
+    // True oversteer drift: C1-smooth yaw transition from startYaw -> velYaw + slip -> targetYaw
     const prog = (t - 0.42) / 1.00;
     const expected = -1.5 * PI + 1.5 * PI * prog;
     const velDelta = unwrapCounterClockwise(Math.atan2(vx, vz), expected);
-    const slip = 0.66 * pulse(t, 0.42, 0.96, 1.42);
-    body.yaw = Math.min(targetYaw + 0.04, targetYaw + velDelta + slip);
-    if (t < 0.78) body.pitch = lerp(-0.055 * 0.55, 0, smooth((t - 0.42) / 0.36));
+    const slip = 0.62 * pulse(t, 0.42, 0.94, 1.36);
+    const rawYaw = targetYaw + velDelta + slip;
+    const finishBlend = smooth(progress(t, 1.24, 1.42));
+    body.yaw = lerp(rawYaw, targetYaw, finishBlend);
+    if (t < 0.78) body.pitch = lerp(-0.025, 0, smooth((t - 0.42) / 0.36));
   } else {
     const u = (t - 1.42) / 0.30;
-    const damp = smooth(clamp(u / 0.12)) * (1 - u) ** 2;
-    const prev = vehiclePath(1.42);
-    const endVel = unwrapCounterClockwise(Math.atan2(prev.vx, prev.vz), 0);
-    body.yaw = lerp(targetYaw + endVel, targetYaw, smooth(clamp(u / 0.45)));
-    body.pitch = 0.13 * Math.sin(2 * PI * u) * damp;
+    const settle = Math.sin(PI * u) * (1 - 0.55 * u);
+    body.yaw = targetYaw;
+    body.pitch = 0.068 * settle;
   }
   body.pos = stagePosition(ctx, x, 0, z);
   // Outward centrifugal body roll (+roll leans roof toward car's right during a left/CCW turn)
-  body.roll = 0.14 * pulse(t, 0.42, 1.02, 1.42);
+  body.roll = 0.14 * pulse(t, 0.42, 1.00, 1.42);
   if (t > 1.42) {
     const u = (t - 1.42) / 0.30;
-    const damp = smooth(clamp(u / 0.12)) * (1 - u) ** 2;
-    body.roll = -0.075 * Math.sin(3 * PI * u) * damp;
+    body.roll = -0.032 * Math.sin(PI * u) * (1 - 0.55 * u);
   }
   return body;
 }
@@ -383,13 +382,15 @@ function displayPose(ctx, frame, t, idle, duration) {
 function greet(ctx, frame, t, start, end) {
   if (!ctx.wave || t <= start || t >= end) return;
   const u = (t - start) / (end - start);
-  const cover = smooth(progress(u, 0, 0.23)) * (1 - smooth(progress(u, 0.78, 1)));
-  const lift = smooth(progress(u, 0.13, 0.38)) * (1 - smooth(progress(u, 0.67, 0.91)));
-  const hat = pulse(u, 0.30, 0.52, 0.74);
+  // Finish closing roof & seating minifig cleanly by u = 0.90 so the final frame never snaps
+  if (u >= 0.90) return;
+  const cover = smooth(progress(u, 0, 0.20)) * (1 - smooth(progress(u, 0.72, 0.90)));
+  const lift = smooth(progress(u, 0.12, 0.34)) * (1 - smooth(progress(u, 0.64, 0.86)));
+  const hat = pulse(u, 0.28, 0.51, 0.72);
   frame.minifigPose = {
     liftY: 0.35 * lift,
     yawToUser: wrapAngle(ctx.targetYaw - frame.bodyPose.yaw) * lift,
-    headNod: 0.21 * pulse(u, 0.31, 0.53, 0.73),
+    headNod: 0.21 * pulse(u, 0.30, 0.51, 0.72),
     headTilt: -0.13 * hat,
     hatLiftY: 0.18 * hat,
     hatTilt: 0.24 * hat,

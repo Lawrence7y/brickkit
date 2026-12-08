@@ -46,6 +46,7 @@ export function createShowcaseMotion({
   let classification = null;
   let runner = null;
   let wheelAngle = 0;
+  let lastRunKind = 'entrance';
   let lastKnockedProp = false;
   let restYawOffset = 0;
   let lightOverrides = []; // [{ mesh, origMat, cloneMat, sideSign }]
@@ -92,15 +93,26 @@ export function createShowcaseMotion({
         if (!child.isMesh || !child.material || Array.isArray(child.material)) return;
         const origMat = child.material;
         const cloneMat = origMat.clone();
+        const origEmissive = origMat.emissive ? origMat.emissive.clone() : new THREE.Color(0x000000);
+        const origEmissiveIntensity = Number(origMat.emissiveIntensity) || 0;
         child.material = cloneMat;
-        lightOverrides.push({ mesh: child, origMat, cloneMat, sideSign });
+        lightOverrides.push({ mesh: child, origMat, cloneMat, origEmissive, origEmissiveIntensity, sideSign });
       });
+    }
+  }
+
+  function dimLightsInPlace() {
+    for (const item of lightOverrides) {
+      const m = item.cloneMat;
+      if (!m || !m.emissive) continue;
+      m.emissive.copy(item.origEmissive);
+      m.emissiveIntensity = item.origEmissiveIntensity;
     }
   }
 
   function applyLightPulse(pulse) {
     if (!pulse || !pulse.active || pulse.intensity <= 0.01 || pulse.mode === 'none') {
-      if (lightOverrides.length) restoreLights();
+      if (lightOverrides.length) dimLightsInPlace();
       return;
     }
     ensureLightOverrides();
@@ -428,6 +440,7 @@ export function createShowcaseMotion({
     vfx.clear();
     returnSnapshots = null;
     wheelAngle = 0;
+    lastRunKind = kind;
     lastKnockedProp = false;
     runner.beginRun({
       kind,
@@ -512,8 +525,20 @@ export function createShowcaseMotion({
     }
 
     if (res.finished) {
-      const keepRestYaw = classification?.archetype === 'vehicle' && Math.abs(restYawOffset) > 1e-4 && !returnSnapshots;
-      resetPartTransforms({ keepRestYaw });
+      if (returnSnapshots) {
+        // Finished smooth returning after interrupt -> full clean reset
+        resetPartTransforms({ keepRestYaw: false });
+      } else {
+        // Natural run completion: evaluate exact terminal pose so wheels, roof, minifig & fallen cones
+        // stay seamlessly at their exact final parked state without any 1-frame teleport/flash!
+        const spec = getChoreographySpec(classification);
+        const endKind = lastRunKind || 'entrance';
+        const endT = endKind === 'idle_cue' ? spec.idleDuration : spec.entranceDuration;
+        const finalFrame = runner.evaluate({ kind: endKind, simT: endT, simDt: 0, btIntensity: 0 });
+        applyChoreographyFrame(finalFrame);
+        dimLightsInPlace();
+        restoreMechs();
+      }
     }
 
     if (vfx.getActiveCount() > 0) {
