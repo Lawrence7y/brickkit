@@ -15,7 +15,10 @@ import { maskBBox } from './diff.js';
 import { evaluateScaleGate } from './convert/scale-gate.js';
 import { computeModelSpan } from './convert/layer-profile.js';
 import { fitPartsAccurate } from './convert/parts/part-accurate-fitter.js';
-import { applySurfaceColors, regularizeColorBuffer } from './convert/parts/surface-color.js';
+import {
+  applySurfaceColors, regularizeColorBuffer, recalibrateColorBuffer, collectPhotometricResponse,
+  shouldAcceptPhotometricResponse,
+} from './convert/parts/surface-color.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -2920,17 +2923,63 @@ function applySurfaceColorPass(fitted, voxelGrid, cat, opts) {
     minNeighborAgreement: opts.surfaceColorMinNeighborAgreement ?? 3,
   });
 
+  // ①b Phase 10 包 B：**光度响应曲线重判缓冲区**。
+  // 先用「拟合件的外露面」估一条全模型共享的响应曲线（观测 L* → 反照率 L*），
+  // 再把缓冲区里**灰阶之间**的误判按曲线纠正回来（`recalibrateColorBuffer` 里有为什么
+  // 只限灰阶的实测依据）。必须放在拟合之**前**：`part-accurate-fitter.js` 的整件多数票
+  // 直接读 `voxelGrid.colors`，缓冲区错了下游怎么投票都救不回来。
+  // `opts.surfaceColorRecalibrate === false` 可关掉这一步（保留旧行为）。
+  let workingGrid = denoisedGrid;
+  let recalibration = null;
+  if (opts.surfaceColorRecalibrate !== false) {
+    const partsCatForCurve = cat?.parts || {};
+    const forCurve = fitted.parts.map((p) => {
+      const def = partsCatForCurve[p.part];
+      if (!def) return { ...p, footprint: null, _boxes: null };
+      const [sx, sz] = def.size || [1, 1];
+      const rot = ((Math.round((p.rot || 0) / 90) * 90) % 360 + 360) % 360;
+      const [w, d] = rot % 180 === 0 ? [sx, sz] : [sz, sx];
+      let boxes = null;
+      try {
+        boxes = partBoxes({ ...p, at: [0, 0, 0] }, def).map((b) => ({
+          x0: b.x0 + p.at[0], x1: b.x1 + p.at[0],
+          y0: b.y0 + p.at[1], y1: b.y1 + p.at[1],
+          z0: b.z0 + p.at[2], z1: b.z1 + p.at[2],
+        }));
+      } catch { boxes = null; }
+      return { ...p, footprint: [w, d, def.h ?? 3], _boxes: boxes };
+    });
+    const info = collectPhotometricResponse(forCurve, denoisedGrid, {
+      colors,
+      boxesFor: (p) => p._boxes,
+      ...(opts.surfaceColorResponseIterations != null ? { iterations: opts.surfaceColorResponseIterations } : {}),
+    });
+    // 采纳守卫：只有曲线让缓冲区色号分布**更集中**时才真的重判（见 `shouldAcceptPhotometricResponse`）。
+    const accepted = info.knots && shouldAcceptPhotometricResponse(denoisedGrid, info.knots, { colors })
+      ? info.knots : null;
+    const recal = recalibrateColorBuffer(denoisedGrid, accepted, { colors });
+    if (recal && recal.changedVoxels > 0) workingGrid = recal.grid;
+    recalibration = {
+      knots: info.knots,
+      accepted: accepted != null,
+      samples: info.samples,
+      identity: info.identity,
+      changedVoxels: recal?.changedVoxels ?? 0,
+      consideredVoxels: recal?.considered ?? 0,
+    };
+  }
+
   let parts = fitted.parts;
   let model = fitted.model;
   let refit = null;
-  if (changedVoxels > 0) {
+  if (workingGrid !== denoisedGrid || changedVoxels > 0) {
     // 缓冲区变了，颜色通道必须让拟合器按新缓冲区重新走一遍——`fitPartsAccurate` 的颜色是
     // 从 `voxelGrid.colors` 读的，直接在旧 parts 上改色会漏掉「缓冲区改善后课程色也变了」的部分。
     // 几何（占据 `data`）一格没动，所以 span/结构审计结果不变；只重跑颜色相关的多数票。
-    refit = fitPartsAccurate(denoisedGrid, {
+    refit = fitPartsAccurate(workingGrid, {
       catalog: cat,
       name: fitted.model?.meta?.name || opts.name || 'Visual Hull Model',
-      dims: { xStuds: denoisedGrid.xStuds, zStuds: denoisedGrid.zStuds, yPlates: denoisedGrid.yPlates },
+      dims: { xStuds: workingGrid.xStuds, zStuds: workingGrid.zStuds, yPlates: workingGrid.yPlates },
       bom: opts.bom ?? null,
       defaultColor: opts.defaultColor ?? 71,
       partStatus: opts.status || 'inferred',
@@ -2966,11 +3015,21 @@ function applySurfaceColorPass(fitted, voxelGrid, cat, opts) {
       }
       return { ...p, footprint, _boxes: boxes };
     });
-    const sampled = applySurfaceColors(withGeometry, denoisedGrid, {
+    const sampled = applySurfaceColors(withGeometry, workingGrid, {
       colors,
       boxesFor: (p) => p._boxes ?? null,
-      minEvidence: opts.surfaceColorMinEvidence ?? 3,
-      minConfidence: opts.surfaceColorMinConfidence ?? 1,
+      // Phase 10 包 B 的接线：`applySurfaceColors` 现在自带两道新的护栏——
+      //   ① 先在全模型范围估一条**光度响应曲线**（观测 L* → 反照率 L*），再用
+      //      `decodeLabWithResponse` 逐像素判色（取代裸 `matchLdrawShadingInvariant`）；
+      //   ② **双估计量共识**：只有「逐件外露面取样」与该件「体素缓冲区表层多数票」说同一个
+      //      色号时才采纳（见 `applySurfaceColors` 的注释，实测这条在六变体上零回归）。
+      // 因此置信度门禁回到默认 `0`（共识本身已经是「无歧义才改」的更强判据），
+      // 需要旧行为时用 `opts.surfaceColorMinConfidence` / `opts.surfaceColorAgreement`。
+      minEvidence: opts.surfaceColorMinEvidence ?? 1,
+      minConfidence: opts.surfaceColorMinConfidence ?? 0,
+      agreement: opts.surfaceColorAgreement ?? 'dual',
+      ...(opts.surfaceColorAperture != null ? { sampleAperture: opts.surfaceColorAperture } : {}),
+      ...(opts.surfaceColorMaskInterior != null ? { maskInterior: opts.surfaceColorMaskInterior } : {}),
     });
     parts = sampled.parts.map((p) => {
       const { footprint: _f, _boxes: _b, ...rest } = p;
@@ -2996,6 +3055,10 @@ function applySurfaceColorPass(fitted, voxelGrid, cat, opts) {
         sampled: surfaceStats ? surfaceStats.changed : 0,
         bySource: surfaceStats?.bySource ?? null,
         hasViews: Array.isArray(voxelGrid.colorViews) && voxelGrid.colorViews.some((v) => v?.colorImg),
+        // Phase 10 包 B：光度响应曲线的可审计旁挂（曲线本身 + 样本数 + 是否退化成恒等）
+        photometricResponse: surfaceStats?.photometricResponse ?? recalibration,
+        // 缓冲区重判（灰阶之间的照度修正）单独记一份：它与逐件取样是两处独立接入点
+        recalibration,
       },
     },
   };

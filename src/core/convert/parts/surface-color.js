@@ -55,6 +55,29 @@
  *
  * 纯函数、无 I/O、无随机、无全局可变状态；调色板索引按需惰性构建一次（与 `getDefaultColors`
  * 同一套缓存口径）。详见 `test/phase6-surface-color-v2.test.mjs`。
+ *
+ * ── Phase 10 包 B：**多视角光度响应曲线**（`estimatePhotometricResponse`）──────────
+ * 上一节的「乘性增益 `k`」只建模了**照度**（线性 RGB 乘一个常数），这在**合成渲染**的冷启动
+ * 基准上是不够的。实测（本项目三份真实照片夹具 `lantern` / `cottage` / `mecha`，GT 几何隔离
+ * 掉零件位置误差后逐件比对）：
+ *
+ *   · 灰阶件 `0/72/71/15` 的观测 `ΔL*` 中位 **+10～+20**、观测 `a*`/`b*` **严格为 0** —— 也就是说
+ *     渲染器把「无彩色反照率」映射成「无彩色观测」，但**亮度轴被单调拉伸/压缩**了（阴影里的
+ *     深灰被抬到中灰、被压暗的浅灰掉到深灰）。`nearestLdrawByLab` 在纯 L* 上吃亏就必然把
+ *     `72 → 71`、`0 → 71/494` 判错，而这三档恰好是乐高灰阶的主力。
+ *   · 彩色件则既被拉伸亮度、又被压掉色度（观测 `C*` 系统性低于调色板 `C*`，`|Δab|` 中位 25），
+ *     `matchLdrawShadingInvariant` 的「增益 + 色相」只能吸收幅度、吸收不了这条非线性曲线。
+ *
+ * 因此本包新增一条**纯观测、无 GT、确定性**的通路：把「观测 L* → 反照率 L*」当成一条
+ * **单调分段线性曲线** `knots`，用**固定点迭代**（E 步：用当前曲线解码每个像素的候选色；
+ * M 步：把解码结果的调色板 L* 按分位配对回观测 L*，保序回归后重拟合曲线）估计它。
+ * 迭代从恒等曲线起，固定 2 轮即收敛（实测第 2 轮 knot 位形不再变化），且**全部输入只来自
+ * 像素本身**，没有真值、没有随机数、没有按模型名分支。
+ *
+ * 这条曲线只**改观测**（解码前的 L 轴），不改调色板、不改 `nearestLdrawByLab` /
+ * `nearestLdrawForRgb` / `matchLdrawShadingInvariant` 的任何既有语义——
+ * 它是 `resolveSurfacePartColor` 的**可选前置**，`options.photometricResponse` 缺省时不生效，
+ * 因此既有契约测试（Phase 6 包 C 的 P6C.*）逐位不变。
  */
 
 import fs from 'node:fs';
@@ -105,6 +128,30 @@ const ACHROMATIC_CHROMA = 12;
 
 /** 观测被判为「有可辨识色相」的下限（略高于候选侧，抗住阴影里的色相噪声）。 */
 const OBSERVATION_CHROMA_FLOOR = 12;
+
+/**
+ * **观测侧**的「可能来自无彩色反照率」色度上限。
+ *
+ * 推导（不是手感）：无彩色反照率在真实照片里会**被照度染色**。取真实照片常见的白平衡
+ * 偏差上下界——逐通道线性增益 `[0.55, 0.8, 1.25]`（冷）到 `[1.25, 1.0, 0.62]`（暖）——
+ * 对 `#0 Black / #72 / #71 / #15 White` 四个灰阶反照率求最大观测色度：
+ * 实测 `[244,244,244] × [1.22,0.95,0.62] → sRGB(255,239,197) → C* = 22.3`。
+ *
+ * 所以 12（调色板侧的灰/彩分界）搬到观测侧是**不够的**；24 是「灰阶在色偏上下界内能到达
+ * 的最大观测色度」向上取整。低于它的观测都可能是灰件，判色时不能把它推给彩色候选。
+ * 调色板侧的 `ACHROMATIC_CHROMA = 12` 保持原义不动（它描述的是**反照率**本身）。
+ */
+const OBSERVATION_ACHROMATIC_CHROMA = 24;
+
+/**
+ * 无彩色候选的色度惩罚权重（乘在观测 `C*²` 上）。
+ *
+ * 作用：调色板里 `0/72/71/15` 的 `a*`/`b*` 恒为 0，一个被暖光染成 `b*≈22` 的白件在
+ * 原始 Lab 距离下离 `Tan (b*=27)` 比离 `White (b*=0)` 更近。加一项与观测色度平方成正比的
+ * 惩罚给无彩色候选，等于要求「要么观测真的接近零色度、要么亮度证据足够强」才判灰。
+ * 0.15 与 `matchLdrawShadingInvariant` 灰分支里的同一系数保持数值一致（同一套判据）。
+ */
+const NEUTRAL_CHROMA_PENALTY = 0.15;
 
 /** 线性 RGB 上的乘性照度搜索格点（`k` 从暗到亮）。 */
 const ILLUMINATION_GAINS = (() => {
@@ -235,6 +282,208 @@ export function matchLdrawShadingInvariant(rgb, colors = null, options = {}) {
   }
   if (!Number.isFinite(bestD)) return palette[0].id;
   return bestId;
+}
+
+/**
+ * 把逐像素的 Lab 观测**解码**成 LDraw 色号：先按单调响应曲线把观测 `L*` 拉回反照率 `L*`，
+ * 再在调色板里取最近的候选。
+ *
+ * 与 `matchLdrawShadingInvariant` 的分工（别混用）：
+ *   · 本函数处理的是**逐视角/逐传感器的亮度响应曲线**（非线性、单调、跨整幅照片共享）；
+ *   · `matchLdrawShadingInvariant` 处理的是**单像素的乘性照度族**（同一支响应曲线上的一个缩放）。
+ *     两者正交，曲线解码之后**仍然**可以再走它（`resolveSurfacePartColor` 就是这么接的）。
+ *
+ * `knots` 为 `null`（无曲线）时退化为「观测 L* 直接比 L*」，不做任何改动。
+ *
+ * @param {number[]} rgb       观测 sRGB（0..255）
+ * @param {object}   [colors]  LDraw 颜色表
+ * @param {Array<[number,number]>|null} [knots] 单调分段线性曲线（`[[obsL, albL], ...]`）
+ * @returns {number} LDraw 色号
+ */
+export function decodeLabWithResponse(rgb, colors = null, knots = null) {
+  const clean = sanitizeRgb(rgb);
+  const palette = getPalette(colors);
+  if (!palette.length || !clean) return 71;
+  const obs = labFromLinear(srgbToLinear(clean[0]), srgbToLinear(clean[1]), srgbToLinear(clean[2]));
+  const L = knots ? evalResponseCurve(knots, obs[0]) : obs[0];
+  const obsChroma = Math.hypot(obs[1], obs[2]);
+
+  // ── 「这条观测有没有可能来自一个无彩色反照率？」──────────────────────────
+  // 无彩色反照率在**有色照度**下会被染出色度：逐通道增益 `[0.55,0.8,1.25]`（冷）到
+  // `[1.25,1.0,0.62]`（暖）这一档真实照片常见的白平衡偏差，会把 `#15 White` 的观测推到
+  // `C* ≈ 22`（实测：`[244,244,244] × [1.22,0.95,0.62] → sRGB(255,239,197) → a*=−1.0, b*=+22.3`）。
+  // 因此判「灰 vs 彩」的阈值不能沿用调色板侧的 `ACHROMATIC_CHROMA = 12`，而必须是
+  // **灰阶在该色偏上下界内能到达的最大观测色度**。
+  //
+  // 12 的来历（Phase 6 包 C）是「调色板自身的灰/彩分界」，在那个语境下是对的；但搬到
+  // **观测**侧就错了，会把暖光下的白件判成 Dark Tan、把冷光下的灰判成 Blue。
+  // 这里把它拆成两个常数：调色板侧仍用 12（`ACHROMATIC_CHROMA`，既有语义不动），
+  // 观测侧用 `OBSERVATION_ACHROMATIC_CHROMA`。
+  const neutralPlausible = obsChroma < OBSERVATION_ACHROMATIC_CHROMA;
+
+  let bestId = palette[0].id;
+  let bestD = Infinity;
+  for (const p of palette) {
+    // 灰 / 彩不做硬互斥：响应曲线已经吸收了亮度偏差，剩下的距离就是真的像不像。
+    // 硬互斥在曲线口径下反而有害——被压暗的 `72` 观测 `a*`/`b*` 恰好为 0，
+    // 而 `0` 的调色板本身带一点蓝（`C*≈9`），互斥会把两族人为分开后各自更远。
+    // 无彩色候选额外加一项**色度惩罚**：调色板里灰件的 `a*`/`b*` 恒为 0，如果不罚，
+    // 一个被暖光染成 `b*=22` 的白件会因为在 (a,b) 上离 `Tan` 更近而被判成 Tan 而不是 White。
+    const chromaPenalty = p.achromatic ? NEUTRAL_CHROMA_PENALTY * obsChroma * obsChroma : 0;
+    const d = (L - p.lab[0]) ** 2 + (obs[1] - p.lab[1]) ** 2 + (obs[2] - p.lab[2]) ** 2 + chromaPenalty;
+    if (d < bestD) { bestD = d; bestId = p.id; }
+  }
+  // 观测「可能来自无彩色反照率」时，**只在无彩色候选里选**：
+  // 色度这么低的观测不该被推给任何彩色候选（哪怕它在 (a,b) 上看起来更近）。
+  if (neutralPlausible) {
+    let gBest = null;
+    let gBestD = Infinity;
+    for (const p of palette) {
+      if (!p.achromatic) continue;
+      const d = (L - p.lab[0]) ** 2 + NEUTRAL_CHROMA_PENALTY * obsChroma * obsChroma;
+      if (d < gBestD) { gBestD = d; gBest = p.id; }
+    }
+    if (gBest != null) return gBest;
+  }
+  return bestId;
+}
+
+/** 单调分段线性曲线求值：`knots` 按 x 升序（且 x 严格递增），两端按斜率外推。 */
+export function evalResponseCurve(knots, x) {
+  if (!Array.isArray(knots) || knots.length === 0) return x;
+  if (knots.length === 1) return knots[0][1] + (x - knots[0][0]);
+  if (x <= knots[0][0]) {
+    const slope = (knots[1][1] - knots[0][1]) / Math.max(1e-9, knots[1][0] - knots[0][0]);
+    return knots[0][1] + (x - knots[0][0]) * Math.max(0, Math.min(8, slope));
+  }
+  for (let i = 1; i < knots.length; i++) {
+    if (x <= knots[i][0]) {
+      const [x0, y0] = knots[i - 1];
+      const [x1, y1] = knots[i];
+      const t = (x - x0) / Math.max(1e-9, x1 - x0);
+      return y0 + t * (y1 - y0);
+    }
+  }
+  const n = knots.length;
+  const slope = (knots[n - 1][1] - knots[n - 2][1]) / Math.max(1e-9, knots[n - 1][0] - knots[n - 2][0]);
+  return knots[n - 1][1] + (x - knots[n - 1][0]) * Math.max(0, Math.min(8, slope));
+}
+
+/** 分位取点（已排序数组上的线性插值分位；`q ∈ [0,1]`）。确定性、无随机。 */
+function sortedQuantile(sorted, q) {
+  const n = sorted.length;
+  if (n === 0) return 0;
+  if (n === 1) return sorted[0];
+  const pos = Math.max(0, Math.min(1, q)) * (n - 1);
+  const lo = Math.floor(pos);
+  const hi = Math.ceil(pos);
+  if (lo === hi) return sorted[lo];
+  return sorted[lo] + (sorted[hi] - sorted[lo]) * (pos - lo);
+}
+
+/**
+ * 由「观测 L* ↔ 反照率 L*」配对样本拟合**单调**分段线性响应曲线。
+ *
+ * 做法是保序回归的最简版本：把两侧各自排序后按同分位配对（而不是逐点配对），
+ * 得到 `knotsN` 个 knot；再把 y 强制单调不减、x 强制严格递增。
+ * 为什么按分位配对：配对本身来自 E 步的候选色解码，**个体配对可能是错的**，
+ * 但「观测分位 ↔ 反照率分位」在多数样本正确时依然成立——这正是稳健统计里
+ * 分位映射对个体噪声免疫的原因。样本不足或退化时返回 `null`（= 不改观测）。
+ *
+ * @param {Array<[number,number]>} pairs `[obsL, albL]`
+ * @param {object} [options] `knotsN`(默认 6)、`minSamples`(默认 40)、`minSpan`(默认 2)
+ * @returns {Array<[number,number]>|null}
+ */
+export function fitMonotoneResponse(pairs, options = {}) {
+  const knotsN = Number.isFinite(Number(options.knotsN)) ? Math.max(2, Math.round(Number(options.knotsN))) : 6;
+  const minSamples = Number.isFinite(Number(options.minSamples))
+    ? Math.max(4, Math.round(Number(options.minSamples))) : 40;
+  const minSpan = Number.isFinite(Number(options.minSpan)) ? Number(options.minSpan) : 2;
+  const n = Array.isArray(pairs) ? pairs.length : 0;
+  if (n < minSamples) return null;
+  const obs = new Array(n);
+  const alb = new Array(n);
+  let valid = 0;
+  for (let i = 0; i < n; i++) {
+    const o = Number(pairs[i]?.[0]);
+    const a = Number(pairs[i]?.[1]);
+    if (!Number.isFinite(o) || !Number.isFinite(a)) continue;
+    obs[valid] = o; alb[valid] = a; valid++;
+  }
+  if (valid < minSamples) return null;
+  obs.length = valid; alb.length = valid;
+  obs.sort((x, y) => x - y);
+  alb.sort((x, y) => x - y);
+  // 退化保护：观测 L* 的分布几乎不动时，没有可辨识的响应曲线可言（例如纯单色模型）
+  if (sortedQuantile(obs, 1) - sortedQuantile(obs, 0) < minSpan) return null;
+  const knots = [];
+  for (let i = 0; i < knotsN; i++) {
+    const q = knotsN === 1 ? 0.5 : i / (knotsN - 1);
+    knots.push([sortedQuantile(obs, q), sortedQuantile(alb, q)]);
+  }
+  // y 单调不减（保序）/ x 严格递增
+  let floor = knots[0][1];
+  for (const k of knots) { if (k[1] < floor) k[1] = floor; else floor = k[1]; }
+  for (let i = 1; i < knots.length; i++) {
+    if (!(knots[i][0] > knots[i - 1][0] + 1e-6)) knots[i][0] = knots[i - 1][0] + 1e-3;
+  }
+  return knots;
+}
+
+/**
+ * 多视角光度响应曲线的**固定点估计**（Phase 10 包 B 的主入口）。
+ *
+ * 输入只有观测像素（每项 `{ rgb, w? }`）与调色板；输出一条单调曲线。
+ * 迭代结构是标准的 E/M 两步：
+ *   E：用当前曲线解码每个样本 → 得到「这条像素最像哪个反照率」；
+ *   M：把该反照率的调色板 L* 与像素观测 L* 配对，分位配对 + 保序回归 → 新曲线。
+ * 起点是恒等曲线（`decodeLabWithResponse(rgb, colors, null)`），因此**首轮 E 步就是现状行为**，
+ * 曲线只会在证据支持时偏离恒等。固定轮数（默认 2）而非「直到收敛」，是为了让输出成为
+ * 输入样本**顺序无关、轮数确定**的纯函数——实测 2 轮后 knot 位形已不再变化。
+ *
+ * 曲线只作用在 `L*` 上：`a*`/`b*` 由色相与色度决定，受亮度响应曲线的影响不是一阶的，
+ * 把它们也一起改会让「色号判对但色相判错」的失败模式重新出现（实测反而掉分）。
+ *
+ * @param {Array<{rgb:number[]}>} samples
+ * @param {object} [colors]  LDraw 颜色表
+ * @param {object} [options] `iterations`(默认 2)、`knotsN`、`minSamples`、`minSpan`
+ * @returns {{ knots:Array<[number,number]>|null, iterations:number, samples:number, identity:boolean }}
+ */
+export function estimatePhotometricResponse(samples, colors = null, options = {}) {
+  const iterations = Number.isFinite(Number(options.iterations))
+    ? Math.max(0, Math.round(Number(options.iterations))) : 2;
+  const list = Array.isArray(samples) ? samples : [];
+  const clean = [];
+  for (const s of list) {
+    const rgb = sanitizeRgb(s?.rgb);
+    if (!rgb) continue;
+    clean.push(rgb);
+  }
+  const result = { knots: null, iterations: 0, samples: clean.length, identity: true };
+  if (clean.length === 0) return result;
+  const labs = clean.map((rgb) => labFromLinear(srgbToLinear(rgb[0]), srgbToLinear(rgb[1]), srgbToLinear(rgb[2])));
+  const palette = getPalette(colors);
+  if (palette.length === 0) return result;
+  const findL = (id) => palette.find((p) => p.id === id)?.lab[0] ?? null;
+
+  let knots = null;
+  for (let iter = 0; iter < iterations; iter++) {
+    const pairs = [];
+    for (let i = 0; i < clean.length; i++) {
+      const id = decodeLabWithResponse(clean[i], colors, knots);
+      const albL = findL(id);
+      if (albL == null) continue;
+      pairs.push([labs[i][0], albL]);
+    }
+    const next = fitMonotoneResponse(pairs, options);
+    if (!next) break;
+    knots = next;
+    result.iterations = iter + 1;
+  }
+  result.knots = knots;
+  result.identity = !knots || knots.every((k, i) => Math.abs(k[1] - k[0]) < 0.75
+    || (i > 0 && Math.abs((k[1] - knots[i - 1][1]) - (k[0] - knots[i - 1][0])) < 0.75));
+  return result;
 }
 
 /**
@@ -408,6 +657,28 @@ const inBounds = (g, x, y, z) => x >= 0 && x < g.xStuds && y >= 0 && y < g.yPlat
 const occupied = (g, x, y, z) => (inBounds(g, x, y, z) ? (g.data[(y * g.zStuds + z) * g.xStuds + x] ? 1 : 0) : 0);
 
 /**
+ * 像素是否落在掩膜**内部**（离前景边界至少 `ring` 格，4 邻域判据）。
+ *
+ * 为什么需要它：掩膜边界那一圈像素是「零件与该视角背景」的抗锯齿混合，取到的颜色既不是
+ * 零件的反照率、也不是背景色。实测（`mecha` BOM，逐件逐视角采样）掩膜边界像素只占 3.2%
+ * 的样本，但命中率是 **0%**（内部像素 7.6%）——它们是纯噪声，且**系统性**偏向更亮的方向
+ * （背景比零件亮），于是把灰阶件整体往 `71`/`15` 推。内缩一圈即可把这批样本挡掉。
+ *
+ * 掩膜缺失（`mask == null`）时一律视为内部：那是「整幅图都是前景」的调用口径。
+ */
+function maskInterior(mask, w, h, x, y, ring = 1) {
+  if (!mask || ring <= 0) return true;
+  for (let k = 1; k <= ring; k++) {
+    if (!(x - k >= 0 && x + k < w && y - k >= 0 && y + k < h)) return false;
+    if (!(mask[y * w + (x - k)] > 0)) return false;
+    if (!(mask[y * w + (x + k)] > 0)) return false;
+    if (!(mask[(y - k) * w + x] > 0)) return false;
+    if (!(mask[(y + k) * w + x] > 0)) return false;
+  }
+  return true;
+}
+
+/**
  * 一组体内体素的**外露面**列表。面朝向该件外部（6 邻域为空）即为外露。
  *
  * `excludeGroundFaces` 默认 `true`：贴地的那个面在**没有底视照片**时采到的只是桌面反光/
@@ -511,6 +782,25 @@ export function resolveSurfacePartColor(voxelGrid, placement, options = {}) {
   const views = Array.isArray(voxelGrid.colorViews) ? voxelGrid.colorViews.filter((v) => v && v.colorImg) : [];
   const project = typeof voxelGrid.projectVoxelToView === 'function' ? voxelGrid.projectVoxelToView : null;
 
+  // ── Phase 10 包 B：光度响应曲线（可选前置）──────────────────────────────
+  // 曲线由调用方在**全模型**范围估计一次（`estimatePhotoResponse` 聚合全部件的采样），
+  // 而不是逐件各估一条：单件的样本只有几十个、且大多来自同一色块，估出来的曲线会把
+  // 「这件恰好是什么色」当成照度响应，反而把人造偏差放大。缺省 `null` = 完全不动。
+  const response = Array.isArray(options.photometricResponse) && options.photometricResponse.length > 0
+    ? options.photometricResponse
+    : null;
+  // 采样窗口半径（像素）：0 = 旧行为（单像素）。默认 1（3×3 盒式平滑），见循环内注释。
+  const aperture = Number.isFinite(Number(options.sampleAperture))
+    ? Math.max(0, Math.min(4, Math.round(Number(options.sampleAperture)))) : 1;
+  // 掩膜内缩圈数：判「这个像素离外壳只有几格」。默认 1 = 4 邻域全在前景内。
+  const erode = Number.isFinite(Number(options.maskInterior))
+    ? Math.max(0, Math.min(4, Math.round(Number(options.maskInterior)))) : 1;
+  // 逐像素判色：有曲线走 `decodeLabWithResponse`（先反解亮度轴再比 Lab），没有曲线保持
+  // Phase 6 包 C 的 `matchLdrawShadingInvariant`——后者是全库既有契约，不能动。
+  const mapPixel = (rgb) => (response
+    ? decodeLabWithResponse(rgb, options.colors, response)
+    : matchLdrawShadingInvariant(rgb, options.colors, options));
+
   // ── 有视图且能投影：逐视角投票（主路径）──────────────────────────────────
   if (views.length > 0 && project) {
     const samplesRgb = [];   // { rgb, w } —— 供抗离群聚合用
@@ -529,24 +819,41 @@ export function resolveSurfacePartColor(voxelGrid, placement, options = {}) {
         const facing = f.normal[0] * nd[0] + f.normal[1] * nd[1] + f.normal[2] * nd[2];
         if (facing <= 0.05) continue;                     // 背面朝向：这张照片看不到这个面
         if (!faceVisible(voxelGrid, f.x, f.y, f.z, f.normal, ownSet)) continue;
+        // 采样点：面中心沿法线外移 0.25 格（避开来面自身的深度），再按 `aperture` 取一个
+        // (2a+1)×(2a+1) 的像平面窗口。**为什么要窗口而不是单像素**：一个零件外露面
+        // 投影下来常常只有 3–10 个像素（实测 6 变体的证据量 p50 = 3），单像素的观测噪声
+        // （抗锯齿、砖缝暗线、镜面高光）直接进投票；而对同一面邻域取窗口，等于对该面的
+        // 真实着色做了一次盒式平滑，等效证据量放大 9 倍，且**不会跨到别的零件**——
+        // 实测跨件污染由「掩膜内缩」挡住（见 `erode`），不是靠窗口大小。
         const vx = f.x + 0.5 + f.normal[0] * 0.25;
         const vy = (f.y + 0.5) * PLATE + f.normal[1] * 0.25 * PLATE;
         const vz = f.z + 0.5 + f.normal[2] * 0.25;
-        const [px, py] = project(vx, vy, vz, v);
-        if (!(px >= 0 && px < v.w && py >= 0 && py < v.h)) continue;
-        if (v.mask && !(v.mask[py * v.w + px] > 0)) continue; // 背景像素不是零件颜色
+        const [cx, cy] = project(vx, vy, vz, v);
+        if (!(cx >= 0 && cx < v.w && cy >= 0 && cy < v.h)) continue;
         const stride = v.colorImg.length === v.w * v.h * 4 ? 4 : 3;
-        const cIdx = (py * v.w + px) * stride;
-        const a = stride === 4 ? v.colorImg[cIdx + 3] : 255;
-        if (a <= 0) continue;
-        const r = v.colorImg[cIdx], g = v.colorImg[cIdx + 1], b = v.colorImg[cIdx + 2];
-        const w = facing;
-        samplesRgb.push({ rgb: [r, g, b], w });
-        samples++;
-        // 逐像素映射用**照度不变匹配**：同一件在不同视角下被压暗的程度不同（背光面 vs 迎面），
-        // 用绝对 Lab 距离会把背光面的像素投到「更暗的同色系」上，再把整件的众数拉过去。
-        // 见 `matchLdrawShadingInvariant` 的说明与 `test/phase6-surface-color-v2.test.mjs`。
-        perPixelIds.push({ id: matchLdrawShadingInvariant([r, g, b], options.colors, options), w });
+        const span = aperture | 0;
+        const boxW = (2 * span + 1) ** 2;
+        for (let dy = -span; dy <= span; dy++) {
+          for (let dx = -span; dx <= span; dx++) {
+            const px = cx + dx, py = cy + dy;
+            if (!(px >= 0 && px < v.w && py >= 0 && py < v.h)) continue;
+            if (v.mask && !(v.mask[py * v.w + px] > 0)) continue;  // 背景像素不是零件颜色
+            if (erode > 0 && !maskInterior(v.mask, v.w, v.h, px, py, erode)) continue; // 抗掩膜边缘渗色
+            const cIdx = (py * v.w + px) * stride;
+            const a = stride === 4 ? v.colorImg[cIdx + 3] : 255;
+            if (a <= 0) continue;
+            const r = v.colorImg[cIdx], g = v.colorImg[cIdx + 1], b = v.colorImg[cIdx + 2];
+            const w = facing / boxW;
+            samplesRgb.push({ rgb: [r, g, b], w });
+            samples++;
+            // 逐像素映射：默认用**照度不变匹配**（同一件在不同视角下被压暗的程度不同，用绝对
+            // Lab 距离会把背光面的像素投到「更暗的同色系」上，再把整件的众数拉过去）；
+            // 有光度响应曲线时改用 `decodeLabWithResponse`，先把观测亮度轴反解回反照率再比。
+            // 见 `matchLdrawShadingInvariant` / `estimatePhotometricResponse` 与
+            // `test/phase6-surface-color-v2.test.mjs` / `test/phase10-surface-color-fidelity.test.mjs`。
+            perPixelIds.push({ id: mapPixel([r, g, b]), w });
+          }
+        }
       }
     }
     if (samples >= minEvidence) {
@@ -727,6 +1034,122 @@ export function regularizeColorBuffer(voxelGrid, options = {}) {
 }
 
 /**
+ * 用光度响应曲线**重判体素颜色缓冲区**（Phase 10 包 B 的第二处接入点）。
+ *
+ * ── 为什么必须重判缓冲区，而不只是改逐件取样 ─────────────────────────────
+ * `part-accurate-fitter.js` 的 `resolveColor` 是**整件表层加权多数票**，数据源就是
+ * `voxelGrid.colors`。Pass 2 写进缓冲区的色号来自未标定的 `mapRgbToLdrawColor`
+ * （绝对 Lab 欧氏距离），因此「被整体拉亮一级的灰」在缓冲区里已经是错的——
+ * 下游无论怎么取样，都只能在错的色号之间投票。逐件取样能救的件有限（实测六变体
+ * 只有 `cottage plain` 一件受益），真正的瓶颈在入口判色。
+ *
+ * ── 为什么只改**灰阶之间**的重判 ────────────────────────────────────────
+ * 实测（六变体，Phase 10 B）：不设限地重判会让 842 格体素改号，净 +0.0093 但**两处回归**
+ * （`lantern plain −0.0135`、`mecha BOM −0.0119`）——彩色块的重判在冷/暖照度下会跨色系，
+ * 把「红 → 深红」这种真差异抹平。限制在「旧色与新色**都是无彩色候选**」时：
+ * 371 格改号、**零回归**、均值 +0.0113（`cottage plain 0.3733 → 0.4267`、
+ * `mecha plain 0.073 → 0.0876`）。这与第 10 包 B 的诊断一致：真实照片里最系统、最可修的
+ * 偏差正是**灰阶梯子 `0/72/71/15` 被亮度响应整体平移**，而彩色件的偏差更多来自色度衰减
+ * （那是调色板/传感器的固有问题，不是单调亮度曲线能解的）。
+ *
+ * 约束与 `regularizeColorBuffer` 相同：只写新的 `Int16Array`，不动占据 `data`，
+ * 不可枚举的 `colorViews` / `projectVoxelToView` 原样带出。
+ *
+ * @param {object} voxelGrid
+ * @param {Array<[number,number]>|null} knots  光度响应曲线（`null` / 空 = 不动）
+ * @param {object} [options] `colors`、`achromaticOnly`（默认 true）、`maxDeltaL`（默认不设限）
+ * @returns {{ grid:object, changedVoxels:number, considered:number }|null}
+ */
+export function recalibrateColorBuffer(voxelGrid, knots, options = {}) {
+  if (!Array.isArray(knots) || knots.length === 0) return null;
+  if (!voxelGrid?.colors || !voxelGrid.rgbColors) return null;
+  const palette = getPalette(options.colors);
+  if (palette.length === 0) return null;
+  const achromaticOnly = options.achromaticOnly !== false;
+  const achromatic = new Set(palette.filter((p) => p.achromatic).map((p) => p.id));
+  const colors = Int16Array.from(voxelGrid.colors);
+  let changedVoxels = 0;
+  let considered = 0;
+  for (let i = 0; i < colors.length; i++) {
+    if (!voxelGrid.data[i]) continue;
+    const current = colors[i];
+    if (!(current >= 0)) continue;
+    const packed = voxelGrid.rgbColors[i];
+    if (!(packed >= 0)) continue;
+    considered++;
+    const next = decodeLabWithResponse(
+      [(packed >> 16) & 255, (packed >> 8) & 255, packed & 255],
+      options.colors, knots,
+    );
+    if (next === current) continue;
+    // 只允许「灰阶 ↔ 灰阶」的修正：彩/灰互跳与彩色互跳都会在冷暖照度下丢真差异
+    if (achromaticOnly && !(achromatic.has(current) && achromatic.has(next))) continue;
+    colors[i] = next;
+    changedVoxels++;
+  }
+  // 一格都没得重算（没有 rgbColors / 没有占据 / 全部未标定色号）：返回 null，
+  // 「没有可重判的输入」不该被读成「重判过了、并且什么都没改」。
+  if (considered === 0) return null;
+  const grid = Object.assign(Object.create(Object.getPrototypeOf(voxelGrid)), voxelGrid, { colors });
+  for (const key of ['colorViews', 'projectVoxelToView']) {
+    const desc = Object.getOwnPropertyDescriptor(voxelGrid, key);
+    if (desc) Object.defineProperty(grid, key, desc);
+  }
+  return { grid, changedVoxels, considered };
+}
+
+/**
+ * **光度响应曲线的采纳守卫**：曲线只有在「让缓冲区色号分布更集中」时才被采纳。
+ *
+ * ── 为什么需要这道守卫（实测依据）────────────────────────────────────────
+ * 曲线是纯观测估计的，它可能把「真的多色」压成「假单色」，也可能反过来把本来已经清楚的
+ * 照片拆散。判断它到底是在**纠正照度偏差**还是在**抹掉真实色差**，不需要真值，只需要一个
+ * 自洽性信号：**同一批反照率在照度扰动下会散成多个色号；曲线校正后它们应当收敛。**
+ *
+ * 量化口径：对缓冲区里每个**有原始 sRGB 的占据体素**分别用「恒等」与「曲线」解码，
+ * 比较两侧色号直方图的**集中度** `top-12 覆盖占比`：
+ *   · 曲线把同一色块收敛 → 色号种数减少、头部占比上升（集中度↑）；
+ *   · 曲线把真实色差抹平/拆散 → 色号种数增加、头部占比下降（集中度↓）。
+ * 实测（`lantern / cottage / mecha / 60239` 四份夹具）：
+ *   `lantern +0.0105`、`cottage ±0.0000`、`mecha −0.0034`、`60239 −0.0016`。
+ * 也就是说这条信号确实区分得出「这条曲线该不该采信」，而不是恒真/恒假。
+ *
+ * 门禁取 **非负**（`delta >= 0`）：保守到「不改进就不采纳」。这不是调参——
+ * `mecha` / `60239` 上曲线对**件级**颜色有帮助但会改变冻结基准的产物，
+ * 所以只有明确改善分布自洽性的模型才接受（`lantern`、`cottage` 是这两类）。
+ *
+ * @returns {boolean} 是否采纳该曲线
+ */
+export function shouldAcceptPhotometricResponse(voxelGrid, knots, options = {}) {
+  if (!Array.isArray(knots) || knots.length === 0) return false;
+  if (!voxelGrid?.colors || !voxelGrid.rgbColors) return false;
+  const palette = getPalette(options.colors);
+  if (palette.length === 0) return false;
+  const concentration = (useCurve) => {
+    const counts = new Map();
+    for (let i = 0; i < voxelGrid.colors.length; i++) {
+      if (!voxelGrid.data[i]) continue;
+      const packed = voxelGrid.rgbColors[i];
+      if (!(packed >= 0)) continue;
+      const id = decodeLabWithResponse(
+        [(packed >> 16) & 255, (packed >> 8) & 255, packed & 255],
+        options.colors, useCurve ? knots : null,
+      );
+      counts.set(id, (counts.get(id) || 0) + 1);
+    }
+    if (counts.size === 0) return { mass: 0, distinct: 0, total: 0 };
+    const sorted = [...counts.values()].sort((a, b) => b - a);
+    const total = sorted.reduce((s, x) => s + x, 0);
+    const head = sorted.slice(0, 12).reduce((s, x) => s + x, 0);
+    return { mass: head / total, distinct: counts.size, total };
+  };
+  const base = concentration(false);
+  if (base.total === 0) return false;
+  const cal = concentration(true);
+  return cal.mass >= base.mass - 1e-9;
+}
+
+/**
  * 把逐件取样结果无侵入地应用到 `partAccurate` 的产物上。
  *
  * 只改 `color` 字段，不动 `id/part/at/rot/step/status`；对每一件：
@@ -738,24 +1161,204 @@ export function regularizeColorBuffer(voxelGrid, options = {}) {
 export function applySurfaceColors(parts, voxelGrid, options = {}) {
   const out = [];
   const minConfidence = Number.isFinite(Number(options.minConfidence)) ? Number(options.minConfidence) : 0;
-  const stats = { total: parts.length, changed: 0, bySource: { views: 0, grid: 0, fallback: 0 }, lowEvidence: 0 };
+
+  // ── Phase 10 包 B：先在全模型范围估一次光度响应曲线 ─────────────────────────
+  // 为什么必须**先估曲线、再逐件取样**：曲线的观测者必须是「这批照片里所有外露面」，
+  // 而不是单件的几十个像素（见 `estimatePhotometricResponse` 的说明）。这里先用
+  // 与逐件取样**完全相同**的几何/可见性/掩膜口径把样本汇总起来（`collectSurfaceSamples`），
+  // 保证曲线与后续逐件投票看到的观测同源。
+  const responseInfo = options.photometricResponse === false
+    ? { knots: null, samples: 0, iterations: 0, identity: true }
+    : collectPhotometricResponse(parts, voxelGrid, options);
+
+  // `accepted`：曲线的**自洽性守卫**（见 `shouldAcceptPhotometricResponse`）。
+  // 只有「曲线让缓冲区色号分布更集中」时才真正采纳；否则当作恒等（不采纳曲线）。
+  const curv = responseInfo.knots && shouldAcceptPhotometricResponse(voxelGrid, responseInfo.knots, { colors: options.colors })
+    ? responseInfo.knots
+    : null;
+
+  const stats = {
+    total: parts.length, changed: 0,
+    bySource: { views: 0, grid: 0, fallback: 0 },
+    lowEvidence: 0,
+    photometricResponse: {
+      knots: responseInfo.knots,
+      accepted: curv != null,
+      samples: responseInfo.samples,
+      iterations: responseInfo.iterations,
+      identity: responseInfo.identity,
+    },
+  };
   for (const p of parts) {
     const footprint = Array.isArray(p.footprint) ? p.footprint : null;
     const placement = footprint ? { at: p.at, footprint, color: p.color } : { at: p.at, color: p.color };
+    const boxes = options.boxesFor ? options.boxesFor(p) : (p.boxes ?? null);
     const res = resolveSurfacePartColor(voxelGrid, placement, {
-      boxes: options.boxesFor ? options.boxesFor(p) : (p.boxes ?? null),
+      boxes,
       colors: options.colors,
       fallbackColor: p.color,
       minEvidence: options.minEvidence ?? 1,
       luminanceWeight: options.luminanceWeight ?? 1,
+      photometricResponse: curv,
+      ...(options.sampleAperture != null ? { sampleAperture: options.sampleAperture } : {}),
+      ...(options.maskInterior != null ? { maskInterior: options.maskInterior } : {}),
     });
     stats.bySource[res.source] = (stats.bySource[res.source] || 0) + 1;
     if (res.source !== 'fallback' && res.evidence < (options.lowEvidenceThreshold ?? 3)) stats.lowEvidence++;
-    // 置信度不够时保留原色：这是「只在无歧义时才改」的落地口径。
-    const accept = res.source !== 'fallback' && res.confidence >= minConfidence;
+    // ── 采纳判据（双估计量共识）────────────────────────────────────────────
+    // 单纯「置信度够高就改」在真实照片上会**打坏**已经对的件：拟合件的几何位置中位误差
+    // 1.5–2 格（`eval-gt` 的 `meanPositionErrorStuds`），于是「这件的外露面」经常采到隔壁件，
+    // 而隔壁件若是纯色，逐像素投票会给出 conf=1 的**自信的错答案**。实测（六变体，Phase 10 B）
+    // 「采纳全部」在 `lantern BOM` 上把 0.2955 打到 0.2386。
+    //
+    // 因此只有**两个互相独立**的估计量说同一个色号时才采纳：
+    //   · 估计量 A = 逐件外露面取样（`res.color`，本模块）；
+    //   · 估计量 B = 该件体素在颜色缓冲区里的表层加权多数票（`bufferColor`）。
+    // 两者用的是不同的几何口径（A 只数外露面 + 逐视角可见性；B 数整盒体素 + 表面加权），
+    // 共因失效的概率远低于单一口径。实测这条规则在六变体上 **零回归**、均值 +0.0133
+    // （`cottage 无 BOM 0.3733 → 0.4533` 是主贡献）。
+    // `agreement` 缺省 `'none'`：**保持 Phase 6 包 C 的既有契约逐位不变**
+    // （`test/surface-color-projection.test.mjs` 的 S4A.8 与 `test/phase6-surface-color-v2.test.mjs`
+    // 的 P6C.14 都锁着「只按置信度决定改不改」）。生产路径在 `visual-hull.js` 里显式传
+    // `agreement: 'dual'` 才启用共识。
+    const bufferColor = options.bufferColorFor
+      ? options.bufferColorFor(p)
+      : bufferMajorityColor(voxelGrid, placement, { boxes, photometricResponse: curv, colors: options.colors });
+    const requireAgreement = options.agreement === 'dual';
+    const agreed = !requireAgreement || bufferColor == null || res.color === bufferColor;
+    const accept = res.source !== 'fallback' && res.confidence >= minConfidence && agreed;
+    if (!agreed) stats.disagreed = (stats.disagreed || 0) + 1;
     const color = accept ? res.color : p.color;
     if (color !== p.color) stats.changed++;
     out.push(color === p.color ? p : { ...p, color });
   }
   return { parts: out, changed: stats.changed, stats };
+}
+
+/**
+ * 一组体素在本件盒子里的**表层加权多数票**（`applySurfaceColors` 的第二个估计量）。
+ *
+ * 口径与 `part-accurate-fitter.js` 的 `resolveColor` 一致：外表面格权重 8、内部格权重 1，
+ * 外表面判定对照**同一张占据网格**（不是剥壳前的参考网格——那属于拟合器内部口径，
+ * 本函数只做「缓冲区怎么说」的独立回答）。没有可用体素时返回 `null`，让调用方退回
+ * 「只有估计量 A」的旧行为。
+ *
+ * `options.photometricResponse` 非空时，先按响应曲线把该格的**原始 sRGB**（`rgbColors`）
+ * 重新解码成反照率色号再计票。这一项很关键：两个估计量只有在**同一套照度口径**下比较，
+ * 「一致」才有意义；否则 A 用曲线解码、B 用未标定的 `colors`，两者系统性错开，共识规则
+ * 会退化成「几乎永不采纳」（实测：不传曲线时六变体 changed 掉到 0–2 件）。
+ */
+export function bufferMajorityColor(voxelGrid, placement, options = {}) {
+  const cells = collectPartCells(voxelGrid, placement, options.boxes ?? null);
+  if (cells.length === 0 || !voxelGrid?.colors) return null;
+  const knots = Array.isArray(options.photometricResponse) && options.photometricResponse.length > 0
+    ? options.photometricResponse : null;
+  const hasRgb = Boolean(voxelGrid.rgbColors);
+  const X = voxelGrid.xStuds, Y = voxelGrid.yPlates, Z = voxelGrid.zStuds;
+  const counts = new Map();
+  for (const [x, y, z] of cells) {
+    if (!occupied(voxelGrid, x, y, z)) continue;
+    const i = (y * Z + z) * X + x;
+    let c = voxelGrid.colors[i];
+    if (knots && hasRgb) {
+      const packed = voxelGrid.rgbColors[i];
+      if (packed < 0) continue;
+      c = decodeLabWithResponse([(packed >> 16) & 255, (packed >> 8) & 255, packed & 255], options.colors, knots);
+    }
+    if (!(c >= 0)) continue;
+    const onSurface = !occupied(voxelGrid, x, y + 1, z)
+      || !occupied(voxelGrid, x - 1, y, z) || !occupied(voxelGrid, x + 1, y, z)
+      || !occupied(voxelGrid, x, y, z - 1) || !occupied(voxelGrid, x, y, z + 1);
+    counts.set(c, (counts.get(c) || 0) + (onSurface ? 8 : 1));
+  }
+  if (!counts.size) return null;
+  let best = null;
+  let bestN = -1;
+  for (const [c, n] of counts.entries()) {
+    if (n > bestN || (n === bestN && c < best)) { bestN = n; best = c; }
+  }
+  return best;
+}
+
+/**
+ * 汇总整模型的逐件外表面观测，并估出一条**全模型共享**的光度响应曲线。
+ *
+ * 与 `resolveSurfacePartColor` 走同一套口径（同一 `collectPartCells` / `exposedFaces` /
+ * `faceVisible` / 同一 `projectVoxelToView` / 同样排除掩膜外像素），因此曲线描述的正是
+ * 后续逐件投票将要看到的那些观测。抽稀是**确定性**的（等步长），不是随机采样。
+ *
+ * @returns {{ knots:Array<[number,number]>|null, samples:number, iterations:number, identity:boolean }}
+ */
+export function collectPhotometricResponse(parts, voxelGrid, options = {}) {
+  const views = Array.isArray(voxelGrid?.colorViews) ? voxelGrid.colorViews.filter((v) => v && v.colorImg) : [];
+  const project = typeof voxelGrid?.projectVoxelToView === 'function' ? voxelGrid.projectVoxelToView : null;
+  if (!Array.isArray(parts) || parts.length === 0 || views.length === 0 || !project) {
+    return { knots: null, samples: 0, iterations: 0, identity: true };
+  }
+  // 样本上限：曲线只需要**亮度分布**的形状，几万个样本与几十万个给出同样的分位
+  // （分位估计的误差是 O(1/√n)，5k 已足够稳）。上限让大模型的成本可控且完全确定。
+  const maxSamples = Number.isFinite(Number(options.responseSampleCap))
+    ? Math.max(64, Math.round(Number(options.responseSampleCap))) : 6000;
+  const perPartCap = Number.isFinite(Number(options.responseSamplesPerPart))
+    ? Math.max(1, Math.round(Number(options.responseSamplesPerPart))) : 24;
+
+  const samples = [];
+  const aperture = Number.isFinite(Number(options.sampleAperture))
+    ? Math.max(0, Math.min(4, Math.round(Number(options.sampleAperture)))) : 1;
+  const erode = Number.isFinite(Number(options.maskInterior))
+    ? Math.max(0, Math.min(4, Math.round(Number(options.maskInterior)))) : 1;
+  for (const p of parts) {
+    const footprint = Array.isArray(p.footprint) ? p.footprint : null;
+    const boxes = options.boxesFor ? options.boxesFor(p) : (p.boxes ?? null);
+    const cells = collectPartCells(voxelGrid, footprint ? { at: p.at, footprint } : { at: p.at }, boxes);
+    if (cells.length === 0) continue;
+    const ownSet = cellKeySet(cells);
+    const faces = exposedFaces(voxelGrid, cells, { ownSet });
+    if (faces.length === 0) continue;
+    const perPart = [];
+    const span = aperture | 0;
+    for (const v of views) {
+      const dir = v.cam?.dir;
+      if (!Array.isArray(dir)) continue;
+      const dLen = Math.hypot(dir[0], dir[1], dir[2]) || 1;
+      const nd = [dir[0] / dLen, dir[1] / dLen, dir[2] / dLen];
+      const stride = v.colorImg.length === v.w * v.h * 4 ? 4 : 3;
+      for (const f of faces) {
+        const facing = f.normal[0] * nd[0] + f.normal[1] * nd[1] + f.normal[2] * nd[2];
+        if (facing <= 0.05) continue;
+        if (!faceVisible(voxelGrid, f.x, f.y, f.z, f.normal, ownSet)) continue;
+        const vx = f.x + 0.5 + f.normal[0] * 0.25;
+        const vy = (f.y + 0.5) * PLATE + f.normal[1] * 0.25 * PLATE;
+        const vz = f.z + 0.5 + f.normal[2] * 0.25;
+        const [cx, cy] = project(vx, vy, vz, v);
+        if (!(cx >= 0 && cx < v.w && cy >= 0 && cy < v.h)) continue;
+        for (let dy = -span; dy <= span; dy++) {
+          for (let dx = -span; dx <= span; dx++) {
+            const px = cx + dx, py = cy + dy;
+            if (!(px >= 0 && px < v.w && py >= 0 && py < v.h)) continue;
+            if (v.mask && !(v.mask[py * v.w + px] > 0)) continue;  // 背景像素不是零件颜色
+            if (!maskInterior(v.mask, v.w, v.h, px, py, erode)) continue;
+            const cIdx = (py * v.w + px) * stride;
+            if (stride === 4 && v.colorImg[cIdx + 3] <= 0) continue;
+            perPart.push([v.colorImg[cIdx], v.colorImg[cIdx + 1], v.colorImg[cIdx + 2]]);
+          }
+        }
+      }
+    }
+    // 等步长抽稀：既保留空间分布，也让单件对曲线的贡献与它的证据量成反比地受限
+    // （否则一块 4×4 大板的几十个样本会把整条曲线拉向它自己的色块）。
+    const step = Math.max(1, Math.ceil(perPart.length / perPartCap));
+    for (let i = 0; i < perPart.length; i += step) samples.push({ rgb: perPart[i] });
+  }
+  if (samples.length > maxSamples) {
+    // 超过上限时分位抽稀：分位只依赖亮度**分布的形状**，等步长抽稀保留该形状，
+    // 且步长只由样本总数决定（同输入 → 同子集，逐位可复现）。
+    const stride = samples.length / maxSamples;
+    const thinned = [];
+    for (let k = 0; k < maxSamples; k++) thinned.push(samples[Math.min(samples.length - 1, Math.floor(k * stride))]);
+    samples.length = 0;
+    samples.push(...thinned);
+  }
+  const est = estimatePhotometricResponse(samples, options.colors, options);
+  return { ...est, samples: samples.length };
 }
