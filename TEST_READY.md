@@ -1,6 +1,14 @@
 # BrickKit P0–P3 Optimization & Verification Readiness (`TEST_READY`)
 
-**Status（本轮唯一数字真源，2026-12-09）:** 继 Phase 5–7 收口、3D 展示阶段动画（`134e6992..ea198175`）与收口止损双包（`c8cd449e`/`f5250662`/`5193a7d`）合入后，本轮完成 **Phase 8 双包 + 联合协同调谐（`65e358fd` P8-A + `fe0ed492` P8-B + `44c6beb7` 协同集成）** 并跑通全量验证：
+**Status（本轮唯一数字真源，2026-12-09）:** 继 Phase 5–8 与收口止损合入后，本轮完成 **Phase 9 双包 + 集成修复（`b2c1f59c` P9-A + `db234043` P9-B + `b492f1aa` 先验/接地/预算对齐）** 并跑通全量验证：
+- **Phase 9（真实照片 Visual Hull 保真度 + 能力驱动 SNOT 通道，`b2c1f59c` / `db234043` / `b492f1aa`）**：
+  - **P9-A（真实照片 Visual Hull 保真度，`b2c1f59c`）**：在 `src/core/visual-hull.js`、`src/core/convert/vh-diagnose.js` 与 `src/core/convert/vh-scale-policy.js` 落地 `carveFidelity: 'sharp'` 锐利视觉壳雕刻（含纯斜视近距针孔透视修正、多视角对称性联合校核 `auditBuiltSilhouettes` 与 `chooseSharperVisualHull` 候选门禁，无硬编码套装分支）。新增 `test/phase9-visual-hull-fidelity.test.mjs`（10/10 PASS）。**真实照片无 BOM `--part-accurate` 实测大幅跃升**：
+    - `lantern`：3D Voxel IoU **`0.1905 → 0.6148`**（体素填充率 `64.06% → 18.56%`，逼近 GT `15.44%`），Part-only **`0.3511 → 0.3784`**、Part+Color `0.2672 → 0.2703`、Connection **`0.0109 → 0.0300`（2.75×）**、PosAcc `3.41% → 5.68%`、`diff 0.8871`（门禁全过）。
+    - `cottage`：3D Voxel IoU **`0.4682 → 0.6182`**（填充率 `100% → 68.97%`，屋顶斜坡识别 `0 → 40` 对齐 GT `39`），Part-only **`0.4371 → 0.5333`**、Part+Color **`0.2517 → 0.3733`**、Connection `0.1095 → 0.1242`、`diff 0.9721`（门禁全过）。
+    - `mecha`：3D Voxel IoU `0.7177 → 0.7266`，Part-only **`0.2721 → 0.3066`**、Part+Color `0.0544 → 0.0730`、Connection `0.0103 → 0.0141`、`diff 0.8777`（门禁全过）。
+  - **P9-B（能力驱动 SNOT 通道，`db234043`）**：重写 `src/core/convert/parts/snot-channel.js`（+1,572 行），以目录元数据（`sideStuds`/`sideFaces`/`kind`）动态发现核心件（`discoverSnotCores`，覆盖 `30414`/`4070`/`99206`/`99780`/`99781`/`36840` 等）与侧甲件（`discoverSnotCladdings`，覆盖板/光面瓦/圆件/楔形/斜坡/跳板/夹板），新增三条带原子回滚与严格 BOM 零超用校验的通道（`2a` 裸露侧凸点直接挂甲、`2b` 1 格薄皮换核心+侧甲、`2c` 原地重定向）。显式开启 `snotMaxSideCladdings: 8` 时 `mecha BOM` 产出 2 件真实 `up !== '+y'` 侧甲（`Part-only 0.9643 → 0.9765`，0 error / 0 结构警告）；新增 `test/phase9-snot-channel.test.mjs`（14/14 PASS）。**如实缺口**：`src/core/convert/scaffold-plan.js` 生成脚本尚未透传 `mount` 属性（按裸 `at` 重放侧装件会报面接触穿模），因此 `2a`/`2b`/`2c` 默认预算保持 `0`（显式参数开启），留作 Phase 10 首要工作项。
+  - **Phase 9 集成对齐修复（`b492f1aa`）**：修复锐利壳上线后暴露的 4 项真实边界——① `part-accurate-fitter.js` 显式非连接件 `observations.surfaces`（如 `round`/`plate`）且无 `snotHints` 时抑制低填充率盲猜注入机翼/夹板家族；② `trimPlainToCap` 补齐接地守卫（`minY <= 0`）与 `gravity-topple` 不劣化守卫；③ `snot-channel.js` 在 `perIntentAudit` + `snotHints` 下按意图数适度扩充默认尝试预算（上限 48，每簇 ≥12）；④ `vh-scale-policy.js`/`vh-diagnose.js` 对称重试在显式 `hasPriors` 时传 `allowPriorAsymmetry: true`，防止调用方非对称空腔/侧装误触发对称性否决退回粗壳。
+  - **全量回归实测（`main@b492f1aa`，2026-12-09）**：单条命令 `npm run test:all`（20m23s）全绿 exit 0——`npm test` **2,348 / 2,348 PASS（11 suites，0 fail / 0 skip / 0 cancelled，1,083.9s）** + `npm run test:e2e` **142 / 142 PASS（137.5s）**，合计 **2,490 / 2,490 PASS**；`--check-fixture` 严格模式 exit 0（4/4 全复算匹配）、三份冻结基准 `--only hash` 全 `bench-passed`、`eval-holdout.mjs` exit 4（0 字节 ledger）、规范三副本 3/3 PASS；`phase9-pkg-a/b` worktree 已清理。
 - **Phase 8（几何特征检测 + 课程相位重同步 + 拓扑感知铺砌，`65e358fd` / `fe0ed492` / `44c6beb7`）**：
   - **P8-A（几何与课程相位，`65e358fd`）**：`surface-classifier.js` 修复 `detectRoundColumnCells` 全高否决 Bug（按连续窄截面子段提取，灯笼独立细柱 `0 → 5` 根且立方体恒为 `0`），新增斜坡向下传播（`slopeRuns`，cottage 屋顶斜坡格 `32 → 96`）与对称双坡汇聚屋脊检测（`ridges`）；`course-phase.js` 新增中间过渡薄板/屋檐相位重同步（cottage 精确切出 `y=19/1`，屋顶恢复 `20/3, 23/3, 26/3` 对齐，且仅在紧接整砖课程或带连续屋坡时重置相位）；`hollow-shell.js` 保护细柱端头与平台壳面连通。新增 `test/phase8-geometry-and-phase.test.mjs`（8/8 PASS）。
   - **P8-B + 协同集成（拓扑感知铺砌与屋脊接通，`fe0ed492` / `44c6beb7`）**：修复 `part-catalog-index.js` 无精选目录时 `fitPartsAccurate` 回落空模型的边界 bug；在 `part-accurate-fitter.js` 落地 `refineCourses`（塔架证据 + 薄臂否决）、`detectIsolatedColumns`（柱位垂直连续对齐与跨柱惩罚）、BOM 窄格预留、`aggregateCourseSurface`（课程级表面聚合）及 `surface.ridges` 屋脊带评分接通。新增 `test/phase8-connection-topology.test.mjs`（21/21 PASS）。
@@ -31,7 +39,7 @@
   - 四模型无 BOM `--part-accurate`：`cottage`（74 件，`0.4371 / 0.2517 / 0.1095`）全过 3 项 Part F1 门禁；`lantern`（174 件，`0.3511 / 0.2672 / 0.0109`，加通用 `observations v2` 离线 A/B 升至 `0.4580` 跨过 `0.3908` 门限）；`mecha`（60 件，`0.2585 / 0.0408 / 0.0103`，加先验 `0.2857`）；`60239`（`16×11×14` `synthetic-control` 91 件，`0.0659 / 0.0330 / 0`，B2 上界 `0.600 / 0.143 / 0.389`，保留 `syntheticControlSamples` 与 `pendingRealPhotoEvidence`）；四模型均值 Part-only `0.2782`、Graph `0.0327`、`validatePassRate: 1.0`。
   - **BOM 守恒率（严格逐件零超用 `deficits: {}`，`spanOk: true`）**：三模型全线保持 ≥ 93%：`lantern` **`100.0%`（88/88）**、`cottage` **`93.51%`（72/77，P7-A 提升 +2.60%）**、`mecha` **`93.10%`（81/87）**。
 
-**Verification Date:** 2026-12-08（Node 22.22.2 / npm 10.9.7 / Windows）
+**Verification Date:** 2026-12-09（Node 22.22.2 / npm 10.9.7 / Windows）
 
 > **历史基线对照说明**：
 > - 2026-11-30（上一交付快照，`docs/交付状态.md`）：`npm test` 1,835/1,835 + E2E 140/140。
