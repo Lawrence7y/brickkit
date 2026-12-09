@@ -1,6 +1,10 @@
 # BrickKit P0–P3 Optimization & Verification Readiness (`TEST_READY`)
 
-**Status（本轮唯一数字真源，2026-12-09）:** 继 Phase 5–8 与收口止损合入后，本轮完成 **Phase 9 双包 + 集成修复（`b2c1f59c` P9-A + `db234043` P9-B + `b492f1aa` 先验/接地/预算对齐）** 并跑通全量验证：
+**Status（本轮唯一数字真源，2026-12-10）:** 继 Phase 5–9 与收口止损合入后，本轮完成 **Phase 10 双包（`a00ea6a6` P10-A + `76bea46d` P10-B）** 并跑通全量验证：
+- **Phase 10（脚手架 SNOT 挂接重放 + 光度响应曲线与双估计量表面颜色共识，`a00ea6a6` / `76bea46d`）**：
+  - **P10-A（脚手架 SNOT 挂接重放与 2a 默认激活，`a00ea6a6`）**：① 修复 `part-accurate-fitter.js` 中 `normalizeIdsAndSteps` 对 `mount`/`snap.on` 的同步重映射、修剪阶段保护被引用父件、以及零件替换后 `snap.stud` 索引同步；② 修复 `snot-channel.js` 回放/回滚保留挂接元数据、已占用侧凸点检查、SNOT 层级编码与低于地面拦截；③ 修复 `scaffold-plan.js` 仅在存在侧装/依赖引用时发射必要 `id`/`mount`/`snap`/非派生 `rootAt` 并按父先子后拓扑排序，纯朝上模型输出逐字不变；④ 无 BOM 拟合默认开启 1 件 `2a` 侧凸点挂甲（`lantern plain` SNOT `2 → 3`、Part-only **`0.3784 → 0.3919`**、Conn `0.0300 → 0.0303`，其余 5 格与 GT-Voxel 6 格零退化；BOM `2a`/`2b`/`2c` 经实测保持显式开启）。新增 `test/phase10-scaffold-snot-replay.test.mjs`（10 项，含 10 份脚手架 `.mjs` round-trip 与 `recompute` 实体盒不变式校验）。
+  - **P10-B（光度响应曲线 + 双估计量颜色共识，`76bea46d`）**：在 `src/core/convert/parts/surface-color.js` 与 `src/core/visual-hull.js` 落地单调分段线性光度响应曲线（`estimatePhotometricResponse`，纯观测/无真值/确定性 2 轮收敛，仅限灰阶↔灰阶重判缓冲区）与分布集中度采纳守卫（`shouldAcceptPhotometricResponse`，守住 `60239` 冻结基准 `reachColor 7 / partColorMax 0.143`），将 `applySurfaceColors` 升级为「外露面取样 + 体素缓冲区表层多数票」双估计量共识并新增掩膜内缩（`maskInterior`）与采样窗（`sampleAperture`）。显式开启 `surfaceColor` 时 **`cottage` 无 BOM `Part+Color` `0.3733 → 0.4533（+0.0800）`**，其余 5 变体与 Part-only / Connection / 6 项结构码零退化；新增 `test/phase10-surface-color-fidelity.test.mjs`（19 项）。**如实缺口**：`mecha` 与 `60239` 因守卫拒绝亮度响应曲线而暂未改善，彩色件色度衰减（如红 `4 → 320`）需后续独立做色度补偿。
+  - **全量回归实测（`main@76bea46d`，2026-12-10）**：单条命令 `npm run test:all`（22m26s）全绿 exit 0——`npm test` **2,377 / 2,377 PASS（11 suites，0 fail / 0 skip / 0 cancelled，1,204.1s）** + `npm run test:e2e` **142 / 142 PASS（139.5s）**，合计 **2,519 / 2,519 PASS**；`--check-fixture` 严格模式 exit 0（4/4 全复算匹配）、三份冻结基准 `--only hash` 全 `bench-passed`、`eval-holdout.mjs` exit 4（0 字节 ledger）、规范三副本 3/3 PASS；`phase10-pkg-a/b` worktree 与分支已清理。
 - **Phase 9（真实照片 Visual Hull 保真度 + 能力驱动 SNOT 通道，`b2c1f59c` / `db234043` / `b492f1aa`）**：
   - **P9-A（真实照片 Visual Hull 保真度，`b2c1f59c`）**：在 `src/core/visual-hull.js`、`src/core/convert/vh-diagnose.js` 与 `src/core/convert/vh-scale-policy.js` 落地 `carveFidelity: 'sharp'` 锐利视觉壳雕刻（含纯斜视近距针孔透视修正、多视角对称性联合校核 `auditBuiltSilhouettes` 与 `chooseSharperVisualHull` 候选门禁，无硬编码套装分支）。新增 `test/phase9-visual-hull-fidelity.test.mjs`（10/10 PASS）。**真实照片无 BOM `--part-accurate` 实测大幅跃升**：
     - `lantern`：3D Voxel IoU **`0.1905 → 0.6148`**（体素填充率 `64.06% → 18.56%`，逼近 GT `15.44%`），Part-only **`0.3511 → 0.3784`**、Part+Color `0.2672 → 0.2703`、Connection **`0.0109 → 0.0300`（2.75×）**、PosAcc `3.41% → 5.68%`、`diff 0.8871`（门禁全过）。
@@ -39,7 +43,7 @@
   - 四模型无 BOM `--part-accurate`：`cottage`（74 件，`0.4371 / 0.2517 / 0.1095`）全过 3 项 Part F1 门禁；`lantern`（174 件，`0.3511 / 0.2672 / 0.0109`，加通用 `observations v2` 离线 A/B 升至 `0.4580` 跨过 `0.3908` 门限）；`mecha`（60 件，`0.2585 / 0.0408 / 0.0103`，加先验 `0.2857`）；`60239`（`16×11×14` `synthetic-control` 91 件，`0.0659 / 0.0330 / 0`，B2 上界 `0.600 / 0.143 / 0.389`，保留 `syntheticControlSamples` 与 `pendingRealPhotoEvidence`）；四模型均值 Part-only `0.2782`、Graph `0.0327`、`validatePassRate: 1.0`。
   - **BOM 守恒率（严格逐件零超用 `deficits: {}`，`spanOk: true`）**：三模型全线保持 ≥ 93%：`lantern` **`100.0%`（88/88）**、`cottage` **`93.51%`（72/77，P7-A 提升 +2.60%）**、`mecha` **`93.10%`（81/87）**。
 
-**Verification Date:** 2026-12-09（Node 22.22.2 / npm 10.9.7 / Windows）
+**Verification Date:** 2026-12-10（Node 22.22.2 / npm 10.9.7 / Windows）
 
 > **历史基线对照说明**：
 > - 2026-11-30（上一交付快照，`docs/交付状态.md`）：`npm test` 1,835/1,835 + E2E 140/140。
