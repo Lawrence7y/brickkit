@@ -3338,8 +3338,21 @@ function fitOnce(voxelGrid, opts, cfg, shared) {
             const c = grid.colors ? grid.colors[(y * Z + z) * X + x] : -1;
             return c >= 0 ? c : defaultColor;
           },
-          maxIntents: tryIntents,
+          // **BOM 模式关闭通路 1**：通路 1 会新放核心砖 + 侧装甲，而 BOM 的语义是
+          // 「这些件确实在模型里」——用库存里的板去搭一块真值里没有的核心砖，
+          // 等于凭空改写 BOM。实测真实照片 mecha BOM：多出的 `3068b` 让 Part+Color
+          // 从 0.261 掉到 0.2588。BOM 下不做通路 1；需要时显式传 `snotMaxIntents`。
+          maxIntents: (bomInitial && !Number.isFinite(Number(localOpts.snotMaxIntents)) && snotHints.length === 0) ? 0 : tryIntents,
           maxLayers: tryLayers,
+          // Phase 9 包 B 的三条新通路（2a 裸露侧凸点挂甲 / 2b 薄皮替换 / 2c 重定向）
+          // **默认 0（关闭）**，必须由调用方显式给预算。原因：
+          //   · 收益只体现在体素覆盖上，而评测以零件身份 / 位置 / 连接图为准；
+          //   · 侧装件按 `at` 重放时与相邻件面接触会被判穿模（生成脚本不透传 `mount`）。
+          // 能力本身经 `test/phase9-snot-channel.test.mjs` 的合成用例逐条验证。
+          ...(Number.isFinite(Number(localOpts.snotCoreCandidateCap)) ? { coreCandidateCap: Number(localOpts.snotCoreCandidateCap) } : {}),
+          ...(Number.isFinite(Number(localOpts.snotMaxSideCladdings)) ? { maxSideCladdings: Number(localOpts.snotMaxSideCladdings) } : {}),
+          ...(Number.isFinite(Number(localOpts.snotMaxSkinSwaps)) ? { maxSkinSwaps: Number(localOpts.snotMaxSkinSwaps) } : {}),
+          ...(Number.isFinite(Number(localOpts.snotMaxReorients)) ? { maxReorients: Number(localOpts.snotMaxReorients) } : {}),
           ...(snotHints.length ? { snotHints, perIntentAudit: true } : {}),
         });
         snotStats = { ...channel.stats, ...(snotHints.length ? { hintedIntents: snotHints.length } : {}) };
