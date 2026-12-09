@@ -42,7 +42,7 @@
  */
 
 import { createBuilder } from '../../builder.js';
-import { validate, partBoxes, partConnectors } from '../../core.js';
+import { validate, partBoxes, partConnectors, connectorPairMatches, PLATE } from '../../core.js';
 import { detectGridSymmetry, symmetryAxes } from './symmetry-tiler.js';
 
 /**
@@ -532,17 +532,15 @@ function freeSideStuds(parts, cat) {
   // 受体空间索引：把「这颗凸点被扣住了吗」从「每颗凸点 × 全模型每个底孔」降到
   // 「每颗凸点查一个哈希桶」。没有这层索引时，外露凸点扫描是
   // O(凸点数 × 件数 × 底孔数)，80 件级的模型单次扫描就要上百万次比较。
-  // 桶键 = 量化位置 + **凸点应朝的方向**（底孔朝向必然与承接它的凸点相反，
-  // 所以「底孔 r.dir」等价于「凸点 = -r.dir」）。量化步长与 `connectorPairMatches`
-  // 的容差（±0.08 / ±0.20 格）同量级，命中后再用原精度逐条复核。
+  // 桶键 = 量化位置 + 连接方向。凸点和底孔用同一个 dir 表示扣合轴，
+  // 邻桶命中后再由 connectorPairMatches 按原精度复核。
   const quant = (x, y, z) => `${Math.round(x * 2) / 2},${Math.round(y * 2) / 2},${Math.round(z * 2) / 2}`;
   const NEIGHBOR_OFFSETS = [[0, 0, 0], [0.5, 0, 0], [-0.5, 0, 0], [0, 0, 0.5], [0, 0, -0.5], [0, 0.25, 0], [0, -0.25, 0]];
   const receptorIndex = new Map();
   for (const [oid, oConn] of connById) {
     for (const r of oConn.receptors) {
-      const wantDir = `${-r.dir[0]},${-r.dir[1]},${-r.dir[2]}`;
       for (const [dx, dy, dz] of NEIGHBOR_OFFSETS) {
-        const key = `${quant(r.pos[0] + dx, r.pos[1] + dy, r.pos[2] + dz)}|${wantDir}`;
+        const key = `${quant(r.pos[0] + dx, r.pos[1] + dy, r.pos[2] + dz)}|${r.dir}`;
         if (!receptorIndex.has(key)) receptorIndex.set(key, new Set());
         receptorIndex.get(key).add(oid);
       }
@@ -561,27 +559,24 @@ function freeSideStuds(parts, cat) {
       .filter((x) => PLAIN_SIDE_STUD_KINDS.has(x.s.kind) && SIDE_DIRS.includes(x.s.dir));
     if (sides.length === 0) continue;
     for (const { s, i } of sides) {
-      const wantDir = `${s.dir[0]},${s.dir[1]},${s.dir[2]}`;
       let engaged = false;
       for (const [dx, dy, dz] of NEIGHBOR_OFFSETS) {
-        const bucket = receptorIndex.get(`${quant(s.pos[0] + dx, s.pos[1] + dy, s.pos[2] + dz)}|${wantDir}`);
+        const bucket = receptorIndex.get(`${quant(s.pos[0] + dx, s.pos[1] + dy, s.pos[2] + dz)}|${s.dir}`);
         if (!bucket) continue;
         for (const oid of bucket) {
           if (oid === p.id) continue;
           const oConn = connById.get(oid);
           if (!oConn) continue;
           for (const r of oConn.receptors) {
-            if (Math.abs(r.pos[0] - s.pos[0]) <= 0.08
-              && Math.abs(r.pos[1] - s.pos[1]) <= 0.20
-              && Math.abs(r.pos[2] - s.pos[2]) <= 0.08
-              && r.dir[0] === -s.dir[0] && r.dir[2] === -s.dir[2]) { engaged = true; break; }
+            if (connectorPairMatches(s, r)) { engaged = true; break; }
           }
           if (engaged) break;
         }
         if (engaged) break;
       }
       if (engaged) continue;
-      out.push({ partId: p.id, part: p.part, index: i, dir: s.dir, pos: s.pos });
+      out.push({ partId: p.id, index: i, dir: s.dir, pos: s.pos,
+        layer: s.kind === 'top' && p.up === s.dir ? (p.snot ?? 0) + 1 : 0 });
     }
   }
   return out;
@@ -601,8 +596,9 @@ function freeSideStuds(parts, cat) {
  * @param {boolean} [ctx.allowSnot=true]     关闭时直接原样返回（并把 enabled 记成 false）
  * @param {number} [ctx.maxIntents=6]        通路 1 最多尝试多少条侧装意图
  * @param {number} [ctx.maxLayers=2]         每条意图最多向外叠几层（snot 0..maxLayers-1）
- * @param {number} [ctx.maxSkinSwaps=4]      通路 2b 最多做几次薄皮交换
- * @param {number} [ctx.maxSideCladdings=8]  通路 2a 最多挂多少件外露侧凸点侧甲
+ * @param {number} [ctx.maxSkinSwaps=0]      通路 2b 最多做几次薄皮交换
+ * @param {number} [ctx.maxSideCladdings=0]  通路 2a 最多挂多少件外露侧凸点侧甲
+ * @param {number} [ctx.maxReorients=0]      通路 2c 最多重定向多少件薄件
  * @param {number} [ctx.minSkinRun=3]        通路 2b 要求薄皮竖直连续片数
  * @param {number} [ctx.maxAttempts]         核心砖落位尝试总预算（防穷举拖死大模型）
  * @param {number} [ctx.baseStep]            新件的装配步（缺省 = 已有最大步 + 1，避免 step-order 倒挂）
@@ -640,14 +636,7 @@ export function solveSnotChannel(grid, ctx = {}) {
   const colorAt = typeof ctx.colorAt === 'function' ? ctx.colorAt : () => defaultColor;
   const maxIntents = Number.isFinite(Number(ctx.maxIntents)) ? Math.max(0, Math.round(Number(ctx.maxIntents))) : 6;
   const maxLayers = Number.isFinite(Number(ctx.maxLayers)) ? Math.max(1, Math.round(Number(ctx.maxLayers))) : 2;
-  // 通路 2a / 2b 默认**关闭**（0），必须由调用方显式给预算才会启用。
-  //
-  // 理由：这两条通路会「改写已落位件」（2b 摘薄皮、2a 在已铺满的外沿再挂装甲），
-  // 而它们的收益只体现在体素覆盖上——评测口径（零件身份 / 位置 / 连接图）看不到覆盖，
-  // 反而会因为件数与朝向变化而扣分。实测真实照片 lantern 开 2a 后
-  // Connection F1 从 0.0109 掉到 0.0055（真值图的边是固定的，新增的边都连在新增件之间）。
-  // 它们作为**能力**保留并经 `test/phase9-snot-channel.test.mjs` 的合成用例逐条验证，
-  // 但默认不进拟合管线，以免「能力存在」变成「默认退化」。
+  // 拟合器按库存模式选择预算。直接调用时，2a / 2b / 2c 需要显式预算。
   const maxSkinSwaps = Number.isFinite(Number(ctx.maxSkinSwaps)) ? Math.max(0, Math.round(Number(ctx.maxSkinSwaps))) : 0;
   const maxSideCladdings = Number.isFinite(Number(ctx.maxSideCladdings)) ? Math.max(0, Math.round(Number(ctx.maxSideCladdings))) : 0;
   const minSkinRun = Number.isFinite(Number(ctx.minSkinRun)) ? Math.max(2, Math.round(Number(ctx.minSkinRun))) : 3;
@@ -665,23 +654,32 @@ export function solveSnotChannel(grid, ctx = {}) {
 
   // ── ① 把既有零件重放进 builder（显式整数 at：这些坐标是铺砌/侧装已经算好的，不是手算）──
   let b;
+  const replayPart = (p) => {
+    const res = b.tryAdd(p.part, p.color, {
+      ...p,
+      allowFloat: p.allowFloat || !p.at.every(Number.isInteger),
+      step: Number.isInteger(p.step) ? p.step : 1,
+      status: p.status ?? partStatus,
+    });
+    if (res.ok) {
+      if (p.snap) {
+        res.part.snap = { ...p.snap };
+        delete res.part.rootAt;
+      }
+      if (p.rootAt) res.part.rootAt = [...p.rootAt];
+    }
+    return res;
+  };
+  const restoreParts = (parts) => {
+    for (const p of parts) {
+      const res = replayPart(p);
+      if (!res.ok) throw new Error(res.message);
+    }
+  };
   try {
     b = createBuilder({ catalog: cat, meta: { name: 'snot-channel' } });
     for (const p of baseParts) {
-      // 侧装件（`up !== '+y'` / 带 `snot` / 小数 at）必须原样保住朝向与层级，并放行浮点坐标——
-      // 否则重放阶段会把它们按「朝上整数格」重加一遍，既有 SNOT 结构在通道里就消失了。
-      const offGrid = (p.up && p.up !== '+y') || (p.snot !== undefined && p.snot !== 0)
-        || !p.at.every(Number.isInteger);
-      const res = b.tryAdd(p.part, p.color, {
-        at: [...p.at],
-        ...(p.rot !== undefined ? { rot: p.rot } : {}),
-        ...(p.up !== undefined ? { up: p.up } : {}),
-        ...(p.snot !== undefined ? { snot: p.snot } : {}),
-        ...(offGrid ? { allowFloat: true } : {}),
-        step: Number.isInteger(p.step) ? p.step : 1,
-        id: p.id,
-        status: partStatus,
-      });
+      const res = replayPart(p);
       if (!res.ok) {
         stats.reasons.push(`replay-failed:${p.id}:${res.error}`);
         return { parts: baseParts, added: [], stats };
@@ -830,31 +828,10 @@ export function solveSnotChannel(grid, ctx = {}) {
   });
 
   /** 事务快照：整笔意图失败时把模型恢复到「意图开始前」的 id / 坐标 / 朝向 / 层级。 */
-  const snapshotModel = () => b.model().parts.map((p) => ({
-    id: p.id, part: p.part, color: p.color, at: [...p.at],
-    ...(p.rot !== undefined ? { rot: p.rot } : {}),
-    ...(p.up !== undefined ? { up: p.up } : {}),
-    ...(p.snot !== undefined ? { snot: p.snot } : {}),
-    ...(p.mount !== undefined ? { mount: p.mount } : {}),
-    ...(p.allowFloat ? { allowFloat: true } : {}),
-    step: Number.isInteger(p.step) ? p.step : 1,
-  }));
+  const snapshotModel = () => b.model().parts;
   const restoreModel = (snap) => {
-    for (const id of b.model().parts.map((p) => p.id)) { try { b.remove(id); } catch {} }
-    for (const p of snap) {
-      const offGrid = (p.up && p.up !== '+y') || p.snot || !p.at.every(Number.isInteger);
-      b.tryAdd(p.part, p.color, {
-        at: [...p.at],
-        ...(p.rot !== undefined ? { rot: p.rot } : {}),
-        ...(p.up !== undefined ? { up: p.up } : {}),
-        ...(p.snot !== undefined ? { snot: p.snot } : {}),
-        ...(p.mount !== undefined ? { mount: p.mount } : {}),
-        ...(offGrid ? { allowFloat: true } : {}),
-        step: p.step,
-        id: p.id,
-        status: partStatus,
-      });
-    }
+    for (const p of b.model().parts) b.remove(p.id);
+    restoreParts(snap);
   };
 
   /** 悬挑格的表面颜色证据（见 `exteriorSkinColorAt`）。 */
@@ -1178,23 +1155,6 @@ export function solveSnotChannel(grid, ctx = {}) {
     const remainingCovered = () => buildCoveredMask(grid, b.model().parts, cat);
     let cov = remainingCovered();
 
-    /** 把一批已移除的件原样放回（用于子路径 2a′ 的原子回滚）。 */
-    const restoreRemoved = (removedList) => {
-      for (const rp of removedList) {
-        const offGrid = (rp.up && rp.up !== '+y') || rp.snot || !rp.at.every(Number.isInteger);
-        b.tryAdd(rp.part, rp.color, {
-          at: [...rp.at],
-          ...(rp.rot !== undefined ? { rot: rp.rot } : {}),
-          ...(rp.up !== undefined ? { up: rp.up } : {}),
-          ...(rp.snot !== undefined ? { snot: rp.snot } : {}),
-          ...(rp.mount !== undefined ? { mount: rp.mount } : {}),
-          ...(offGrid ? { allowFloat: true } : {}),
-          step: Number.isInteger(rp.step) ? rp.step : baseStep,
-          id: rp.id,
-          status: partStatus,
-        });
-      }
-    };
     /**
      * 某一格是否**只被朝上薄皮**占着（≥1 件，且每件都是 `up` 缺省/`+y`、无 `snot`、件高 ≤ 1 片）。
      * 这是子路径 2a′ 的准入条件：被侧装甲或厚件覆盖的格不该被替换。
@@ -1222,13 +1182,14 @@ export function solveSnotChannel(grid, ctx = {}) {
      *   · 该件的**全部实体格**都落在新侧甲 `cladCells` 之内（新侧甲完全罩住它）；
      *   · 该件至少覆盖一格「网格里有料」的格（它确实在充当外表面）。
      * 移除后由调用方整机 `validate` 复核（零 error / 单连通 / 结构审计不倒退），
-     * 任何一项不达标就 `restoreRemoved` 整笔撤回。
+     * 任何一项不达标就恢复被移除的件。
      * @returns {Array<object>} 已移除零件的原样快照（含 id / at / rot / up / snot / step）
      */
     const redundantThinSkin = (partList, catRef, cladCells, materialCells, cladId) => {
       const removed = [];
+      const parentIds = new Set(partList.flatMap((p) => [p.mount, p.snap?.on]));
       for (const p of partList) {
-        if (p.id === cladId) continue;
+        if (p.id === cladId || parentIds.has(p.id)) continue;
         const def = defOf(catRef, p.part);
         if (!def) continue;
         if (p.up && p.up !== '+y') continue;
@@ -1243,15 +1204,7 @@ export function solveSnotChannel(grid, ctx = {}) {
           if (materialCells.has(k)) touchesMaterial = true;
         }
         if (!inside || !touchesMaterial) continue;
-        const clone = {
-          id: p.id, part: p.part, color: p.color, at: [...p.at],
-          ...(p.rot !== undefined ? { rot: p.rot } : {}),
-          ...(p.up !== undefined ? { up: p.up } : {}),
-          ...(p.snot !== undefined ? { snot: p.snot } : {}),
-          ...(p.mount !== undefined ? { mount: p.mount } : {}),
-          step: Number.isInteger(p.step) ? p.step : baseStep,
-        };
-        try { b.remove(p.id); removed.push(clone); } catch { /* 已被移除 */ }
+        removed.push(b.remove(p.id));
       }
       return removed;
     };
@@ -1343,6 +1296,16 @@ export function solveSnotChannel(grid, ctx = {}) {
               step: baseStep + 2, id: nextSnotId(), status: partStatus,
             });
             if (!res.ok) continue;
+            // Encode the already solved pose using the same layer offset as attachSnotCladding.
+            if (stub.layer) {
+              res.part.snot = stub.layer;
+              const axis = dx ? 0 : 2;
+              res.part.at[axis] = Number((res.part.at[axis] - (dx || dz) * stub.layer * PLATE).toFixed(6));
+            }
+            if (!allPartsGrounded([res.part])) {
+              b.remove(res.part.id);
+              continue;
+            }
             // 增益用**增量**口径算：只遍历新件自己的实体格，而不是每次重建整幅掩膜。
             // 整幅重建是 O(体积 × 件数)，在几十件的模型上重复几十次就是秒级开销。
             const nextCells = cellsOf(res.part, cat);
@@ -1400,7 +1363,7 @@ export function solveSnotChannel(grid, ctx = {}) {
             }
             if (best) break;
             try { b.remove(res.part.id); } catch {}
-            restoreRemoved(coveredRemovals);
+            restoreParts(coveredRemovals);
           }
           if (best) break;
         }
@@ -1529,7 +1492,9 @@ export function solveSnotChannel(grid, ctx = {}) {
         const color = (byId.get([...innerIds][0]) || byId.get([...outerIds][0])).color;
         const innerCell = { x: cells[0].x - dx, y: cells[0].y, z: cells[0].z - dz };
         const snapshot = snapshotModel();
-        for (const id of [...outerIds, ...innerIds]) { try { b.remove(id); } catch {} }
+        const removedIds = new Set([...outerIds, ...innerIds]);
+        if (snapshot.some((p) => !removedIds.has(p.id) && (removedIds.has(p.mount) || removedIds.has(p.snap?.on)))) continue;
+        for (const id of removedIds) b.remove(id);
         let core = null;
         for (const corePart of coreCandidates) {
           if (bom && (bom.get(corePart) || 0) <= 0) continue;
@@ -1584,7 +1549,7 @@ export function solveSnotChannel(grid, ctx = {}) {
         swaps++;
         progressed = true;
         stats.skinSwaps++;
-        addedIds.push(...cladPart.parts.map((p) => p.id));
+        addedIds.push(core.id, ...cladPart.parts);
         if (bom) {
           bom.set(core.part, Math.max(0, (bom.get(core.part) || 0) - 1));
           bom.set(cladPart.part, Math.max(0, (bom.get(cladPart.part) || 0) - 1));
@@ -1611,8 +1576,10 @@ export function solveSnotChannel(grid, ctx = {}) {
   const reorientModelCap = Number.isFinite(Number(ctx.reorientModelCap)) ? Math.max(0, Math.round(Number(ctx.reorientModelCap))) : 120;
   if (maxReorients > 0 && auditsLeft > 0 && baseParts.length <= reorientModelCap) {
     let reoriented = 0;
-    const candidates = b.model().parts
-      .filter((p) => (!p.up || p.up === '+y') && !p.snot)
+    const parts = b.model().parts;
+    const parentIds = new Set(parts.flatMap((p) => [p.mount, p.snap?.on]));
+    const candidates = parts
+      .filter((p) => (!p.up || p.up === '+y') && !p.snot && !p.mount && !p.snap && !parentIds.has(p.id))
       .filter((p) => {
         const def = defOf(cat, p.part);
         // 只重定向**薄板/薄瓦**（h ≤ 1）：那是真实模型里唯一能「同格换朝向」还罩住同一批料的件。
@@ -1643,7 +1610,6 @@ export function solveSnotChannel(grid, ctx = {}) {
         // `snapPart` 才是权威的坐标求解器：对每颗真凸点 × 每个底孔算出「这件的 up 朝 up 时
         // 该落在哪」，只接受「仍然完整罩住原有料体素」的落位——等于问「这件零件换个朝向
         // 能不能正好覆盖同一批料」，而不是手算坐标。
-        const original = { id: part.id, part: part.part, color: part.color, at: [...part.at], ...(part.rot !== undefined ? { rot: part.rot } : {}) };
         for (const rot of [0, 90, 180, 270]) {
           if (accepted || auditsLeft <= 0) break;
           // **不调用 `tryAdd({ near })`**：那会走 `findCandidates` 的全模型凸点枚举
@@ -1653,8 +1619,7 @@ export function solveSnotChannel(grid, ctx = {}) {
           //   · 判定条件是「新朝向的实体盒仍然罩住原件的全部有料体素」。
           // 真坐标求解交给 `validate` 与结构审计——它们才是四红线的唯一判据。
           const probe = {
-            id: `reorient-${part.id}`, part: original.part, color: original.color,
-            at: [...original.at], rot, up, snot: 0,
+            ...part, id: `reorient-${part.id}`, rot, up, snot: 0,
           };
           let newBoxes = null;
           try { newBoxes = partBoxes(probe, def); } catch { newBoxes = null; }
@@ -1663,33 +1628,24 @@ export function solveSnotChannel(grid, ctx = {}) {
           const stillCovers = materialCells.every((k) => newCells.has(k));
           if (!stillCovers) continue;
           // 用重定向件替换原件（id / 件号 / 颜色 / at 全不变，只换 `up` 与 `rot`）
-          try { b.remove(part.id); } catch {}
-          b.tryAdd(original.part, original.color, {
-            at: [...original.at],
-            ...(rot !== 0 ? { rot } : {}),
+          const original = b.remove(part.id);
+          const moved = b.tryAdd(original.part, original.color, {
+            ...original,
+            rot,
             up,
             snot: 0,
             allowFloat: true,
-            step: original.step ?? baseStep,
-            id: original.id,
-            status: partStatus,
           });
-          const after = spendAudit();
+          const after = moved.ok ? spendAudit() : null;
           if (after && after.errors === 0 && after.comps <= baseline.comps && after.total <= baseline.total) {
             accepted = true;
             reoriented++;
             stats.reoriented++;
             break;
           }
-          // 回滚：换回朝上朝向（原 id / 原 at / 原 rot）
-          try { b.remove(part.id); } catch {}
-          b.tryAdd(original.part, original.color, {
-            at: [...original.at],
-            ...(original.rot !== undefined ? { rot: original.rot } : {}),
-            step: original.step ?? baseStep,
-            id: original.id,
-            status: partStatus,
-          });
+          // Restore the original pose and metadata if placement or audit fails.
+          if (moved.ok) b.remove(part.id);
+          restoreParts([original]);
         }
       }
       if (accepted) continue;
@@ -1715,6 +1671,7 @@ export function solveSnotChannel(grid, ctx = {}) {
     stats.claddings = 0;
     stats.skinSwaps = 0;
     stats.sideCladdings = 0;
+    stats.reoriented = 0;
     return { parts: baseParts, added: [], stats };
   }
 

@@ -1210,16 +1210,23 @@ function audit(parts, cat, name) {
   };
 }
 
-function normalizeIdsAndSteps(parts) {
+export function normalizeIdsAndSteps(parts) {
   const list = parts.map((p) => ({ ...p, at: [...p.at] }));
   list.sort((a, b) => (a.at[1] - b.at[1]) || (a.at[2] - b.at[2]) || (a.at[0] - b.at[0]));
+  const idMap = new Map();
   const yToStep = new Map();
   let seq = 0;
   list.forEach((p, i) => {
     if (!yToStep.has(p.at[1])) yToStep.set(p.at[1], ++seq);
     p.step = yToStep.get(p.at[1]);
-    p.id = `p${String(i + 1).padStart(3, '0')}`;
+    const id = `p${String(i + 1).padStart(3, '0')}`;
+    idMap.set(p.id, id);
+    p.id = id;
   });
+  for (const p of list) {
+    if (p.mount !== undefined) p.mount = idMap.get(p.mount) ?? p.mount;
+    if (p.snap?.on !== undefined) p.snap = { ...p.snap, on: idMap.get(p.snap.on) ?? p.snap.on };
+  }
   return list;
 }
 
@@ -1835,8 +1842,9 @@ function trimPlainToCap(parts, cat, name, targetCount, targetSpan) {
   const wasGrounded = computeModelSpan({ parts: cur }, cat).minY <= 0;
   const baselineTopple = audit(cur, cat, name).warnings.filter((w) => w.code === 'gravity-topple').length;
   while (cur.length > targetCount) {
+    const parents = new Set(cur.flatMap((p) => [p.mount, p.snap?.on]));
     const order = cur.map((part, index) => ({ part, index }))
-      .filter(({ part }) => !(part.up && part.up !== '+y'))
+      .filter(({ part }) => !(part.up && part.up !== '+y') && !parents.has(part.id))
       .sort((a, b) => {
         const ak = cat.parts?.[a.part.part]?.kind || '';
         const bk = cat.parts?.[b.part.part]?.kind || '';
@@ -1912,8 +1920,10 @@ function promotePlainConnectorFamilies(parts, cat, index, name) {
       const i = item.i;
       const source = cur[i];
       const sourceDef = cat.parts?.[source.part];
-      if (!sourceDef) continue;
+      if (!sourceDef || source.snap || source.mount) continue;
       if (source.up && source.up !== '+y') continue;
+      const snappedChildren = cur.map((p, index) => ({ p, index })).filter(({ p }) => p.snap?.on === source.id);
+      const sourceConnectors = snappedChildren.length ? partConnectors(source, sourceDef) : null;
       if (family === 'clip' && (sourceDef.h ?? 3) !== 1) continue;
       const rot = (((Math.round((source.rot || 0) / 90) * 90) % 360) + 360) % 360;
       const sourceW = rot % 180 === 0 ? sourceDef.size?.[0] : sourceDef.size?.[1];
@@ -1925,7 +1935,28 @@ function promotePlainConnectorFamilies(parts, cat, index, name) {
         if (family === 'clip' && (!Array.isArray(entryDef?.clips) || entryDef.clips.length < 2)) continue;
         if (entry.id === source.part) continue;
         for (const nextRot of orientationCandidates(entry, sourceW, sourceD)) {
-          const next = cur.map((p, j) => j === i ? { ...p, part: entry.id, rot: nextRot } : p);
+          const replacement = { ...source, part: entry.id, rot: nextRot };
+          const next = cur.slice();
+          next[i] = replacement;
+          if (sourceConnectors) {
+            const connectors = partConnectors(replacement, entryDef);
+            let preservesSnaps = true;
+            for (const { p, index } of snappedChildren) {
+              const side = p.snap.under ? 'receptors' : 'studs';
+              const original = sourceConnectors[side][p.snap.stud ?? 0];
+              const stud = original ? connectors[side].findIndex((c) => c.kind === original.kind
+                && c.dir === original.dir && c.axis === original.axis
+                && (p.snap.along === undefined || c.span === original.span)
+                && c.pos.every((value, axis) => Math.abs(value - original.pos[axis]) <= 1e-6)) : -1;
+              if (stud < 0) {
+                preservesSnaps = false;
+                break;
+              }
+              // The replacement can expose the same connector at a different index.
+              next[index] = { ...p, snap: { ...p.snap, stud } };
+            }
+            if (!preservesSnaps) continue;
+          }
           const state = audit(next, cat, name);
           if (state.errors.length > 0 || state.structural > 0 || state.comps !== 1) continue;
           cur = next;
@@ -3359,19 +3390,17 @@ function fitOnce(voxelGrid, opts, cfg, shared) {
           // 从 0.261 掉到 0.2588。BOM 下不做通路 1；需要时显式传 `snotMaxIntents`。
           maxIntents: (bomInitial && !Number.isFinite(Number(localOpts.snotMaxIntents)) && snotHints.length === 0) ? 0 : tryIntents,
           maxLayers: tryLayers,
-          // Phase 9 包 B 的三条新通路（2a 裸露侧凸点挂甲 / 2b 薄皮替换 / 2c 重定向）
-          // **默认 0（关闭）**，必须由调用方显式给预算。原因：
-          //   · 收益只体现在体素覆盖上，而评测以零件身份 / 位置 / 连接图为准；
-          //   · 侧装件按 `at` 重放时与相邻件面接触会被判穿模（生成脚本不透传 `mount`）。
-          // 能力本身经 `test/phase9-snot-channel.test.mjs` 的合成用例逐条验证。
+          // 默认只在无 BOM 拟合中尝试一片侧甲。BOM 下新增件可能提高件号召回，
+          // 但库存不含颜色，实测 Part+Color 会下降。薄皮替换和重定向仍由调用方授权。
           ...(Number.isFinite(Number(localOpts.snotCoreCandidateCap)) ? { coreCandidateCap: Number(localOpts.snotCoreCandidateCap) } : {}),
-          ...(Number.isFinite(Number(localOpts.snotMaxSideCladdings)) ? { maxSideCladdings: Number(localOpts.snotMaxSideCladdings) } : {}),
+          maxSideCladdings: Number.isFinite(Number(localOpts.snotMaxSideCladdings))
+            ? Number(localOpts.snotMaxSideCladdings) : (bomInitial ? 0 : 1),
           ...(Number.isFinite(Number(localOpts.snotMaxSkinSwaps)) ? { maxSkinSwaps: Number(localOpts.snotMaxSkinSwaps) } : {}),
           ...(Number.isFinite(Number(localOpts.snotMaxReorients)) ? { maxReorients: Number(localOpts.snotMaxReorients) } : {}),
           ...(snotHints.length ? { snotHints, perIntentAudit: true } : {}),
         });
         snotStats = { ...channel.stats, ...(snotHints.length ? { hintedIntents: snotHints.length } : {}) };
-        if (channel.added.length > 0) {
+        if (channel.added.length > 0 || channel.stats.reoriented > 0) {
           const bomOk = withinBom(channel.parts, bomInitial);
           const snotSpan = bomOk ? computeModelSpan({ parts: channel.parts }, cat) : null;
           const snotGroundedOk = Boolean(snotSpan && snotSpan.minY >= 0);
@@ -3387,6 +3416,9 @@ function fitOnce(voxelGrid, opts, cfg, shared) {
           snotStats.placed = 0;
           snotStats.cores = 0;
           snotStats.claddings = 0;
+          snotStats.sideCladdings = 0;
+          snotStats.skinSwaps = 0;
+          snotStats.reoriented = 0;
         }
       }
     }
