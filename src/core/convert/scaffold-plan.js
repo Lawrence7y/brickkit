@@ -869,6 +869,27 @@ const SCAFFOLD_TILE_HELPER = [
   '}',
 ].join('\n');
 
+function orderHullParts(parts, parentsOf) {
+  const ids = new Set(parts.map((p) => p.id));
+  for (const p of parts) {
+    for (const parent of parentsOf(p)) {
+      if (!ids.has(parent)) throw new Error(`Visual Hull 零件 ${p.id} 引用了不存在的父件 ${parent}`);
+    }
+  }
+  // Pick the earliest ready part in the existing height/step/position order.
+  const pending = parts.slice();
+  const ordered = [];
+  const placedIds = new Set();
+  while (pending.length) {
+    const index = pending.findIndex((p) => parentsOf(p).every((parent) => placedIds.has(parent)));
+    if (index < 0) throw new Error(`Visual Hull 零件的 mount / snap 引用成环：${pending.map((p) => p.id).join(', ')}`);
+    const [part] = pending.splice(index, 1);
+    ordered.push(part);
+    placedIds.add(part.id);
+  }
+  return ordered;
+}
+
 /**
  * generateScaffoldCode：把 diagnoseConversion 的诊断结果编译成一份可直接运行的 ES Module 搭建脚手架。
  * 输出脚本包含：① createBuilder 初始化与目录加载；② 按 solvedDimensions + layerProfile 生成的分层铺砖骨架
@@ -882,6 +903,8 @@ export function generateScaffoldCode(diagnosis, opts = {}) {
   const X = dims.xStuds, Z = dims.zStuds, Y = dims.yPlates;
   const name = plan.name;
   const outRel = plan.outRel || ('out/' + name + '.brick.json');
+  const hullParts = plan.visualHull?.parts ?? [];
+  const hasMountedParts = hullParts.some((p) => p.mount || p.snap || (p.up && p.up !== '+y'));
   const L = [];
   const push = (...lines) => L.push(...lines);
 
@@ -1001,10 +1024,18 @@ export function generateScaffoldCode(diagnosis, opts = {}) {
   push("const { createBuilder } = await import(pathToFileURL(path.join(ROOT, 'src', 'core', 'builder.js')).href);");
   push("const ldrawPartsPath = path.join(ROOT, 'catalog', 'parts-ldraw.json');");
   push('const catalog = {');
-  push('  parts: {');
-  push('    ...(fs.existsSync(ldrawPartsPath) ? readJson(ldrawPartsPath).parts : {}),');
-  push("    ...readJson(path.join(ROOT, 'catalog', 'parts.json')).parts,");
-  push('  },');
+  if (hasMountedParts) {
+    // The fitter uses catalog geometry with the measured connector fields merged in.
+    push("  parts: (await import(pathToFileURL(path.join(ROOT, 'src', 'core', 'core.js')).href)).mergeCatalogParts(");
+    push('    fs.existsSync(ldrawPartsPath) ? readJson(ldrawPartsPath).parts : {},');
+    push("    readJson(path.join(ROOT, 'catalog', 'parts.json')).parts,");
+    push('  ),');
+  } else {
+    push('  parts: {');
+    push('    ...(fs.existsSync(ldrawPartsPath) ? readJson(ldrawPartsPath).parts : {}),');
+    push("    ...readJson(path.join(ROOT, 'catalog', 'parts.json')).parts,");
+    push('  },');
+  }
   push("  colors: readJson(path.join(ROOT, 'catalog', 'colors.json')).colors,");
   push('};');
   push('');
@@ -1185,10 +1216,12 @@ export function generateScaffoldCode(diagnosis, opts = {}) {
   push('  }');
   push('}');
   push('');
-const vhParts = (plan.visualHull?.parts?.length ? plan.visualHull.parts : [])
-    .slice()
-    .sort((a, b) => (a.at[1] - b.at[1]) || ((a.step || 0) - (b.step || 0)) || (a.at[2] - b.at[2]) || (a.at[0] - b.at[0]))
-    .map((p) => ({
+const sortedHullParts = hullParts.slice().sort((a, b) => (a.at[1] - b.at[1])
+  || ((a.step || 0) - (b.step || 0)) || (a.at[2] - b.at[2]) || (a.at[0] - b.at[0]));
+const parentsOf = (p) => [p.mount, p.snap?.on].filter(Boolean);
+const referencedIds = new Set(sortedHullParts.flatMap(parentsOf));
+const orderedHullParts = referencedIds.size ? orderHullParts(sortedHullParts, parentsOf) : sortedHullParts;
+const vhParts = orderedHullParts.map((p) => ({
       part: p.part,
       color: p.color,
       at: p.at,
@@ -1200,7 +1233,12 @@ const vhParts = (plan.visualHull?.parts?.length ? plan.visualHull.parts : [])
       // 三个字段**只在真的需要时才写**：普通朝上件的输出逐字不变。
       ...(p.up && p.up !== '+y' ? { up: p.up } : {}),
       ...((Number.isInteger(p.snot) && (p.snot !== 0 || (p.up && p.up !== '+y'))) ? { snot: p.snot } : {}),
-      ...(Array.isArray(p.at) && p.at.some((v) => !Number.isInteger(v)) ? { allowFloat: true } : {}),
+      ...((hasMountedParts && p.allowFloat === true) || p.at.some((v) => !Number.isInteger(v)) ? { allowFloat: true } : {}),
+      ...(referencedIds.has(p.id) || p.mount || (p.up && p.up !== '+y') ? { id: p.id } : {}),
+      ...(p.mount ? { mount: p.mount } : {}),
+      ...(p.snap ? { snap: p.snap } : {}),
+      ...(hasMountedParts && p.rootAt && (p.snap || p.rootAt.some((v, i) => v !== p.at[i])) ? { rootAt: p.rootAt } : {}),
+      ...(hasMountedParts && p.pose !== undefined ? { pose: p.pose } : {}),
     }));
   push('// Visual Hull 拟合零件序列（当多视角掩膜雕刻成功时，直接按砖层自底向上搭建真实外轮廓）');
   push('const VISUAL_HULL_PARTS = ' + JSON.stringify(vhParts) + ';');
@@ -1225,11 +1263,30 @@ if (useVisualHullBranch) {
   }
   push('');
   push('// 逐件按拟合结果搭建：at/rot/color 全部来自掩膜雕刻 + 色彩投票，不是模板坐标。');
+  if (hasMountedParts) {
+    push('const reservedIds = new Set(VISUAL_HULL_PARTS.map((p) => p.id));');
+    push('let nextPartId = 0;');
+  }
   push('for (const p of VISUAL_HULL_PARTS) {');
   push('  if (p.step > stepNo) stepNo = p.step;');
-  // 侧装件（SNOT 通道）额外透传 up / snot / allowFloat；普通朝上件不写这三个字段，输出逐字不变。
-  push("  b.add(p.part, p.color, { at: p.at, rot: p.rot || 0, step: p.step, module: p.module, status: 'inferred', note: 'visual-hull',");
-  push("    ...(p.up ? { up: p.up } : {}), ...(p.snot !== undefined ? { snot: p.snot } : {}), ...(p.allowFloat ? { allowFloat: true } : {}) });");
+  if (hasMountedParts) {
+    push('  let id = p.id;');
+    push('  while (!id) {');
+    push("    const candidate = 'p' + String(++nextPartId).padStart(3, '0');");
+    push('    if (!reservedIds.has(candidate)) id = candidate;');
+    push('  }');
+    push('  // 用拟合结果的精确 at / snot 做碰撞检查，保留 snap 以供之后重算。');
+    push("  const placed = b.add(p.part, p.color, { id, at: p.at, rot: p.rot, step: p.step, module: p.module,");
+    push("    status: 'inferred', note: 'visual-hull', mount: p.mount, up: p.up, snot: p.snot, allowFloat: p.allowFloat, pose: p.pose });");
+    push('  if (p.snap) {');
+    push('    placed.snap = { ...p.snap };');
+    push('    delete placed.rootAt;');
+    push('  }');
+    push('  if (p.rootAt) placed.rootAt = [...p.rootAt];');
+  } else {
+    push("  b.add(p.part, p.color, { at: p.at, rot: p.rot || 0, step: p.step, module: p.module, status: 'inferred', note: 'visual-hull',");
+    push("    ...(p.up ? { up: p.up } : {}), ...(p.snot !== undefined ? { snot: p.snot } : {}), ...(p.allowFloat ? { allowFloat: true } : {}) });");
+  }
   push('}');
   push('');
 } else if (plan.archetype === 'fuselage-wing' && plan.fuselage) {
