@@ -171,7 +171,12 @@ export function chooseVisualHullCandidate(candidates, target) {
 }
 
 /** Promote a finer hull only if it fits the observations and still builds at scale. */
-export function chooseSharperVisualHull(reference, candidates, strictSilhouette, { fitSymmetry = false } = {}) {
+export function chooseSharperVisualHull(
+  reference,
+  candidates,
+  strictSilhouette,
+  { fitSymmetry = false, allowPriorAsymmetry = false } = {},
+) {
   const baseline = reference?.silhouette;
   const referenceBom = reference?.fitResult?.stats?.partAccurate?.bom;
   // A relaxed vote may recover scale by accepting clear background. Measure
@@ -191,7 +196,7 @@ export function chooseSharperVisualHull(reference, candidates, strictSilhouette,
     if (!candidate?.spanGate?.ok || !candidate.occupiedSpanGate?.ok) continue;
     const { errors, warnings } = structuralOf(candidate);
     if (errors || warnings || candidate.validation?.connectedComponents !== 1
-      || candidate.builtSilhouettes?.violations.length) continue;
+      || (!allowPriorAsymmetry && candidate.builtSilhouettes?.violations.length)) continue;
     const fit = candidate.fitResult?.stats?.partAccurate;
     if (fit?.hardGate?.ok === false) continue;
     if (referenceBom && ((fit?.bom?.outsideBom ?? Infinity) > 0

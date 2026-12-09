@@ -753,7 +753,12 @@ export function solveSnotChannel(grid, ctx = {}) {
   // 总尝试预算（**全局**，与改造前逐位一致）：`findCandidates` 每次都要遍历全模型的凸点，
   // 灯笼这种 360 件的模型一次调用就是几十万次 snapPart。必须硬封顶，
   // 否则 SNOT 通道会把拟合时间拖到分钟级。
-  const perIntentAttempts = Number.isFinite(Number(ctx.maxAttempts)) ? Math.max(0, Math.round(Number(ctx.maxAttempts))) : 24;
+  // 当显式 `snotHints` 放大意图上限并开启 `perIntentAudit` 时，按意图数适度扩充默认尝试预算
+  // （封顶 48 次），避免把 24 次总预算均分给 5~6 个簇时每簇只剩 8 次、尚未试到可行核心砖即耗尽。
+  const defaultAttempts = (perIntentAudit && snotHints.length > 0)
+    ? Math.min(48, 24 + snotHints.length * 12)
+    : 24;
+  const perIntentAttempts = Number.isFinite(Number(ctx.maxAttempts)) ? Math.max(0, Math.round(Number(ctx.maxAttempts))) : defaultAttempts;
   let budget = perIntentAttempts;
   // 整机审计预算：`auditModel` 要跑一遍完整 `validate`（O(件²) 配对），通路 2a / 2b 的每笔
   // 候选都要验一次。**用次数而不是墙钟**封顶——墙钟会让同一输入两次跑出不同结果，
@@ -946,7 +951,7 @@ export function solveSnotChannel(grid, ctx = {}) {
       // 每条意图的尝试预算：显式给了 `perIntentAudit`（observations 侧装意图）时按剩余意图数
       // 平分总预算，否则每条意图各自拿到完整预算。两种口径都保留，以免改变既有行为。
       let clusterBudget = perIntentAudit
-        ? Math.max(8, Math.ceil(budget / Math.max(1, clusters.length - ci)))
+        ? Math.max(12, Math.ceil(budget / Math.max(1, clusters.length - ci)))
         : Math.min(budget, perIntentAttempts);
       // 锚点：找一个「已落位件覆盖」的邻格——核心砖要坐在它上面，侧装甲朝悬挑格方向外挑。
       // 三层搜索（由近到远，第一层命中即用）：

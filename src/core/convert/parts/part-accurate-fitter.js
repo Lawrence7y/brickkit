@@ -1832,6 +1832,8 @@ function trimPlainToCap(parts, cat, name, targetCount, targetSpan) {
     }
     return [...required].every((group) => (counts.get(group) || 0) > 0);
   };
+  const wasGrounded = computeModelSpan({ parts: cur }, cat).minY <= 0;
+  const baselineTopple = audit(cur, cat, name).warnings.filter((w) => w.code === 'gravity-topple').length;
   while (cur.length > targetCount) {
     const order = cur.map((part, index) => ({ part, index }))
       .filter(({ part }) => !(part.up && part.up !== '+y'))
@@ -1845,9 +1847,12 @@ function trimPlainToCap(parts, cat, name, targetCount, targetSpan) {
     for (const { index } of order) {
       const next = cur.filter((_, i) => i !== index);
       if (!keepsRequiredFamily(next)) continue;
-      if (!evaluateScaleGate({ reconstructed: computeModelSpan({ parts: next }, cat), expected: targetSpan }).ok) continue;
+      const nextSpan = computeModelSpan({ parts: next }, cat);
+      if (wasGrounded && !(nextSpan.minY <= 0)) continue;
+      if (!evaluateScaleGate({ reconstructed: nextSpan, expected: targetSpan }).ok) continue;
       const state = audit(next, cat, name);
-      if (state.errors.length > 0 || state.structural > 0 || state.comps !== 1) continue;
+      const topple = state.warnings.filter((w) => w.code === 'gravity-topple').length;
+      if (state.errors.length > 0 || state.structural > 0 || state.comps !== 1 || topple > baselineTopple) continue;
       cur = next;
       changed = true;
       break;
@@ -2120,6 +2125,16 @@ function fitOnce(voxelGrid, opts, cfg, shared) {
   }
 
   const connectorInference = !bomInitial && fillBefore < 0.45;
+  // 调用方已提供显式表面形态先验（如 round/plate/slope/arch）且未声明侧装/连接件家族时，
+  // 不再用低填充率盲猜去强插机翼/夹板/SNOT 连接件家族，以免覆盖显式观测并引入幻觉异形件。
+  const connectorFamilySet = new Set(['snot', 'wedge', 'clip', 'barplate', 'jumper']);
+  const priorsSuppressConnectorFamilies = Boolean(
+    priors
+    && Array.isArray(priors.surfaceHints) && priors.surfaceHints.length > 0
+    && (!Array.isArray(priors.snotHints) || priors.snotHints.length === 0)
+    && !(Array.isArray(priors.preferredFamilies) && priors.preferredFamilies.some((f) => connectorFamilySet.has(f?.family ?? f?.kind ?? f))),
+  );
+  const allowConnectorFamilies = localOpts.allowConnectorFamilies !== false && !priorsSuppressConnectorFamilies;
   const specialGroupTotals = new Map();
   const specialGroupMaxTotal = Math.max(2, Math.ceil(seg.courses.length * 0.22));
   const chiralTotals = new Map();
@@ -2178,7 +2193,7 @@ function fitOnce(voxelGrid, opts, cfg, shared) {
       entries = index.canonicalFamily(family, h, { preferredOnly: true });
     }
     const plainConnectorEntries = [];
-    if (!bomBudget && connectorInference && localOpts.allowConnectorFamilies !== false) {
+    if (!bomBudget && connectorInference && allowConnectorFamilies) {
       for (const kind of PLAIN_CONNECTOR_FAMILIES) {
         if ((h !== 1 && ['wedge', 'tile', 'jumper', 'barplate', 'clip'].includes(kind))
           || (h === 1 && ['snot', 'slope', 'cslope'].includes(kind))) continue;
@@ -3377,7 +3392,7 @@ function fitOnce(voxelGrid, opts, cfg, shared) {
     }
   }
 
-  if (!bomInitial && connectorInference && fillBefore < 0.45 && finalState.total === 0 && finalState.comps === 1) {
+  if (!bomInitial && connectorInference && allowConnectorFamilies && fillBefore < 0.45 && finalState.total === 0 && finalState.comps === 1) {
     const promoted = promotePlainConnectorFamilies(finalParts, cat, index, name);
     if (promoted.changed && promoted.state.total <= finalState.total && promoted.state.comps === 1) {
       finalParts = promoted.parts;
