@@ -459,7 +459,7 @@ export async function runVisualHullDiagnosis({
               const bothEnds = symmetryViews.some((v) => v.el >= 85) && symmetryViews.some((v) => v.el <= -85);
               if (opposite && bothEnds && vhDims.xStuds === vhDims.zStuds) {
                 const symmetric = fitSharp({ ...perspective, sampleY: 0.6, symmetricEnds: true });
-                chosen = chooseSharperVisualHull(best, [symmetric], strictSilhouette);
+                chosen = chooseSharperVisualHull(best, [symmetric], strictSilhouette, { allowPriorAsymmetry: hasPriors });
               }
             } else {
               // Test the shared support across a mirror axis when the level
@@ -471,7 +471,7 @@ export async function runVisualHullDiagnosis({
               }).length >= 2);
               const symmetric = mirrors.map((mirrorAxis) => fitSharp({ topExact: true, margin: 1, sampleY: 0.55, mirrorAxis }));
               if (best && symmetric.some(Boolean)) best.builtSilhouettes = auditBuiltSilhouettes(best.fitResult.model, catalog, symmetryViews);
-              chosen = chooseSharperVisualHull(best, symmetric, strictSilhouette, { fitSymmetry: true });
+              chosen = chooseSharperVisualHull(best, symmetric, strictSilhouette, { fitSymmetry: true, allowPriorAsymmetry: hasPriors });
             }
           } else {
             chosen = best;
