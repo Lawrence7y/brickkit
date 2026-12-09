@@ -170,6 +170,49 @@ export function chooseVisualHullCandidate(candidates, target) {
   return best;
 }
 
+/** Promote a finer hull only if it fits the observations and still builds at scale. */
+export function chooseSharperVisualHull(reference, candidates, strictSilhouette, { fitSymmetry = false } = {}) {
+  const baseline = reference?.silhouette;
+  const referenceBom = reference?.fitResult?.stats?.partAccurate?.bom;
+  // A relaxed vote may recover scale by accepting clear background. Measure
+  // the permissible loss against the strict projection as well as the winner.
+  const coverageLoss = fitSymmetry ? 0.05 : 0.01;
+  const coverageFloor = Math.max(0.55, Math.min(
+    baseline?.minSilhouetteCoverage ?? 0,
+    strictSilhouette?.minSilhouetteCoverage ?? 0,
+  ) - coverageLoss);
+  const quality = (c) => {
+    const raw = c?.silhouette?.meanSilhouetteIoU ?? 0;
+    return fitSymmetry ? (raw + (c?.builtSilhouettes?.meanIoU ?? raw)) / 2 : raw;
+  };
+  let best = reference;
+  let bestQuality = quality(reference);
+  for (const candidate of candidates) {
+    if (!candidate?.spanGate?.ok || !candidate.occupiedSpanGate?.ok) continue;
+    const { errors, warnings } = structuralOf(candidate);
+    if (errors || warnings || candidate.validation?.connectedComponents !== 1
+      || candidate.builtSilhouettes?.violations.length) continue;
+    const fit = candidate.fitResult?.stats?.partAccurate;
+    if (fit?.hardGate?.ok === false) continue;
+    if (referenceBom && ((fit?.bom?.outsideBom ?? Infinity) > 0
+      || (fit?.bom?.conservationRate ?? 0) < referenceBom.conservationRate)) continue;
+    const silhouette = candidate.silhouette;
+    if (!silhouette || silhouette.minSilhouetteCoverage < coverageFloor) continue;
+    const fillsObservedOpening = silhouette.views?.some((view) => {
+      if (view.holePixels < Math.max(16, view.observedPixels * 0.015)) return false;
+      const previous = baseline?.views?.find((v) => v.photoId === view.photoId);
+      return previous?.holePixels > 0
+        && view.filledHolePixels / view.holePixels > previous.filledHolePixels / previous.holePixels + 0.015;
+    });
+    if (fillsObservedOpening) continue;
+    const score = quality(candidate);
+    if (score <= bestQuality + 0.001) continue;
+    best = candidate;
+    bestQuality = score;
+  }
+  return best;
+}
+
 /**
  * shouldStopCarving：当前候选是否已经「结构干净 + 尺度够准」，无需再放宽票选。
  *

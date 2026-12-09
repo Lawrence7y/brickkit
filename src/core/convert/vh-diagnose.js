@@ -2,7 +2,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { carveVisualHull, fitHullToParts, resolveViewPose, analyzeVisualHullViews, cleanMaskForHull, resolveAnchorBBox } from '../visual-hull.js';
-import { rotatePrepared, maskBBox } from '../diff.js';
+import { rotatePrepared, maskBBox, maskSymmetryAxes } from '../diff.js';
+import { projectModelBoxesOrtho, scorePreparedMasksCpu } from '../cpu-raster.js';
 import { validate } from '../core.js';
 import { parseDimsOverride, evaluateScaleGate } from './scale-gate.js';
 import { computeModelSpan } from './layer-profile.js';
@@ -10,6 +11,7 @@ import { fitPartsAccurate } from './parts/part-accurate-fitter.js';
 import {
   VH_VOTE_SEQUENCE,
   chooseVisualHullCandidate,
+  chooseSharperVisualHull,
   shouldStopCarving,
   spanScaleError,
 } from './vh-scale-policy.js';
@@ -23,17 +25,11 @@ const STRUCTURAL_CODES = new Set([
   'vertical-through-seam',
   'cantilever-single-stud',
   'stud-intrusion',
+  'hinge-overconstrained',
+  'mech-collision',
 ]);
 
-/**
- * 精选目录件号（`catalog/parts.json` 的键）——与 `visual-hull.js` 的 `getCuratedPartIds()` 同源。
- *
- * 为什么 `vh-diagnose` 需要它：`fitHullToParts` 的 `partAccurate` 分支只透传一组**固定**的 opts，
- * 而 `visual-hull.js` 在本任务的冻结清单里，不能为了多透传 `observations` 去改它。
- * 所以只有「真的带了 observations」时，这里才直接调 `fitPartsAccurate`，并按
- * `fitHullToParts` 分支逐字等价的参数调用（实测两种调用路径的 `parts` 逐字相同）。
- * 没有 observations 时仍然走 `fitHullToParts`，默认路径零改动。
- */
+/** 精选件号与 `visual-hull.js` 同源。带观察先验的拟合直接调用 fitter。 */
 let CURATED_IDS = null;
 function curatedPartIds() {
   if (!CURATED_IDS) {
@@ -74,6 +70,21 @@ function occupiedVoxelSpan(grid) {
   }
   if (maxX < 0) return null;
   return { xStuds: maxX - minX + 1, zStuds: maxZ - minZ + 1, yPlates: maxY - minY + 1 };
+}
+
+/** Check that the quantized parts preserve symmetry visible in the observed silhouette. */
+function auditBuiltSilhouettes(model, catalog, views) {
+  const violations = [];
+  let sumIoU = 0;
+  for (const view of views) {
+    const projected = projectModelBoxesOrtho(model, catalog, {
+      az: view.az, el: view.el, roll: view.roll, w: view.w, h: view.h,
+    });
+    const built = maskSymmetryAxes(projected.mask, projected.w, projected.h).symmetry;
+    if (view.observedSymmetry >= 0.72 && view.observedSymmetry - built > 0.08) violations.push(view.photoId);
+    sumIoU += scorePreparedMasksCpu(view, projected).silhouetteIoU;
+  }
+  return { violations, meanIoU: views.length ? sumIoU / views.length : null };
 }
 
 /**
@@ -273,22 +284,23 @@ export async function runVisualHullDiagnosis({
       // 绝不能退回整幅 `ndc`：它把网格铺满整张照片，实拍四周的背景留白会把
       // 边缘体素整段削掉（灯笼 GT4 实测 10×10×36 → 9×10×27 / 6×4×24）。
       const attempts = [];
-      // Phase 4B：observations v2 软先验。
-      // `fitHullToParts` 的 `partAccurate` 分支只透传一组固定 opts，而 `visual-hull.js`
-      // 在冻结清单里不能改；所以只有「显式开了 partAccurate **且**真的带了 observations」
-      // 时才直接调 `fitPartsAccurate`，参数与 `fitHullToParts` 的分派逐字等价
-      // （实测两条路径产出的 `parts` 逐字相同，见 test/vlm-observation-priors.test.mjs）。
-      // 两者都不满足时仍然走 `fitHullToParts` —— 默认路径零改动。
+      // 带观察先验时直接调用拟合器，保留软先验的参数及审计。
       const hasPriors = opts.partAccurate === true
         && ((opts.observations && typeof opts.observations === 'object')
           || (opts.observationPriors && typeof opts.observationPriors === 'object'));
-      for (const voteRatio of VH_VOTE_SEQUENCE) {
-        const vhGrid = carveVisualHull(viewMasks, vhDims, {
-          align: 'auto',
-          ...(voteRatio == null ? {} : { minVoteRatio: voteRatio }),
-        });
+      const useFidelity = opts.partAccurate === true && opts.carveFidelity !== 'legacy';
+      const symmetryViews = useFidelity ? usableViewRecords.filter((r) => !r.it.isClipped).map((r) => {
+        const { w, h } = r.orientedMask;
+        const axes = maskSymmetryAxes(r.cleanedMask, w, h);
+        return {
+          az: r.it.adoptedPose.az, el: r.it.adoptedPose.el, roll: r.camRoll,
+          photoId: r.it.photoId, w, h, mask: r.cleanedMask,
+          observedSymmetry: axes.symmetry, horizontalSymmetry: axes.x, verticalSymmetry: axes.y,
+        };
+      }) : [];
+      const fitAttempt = (vhGrid, voteRatio) => {
         const voxelCount = vhGrid.count();
-        if (voxelCount === 0) continue;
+        if (voxelCount === 0) return null;
         // 占据体素的三轴 span（**拟合之前**）。与 `fitResult` 的产物 span 并排看，
         // 就能把「雕刻阶段就削掉了」和「拟合阶段吃掉边角」直接分开——
         // 本包修的 60239 深度塌陷正是前者：雕刻 Z 只有 5~7 格，拟合随后再压一点，
@@ -334,10 +346,13 @@ export async function runVisualHullDiagnosis({
               } : {}),
             });
           const span = computeModelSpan(fitResult.model, catalog);
-          const report = validate(fitResult.model, catalog, { seamAudit: true });
-          const structuralTotal = (report.warnings || []).filter((w) => STRUCTURAL_CODES.has(w.code)).length;
+          const report = validate(fitResult.model, catalog, { seamAudit: true, motionAudit: useFidelity });
+          const auditEntries = useFidelity ? [...report.errors, ...report.warnings] : report.warnings;
+          const structuralTotal = auditEntries.filter((w) => STRUCTURAL_CODES.has(w.code)).length;
+          const sharp = vhGrid.carveAudit?.carveFidelity === 'sharp';
           const attempt = {
             order: attempts.length,
+            ...(sharp ? { builtSilhouettes: auditBuiltSilhouettes(fitResult.model, catalog, symmetryViews) } : {}),
             voteRatio: voteRatio ?? vhGrid.carveAudit?.minVoteRatio ?? null,
             voxelCount,
             span,
@@ -359,12 +374,15 @@ export async function runVisualHullDiagnosis({
             silhouette: vhGrid.carveAudit?.silhouette ?? null,
             fitResult,
             grid: vhGrid,
-            validation: { errors: report.errors.length, structuralTotal },
+            validation: {
+              errors: report.errors.length,
+              structuralTotal,
+              ...(useFidelity ? { connectedComponents: report.stats.connectedComponents } : {}),
+            },
             audit: vhGrid.carveAudit,
           };
           attempts.push(attempt);
-          // 已经「结构干净 + 尺度够准」就别再放宽：再放宽只会引入虚假体积。
-          if (shouldStopCarving(attempt, vhDims)) break;
+          return attempt;
         } catch (err) {
           attempts.push({
             order: attempts.length,
@@ -379,10 +397,19 @@ export async function runVisualHullDiagnosis({
             error: String(err?.message || err),
             audit: vhGrid.carveAudit,
           });
+          return null;
         }
+      };
+      for (const voteRatio of VH_VOTE_SEQUENCE) {
+        const grid = carveVisualHull(viewMasks, vhDims, {
+          align: 'auto',
+          ...(useFidelity ? { preciseSilhouette: true } : {}),
+          ...(voteRatio == null ? {} : { minVoteRatio: voteRatio }),
+        });
+        if (shouldStopCarving(fitAttempt(grid, voteRatio), vhDims)) break;
       }
 
-      if (attempts.length === 0) {
+      if (attempts.length === 0 && !useFidelity) {
         // 每一档都雕不出体素：与旧行为一致地退回色带骨架，原因具名可查。
         visualHull = {
           ...visualHull,
@@ -404,6 +431,53 @@ export async function runVisualHullDiagnosis({
               || ((a.spanError ?? 0) - (b.spanError ?? 0)))[0];
           if (better) chosen = better;
         }
+        if (useFidelity) {
+          const levelViews = viewMasks.filter((v) => Math.abs(v.el) < 10);
+          const obliqueOnly = levelViews.length > 0 && levelViews.every((v) =>
+            Math.abs(v.az - 90 * Math.round(v.az / 90)) > 10);
+          const perspective = { perspective: 1.2, perspectiveScale: 0.8, sampleVotes: 6 };
+          const configs = obliqueOnly
+            // A close photo enlarges near surfaces more than far ones. Use a
+            // pinhole candidate with a wide-angle focal estimate and tighter
+            // footprint support, then judge it by its actual reprojection.
+            ? [perspective]
+            : [{ topExact: true, sampleY: 0.65 }, { topExact: true, margin: 1 }];
+          const strictSilhouette = attempts[0]?.silhouette;
+          const fitSharp = (config) => {
+            const grid = carveVisualHull(viewMasks, vhDims, { align: 'auto', carveFidelity: 'sharp', ...config });
+            return fitAttempt(grid, null);
+          };
+          const sharper = configs.map(fitSharp);
+          const best = chooseSharperVisualHull(chosen, sharper, strictSilhouette);
+          if (!opts.bom && best === chosen && sharper.some((a) => a?.builtSilhouettes?.violations.length)) {
+            if (obliqueOnly) {
+              const diagonal = symmetryViews.filter((v) => Math.abs(v.el) < 10 && Math.abs(v.roll) < 5
+                && Math.abs(Math.abs(v.az - 90 * Math.round(v.az / 90)) - 45) < 5
+                && Math.min(v.horizontalSymmetry, v.verticalSymmetry) >= 0.84);
+              const opposite = diagonal.some((a) => diagonal.some((b) =>
+                Math.abs(Math.cos((a.az - b.az) * Math.PI / 180) + 1) < 0.02));
+              const bothEnds = symmetryViews.some((v) => v.el >= 85) && symmetryViews.some((v) => v.el <= -85);
+              if (opposite && bothEnds && vhDims.xStuds === vhDims.zStuds) {
+                const symmetric = fitSharp({ ...perspective, sampleY: 0.6, symmetricEnds: true });
+                chosen = chooseSharperVisualHull(best, [symmetric], strictSilhouette);
+              }
+            } else {
+              // Test the shared support across a mirror axis when the level
+              // silhouettes independently corroborate that axis.
+              const mirrors = ['z', 'x'].filter((axis) => symmetryViews.filter((v) => {
+                const az = axis === 'x' ? v.az : v.az - 90;
+                return Math.abs(v.el) < 10 && Math.abs(v.roll) < 5 && v.horizontalSymmetry > 0.82
+                  && Math.abs(az - 180 * Math.round(az / 180)) <= 5;
+              }).length >= 2);
+              const symmetric = mirrors.map((mirrorAxis) => fitSharp({ topExact: true, margin: 1, sampleY: 0.55, mirrorAxis }));
+              if (best && symmetric.some(Boolean)) best.builtSilhouettes = auditBuiltSilhouettes(best.fitResult.model, catalog, symmetryViews);
+              chosen = chooseSharperVisualHull(best, symmetric, strictSilhouette, { fitSymmetry: true });
+            }
+          } else {
+            chosen = best;
+          }
+        }
+        if (!attempts.length) return { ...visualHull, degraded: true, reason: 'empty-voxel-hull' };
         // 拟合结果必须整份带出去（parts/model/courses/grid），原因见上方循环内注释。
         // `fitFailed` 显式区分「拟合抛错」与「拟合成功但 parts 为空」，避免两者被混成同一句"没有 parts"。
         const fitResult = chosen?.fitResult ?? null;
@@ -472,6 +546,7 @@ export async function runVisualHullDiagnosis({
             occupiedSpanGate: a.occupiedSpanGate ?? null,
             spanGate: a.spanGate ?? null,
             silhouette: a.silhouette ?? null,
+            ...(a.builtSilhouettes ? { builtSilhouettes: a.builtSilhouettes } : {}),
             validation: a.validation,
             error: a.error ?? null,
             audit: a.audit,

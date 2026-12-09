@@ -929,20 +929,131 @@ export function analyzeVisualHullViews(candidates, opts = {}) {
   };
 }
 
+function hasForegroundNear(mask, w, h, x, y, margin) {
+  for (let py = y - margin; py <= y + margin; py++) {
+    if (py < 0 || py >= h) continue;
+    for (let px = x - margin; px <= x + margin; px++) {
+      if (px >= 0 && px < w && mask[py * w + px] > 0) return true;
+    }
+  }
+  return false;
+}
+
+/** Mark enclosed background components. Four-neighbour connectivity matches mask extraction. */
+function enclosedBackground(mask, w, h) {
+  const holes = new Uint8Array(w * h);
+  const queue = new Int32Array(holes.length);
+  for (let start = 0; start < holes.length; start++) {
+    if (mask[start] || holes[start]) continue;
+    queue[0] = start;
+    holes[start] = 1;
+    let end = 1;
+    let exterior = false;
+    for (let head = 0; head < end; head++) {
+      const i = queue[head];
+      const x = i % w;
+      const y = (i / w) | 0;
+      if (x === 0 || y === 0 || x === w - 1 || y === h - 1) exterior = true;
+      for (const j of [x > 0 ? i - 1 : -1, x + 1 < w ? i + 1 : -1, i - w, i + w]) {
+        if (j < 0 || j >= holes.length || mask[j] || holes[j]) continue;
+        queue[end++] = j;
+        holes[j] = 1;
+      }
+    }
+    // Isolated thresholding speckles carry less evidence than a resolved opening.
+    if (exterior || end < 4) for (let k = 0; k < end; k++) holes[queue[k]] = 2;
+  }
+  for (let i = 0; i < holes.length; i++) holes[i] = Number(holes[i] === 1);
+  return holes;
+}
+
+/** Determine scale along world axes visible in the image plane of an oblique view. */
+function obliqueAnchor(mask, w, bbox, cam, dims) {
+  const axes = [0, 1, 2].filter((i) => Math.abs(cam.dir[i]) < 0.045);
+  if (axes.length === 0) return null;
+  const spans = [dims.xStuds, dims.yPlates * PLATE, dims.zStuds];
+  const extrema = axes.map((i) => ({ i, u: cam.u_axis[i], v: cam.v_axis[i], lo: Infinity, hi: -Infinity }));
+  for (let y = Math.max(0, bbox.minY); y <= Math.min(mask.length / w - 1, bbox.maxY); y++) {
+    for (let x = Math.max(0, bbox.minX); x <= Math.min(w - 1, bbox.maxX); x++) {
+      if (!mask[y * w + x]) continue;
+      for (const e of extrema) {
+        const t = e.u * x - e.v * y;
+        e.lo = Math.min(e.lo, t);
+        e.hi = Math.max(e.hi, t);
+      }
+    }
+  }
+  const scale = extrema.reduce((sum, e) => sum + (e.hi - e.lo + 1) / spans[e.i], 0) / axes.length;
+  if (!Number.isFinite(scale) || scale <= 0) return null;
+  let bcx = (bbox.minX + bbox.maxX) / 2;
+  let bcy = (bbox.minY + bbox.maxY) / 2;
+  for (const e of extrema) {
+    const delta = (e.lo + e.hi) / 2 - (e.u * bcx - e.v * bcy);
+    bcx += delta * e.u;
+    bcy -= delta * e.v;
+  }
+  return { scale, pcx: 0, pcy: 0, bcx, bcy };
+}
+
+/** Rasterize the convex image of a voxel when perspective changes its footprint with depth. */
+function projectPerspectiveBox(projected, view, points) {
+  const polygon = [];
+  const appendHull = (vertices) => {
+    const start = polygon.length;
+    for (const c of vertices) {
+      while (polygon.length >= start + 2) {
+        const [ax, ay] = polygon[polygon.length - 2];
+        const [bx, by] = polygon[polygon.length - 1];
+        if ((bx - ax) * (c[1] - ay) - (by - ay) * (c[0] - ax) > 1e-7) break;
+        polygon.pop();
+      }
+      polygon.push(c);
+    }
+    polygon.pop();
+  };
+  points.sort((a, b) => (a[0] - b[0]) || (a[1] - b[1]));
+  appendHull(points);
+  const minX = Math.max(0, Math.ceil(points[0][0]));
+  const maxX = Math.min(view.w - 1, Math.floor(points.at(-1)[0]));
+  appendHull(points.reverse());
+  if (polygon.length < 3) return;
+  const ys = polygon.map((p) => p[1]);
+  const minY = Math.max(0, Math.ceil(Math.min(...ys)));
+  const maxY = Math.min(view.h - 1, Math.floor(Math.max(...ys)));
+  for (let y = minY; y <= maxY; y++) {
+    for (let x = minX; x <= maxX; x++) {
+      const inside = polygon.every(([a, b], i) => {
+        const [c, d] = polygon[(i + 1) % polygon.length];
+        return (c - a) * (y - b) - (d - b) * (x - a) >= -1e-7;
+      });
+      if (inside) projected[y * view.w + x] = 1;
+    }
+  }
+}
+
 /**
  * Carves a 3D visual hull voxel volume from >= 2 calibrated view masks.
  *
  * @param {Array<object>} viewMasks - [{ az, el, roll=0, mask, w, h, colorImg?, bbox? }]
  * @param {object} dims - { xStuds, yPlates, zStuds }
- * @param {object} opts - { minVoteRatio, margin=1, pad=0.08, align='bbox'|'ndc'|'auto', denoiseMask=true }
+ * @param {object} opts - Legacy sampling uses {minVoteRatio, margin=1, pad=0.08, align, denoiseMask}.
+ *   `carveFidelity: 'sharp'` enables interior voxel samples and an enclosed-background veto.
+ *   `sampleY` and `sampleVotes` set the vertical sample phase and minimum support (out of seven).
+ *   `topExact` tests an axial projection for near-normal top and bottom views.
+ *   `perspective` estimates focal length in units of the short image edge. `perspectiveScale`
+ *   compensates for the foreground bbox measuring near surfaces larger than the model centre.
  * @returns {VoxelGrid} 网格对象上附加 `carveAudit`（本档票选/对齐策略的逐视角审计）
  */
 export function carveVisualHull(viewMasks, dims, opts = {}) {
   const grid = new VoxelGrid(dims);
   if (!viewMasks || viewMasks.length === 0) return grid;
 
+  const sharp = opts.carveFidelity === 'sharp';
+  const preciseSilhouette = sharp || opts.preciseSilhouette === true;
+  const sampleY = opts.sampleY ?? 0.5;
+  const sampleVotes = opts.sampleVotes ?? 4;
   const pad = opts.pad ?? 0.08;
-  const margin = opts.margin ?? 1;
+  const margin = opts.margin ?? (sharp ? 0 : 1);
   const align = opts.align ?? 'bbox';
   const denoiseMask = opts.denoiseMask !== false;
   const minVoteRatio = opts.minVoteRatio ?? (
@@ -952,7 +1063,8 @@ export function carveVisualHull(viewMasks, dims, opts = {}) {
   // Pre-compute camera projections & tight foreground bboxes for all views
   const views = viewMasks.map((v) => {
     const az = v.adoptedPose?.az ?? v.azimuth ?? v.az ?? 0;
-    const el = v.adoptedPose?.el ?? v.elevation ?? v.el ?? 0;
+    const el0 = v.adoptedPose?.el ?? v.elevation ?? v.el ?? 0;
+    const el = sharp && opts.topExact && Math.abs(el0) > 85 ? Math.sign(el0) * 90 : el0;
     const roll = v.camRoll ?? v.roll ?? v.adoptedPose?.roll ?? 0;
     const cam = getCameraProjection(az, el, roll, grid.dims, pad);
     const activeMask = (!v.bbox && denoiseMask) ? cleanMaskForHull(v.mask, v.w, v.h).mask : v.mask;
@@ -1016,7 +1128,9 @@ export function carveVisualHull(viewMasks, dims, opts = {}) {
       const bw = bbox.maxX - bbox.minX;
       const bh = bbox.maxY - bbox.minY;
       const scale = Math.min(bw / projW, bh / projH);
-      if (Number.isFinite(scale) && scale > 0) {
+      uniform = sharp ? obliqueAnchor(activeMask, v.w, bbox, cam, grid.dims) : null;
+      if (uniform && opts.perspectiveScale) uniform.scale *= opts.perspectiveScale;
+      if (!uniform && Number.isFinite(scale) && scale > 0) {
         uniform = {
           scale,
           pcx: (cam.minXc + cam.maxXc) / 2,
@@ -1027,11 +1141,17 @@ export function carveVisualHull(viewMasks, dims, opts = {}) {
       }
     }
 
+    const depthLimit = (Math.abs(cam.dir[0]) * grid.xStuds + Math.abs(cam.dir[1]) * grid.yPlates * PLATE
+      + Math.abs(cam.dir[2]) * grid.zStuds) / 2;
+    const distance = sharp && uniform && opts.perspective > 0
+      ? Math.max(depthLimit + 1, opts.perspective * Math.min(v.w, v.h) / uniform.scale)
+      : null;
     return {
       az,
       el,
       roll,
       mask: activeMask,
+      holes: preciseSilhouette ? enclosedBackground(activeMask, v.w, v.h) : null,
       w: v.w,
       h: v.h,
       colorImg: v.colorImg || null,
@@ -1039,6 +1159,7 @@ export function carveVisualHull(viewMasks, dims, opts = {}) {
       cam,
       alignMode: uniform ? 'bbox-uniform' : (alignMode === 'bbox-uniform' ? 'ndc' : alignMode),
       uniform,
+      distance,
       aspectMismatch,
       // 锚框审计（只进 `carveAudit`）：`anchorComponents` 是掩膜原始连通分量数，
       // `anchorAbsorbed` 是被吸收进主体锚框的分量数，`unionBBox` 是旧口径的整幅并集。
@@ -1056,19 +1177,21 @@ export function carveVisualHull(viewMasks, dims, opts = {}) {
   const Z = grid.zStuds;
 
 
-  const projectVoxelToView = (vx, vy, vz, view) => {
+  const projectVoxelToView = (vx, vy, vz, view, round = Math.round) => {
     const { cam, w, h, bbox } = view;
     const dx = vx - cam.cx;
     const dy = vy - cam.cy;
     const dz = vz - cam.cz;
-    const xc = dx * cam.u_axis[0] + dy * cam.u_axis[1] + dz * cam.u_axis[2];
-    const yc = dx * cam.v_axis[0] + dy * cam.v_axis[1] + dz * cam.v_axis[2];
+    const perspective = view.distance
+      ? view.distance / (view.distance - (dx * cam.dir[0] + dy * cam.dir[1] + dz * cam.dir[2])) : 1;
+    const xc = (dx * cam.u_axis[0] + dy * cam.u_axis[1] + dz * cam.u_axis[2]) * perspective;
+    const yc = (dx * cam.v_axis[0] + dy * cam.v_axis[1] + dz * cam.v_axis[2]) * perspective;
     if (view.alignMode === 'bbox' && bbox && (bbox.maxX > bbox.minX) && (bbox.maxY > bbox.minY)) {
       const u = (xc - cam.minXc) / Math.max(1e-6, cam.maxXc - cam.minXc);
       const t = (cam.maxYc - yc) / Math.max(1e-6, cam.maxYc - cam.minYc);
       return [
-        Math.round(bbox.minX + u * (bbox.maxX - bbox.minX)),
-        Math.round(bbox.minY + t * (bbox.maxY - bbox.minY)),
+        round(bbox.minX + u * (bbox.maxX - bbox.minX)),
+        round(bbox.minY + t * (bbox.maxY - bbox.minY)),
       ];
     }
     if (view.alignMode === 'bbox-uniform' && view.uniform) {
@@ -1076,15 +1199,15 @@ export function carveVisualHull(viewMasks, dims, opts = {}) {
       // 并把网格投影框中心对齐到掩膜前景 bbox 中心——既不拉伸，也不落到背景留白上。
       const u = view.uniform;
       return [
-        Math.round(u.bcx + (xc - u.pcx) * u.scale),
-        Math.round(u.bcy - (yc - u.pcy) * u.scale),
+        round(u.bcx + (xc - u.pcx) * u.scale),
+        round(u.bcy - (yc - u.pcy) * u.scale),
       ];
     }
     const ndcX = xc / cam.hw;
     const ndcY = yc / cam.hh;
     return [
-      Math.round((ndcX + 1) * 0.5 * (w - 1)),
-      Math.round((1 - ndcY) * 0.5 * (h - 1)),
+      round((ndcX + 1) * 0.5 * (w - 1)),
+      round((1 - ndcY) * 0.5 * (h - 1)),
     ];
   };
 
@@ -1109,6 +1232,7 @@ export function carveVisualHull(viewMasks, dims, opts = {}) {
       bbox: v.bbox,
       alignMode: v.alignMode,
       uniform: v.uniform,
+      ...(v.distance ? { distance: v.distance } : {}),
       photoId: v.photoId,
     })),
     writable: true,
@@ -1126,14 +1250,18 @@ export function carveVisualHull(viewMasks, dims, opts = {}) {
   const fallbackRgb = new Int32Array(grid.data.length).fill(-1);
   const hasAnyColorImg = views.some((v) => v.colorImg);
 
+  const sampleOffsets = [[0, 0, 0], [-0.25, 0, 0], [0.25, 0, 0],
+    [0, -PLATE * 0.25, 0], [0, PLATE * 0.25, 0], [0, 0, -0.25], [0, 0, 0.25]];
+
   for (let iy = 0; iy < Y; iy++) {
-    const vy = (iy + 0.5) * PLATE;
+    const vy = (iy + (sharp ? sampleY : 0.5)) * PLATE;
     for (let iz = 0; iz < Z; iz++) {
       const vz = iz + 0.5;
       for (let ix = 0; ix < X; ix++) {
         const vx = ix + 0.5;
 
         let votes = 0;
+        let vetoed = false;
         const colorVotes = hasAnyColorImg ? new Map() : null;
 
         for (const view of views) {
@@ -1141,23 +1269,25 @@ export function carveVisualHull(viewMasks, dims, opts = {}) {
           const [px, py] = projectVoxelToView(vx, vy, vz, view);
 
           let hit = false;
-          // Check pixel with small margin
-          if (px >= 0 && px < w && py >= 0 && py < h) {
-            if (mask[py * w + px] > 0) {
-              hit = true;
-            } else if (margin > 0) {
-              for (let dyP = -margin; dyP <= margin && !hit; dyP++) {
-                const ny = py + dyP;
-                if (ny < 0 || ny >= h) continue;
-                for (let dxP = -margin; dxP <= margin; dxP++) {
-                  const nx = px + dxP;
-                  if (nx >= 0 && nx < w && mask[ny * w + nx] > 0) {
-                    hit = true;
-                    break;
-                  }
-                }
-              }
+          if (sharp) {
+            // Vote with interior samples. A resolved opening is free-space
+            // evidence even when the other views meet the relaxed threshold.
+            let foreground = 0;
+            let background = 0;
+            for (const [dx, dy, dz] of sampleOffsets) {
+              const [x, y] = projectVoxelToView(vx + dx, vy + dy, vz + dz, view);
+              if (x < 0 || x >= w || y < 0 || y >= h) continue;
+              const i = y * w + x;
+              if (view.holes[i]) background++;
+              else if (mask[i] || (margin > 0 && hasForegroundNear(mask, w, h, x, y, margin))) foreground++;
             }
+            hit = foreground >= sampleVotes;
+            if (background >= 5) {
+              vetoed = true;
+              break;
+            }
+          } else if (px >= 0 && px < w && py >= 0 && py < h) {
+            hit = mask[py * w + px] > 0 || (margin > 0 && hasForegroundNear(mask, w, h, px, py, margin));
           }
 
           if (hit) {
@@ -1184,7 +1314,7 @@ export function carveVisualHull(viewMasks, dims, opts = {}) {
         }
 
         const voteRatio = votes / views.length;
-        if (voteRatio >= minVoteRatio) {
+        if (!vetoed && voteRatio >= minVoteRatio) {
           grid.set(ix, iy, iz, 1);
           if (colorVotes && colorVotes.size > 0) {
             let bestId = -1;
@@ -1202,6 +1332,19 @@ export function carveVisualHull(viewMasks, dims, opts = {}) {
               fallbackRgb[grid.idx(ix, iy, iz)] = ((avgR & 255) << 16) | ((avgG & 255) << 8) | (avgB & 255);
             }
           }
+        }
+      }
+    }
+  }
+
+  if (sharp && (opts.mirrorAxis === 'x' || opts.mirrorAxis === 'z')) {
+    const data = grid.data.slice();
+    for (let iy = 0; iy < Y; iy++) {
+      for (let iz = 0; iz < Z; iz++) {
+        for (let ix = 0; ix < X; ix++) {
+          const mirrorX = opts.mirrorAxis === 'x' ? X - 1 - ix : ix;
+          const mirrorZ = opts.mirrorAxis === 'z' ? Z - 1 - iz : iz;
+          if (!data[grid.idx(mirrorX, iy, mirrorZ)]) grid.data[grid.idx(ix, iy, iz)] = 0;
         }
       }
     }
@@ -1355,6 +1498,33 @@ export function carveVisualHull(viewMasks, dims, opts = {}) {
     }
   }
 
+  // Independent silhouettes can support a symmetric envelope even when small
+  // pose errors shift the corresponding voxels in opposite directions. Share
+  // support and colour only across reflections corroborated by the caller.
+  if (sharp && opts.symmetricEnds === true && X === Z) {
+    const data = grid.data.slice();
+    const colors = grid.colors.slice();
+    const rgb = grid.rgbColors.slice();
+    for (let iy = 0; iy < Y; iy++) {
+      for (let iz = 0; iz < Z; iz++) {
+        for (let ix = 0; ix < X; ix++) {
+          const i = grid.idx(ix, iy, iz);
+          const reflections = [
+            [ix, iz], [iz, ix], [X - 1 - iz, Z - 1 - ix], [X - 1 - ix, Z - 1 - iz],
+          ];
+          const pairedY = Y - 1 - iy;
+          const evidence = [iy, pairedY].flatMap((y) => reflections.map(([x, z]) => grid.idx(x, y, z)))
+            .filter((j) => data[j]);
+          grid.data[i] = Number(evidence.length >= 3);
+          if (grid.data[i] && !data[i]) {
+            grid.colors[i] = colors[evidence[0]];
+            grid.rgbColors[i] = rgb[evidence[0]];
+          }
+        }
+      }
+    }
+  }
+
   // ── 雕刻后处理：默认**不做**形态学开运算（实测无益且有害）─────────────────
   // 曾尝试用 `morphOpen` 削掉「1 格厚凸斑」，指望消除铺砖后的 1 格宽孤柱。实测结论：
   //   · minNeighbors=2 的 6 邻域判据削不掉它们——那根柱子沿竖直方向是连续的，
@@ -1420,19 +1590,56 @@ export function carveVisualHull(viewMasks, dims, opts = {}) {
         + Math.abs(view.cam.v_axis[2]) * 0.5 * scale.y
       )));
 
+      // The projected box is the sum of three line segments. Its edges are
+      // parallel to those segments, so three pairs of half-planes bound it.
+      const extents = [0.5, PLATE * 0.5, 0.5];
+      const basis = extents.map((extent, axis) => [
+        extent * view.cam.u_axis[axis] * scale.x,
+        -extent * view.cam.v_axis[axis] * scale.y,
+      ]);
+      const boxX = basis.reduce((sum, [x]) => sum + Math.abs(x), 0);
+      const boxY = basis.reduce((sum, [, y]) => sum + Math.abs(y), 0);
+      const planes = basis.filter(([x, y]) => Math.hypot(x, y) > 1e-6).map(([x, y]) => ({
+        x: -y,
+        y: x,
+        extent: basis.reduce((sum, [bx, by]) => sum + Math.abs(-y * bx + x * by), 0) + 1e-6,
+      }));
+      const markBox = (cx, cy) => {
+        for (let py = Math.max(0, Math.ceil(cy - boxY)); py <= Math.min(view.h - 1, Math.floor(cy + boxY)); py++) {
+          for (let px = Math.max(0, Math.ceil(cx - boxX)); px <= Math.min(view.w - 1, Math.floor(cx + boxX)); px++) {
+            if (planes.every((p) => Math.abs(p.x * (px - cx) + p.y * (py - cy)) <= p.extent)) {
+              projected[py * view.w + px] = 1;
+            }
+          }
+        }
+      };
+
       for (let iy = 0; iy < Y; iy++) {
         const vy = (iy + 0.5) * PLATE;
         for (let iz = 0; iz < Z; iz++) {
-          const vz = iz + 0.5;
           for (let ix = 0; ix < X; ix++) {
             if (!grid.data[grid.idx(ix, iy, iz)]) continue;
-            const [px, py] = projectVoxelToView(ix + 0.5, vy, vz, view);
-            mark(px, py, halfX, halfY);
+            if (view.distance) {
+              const corners = [];
+              for (let i = 0; i < 8; i++) {
+                corners.push(projectVoxelToView(ix + (i & 1), (iy + ((i >> 1) & 1)) * PLATE,
+                  iz + ((i >> 2) & 1), view, (x) => x));
+              }
+              projectPerspectiveBox(projected, view, corners);
+            } else if (preciseSilhouette) {
+              const [px, py] = projectVoxelToView(ix + 0.5, vy, iz + 0.5, view, (x) => x);
+              markBox(px, py);
+            } else {
+              const [px, py] = projectVoxelToView(ix + 0.5, vy, iz + 0.5, view);
+              mark(px, py, halfX, halfY);
+            }
           }
         }
       }
 
       let observed = 0;
+      let holePixels = 0;
+      let filledHolePixels = 0;
       let projectedCount = 0;
       let intersection = 0;
       let edgePixels = 0;
@@ -1454,6 +1661,10 @@ export function carveVisualHull(viewMasks, dims, opts = {}) {
               if (isProjected) edgeHits++;
             }
           }
+          if (view.holes?.[i]) {
+            holePixels++;
+            if (isProjected) filledHolePixels++;
+          }
           if (isProjected) projectedCount++;
         }
       }
@@ -1469,6 +1680,7 @@ export function carveVisualHull(viewMasks, dims, opts = {}) {
         edgeErosion: +(1 - edgeCoverage).toFixed(4),
         observedPixels: observed,
         projectedPixels: projectedCount,
+        ...(preciseSilhouette ? { holePixels, filledHolePixels } : {}),
       });
     }
     if (!summaries.length) return null;
@@ -1493,16 +1705,23 @@ export function carveVisualHull(viewMasks, dims, opts = {}) {
   // 才能区分「尺度错是照片机位问题」还是「尺度错是票选削掉的」，不用反推。
   grid.carveAudit = {
     minVoteRatio,
+    ...(sharp ? {
+      carveFidelity: 'sharp', margin, pad, morphOpen: opts.morphOpen === true,
+      sampleY, sampleVotes, topExact: opts.topExact === true, mirrorAxis: opts.mirrorAxis ?? null,
+      symmetricEnds: opts.symmetricEnds === true,
+      perspective: opts.perspective ?? null, perspectiveScale: opts.perspectiveScale ?? null,
+    } : {}),
     align,
     viewCount: views.length,
     voxelCount: grid.count(),
     silhouette: silhouetteAudit,
-    views: views.map((v) => ({
+    views: views.map((v, i) => ({
       photoId: v.photoId,
       az: v.az,
       el: v.el,
       roll: v.roll,
       alignMode: v.alignMode,
+      ...(sharp ? { cameraDistanceStuds: v.distance ? +v.distance.toFixed(3) : null } : {}),
       aspectMismatch: +Number(v.aspectMismatch ?? 0).toFixed(4),
       // 锚框口径审计：主体锚 vs 整幅并集。`anchorAbsorbed < anchorComponents`
       // 说明画面里有被排除的第二物体，`unionBBox` 与 `bbox` 的差值即被排除的那部分。
@@ -1510,7 +1729,7 @@ export function carveVisualHull(viewMasks, dims, opts = {}) {
       anchorComponents: v.anchorComponents ?? 0,
       anchorAbsorbed: v.anchorAbsorbed ?? 0,
       unionBBox: v.unionBBox ?? null,
-      ...(silhouetteAudit?.views.find((s) => s.photoId === v.photoId) || {}),
+      ...(preciseSilhouette ? silhouetteAudit?.views[i] : silhouetteAudit?.views.find((s) => s.photoId === v.photoId)),
     })),
   };
 
