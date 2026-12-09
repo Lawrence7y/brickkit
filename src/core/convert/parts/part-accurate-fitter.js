@@ -647,6 +647,9 @@ function tileCourse(mask, W, D, candidates, pattern, ctx = {}) {
     if (cand.kind === 'slope' && ctx.slopeFitScore) {
       score -= ctx.slopeFitScore(cand, x, z);
     }
+    if (cand.kind === 'ridge' && ctx.ridgeFitScore) {
+      score -= ctx.ridgeFitScore(cand, x, z);
+    }
     const group = ctx.specialGroupFor ? ctx.specialGroupFor(cand, x, z) : null;
     const overQuota = group ? groupOverQuota(group) : false;
     if (ctx.connectorFitScore && !overQuota) score -= ctx.connectorFitScore(cand, x, z);
@@ -706,6 +709,9 @@ function tileCourse(mask, W, D, candidates, pattern, ctx = {}) {
   const studlessOk = (cand, x, z) => {
     if (cand.kind === 'slope') {
       return ctx.slopeOk ? ctx.slopeOk(cand, x, z) : false;
+    }
+    if (cand.kind === 'ridge' && ctx.ridgeOk) {
+      if (!ctx.ridgeOk(cand, x, z)) return false;
     }
     if (cand.kind === 'snot') {
       return ctx.snotOk ? ctx.snotOk(cand, x, z) : false;
@@ -2230,6 +2236,10 @@ function fitOnce(voxelGrid, opts, cfg, shared) {
         ...(h === 3 && localOpts.useSlopes !== false
           ? index.canonicalFamily('slope', 3, { preferredOnly: true }).filter((e) => e.id === '3037' || e.id === '3039' || e.id === '3040b')
           : []),
+        // 对称双坡汇聚屋脊（h=3）：仅当 surface-classifier 检出屋脊证据时纳入无 BOM 候选（受 ridgeOk 强约束）。
+        ...(h === 3 && localOpts.useSlopes !== false && Array.isArray(surface.ridges) && surface.ridges.length > 0
+          ? index.canonicalFamily('ridge', 3, { preferredOnly: true })
+          : []),
         ...priorEntries,
       ], {
         maxDim: family === 'plate' ? (localOpts.plainPlateMaxDim ?? PLAIN_PLATE_MAX_DIM) : (localOpts.plainMaxDim ?? PLAIN_MAX_DIM),
@@ -2305,6 +2315,80 @@ function fitOnce(voxelGrid, opts, cfg, shared) {
         // 高侧凸点越完整承托上层、斜坡面积越大，越优先替换普通直砖
         return highAbove > 0 ? 180 + highAbove * 25 : (isBom ? 40 : 0);
       },
+      ...(() => {
+        // 仅当本层屋脊上方完全为空（最高屋顶脊）且沿脊轴连续至少 4 格时才视为真实屋脊带，
+        // 避免粗糙照片体素的 1–2 格孤立噪点误触屋脊加分。
+        const layerRidges = (surface.ridges || []).filter((r) => r.y >= layerY && r.y < layerY + layerH);
+        if (layerRidges.length < 4) return { ridgeOk: () => isBom, ridgeFitScore: () => 0 };
+        const byBand = new Map();
+        for (const r of layerRidges) {
+          const bKey = r.axis === 'x' ? `x:${r.z}:${r.width}` : `z:${r.x}:${r.width}`;
+          if (!byBand.has(bKey)) byBand.set(bKey, []);
+          byBand.get(bKey).push(r);
+        }
+        const validRidges = [];
+        for (const arr of byBand.values()) {
+          if (arr.length < 4) continue;
+          const topClear = arr.every((r) => {
+            for (let k = 0; k < r.width; k++) {
+              const rx = r.axis === 'z' ? r.x + k : r.x;
+              const rz = r.axis === 'x' ? r.z + k : r.z;
+              if (occ(grid, rx, layerY + layerH, rz)) return false;
+            }
+            return true;
+          });
+          if (topClear) validRidges.push(...arr);
+        }
+        if (validRidges.length < 4) return { ridgeOk: () => isBom, ridgeFitScore: () => 0 };
+        const ridgeCellAxis = new Map();
+        const ridgeCellWidth = new Map();
+        const ridgeBandMin = new Map();
+        for (const r of validRidges) {
+          const coord = r.axis === 'x' ? r.x : r.z;
+          const bKey = r.axis === 'x' ? `x:${r.z}:${r.width}` : `z:${r.x}:${r.width}`;
+          ridgeBandMin.set(bKey, Math.min(ridgeBandMin.get(bKey) ?? Infinity, coord));
+          for (let k = 0; k < r.width; k++) {
+            const rx = r.axis === 'z' ? r.x + k : r.x;
+            const rz = r.axis === 'x' ? r.z + k : r.z;
+            const key = `${rx},${rz}`;
+            ridgeCellAxis.set(key, { axis: r.axis, bKey });
+            ridgeCellWidth.set(key, r.width);
+          }
+        }
+        const matchesRidge = (cand, x, z) => {
+          let meta = null;
+          let width = null;
+          for (let dz = 0; dz < cand.d; dz++) {
+            for (let dx = 0; dx < cand.w; dx++) {
+              const key = `${x + dx},${z + dz}`;
+              const m = ridgeCellAxis.get(key);
+              const w = ridgeCellWidth.get(key);
+              if (!m) return null;
+              if (meta && meta.bKey !== m.bKey) return null;
+              if (width && width !== w) return null;
+              meta = m;
+              width = w;
+            }
+          }
+          if (!meta) return null;
+          const okShape = meta.axis === 'x' ? (cand.d === width && cand.w >= cand.d) : (cand.w === width && cand.d >= cand.w);
+          return okShape ? { axis: meta.axis, bKey: meta.bKey } : null;
+        };
+        return {
+          ridgeOk: (cand, x, z) => (isBom ? true : Boolean(matchesRidge(cand, x, z))),
+          ridgeFitScore: (cand, x, z) => {
+            if (isBom) return 0;
+            const m = matchesRidge(cand, x, z);
+            if (!m) return 0;
+            // 沿屋脊端头整倍对齐（避免把 4 格屋脊摆到 8 格脊带正中间卡死两端）
+            const start = m.axis === 'x' ? x : z;
+            const len = m.axis === 'x' ? cand.w : cand.d;
+            const bandStart = ridgeBandMin.get(m.bKey) ?? 0;
+            const aligned = ((start - bandStart) % len) === 0;
+            return 300 + (aligned ? 120 : 0);
+          },
+        };
+      })(),
     });
     const makeSnotCallback = (layerY, layerH, refGrid = grid) => ({
       snotOk: (cand, x, z) => {

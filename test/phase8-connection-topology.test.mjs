@@ -243,30 +243,47 @@ test('P8-B: refineCourses 合并三重奏要求塔架证据 + 薄臂否决', () 
     '灯笼的 y=7..9 是薄臂段，缺省薄臂否决必须拒绝合并（放开会压坏 1 片厚手臂）',
   );
 
-  // 放开薄臂否决后，塔架证据齐全时必须合并：证明合并通路本身是活的，而不是永远不触发。
-  const relaxed = refineCourses(seg, grid, { pillarRuns: iso.runs, maxNarrowRatio: 1 });
+  // 放开薄臂否决后，面对连续三片可合课程且塔架证据齐全时必须合并：证明合并通路本身是活的，而不是永远不触发。
+  // 注：P8-A 落地后 `segmentCourses` 已把灯笼 y=8 判为 `detected` 过渡层，故这里把 y=7..9 显式构造成
+  // 未标记 `detected` 的三片三重奏来检验合并通路与塔架证据开关。
+  const syntheticTripletSeg = {
+    ...seg,
+    courses: [
+      { y: 0, h: 1, kind: 'plate', reason: 'phase-pad-1' },
+      { y: 1, h: 3, kind: 'brick', reason: 'full-course' },
+      { y: 4, h: 3, kind: 'brick', reason: 'full-course' },
+      { y: 7, h: 1, kind: 'plate', reason: 'remainder-1' },
+      { y: 8, h: 1, kind: 'plate', reason: 'remainder-1' },
+      { y: 9, h: 1, kind: 'plate', reason: 'remainder-1' },
+      { y: 10, h: 3, kind: 'brick', reason: 'full-course' },
+    ],
+  };
+  const relaxed = refineCourses(syntheticTripletSeg, grid, { pillarRuns: iso.runs, maxNarrowRatio: 1 });
   const merged = relaxed.filter((c) => c.reason === 'merged-plate-triplet');
   assert.ok(merged.length >= 1, `放开薄臂否决后应至少合并 1 处三重奏，实测 ${merged.length}`);
   assert.ok(merged.some((c) => c.y === 7 && c.h === 3), '灯笼 y=7 的三重奏应被合并');
 
   // 没有塔架证据时不合并：mecha 的稀疏夹板行就是这样被保护住的。
-  const noPillar = refineCourses(seg, grid, { pillarRuns: [], maxNarrowRatio: 1 });
+  const noPillar = refineCourses(syntheticTripletSeg, grid, { pillarRuns: [], maxNarrowRatio: 1 });
   assert.equal(
     noPillar.filter((c) => c.reason === 'merged-plate-triplet').length, 0,
     '没有跨课程细柱证据时不得合并（否则薄臂会被压成 3 片砖）',
   );
 
   // 合并后的课程序列必须仍然连续、无空洞、总高不变。
-  const totalBefore = seg.courses.reduce((n, c) => n + c.h, 0);
-  for (const variant of [defaults, relaxed, noPillar]) {
-    assert.equal(variant.reduce((n, c) => n + c.h, 0), totalBefore, '合并不得改变课程总高');
-    for (let i = 1; i < variant.length; i++) {
+  const checkContinuity = (arr, expectedTotal) => {
+    assert.equal(arr.reduce((n, c) => n + c.h, 0), expectedTotal, '合并不得改变课程总高');
+    for (let i = 1; i < arr.length; i++) {
       assert.equal(
-        variant[i].y, variant[i - 1].y + variant[i - 1].h,
-        `课程 ${i} 与上一门不连续：${JSON.stringify(variant.slice(i - 1, i + 1))}`,
+        arr[i].y, arr[i - 1].y + arr[i - 1].h,
+        `课程 ${i} 与上一门不连续：${JSON.stringify(arr.slice(i - 1, i + 1))}`,
       );
     }
-  }
+  };
+  checkContinuity(defaults, seg.courses.reduce((n, c) => n + c.h, 0));
+  const synTotal = syntheticTripletSeg.courses.reduce((n, c) => n + c.h, 0);
+  checkContinuity(relaxed, synTotal);
+  checkContinuity(noPillar, synTotal);
 });
 
 test('P8-B: 薄臂否决 —— 1 格宽通道过半的课程不得合并成砖层', () => {
@@ -314,23 +331,26 @@ test('P8-B: aggregateCourseSurface 聚合整段课程，而不是只看最底 1 
 // ─────────────────────── GT-Voxel 端到端（plain + BOM）───────────────────────
 
 /**
- * GT-Voxel 实测门槛（本包实测值，留少量余量）。
+ * GT-Voxel 联合实测门槛（P8-A 几何/相位 + P8-B 拓扑铺砌叠加后的实测值，留少量余量）。
  *
- * 数值来源：`refineCourses` + `detectIsolatedColumns` + 课程级聚合 + BOM 窄格预留全部开启。
- * 括号里是改造前的实测值，用来说明门槛不是凭空定的回归防线。
+ * 数值来源：`course-phase` 屋檐过渡重同步 + `surface-classifier` 细柱/斜坡/屋脊 + `hollow-shell` 细柱保护
+ * 叠加 `refineCourses` + `detectIsolatedColumns` + 课程级聚合 + BOM 窄格预留全部开启。
+ * 相比单包 P8-B：6 格均值 Connection F1 0.1259 → 0.1620、Part+Color 0.4642 → 0.4914；
+ * cottage plain/BOM 的 Connection F1 分别跃升至 0.2338 / 0.1688（cottage BOM 因屋顶 6 颗斜坡新入配对
+ * 使 meanErr 记为 1.80，mecha plain 因细柱保护多保留内部格使 Part-only 升至 0.3129、Part+Color 为 0.1633）。
  */
 const ORACLE_FLOOR = {
   lantern: {
-    plain: { parts: 55, partOnly: 0.50, partColor: 0.45, conn: 0.20, posAcc: 0.28, maxMeanErr: 0.55 },
-    bom: { parts: 78, partOnly: 0.94, partColor: 0.70, conn: 0.28, posAcc: 0.28, maxMeanErr: 0.80, minConservation: 0.90 },
+    plain: { parts: 55, partOnly: 0.54, partColor: 0.48, conn: 0.23, posAcc: 0.29, maxMeanErr: 0.55 },
+    bom: { parts: 78, partOnly: 0.94, partColor: 0.72, conn: 0.29, posAcc: 0.29, maxMeanErr: 0.80, minConservation: 0.90 },
   },
   cottage: {
-    plain: { parts: 62, partOnly: 0.52, partColor: 0.36, conn: 0.10, posAcc: 0.24, maxMeanErr: 0.80 },
-    bom: { parts: 66, partOnly: 0.94, partColor: 0.55, conn: 0.06, posAcc: 0.12, maxMeanErr: 1.60, minConservation: 0.90 },
+    plain: { parts: 64, partOnly: 0.64, partColor: 0.52, conn: 0.22, posAcc: 0.38, maxMeanErr: 0.55 },
+    bom: { parts: 70, partOnly: 0.96, partColor: 0.62, conn: 0.16, posAcc: 0.14, maxMeanErr: 1.85, minConservation: 0.90 },
   },
   mecha: {
-    plain: { parts: 56, partOnly: 0.27, partColor: 0.17, conn: 0.006, posAcc: 0.020, maxMeanErr: 1.50 },
-    bom: { parts: 78, partOnly: 0.94, partColor: 0.32, conn: 0.008, posAcc: 0.060, maxMeanErr: 1.60, minConservation: 0.92 },
+    plain: { parts: 56, partOnly: 0.30, partColor: 0.16, conn: 0.006, posAcc: 0.020, maxMeanErr: 1.80 },
+    bom: { parts: 78, partOnly: 0.95, partColor: 0.34, conn: 0.008, posAcc: 0.060, maxMeanErr: 1.60, minConservation: 0.92 },
   },
 };
 

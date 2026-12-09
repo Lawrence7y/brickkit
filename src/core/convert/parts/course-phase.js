@@ -352,12 +352,16 @@ export function segmentCourses(grid, opts = {}) {
   const plateSet = new Set(detected.map((d) => d.y));
   for (const y of forced) plateSet.add(y);
   const transitionPlates = new Set();
+  const taperTransitionPlates = new Set();
   const taperLayers = new Set();
   for (const { y, taperEnd } of detected) {
     if (taperEnd === undefined) continue;
     transitionPlates.add(y);
-    // 屋坡的台阶可能跨越课程序列中的任意层，不能拿它们直接切断砖课程。
-    for (let py = y + 2; py <= taperEnd; py++) taperLayers.add(py);
+    if (taperEnd !== null) {
+      taperTransitionPlates.add(y);
+      // 屋坡的台阶可能跨越课程序列中的任意层，不能拿它们直接切断砖课程。
+      for (let py = y + 2; py <= taperEnd; py++) taperLayers.add(py);
+    }
   }
 
   const useRuns = opts.detectTransitions !== false;
@@ -404,8 +408,14 @@ export function segmentCourses(grid, opts = {}) {
     let y = run.y0;
     while (y <= run.y1) {
       if (plateSet.has(y)) {
+        const prevCourse = courses.length ? courses[courses.length - 1] : null;
         courses.push({ y, h: PLATE_H, kind: 'plate', reason: forced.has(y) ? 'forced' : 'detected' });
-        if (transitionPlates.has(y)) activePhase = (y + PLATE_H) % BRICK_H;
+        // 仅当该过渡板紧接整砖课程之后或上方直接起连续屋坡时才重置相位；
+        // 若它已处于多片连续薄板带中（如紧接 h=1 环臂之后），保持原相位以免整段上方立柱错相 1 片。
+        if (transitionPlates.has(y)
+          && (taperTransitionPlates.has(y) || !prevCourse || prevCourse.h === BRICK_H)) {
+          activePhase = (y + PLATE_H) % BRICK_H;
+        }
         y += PLATE_H;
         continue;
       }
