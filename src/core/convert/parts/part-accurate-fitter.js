@@ -22,7 +22,7 @@
  * 全部决策只来自体素网格、照片颜色、目录几何与调用方传入的 `--bom`。
  */
 
-import { validate, partBoxes, partConnectors } from '../../core.js';
+import { validate, partBoxes, partConnectors, partsConnected } from '../../core.js';
 import { computeModelSpan } from '../layer-profile.js';
 import { evaluateScaleGate } from '../scale-gate.js';
 import {
@@ -34,7 +34,7 @@ import {
 import { carveShell, bboxFillRatio, fillPinholes, carveCavities, gridHasGround } from './hollow-shell.js';
 import { estimatePhase, segmentCourses } from './course-phase.js';
 import { classifySurfaceCells } from './surface-classifier.js';
-import { solveSnotChannel } from './snot-channel.js';
+import { partVoxelCells, solveSnotChannel } from './snot-channel.js';
 import { compileObservationPriors } from '../vlm/observation-priors.js';
 import {
   detectGridSymmetry,
@@ -57,6 +57,7 @@ const STRUCTURAL_CODES = new Set([
 const MAX_PART_DIM = 8;
 /** 无 BOM 时的最大件尺寸：与既有 BRICK_CANDIDATES_A / PLATE_CANDIDATES_A 同口径（最长 4 格）。 */
 const PLAIN_MAX_DIM = 4;
+const PLAIN_LONG_BRICK_MAX_DIM = 6;
 const PLAIN_MAX_AREA = Infinity;
 /** 板层允许更大的件：底板/端盖本来就是大块薄板（真值里 8×8 / 8×6 板都存在）。 */
 const PLAIN_PLATE_MAX_DIM = 8;
@@ -260,19 +261,40 @@ function detectIsolatedColumns(grid, opts = {}) {
   const X = grid.xStuds, Y = grid.yPlates, Z = grid.zStuds;
   const minRun = Math.max(3, Math.round(Number(opts.minRun) || 3));
   const maxArea = Math.max(1, Math.round(Number(opts.maxArea) || 4));
+  const recoverJitter = opts.recoverJitter === true;
   const cells = new Set();
   const areaAt = new Map();
   const cross = (x, y, z) => {
     let count = 0, minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
+    const shape = [];
     for (let dz = -2; dz <= 2; dz++) {
       for (let dx = -2; dx <= 2; dx++) {
         if (!occ(grid, x + dx, y, z + dz)) continue;
         count++;
+        if (recoverJitter) shape.push(`${dx},${dz}`);
         minX = Math.min(minX, x + dx); maxX = Math.max(maxX, x + dx);
         minZ = Math.min(minZ, z + dz); maxZ = Math.max(maxZ, z + dz);
       }
     }
-    return { count, width: maxX >= minX ? maxX - minX + 1 : 0, depth: maxZ >= minZ ? maxZ - minZ + 1 : 0 };
+    return { count, width: maxX >= minX ? maxX - minX + 1 : 0, depth: maxZ >= minZ ? maxZ - minZ + 1 : 0, shape: shape.join(';') };
+  };
+  const isCompact = ({ count, width, depth }) => count > 0 && count <= maxArea && width <= 2 && depth <= 2;
+  const connectedSection = (x, y, z) => {
+    const cells = [[x, z]];
+    let minX = x, maxX = x, minZ = z, maxZ = z;
+    for (const [cx, cz] of cells) {
+      for (const [dx, dz] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) {
+        const nx = cx + dx, nz = cz + dz;
+        if (!occ(grid, nx, y, nz) || cells.some(([px, pz]) => px === nx && pz === nz)) continue;
+        cells.push([nx, nz]);
+        minX = Math.min(minX, nx); maxX = Math.max(maxX, nx);
+        minZ = Math.min(minZ, nz); maxZ = Math.max(maxZ, nz);
+        if (cells.length > maxArea || maxX - minX > 1 || maxZ - minZ > 1) return null;
+      }
+    }
+    const shape = cells.sort(([ax, az], [bx, bz]) => az - bz || ax - bx)
+      .map(([cx, cz]) => `${cx - x},${cz - z}`).join(';');
+    return { count: cells.length, width: maxX - minX + 1, depth: maxZ - minZ + 1, shape };
   };
   for (let z = 0; z < Z; z++) {
     for (let x = 0; x < X; x++) {
@@ -283,22 +305,32 @@ function detectIsolatedColumns(grid, opts = {}) {
         while (y < Y && occ(grid, x, y, z)) y++;
         const y1 = y;
         if (y1 - y0 < minRun) continue;
-        // 逐片打标：thin[y] = 该片局部横截面是否「细」
-        const thin = [];
+        const sections = [];
         for (let py = y0; py < y1; py++) {
           const c = cross(x, py, z);
-          thin.push(c.count > 0 && c.count <= maxArea && c.width <= 2 && c.depth <= 2);
+          sections.push(isCompact(c) ? c : recoverJitter ? connectedSection(x, py, z) : null);
         }
-        // 连续 thin 片并成段
+        // A one-slice expansion can hide an otherwise persistent column.
+        // The central cell is occupied throughout this run. Only inherit the
+        // section across the expansion when two layers on each side agree.
+        if (recoverJitter) {
+          const observed = sections.slice();
+          const sameSection = (a, b) => a && b && a.shape === b.shape;
+          for (let i = 2; i + 2 < sections.length; i++) {
+            const section = observed[i - 1];
+            if (!observed[i] && [i - 2, i + 1, i + 2].every((j) => sameSection(section, observed[j]))) {
+              sections[i] = section;
+            }
+          }
+        }
         let a = 0;
-        while (a < thin.length) {
-          if (!thin[a]) { a++; continue; }
+        while (a < sections.length) {
+          if (!sections[a]) { a++; continue; }
           let b = a;
-          while (b + 1 < thin.length && thin[b + 1]) b++;
-          const len = b - a + 1;
-          if (len >= minRun) {
-            const c = cross(x, y0 + a, z);
+          while (b + 1 < sections.length && sections[b + 1]) b++;
+          if (b - a + 1 >= minRun) {
             for (let k = a; k <= b; k++) {
+              const c = recoverJitter ? sections[k] : sections[a];
               const key = `${x},${y0 + k},${z}`;
               cells.add(key);
               areaAt.set(key, { area: Math.min(4, Math.max(1, c.count)), width: c.width, depth: c.depth });
@@ -1271,6 +1303,48 @@ function studComponents(parts, cat) {
   return [...groups.values()].sort((x, y) => y.length - x.length);
 }
 
+function hasLongBrickCourse(grid, courses, length) {
+  const { xStuds: X, zStuds: Z } = grid;
+  const offsets = Array.from({ length: length - 1 }, (_, i) => i + 1);
+  for (const { y, h } of courses) {
+    if (h !== 3) continue;
+    const continuous = (x, z) => occ(grid, x, y, z) && occ(grid, x, y + 1, z) && occ(grid, x, y + 2, z);
+    for (let z = 0; z < Z; z++) {
+      for (let x = 0; x < X; x++) {
+        if (!continuous(x, z)) continue;
+        if (offsets.every((i) => continuous(x + i, z))
+          || offsets.every((i) => continuous(x, z + i))) return true;
+      }
+    }
+  }
+  return false;
+}
+
+function sameOccupiedVoxels(before, after, cat) {
+  const occupied = (parts) => {
+    const cells = new Set();
+    for (const part of parts) for (const cell of partVoxelCells(part, cat)) cells.add(cell);
+    return cells;
+  };
+  const a = occupied(before);
+  const b = occupied(after);
+  return a.size === b.size && [...a].every((cell) => b.has(cell));
+}
+
+// For a single connected model, E - V + 1 counts independent connection
+// cycles. Joining two short pieces into one should keep those alternate paths.
+function connectionCycleRank(parts, cat) {
+  const defs = parts.map((p) => cat.parts[p.part]);
+  const connectors = parts.map((p, i) => partConnectors(p, defs[i]));
+  let edges = 0;
+  for (let i = 0; i < parts.length; i++) {
+    for (let j = i + 1; j < parts.length; j++) {
+      if (partsConnected(parts[i], defs[i], parts[j], defs[j], connectors[i], connectors[j])) edges++;
+    }
+  }
+  return edges - parts.length + 1;
+}
+
 /**
  * 合并两处空腔减法的拒收账目（`carveShell` 与「针孔填充之后再挖一次」各报一份）。
  *
@@ -2116,7 +2190,11 @@ function fitOnce(voxelGrid, opts, cfg, shared) {
   // 它同时是课程精化的**塔架证据**，所以必须先于 `refineCourses` 算好。
   const isolated = localOpts.detectPillars === false
     ? { cells: new Set(), cellArea: new Map(), runs: [] }
-    : detectIsolatedColumns(grid, { minRun: localOpts.pillarMinRun, maxArea: localOpts.pillarMaxArea });
+    : detectIsolatedColumns(grid, {
+      minRun: localOpts.pillarMinRun,
+      maxArea: localOpts.pillarMaxArea,
+      recoverJitter: voxelGrid.carveAudit?.carveFidelity === 'sharp',
+    });
 
   // 课程精化：把「夹在两段砖课程之间的 3 个 1 片课程」合并回 3 片砖课程（详见 `refineCourses`）。
   // 这条不做会让整根立柱的相位后退 1 格、Connection F1 归零；显式 `refineCourses: false` 可关闭。
@@ -3369,6 +3447,8 @@ function fitOnce(voxelGrid, opts, cfg, shared) {
     // 侧装叠层阶梯回退：2 层外挂太厚撞出审计回归时，自动降级为 1 层薄装甲，避免整批回滚清零。
     const resolvedLayers = Number.isFinite(Number(maxLayers)) ? Number(maxLayers) : 2;
     const layerLadder = resolvedLayers > 1 ? [resolvedLayers, 1] : [resolvedLayers];
+    const explicitSideBudget = Number.isFinite(Number(localOpts.snotMaxSideCladdings));
+    const sideCladdingEvidenceAfter = bomInitial ? 0 : 1;
     let snotAccepted = false;
     for (const tryLayers of layerLadder) {
       if (snotAccepted) break;
@@ -3390,11 +3470,11 @@ function fitOnce(voxelGrid, opts, cfg, shared) {
           // 从 0.261 掉到 0.2588。BOM 下不做通路 1；需要时显式传 `snotMaxIntents`。
           maxIntents: (bomInitial && !Number.isFinite(Number(localOpts.snotMaxIntents)) && snotHints.length === 0) ? 0 : tryIntents,
           maxLayers: tryLayers,
-          // 默认只在无 BOM 拟合中尝试一片侧甲。BOM 下新增件可能提高件号召回，
-          // 但库存不含颜色，实测 Part+Color 会下降。薄皮替换和重定向仍由调用方授权。
+          // Additional default side claddings need both visible coverage and locally supported color.
+          // Skin replacement and reorientation still change occupied poses and remain opt-in.
           ...(Number.isFinite(Number(localOpts.snotCoreCandidateCap)) ? { coreCandidateCap: Number(localOpts.snotCoreCandidateCap) } : {}),
-          maxSideCladdings: Number.isFinite(Number(localOpts.snotMaxSideCladdings))
-            ? Number(localOpts.snotMaxSideCladdings) : (bomInitial ? 0 : 1),
+          maxSideCladdings: explicitSideBudget ? Number(localOpts.snotMaxSideCladdings) : 3,
+          ...(explicitSideBudget ? {} : { sideCladdingEvidenceAfter }),
           ...(Number.isFinite(Number(localOpts.snotMaxSkinSwaps)) ? { maxSkinSwaps: Number(localOpts.snotMaxSkinSwaps) } : {}),
           ...(Number.isFinite(Number(localOpts.snotMaxReorients)) ? { maxReorients: Number(localOpts.snotMaxReorients) } : {}),
           ...(snotHints.length ? { snotHints, perIntentAudit: true } : {}),
@@ -3597,7 +3677,7 @@ export function fitPartsAccurate(voxelGrid, opts = {}) {
       hardOk: hard.ok,
       hardReasons: hard.reasons,
     });
-    candidates.push({ r, score, hard });
+    candidates.push({ r, score, hard, cfg });
     if (r.finalState.total === 0 && r.spanGate.ok && (!bomInitial || (r.bomConservation || 0) >= 0.90)) break;
   }
 
@@ -3639,7 +3719,7 @@ export function fitPartsAccurate(voxelGrid, opts = {}) {
             hardReasons: hard.reasons,
             cavitiesDropped: true,
           });
-          safeCandidates.push({ r, score, hard });
+          safeCandidates.push({ r, score, hard, cfg });
         }
         const safePass = safeCandidates.filter((c) => c.hard.ok);
         if (safePass.length > 0) {
@@ -3661,6 +3741,21 @@ export function fitPartsAccurate(voxelGrid, opts = {}) {
     }
   }
   if (selected) best = selected.r;
+  let longBrickRetile = false;
+  // Test standard longer bricks on thin observed assemblies. A new packing
+  // must preserve the occupied shape, have fewer pieces and keep the cycle
+  // rank of the original rigid assembly.
+  if (!bomInitial && !priors && opts.plainMaxDim == null && voxelGrid.carveAudit?.carveFidelity === 'sharp'
+    && selected?.hard.ok && best?.finalState.total === 0 && best.spanGate.ok
+    && best.shell.alreadyHollow && hasLongBrickCourse(voxelGrid, best.courses, PLAIN_LONG_BRICK_MAX_DIM)) {
+    const wide = fitOnce(voxelGrid, { ...opts, plainMaxDim: PLAIN_LONG_BRICK_MAX_DIM }, selected.cfg, shared);
+    if (wide.finalState.total === 0 && wide.spanGate.ok && hardVerdict(wide).ok
+      && wide.parts.length < best.parts.length && sameOccupiedVoxels(best.parts, wide.parts, cat)
+      && connectionCycleRank(wide.parts, cat) >= connectionCycleRank(best.parts, cat)) {
+      best = wide;
+      longBrickRetile = true;
+    }
+  }
   const hardOk = !!selected?.hard?.ok;
   if (fallingBack) {
     // 全部带 cavity 的候选都违反硬不变量 → 整批 cavity 作废（`cavitiesRejected: true`）。
@@ -3778,6 +3873,7 @@ export function fitPartsAccurate(voxelGrid, opts = {}) {
       plateLayers: best.courses.filter((c) => c.h === 1).length,
       surfaceHistogram: best.surface.histogram,
       shellAttempts: attempts,
+      ...(longBrickRetile ? { longBrickRetile: true } : {}),
       bom: bomStats,
       // 硬门禁总账（fail-closed 可见性）：`hardOk:false` 表示所有候选都没能满足
       // 「非空 / 单连通 / 接地」硬不变量，下游不得把它当成无错成功。

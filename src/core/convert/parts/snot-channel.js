@@ -375,6 +375,8 @@ function cellsOf(part, cat) {
   return out;
 }
 
+export { cellsOf as partVoxelCells };
+
 /** 已被现有零件覆盖的体素掩膜（朝上件按占位矩形；侧装件按 partBoxes 的 AABB）。 */
 function buildCoveredMask(grid, parts, cat) {
   const { X, Y, Z } = gridDims(grid);
@@ -598,6 +600,7 @@ function freeSideStuds(parts, cat) {
  * @param {number} [ctx.maxLayers=2]         每条意图最多向外叠几层（snot 0..maxLayers-1）
  * @param {number} [ctx.maxSkinSwaps=0]      通路 2b 最多做几次薄皮交换
  * @param {number} [ctx.maxSideCladdings=0]  通路 2a 最多挂多少件外露侧凸点侧甲
+ * @param {number} [ctx.sideCladdingEvidenceAfter=Infinity]  Number of 2a placements before observed surface and color are required
  * @param {number} [ctx.maxReorients=0]      通路 2c 最多重定向多少件薄件
  * @param {number} [ctx.minSkinRun=3]        通路 2b 要求薄皮竖直连续片数
  * @param {number} [ctx.maxAttempts]         核心砖落位尝试总预算（防穷举拖死大模型）
@@ -639,6 +642,7 @@ export function solveSnotChannel(grid, ctx = {}) {
   // 拟合器按库存模式选择预算。直接调用时，2a / 2b / 2c 需要显式预算。
   const maxSkinSwaps = Number.isFinite(Number(ctx.maxSkinSwaps)) ? Math.max(0, Math.round(Number(ctx.maxSkinSwaps))) : 0;
   const maxSideCladdings = Number.isFinite(Number(ctx.maxSideCladdings)) ? Math.max(0, Math.round(Number(ctx.maxSideCladdings))) : 0;
+  const sideCladdingEvidenceAfter = ctx.sideCladdingEvidenceAfter ?? Infinity;
   const minSkinRun = Number.isFinite(Number(ctx.minSkinRun)) ? Math.max(2, Math.round(Number(ctx.minSkinRun))) : 3;
   // 重定向（通路 2c）默认**关闭**（0）：它把一件已落位的 `+y` 薄件原地转成横向 `up`，
   // 属于「改写既有零件」，且判定只看「新朝向仍罩住同一批料」——这对 `partBoxes` 的
@@ -1310,13 +1314,26 @@ export function solveSnotChannel(grid, ctx = {}) {
             // 整幅重建是 O(体积 × 件数)，在几十件的模型上重复几十次就是秒级开销。
             const nextCells = cellsOf(res.part, cat);
             let gain = 0;
+            let material = 0;
+            let confirmedFace = 0;
+            const requireEvidence = sidePlaced >= sideCladdingEvidenceAfter;
             for (const k of nextCells) {
               const [cx, cy, cz] = k.split(',').map(Number);
               if (cx < 0 || cy < 0 || cz < 0 || cx >= X || cy >= Y || cz >= Z) continue;
               const i = (cy * Z + cz) * X + cx;
               if (!grid.data[i]) continue;
+              material++;
               if (beforeCovered[i]) continue;
               gain++;
+              if (requireEvidence && !occ(grid, cx + dx, cy, cz + dz)
+                && grid.colors?.[i] === cladColor) confirmedFace++;
+            }
+            // Expanding an inferred skin needs a visible, consistently colored patch.
+            // Merely grazing an observed voxel is easy for thin parts with fractional poses.
+            if (requireEvidence && (3 * material < 2 * nextCells.size
+              || confirmedFace < minGapGain || 3 * confirmedFace < 2 * gain)) {
+              b.remove(res.part.id);
+              continue;
             }
 
             // 子路径 2a′（冗余薄皮替换）：新侧甲要盖住的格**已经被一片朝上薄件占着**时，
