@@ -57,7 +57,7 @@ import {
 
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
 const CAT = loadDefaultCatalog();
-const readJSON = (rel) => JSON.parse(fs.readFileSync(path.join(ROOT, rel), 'utf8'));
+const readJSON = (rel) => JSON.parse(fs.readFileSync(path.resolve(ROOT, rel), 'utf8'));
 
 function assertCleanModel(model, label) {
   const report = validate(model, CAT, { seamAudit: true, motionAudit: true });
@@ -320,7 +320,7 @@ test('P14B.10 runPartF1Suite —— 小样本端到端：真实重建 + 落盘 +
   assert.equal(row.valid, true);
 
   // ④ 产物**独立于真值**：件签名不得与真值逐件相同（自比是假绿，比没数更危险）
-  const produced = readJSON(path.join(path.relative(ROOT, dir), 'cottage.pa.brick.json'));
+  const produced = readJSON(path.join(dir, 'cottage.pa.brick.json'));
   const truth = readJSON('examples/cottage.brick.json');
   assert.equal(row.selfCompare, false, '真实重建产物不得被判成自比');
   assert.notEqual(JSON.stringify(produced.parts), JSON.stringify(truth.parts),
