@@ -1,6 +1,10 @@
 # BrickKit P0–P3 Optimization & Verification Readiness (`TEST_READY`)
 
-**Status（本轮唯一数字真源，2026-12-10）:** 继 Phase 5–12 与收口止损合入后，本轮完成 **Phase 13 双包（`62e0815c` P13-A + `bfc9dce3` P13-B + `ff5ff90b` harness 对齐）** 并跑通全量验证：
+**Status（本轮唯一数字真源，2026-12-11）:** 继 Phase 5–13 与收口止损合入后，本轮完成 **Phase 14 双包（`890d4100` P14-A + `83c3d223` P14-B + `8ccf0b91` 跨盘测试路径修复）** 并跑通全量验证：
+- **Phase 14（双坡屋顶观测阶梯课程锚定 + SNOT 通路 1 侧甲候选轮换回退 + 一键全模型 Part-F1 基线复测工具，`890d4100` / `83c3d223` / `8ccf0b91`）**：
+  - **P14-A（双坡屋顶观测阶梯课程锚定，`890d4100`）**：在 `src/core/convert/parts/surface-classifier.js`、`course-phase.js` 与 `part-accurate-fitter.js` 落地观测屋脊双坡三片阶梯课程锚定（`roofCourseStarts`）与首次铺砌/补铺/重铺/BOM 回填斜坡朝向校验；显式开启 `preserveRoofSlopes: true` 时 **`cottage BOM`** Connection F1 **`0.0743 → 0.1429`（1.92×）**、PosAcc **`0.0649 → 0.1948`（3.0×）**、屋面斜坡召回 `7/10 → 8/10`，**`cottage plain`** Part-only `0.5333 → 0.5578`、Part+Color `0.4533 → 0.4626`、斜坡召回 `0/10 → 8/10`；因 `plain` 伴随 Connection `0.1242 → 0.1027`、`BOM` 伴随 Part+Color `0.6093 → 0.5563` 的权衡，诚实保持显式 opt-in，默认 14 格与 28 份回放逐位零退化。新增 `test/phase14-roof-phase-and-slope.test.mjs`（5 项）。
+  - **P14-B（SNOT 侧甲候选表轮换回退 + 一键全模型基线复测工具，`83c3d223` / `8ccf0b91`）**：① 在 `src/core/convert/parts/snot-channel.js` 将通路 1 侧甲层改为整张候选表轮换回退（`cladRotate = 0` 与旧实现逐位一致，失败轮次原子回滚），修复发现多件侧甲却只试首件 `3023` 的通用缺口，GT-Voxel `mecha plain` Part+Color `0.1633 → 0.1769`，默认照片 8 格与 `60239` 冻结上界零退化；② 新增纯确定性 CLI 工具 `tools/refresh-part-f1-suite.mjs`（支持 `--out-dir`/`--models`/`--no-bom`/`--json`/`--md`），一条命令复跑四模型×双变体真重建 + `validate` + `eval-gt --ceilings` + `bench-model-tiers --suite --pred-dir`，实测确认 **`lantern.plain` 与 `cottage.plain` 现已双双 PASS 全部 Part-F1 门禁**（`mecha` / `60239` 如实报 `part-only-low`），并已同步刷新下文 §3.2 对比表；③ 新增 `test/phase14-snot-symmetry-and-suite.test.mjs`（14 项，`8ccf0b91` 修复 Windows 跨盘临时路径拼接）。
+  - **全量回归实测（`main@8ccf0b91`，2026-12-11）**：单条命令 `npm run test:all`（31m05s）全绿 exit 0——`npm test` **2,472 / 2,472 PASS（11 suites，0 fail / 0 skip / 0 cancelled，1,716.0s）** + `npm run test:e2e` **142 / 142 PASS（146.8s）**，合计 **2,614 / 2,614 PASS**；`--check-fixture` 严格模式 exit 0（4/4 全复算匹配）、三份冻结基准 `--only hash` 全 `bench-passed`（`lantern 35/35`、`cottage 29/29`、`mecha 29/29`）、`eval-holdout.mjs` exit 4（0 字节 ledger）、规范三副本 3/3 PASS；`phase14-pkg-a/b` worktree 与分支已清理。
 - **Phase 13（下游恢复立柱跨接闭合 + 双坡屋顶支撑行 opt-in 保护 + `60239` 低仰角雕刻归因与守卫，`62e0815c` / `bfc9dce3` / `ff5ff90b`）**：
   - **P13-A（恢复立柱跨接闭合 + 屋顶保护 opt-in，`62e0815c`）**：① 在 `src/core/convert/parts/part-accurate-fitter.js` 落地 `closeRecoveredPillarSpans`（针对上游 `restoredColumns` 在端盖真实凸点/底孔平面间闭合 1×1 连续立柱，逐段重拍几何快照、保护侧装/强制板层/非 round 提示与完整结构审计回滚），使 **`lantern plain`（真实实拍无 BOM）** 实现巨大跃升——**Part-only `0.4595 → 0.6216`（`+0.1621`）**、**Connection F1 `0.0909 → 0.2022`（2.22×，逼近 GT-Voxel Oracle 的 `0.2472`）**、**PosAcc `0.1250 → 0.2386`（1.91×）**；在带 `observations v2` 先验下进一步升至 **Part-only `0.6623` / Connection `0.2604`**；② 在 `surface-classifier.js` / `hollow-shell.js` 落地双坡屋顶内侧支撑行保护并设为显式 `opts.preserveRoofSlopes`（默认关闭以避免 `cottage` 连接/落位回退）。新增 `test/phase13-pillar-connection-and-slope.test.mjs`（10 项），14 格零回归。
   - **P13-B（低仰角与 `60239` Visual Hull 归因与回归守卫，`bfc9dce3`）**：逐视角反投影证明 `getCameraProjection` 与小仰角（`el=0/5/10/15°`、`±88°` 顶底）几何投影链本身正确（换完美掩膜 `60239` 雕刻 IoU 由 `0.0611 → 0.5217`），真正根因是 **`60239` 白车（`L*=81`）拍在纯白背景（`L*=100`）上导致上游 `src/core/diff/mask-extract.js` 逐视角掩膜仅覆盖真值投影的 19%–63%**，且在冻结上界硬门禁（`reachColor >= 7 / partColorMax >= 0.143`）下与抬高 3D IoU 互斥，故诚实保持 `src/` 零 diff，新增 `test/phase13-low-elevation-visual-hull.test.mjs`（18 项归因与 8 格守卫）。
@@ -120,17 +124,17 @@ gate 现在会拦住而不是让 diff 面积归一掩盖它。要真正解决需
 
 这是本轮最该被读到的一节。三份基准全绿、`scale.ok` 全绿，**与此同时**零件级还原几乎是零：
 
-| 模型 | 变体 | 产出件数 | 真值件数 | **Part+Color F1** | **Part-only F1** | **Connection F1** |
-|---|---|---|---|---|---|---|
-| lantern | 默认无 BOM / `--part-accurate` 无 BOM | 244 / **174** | 88 | 0.0663 / **0.2672** | 0.1928 / **0.3511** | 0.0099 / **0.0109** |
-| lantern | 默认有 BOM / `--part-accurate` 有 BOM（`deficits: {}`，`spanOk: true`，**100.0%**） | 261 / **88** | 88 | 0.0000 / **0.2841** | 0.1834 / **1.0000** | 0.0155 / **0.0845** |
-| cottage | 默认无 BOM / `--part-accurate` 无 BOM | 62 / **74** | 77 | 0.0432 / **0.2517** | 0.1583 / **0.4371** | 0.0000 / **0.1095** |
-| cottage | 默认有 BOM / `--part-accurate` 有 BOM（`deficits: {}`，`spanOk: true`，**93.51%**，P7-A 提升） | 97 / **72** | 77 | 0.1494 / **0.5638** | 0.6092 / **0.9664** | 0.0147 / **0.0669** |
-| mecha | 默认无 BOM / `--part-accurate` 无 BOM | 48 / **60** | 87 | 0.0000 / **0.0408** | 0.1333 / **0.2585** | 0.0036 / **0.0103** |
-| mecha | 默认有 BOM / `--part-accurate` 有 BOM（`deficits: {}`，`spanOk: true`，**93.10%**） | 46 / **81** | 87 | 0.0000 / **0.2619** | 0.1353 / **0.9643** | 0.0000 / **0.0276** |
-| 60239 | `--part-accurate` 无 BOM（`synthetic-control` `16×11×14`，P6-B 修复后） | **91** | 91 | **0.0330** | **0.0659** | **0.0000** |
+| 模型 | 变体 | 产出件数 | 真值件数 | **Part+Color F1** | **Part-only F1** | **Connection F1** | 门禁（`tools/refresh-part-f1-suite.mjs`） |
+|---|---|---|---|---|---|---|---|
+| lantern | 默认无 BOM / `--part-accurate` 无 BOM（**Phase 14 最新**） | 244 / **60** | 88 | 0.0663 / **0.2838** | 0.1928 / **0.6216** | 0.0099 / **0.2022** | **PASS**（加 `observations v2` 达 `0.6623 / Conn 0.2604`） |
+| lantern | 默认有 BOM / `--part-accurate` 有 BOM（`deficits: {}`，**100.0%**） | 261 / **88** | 88 | 0.0000 / **0.2955** | 0.1834 / **1.0000** | 0.0155 / **0.0939** | FAIL(`conn-low`) |
+| cottage | 默认无 BOM / `--part-accurate` 无 BOM（**Phase 14 最新**） | 62 / **73** | 77 | 0.0432 / **0.4533** | 0.1583 / **0.5333** | 0.0000 / **0.1242** | **PASS** |
+| cottage | 默认有 BOM / `--part-accurate` 有 BOM（`deficits: {}`，**96.10%**，P12 晋升 `sharp`） | 97 / **74** | 77 | 0.1494 / **0.6093** | 0.6092 / **0.9801** | 0.0147 / **0.0743** | FAIL(`conn-low`；显式 `preserveRoofSlopes` Conn 升至 `0.1429`) |
+| mecha | 默认无 BOM / `--part-accurate` 无 BOM（**Phase 14 最新**） | 48 / **50** | 87 | 0.0000 / **0.0876** | 0.1333 / **0.3066** | 0.0036 / **0.0141** | FAIL(`part-only-low`) |
+| mecha | 默认有 BOM / `--part-accurate` 有 BOM（`deficits: {}`，**93.10%**） | 46 / **81** | 87 | 0.0000 / **0.2619** | 0.1353 / **0.9643** | 0.0000 / **0.0276** | FAIL(`conn-low`) |
+| 60239 | `--part-accurate` 无 BOM / 有 BOM（`synthetic-control` `16×11×14`，`deficits: {}`） | **109** / **40** | 91 | **0.0300** / **0.0305** | **0.0600** / **0.6107** | **0.0000** / **0.0123** | FAIL（白车白底掩膜仅覆盖 19%–63%） |
 
-> 2026-12-08 Phase 5 最新 CLI 实测口径（`out/phase5-closeout/bench-model-tiers.json` + `test/part-fit-accurate.test.mjs` 32/32 + `test/part-fit-accurate-phase5.test.mjs` 5/5）：所有 `--part-accurate` 产物均通过 `validate --seam-audit --motion-audit`（0 errors、6 结构审计码全 0、单连通、`status` 全 `inferred`），3 个 BOM 变体保持逐件严格零超用（`deficits: {}`）与 ≥ 90% 守恒率；无 BOM 变体 `scaleGate` 与 `diffGate` 全绿。`lantern` 与 `mecha` 在离线 `observations v2` 通用几何先验下通过 `tools/vlm-ab-eval.mjs` 进一步提升至 `lantern Part-only 0.4580 (+0.1069)`、`mecha Part-only 0.2857 (+0.0272)`。
+> 2026-12-11 Phase 14 最新统一复测口径（`node tools/refresh-part-f1-suite.mjs`）：所有 8 变体均通过 `validate --seam-audit --motion-audit`（0 errors、6 结构审计码全 0、单连通、`status` 全 `inferred`、BOM 严格零超用 `deficits: {}`）；`bench-model-tiers --suite --pred-dir` 4/4 独立评测（`selfCompareSamples: []`、`pendingSamples: []`），**`lantern.plain` 与 `cottage.plain` 已双双通过全部 Part-F1 门禁**，`mecha.plain` / `60239.plain` 如实报 `part-only-low`。
 
 **为什么会这样，以及为什么现在拦得住**：
 - 旧口径下唯一的结构门禁是 `diff` 的轮廓分，而 `scaffold` 产出的体素在**轮廓上**本来就接近真值——
