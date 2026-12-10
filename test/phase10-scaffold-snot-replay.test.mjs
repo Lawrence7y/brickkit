@@ -214,7 +214,7 @@ const mechaPhotoCases = [{
   label: 'rendered photo fixture',
   manifest: 'bench/fixtures/mecha.bench.photos.json',
   photoDir: path.join(ROOT, 'bench/fixtures/mecha-photos'),
-  plain: [0.3066, 0.0730, 0.0141],
+  plain: [0.3066, 0.0876, 0.0141],
   bom: [0.9643, 0.2619, 0.0276],
   exerciseOptIn: true,
 }];

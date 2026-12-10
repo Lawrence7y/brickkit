@@ -17,7 +17,7 @@ import { computeModelSpan } from './convert/layer-profile.js';
 import { fitPartsAccurate } from './convert/parts/part-accurate-fitter.js';
 import {
   applySurfaceColors, regularizeColorBuffer, recalibrateColorBuffer, collectPhotometricResponse,
-  shouldAcceptPhotometricResponse,
+  shouldAcceptPhotometricResponse, recoverChromaBuffer, shouldAcceptChromaRecovery,
 } from './convert/parts/surface-color.js';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -2919,8 +2919,16 @@ function applySurfaceColorPass(fitted, voxelGrid, cat, opts) {
   const colors = cat?.colors || getDefaultColors();
 
   // ① 缓冲区去斑：先得到一张更干净的网格，后续拟合/取样都建在它上面。
-  const { grid: denoisedGrid, changedVoxels } = regularizeColorBuffer(voxelGrid, {
+  // Phase 11 包 B：`selfEvidenceK` 是**自身像素自证闸门**（见 `regularizeColorBuffer` 的说明）。
+  // 缺省 2 = 「自身像素支持当前色号」的把握是支持邻域票的 2 倍才否决邻域票；
+  // 实测这一条把 `mecha` 无 BOM 的 −0.0146 回归挡掉，同时保住 `lantern` 有 BOM 的 +0.0114。
+  // `opts.surfaceColorSelfEvidenceK === 0` 或 `null` 可退回 Phase 4A 的纯邻域票语义。
+  const { grid: denoisedGrid, changedVoxels, vetoedVoxels } = regularizeColorBuffer(voxelGrid, {
     minNeighborAgreement: opts.surfaceColorMinNeighborAgreement ?? 3,
+    colors,
+    ...(opts.surfaceColorSelfEvidenceK === null
+      ? {}
+      : { selfEvidenceK: opts.surfaceColorSelfEvidenceK ?? 2 }),
   });
 
   // ①b Phase 10 包 B：**光度响应曲线重判缓冲区**。
@@ -2931,6 +2939,7 @@ function applySurfaceColorPass(fitted, voxelGrid, cat, opts) {
   // `opts.surfaceColorRecalibrate === false` 可关掉这一步（保留旧行为）。
   let workingGrid = denoisedGrid;
   let recalibration = null;
+  let chromaRecovery = null;
   if (opts.surfaceColorRecalibrate !== false) {
     const partsCatForCurve = cat?.parts || {};
     const forCurve = fitted.parts.map((p) => {
@@ -2967,6 +2976,41 @@ function applySurfaceColorPass(fitted, voxelGrid, cat, opts) {
       changedVoxels: recal?.changedVoxels ?? 0,
       consideredVoxels: recal?.considered ?? 0,
     };
+
+    // ①c Phase 11 包 B：**彩色件色度补偿**（`recoverChromaBuffer`）。
+    // 亮度曲线只解 L* 轴；彩色件在阴影下还会丢色度（实测 `lantern` 的 Bright Pink 观测
+    // `C*` 只有调色板的一半，而色相几乎不变）。这一步沿色度轴做**有界、单调**的恢复，
+    // 并且必须通过双条件自洽守卫（不坍缩 + 单侧色度缺口真的下降）才生效。
+    // 顺序不可颠倒：曲线先把 L* 拉回反照率，色度缺口才是真正的「缺口」而不是亮度错位。
+    //
+    // ⚠ **默认关闭**（`opts.surfaceColorChromaRecovery !== true` 即跳过）。
+    // 理由是本包实测的**负结果**，不是「没做」：该口径下 7 格（六变体 + 60239）里
+    // 唯一有实际改动的 `lantern` 有 BOM 反而从 0.2955 **掉到 0.2841**；放宽守卫后
+    // `mecha` 无 BOM 又会掉 0.0146。目前没有一条纯观测的采纳判据能稳定分开这些情形，
+    // 因此不进入生产默认路径。函数本体与守卫保留，供后续在更准的几何上复核时显式开启。
+    if (opts.surfaceColorChromaRecovery === true) {
+      const chromaAttempt = recoverChromaBuffer(workingGrid, accepted, {
+        colors,
+        ...(opts.surfaceColorChromaTau != null ? { tau: opts.surfaceColorChromaTau } : {}),
+        ...(opts.surfaceColorChromaMaxGain != null ? { gMax: opts.surfaceColorChromaMaxGain } : {}),
+        ...(opts.surfaceColorChromaMaxHueDeg != null ? { maxHueDeg: opts.surfaceColorChromaMaxHueDeg } : {}),
+      });
+      const chromaAccepted = chromaAttempt && shouldAcceptChromaRecovery(workingGrid, chromaAttempt, { colors });
+      if (chromaAccepted && chromaAttempt.changedVoxels > 0) workingGrid = chromaAttempt.grid;
+      chromaRecovery = {
+        attempted: chromaAttempt != null,
+        enabled: true,
+        accepted: Boolean(chromaAccepted),
+        changedVoxels: chromaAccepted ? chromaAttempt.changedVoxels : 0,
+        chromaticVoxels: chromaAttempt?.chromaticVoxels ?? 0,
+        gatedVoxels: chromaAttempt?.gatedVoxels ?? 0,
+        consideredVoxels: chromaAttempt?.considered ?? 0,
+      };
+    } else {
+      chromaRecovery = { attempted: false, enabled: false, accepted: false, changedVoxels: 0 };
+    }
+  } else {
+    chromaRecovery = { attempted: false, enabled: false, accepted: false, changedVoxels: 0 };
   }
 
   let parts = fitted.parts;
@@ -3052,6 +3096,7 @@ function applySurfaceColorPass(fitted, voxelGrid, cat, opts) {
       surfaceColor: {
         enabled: true,
         denoiseVoxels: changedVoxels,
+        denoiseVetoed: vetoedVoxels,
         sampled: surfaceStats ? surfaceStats.changed : 0,
         bySource: surfaceStats?.bySource ?? null,
         hasViews: Array.isArray(voxelGrid.colorViews) && voxelGrid.colorViews.some((v) => v?.colorImg),
@@ -3059,6 +3104,8 @@ function applySurfaceColorPass(fitted, voxelGrid, cat, opts) {
         photometricResponse: surfaceStats?.photometricResponse ?? recalibration,
         // 缓冲区重判（灰阶之间的照度修正）单独记一份：它与逐件取样是两处独立接入点
         recalibration,
+        // Phase 11 包 B：彩色件色度补偿（有界 + 单调 + 双条件守卫）的可审计旁挂
+        chromaRecovery,
       },
     },
   };
