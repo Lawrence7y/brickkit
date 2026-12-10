@@ -341,6 +341,8 @@ function footprintJaccard(a, b) {
  * @param {boolean} [opts.splitThinRuns] 把 3 片游程拆成 3 个板课程（缺省：按 `thinRunRatio ≥ 0.5` 自动判）
  * @param {Map<string,number>|null} [opts.bom]
  * @param {object|null} [opts.catalogIndex]
+ * @param {number[]} [opts.roofCourseStarts] Starts of complete roof terraces observed before shell carving
+ * @param {number[]} [opts.roofEavePlates] Observed one-plate transitions immediately below roof terraces
  * @returns {{courses:Array<{y:number,h:number,kind:'brick'|'plate',reason:string}>, phase:number,
  *   plateLayers:number[]}}
  */
@@ -348,8 +350,16 @@ export function segmentCourses(grid, opts = {}) {
   const { X, Y } = gridDims(grid);
   const layers = analyzeLayers(grid);
   const forced = new Set((opts.forcePlateLayers || []).map((v) => Math.round(Number(v))).filter((v) => Number.isFinite(v)));
-  const detected = detectPlateLayers(layers, X, opts);
+  const roofStarts = new Set((opts.roofCourseStarts || []).filter((y) => Number.isInteger(y) && y >= 0
+    && y + BRICK_H <= Y && opts.splitThinRuns !== true
+    && layers.slice(y, y + BRICK_H).every((row) => row.occ && !forced.has(row.y))));
+  const roofLayers = new Set([...roofStarts].flatMap((y) => [y, y + 1, y + 2]));
+  const roofBoundaries = new Set([...roofStarts].flatMap((y) => [y, y + BRICK_H]));
+  const detected = detectPlateLayers(layers, X, opts).filter(({ y }) => !roofLayers.has(y));
   const plateSet = new Set(detected.map((d) => d.y));
+  for (const y of opts.roofEavePlates || []) {
+    if (layers[y]?.occ && roofStarts.has(y + 1) && !roofLayers.has(y)) plateSet.add(y);
+  }
   for (const y of forced) plateSet.add(y);
   const transitionPlates = new Set();
   const taperTransitionPlates = new Set();
@@ -383,8 +393,8 @@ export function segmentCourses(grid, opts = {}) {
   for (let y = 0; y < Y; y++) {
     const row = layers[y];
     if (!row || row.occ === 0) { prev = null; continue; }
-    if (prev && prev.y1 === y - 1
-      && (!useRuns || taperLayers.has(y) || footprintJaccard(prev.fp, row.footprint) >= threshold)) {
+    if (prev && prev.y1 === y - 1 && !roofBoundaries.has(y)
+      && (!useRuns || roofLayers.has(y) || taperLayers.has(y) || footprintJaccard(prev.fp, row.footprint) >= threshold)) {
       prev.y1 = y;
       prev.len++;
       prev.fp = row.footprint;
@@ -407,6 +417,11 @@ export function segmentCourses(grid, opts = {}) {
   for (const run of runs) {
     let y = run.y0;
     while (y <= run.y1) {
+      if (roofStarts.has(y)) {
+        courses.push({ y, h: BRICK_H, kind: 'brick', reason: 'roof-terrace' });
+        y += BRICK_H;
+        continue;
+      }
       if (plateSet.has(y)) {
         const prevCourse = courses.length ? courses[courses.length - 1] : null;
         courses.push({ y, h: PLATE_H, kind: 'plate', reason: forced.has(y) ? 'forced' : 'detected' });
