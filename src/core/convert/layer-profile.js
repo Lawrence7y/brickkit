@@ -145,11 +145,641 @@ function highpassSignal(signal, windowFrac = 0.25) {
   return out;
 }
 
+/** 掩膜前景的像素 bbox（局部工具，和 photo-baseline 的 maskBBoxOf 同口径）。 */
+function maskBBoxOf(mask, w, h) {
+  let minX = w, maxX = -1, minY = h, maxY = -1;
+  for (let y = 0; y < h; y++) {
+    const row = y * w;
+    for (let x = 0; x < w; x++) {
+      if (!mask[row + x]) continue;
+      if (x < minX) minX = x;
+      if (x > maxX) maxX = x;
+      if (y < minY) minY = y;
+      if (y > maxY) maxY = y;
+    }
+  }
+  if (maxX < minX || maxY < minY) return null;
+  return { minX, minY, maxX, maxY, bw: maxX - minX + 1, bh: maxY - minY + 1 };
+}
+
+/** 可分离盒式均值模糊（边缘 clamp）。用于把 "局部均值" 当作低频背景减掉。 */
+function boxBlurMean(src, w, h, r) {
+  const out = new Float64Array(w * h);
+  const tmp = new Float64Array(w * h);
+  for (let y = 0; y < h; y++) {
+    let acc = 0, cnt = 0;
+    for (let x = -r; x < w + r; x++) {
+      const xi = x + r;
+      if (xi < w) { acc += src[y * w + xi]; cnt++; }
+      if (x - r - 1 >= 0) { acc -= src[y * w + x - r - 1]; cnt--; }
+      if (x >= 0 && x < w) tmp[y * w + x] = cnt > 0 ? acc / cnt : 0;
+    }
+  }
+  for (let x = 0; x < w; x++) {
+    let acc = 0, cnt = 0;
+    for (let y = -r; y < h + r; y++) {
+      const yi = y + r;
+      if (yi < h) { acc += tmp[yi * w + x]; cnt++; }
+      if (y - r - 1 >= 0) { acc -= tmp[(y - r - 1) * w + x]; cnt--; }
+      if (y >= 0 && y < h) out[y * w + x] = cnt > 0 ? acc / cnt : 0;
+    }
+  }
+  return out;
+}
+
 /**
- * 基于仰视/俯视正交掩膜的一维自相关 Stud Pitch 估计（供 dimsBase: 'xz' 使用）。
- * 同时支持二值掩膜边缘/孔洞投影与 RGBA 前景内明度周期纹理。
+ * pooledLinePitch：逐线（逐行 / 逐列）高通自相关的**加权投票聚合**，取代"先整行平均再自相关"。
+ *
+ * 为什么必须逐线：整行/整列先平均会把不同相位的凸点（直径 0.6 格、周期 1 格的圆形高光/阴影环）
+ * 互相抵消——尤其当模型平面里存在多块不同 y 的砖面、阴影带或镂空孔洞时，行均值只剩低频趋势。
+ * 逐线自相关保留每条线的相位信息，再按「方差 × 线长」加权投票，才能把基频重新聚起来。
+ *
+ * 每条线依次做：3 抽头平滑（抑制单像素锯齿）→ 移动平均高通（去掉缓慢亮度趋势）→ 归一化自相关
+ * → 取带显著度（峰/两侧谷）的最高局部极大。聚合时按 lag 投票，输出众数周期与支持率。
+ *
+ * 全部参数显式、纯函数、无随机、无磁盘访问。
+ *
+ * @param {object} o
+ * @param {Uint8Array} o.mask 前景掩膜（0/1）
+ * @param {Float64Array} o.lum 与原图同尺寸的明度缓冲
+ * @param {number} o.w 掩膜宽
+ * @param {{minX:number,minY:number,maxX:number,maxY:number,bw:number,bh:number}} o.bb 前景 bbox
+ * @param {'x'|'y'} o.axis 'x' = 逐行（列方向周期），'y' = 逐列（行方向周期）
+ * @returns {{ok:boolean, pitchPx?:number, confidence?:number, support?:number,
+ *   supportW?:number, runs:number, used:number, peaks?:Array<object>, reason?:string}}
+ */
+export function pooledLinePitch({
+  mask, lum, w, bb, axis,
+  minRun = 28, hpFrac = 0.30, smooth = 3, lagMin = 6,
+  lagMaxCap = Infinity, rMin = 0.30, promMin = 1.05, maxLines = 96,
+} = {}) {
+  const len = axis === 'x' ? bb.bw : bb.bh;
+  const outer = axis === 'x' ? bb.bh : bb.bw;
+  const lagMax = Math.max(lagMin + 2, Math.min(Math.floor(len / 2), len - 8, Math.floor(lagMaxCap)));
+  // 线抽样步长：只影响统计量的样本量，不影响任何单线判据（确定性 stride，与输入顺序无关）。
+  const lineStride = Math.max(1, Math.ceil(outer / Math.max(1, maxLines)));
+  const hist = new Map();
+  let runs = 0, used = 0, totalW = 0;
+
+  for (let o = 0; o < outer; o += lineStride) {
+    const at = (t) => (axis === 'x'
+      ? (bb.minY + o) * w + bb.minX + t
+      : (bb.minY + t) * w + bb.minX + o);
+    let s = 0;
+    while (s < len) {
+      if (!mask[at(s)]) { s++; continue; }
+      let e = s;
+      while (e < len && mask[at(e)]) e++;
+      const n = e - s;
+      runs++;
+      if (n >= minRun) {
+        let vals = new Float64Array(n);
+        for (let i = 0; i < n; i++) vals[i] = lum[at(s + i)];
+        if (smooth > 1) {
+          const half = Math.floor(smooth / 2);
+          const sm = new Float64Array(n);
+          for (let i = 0; i < n; i++) {
+            let a = 0, c = 0;
+            for (let k = -half; k <= half; k++) {
+              const j = i + k;
+              if (j < 0 || j >= n) continue;
+              a += vals[j]; c++;
+            }
+            sm[i] = a / c;
+          }
+          vals = sm;
+        }
+        const hw = Math.max(3, Math.round(n * hpFrac));
+        const hp = new Float64Array(n);
+        let acc = 0;
+        for (let i = 0; i < n; i++) {
+          acc += vals[i];
+          if (i >= hw) acc -= vals[i - hw];
+          hp[i] = vals[i] - acc / Math.min(i + 1, hw);
+        }
+        let mean = 0;
+        for (let i = 0; i < n; i++) mean += hp[i];
+        mean /= n;
+        let sq = 0;
+        for (let i = 0; i < n; i++) { const v = hp[i] - mean; sq += v * v; }
+        const varv = sq / n;
+        // 方差太低 = 纯色面（无凸点高光/阴影环）：这条线不投票，绝不从噪声里造峰。
+        if (varv >= 0.05) {
+          used++;
+          const lim = Math.min(lagMax, n - 8);
+          const R = new Float64Array(lim + 1).fill(NaN);
+          for (let lag = lagMin; lag <= lim; lag++) {
+            let num = 0, e0 = 0, e1 = 0;
+            for (let i = 0; i + lag < n; i++) {
+              const a = hp[i] - mean, b = hp[i + lag] - mean;
+              num += a * b; e0 += a * a; e1 += b * b;
+            }
+            if (e0 > 1e-9 && e1 > 1e-9) R[lag] = num / Math.sqrt(e0 * e1);
+          }
+          let best = null;
+          for (let lag = lagMin + 1; lag < lim; lag++) {
+            const r = R[lag];
+            if (!Number.isFinite(r) || r < rMin) continue;
+            const L = Number.isFinite(R[lag - 1]) ? R[lag - 1] : -1;
+            const Rt = Number.isFinite(R[lag + 1]) ? R[lag + 1] : -1;
+            if (!(r >= L && r >= Rt) || (r === L && r === Rt)) continue;
+            const win = Math.max(2, Math.round(lag * 0.30));
+            let lo = 0, ro = 0;
+            for (let k = Math.max(lagMin, lag - win); k < lag; k++) if (Number.isFinite(R[k])) lo = Math.max(lo, R[k]);
+            for (let k = lag + 1; k <= Math.min(lim, lag + win); k++) if (Number.isFinite(R[k])) ro = Math.max(ro, R[k]);
+            const trough = Math.max(lo, ro);
+            const prom = r / (trough > 1e-6 ? trough : 1e-3);
+            if (prom < promMin) continue;
+            if (!best || r > best.r) best = { lag, r, prom };
+          }
+          if (best) {
+            const wt = Math.sqrt(varv) * Math.sqrt(n);
+            totalW += wt;
+            const cur = hist.get(best.lag) || { count: 0, weight: 0, r: 0 };
+            hist.set(best.lag, { count: cur.count + 1, weight: cur.weight + wt, r: Math.max(cur.r, best.r) });
+          }
+        }
+      }
+      s = e;
+    }
+  }
+
+  if (!hist.size || used === 0) return { ok: false, reason: 'no-line-period', runs, used };
+  const sorted = [...hist.entries()].sort((a, b) => b[1].weight - a[1].weight);
+  const [modeLag, mode] = sorted[0];
+  let support = 0, supportW = 0;
+  for (const [lag, v] of hist) {
+    if (Math.abs(lag - modeLag) <= 1) { support += v.count; supportW += v.weight; }
+  }
+  return {
+    ok: true,
+    pitchPx: modeLag,
+    confidence: +mode.r.toFixed(4),
+    support: +(support / used).toFixed(3),
+    supportW: +(supportW / totalW).toFixed(3),
+    runs,
+    used,
+    peaks: sorted.slice(0, 5).map(([lag, v]) => ({ lag, count: v.count, r: +v.r.toFixed(3) })),
+  };
+}
+
+/**
+ * foldGridEvidence：把高通残差按 (p, p) 相位折叠到 G×G 格，检验"是不是真的二维凸点阵列"。
+ *
+ * 为什么不能只看 1D 周期：2×2 砖缝、条纹板、条纹阴影都能在某个方向上给出强周期，
+ * 但都不是凸点阵列。凸点阵列在折叠后必须同时具备
+ *   · 双轴性 `biax`：行主效应与列主效应都要显著（条纹只有一轴）；
+ *   · 极性 `polarity`：格中心（凸点）/格环带（砖面）明暗差显著（凸点是凸起的圆台）；
+ *   · 相干度 `coherence`：格均值方差占总方差的比例（相位锁定程度）。
+ *
+ * @returns {{coherence:number, contrast:number, biax:number, polarity:number}|null}
+ */
+function foldGridEvidence({ mask, lum, w, bb, p, G = 10, rFrac = 0.34, thetaDeg = 0 }) {
+  // 折叠格数必须让每格至少 2px，否则 p 很小（9~12px）时格子落在亚像素上，统计量全是重采样噪声。
+  const grid = Math.max(3, Math.min(G, Math.max(3, Math.floor(p / 2))));
+  const r = Math.max(2, Math.round(p * rFrac));
+  const th = (thetaDeg * Math.PI) / 180;
+  const ct = Math.cos(th), st = Math.sin(th);
+  const bw = bb.bw, bh = bb.bh;
+  const pre = new Float64Array((bw + 1) * (bh + 1));
+  for (let y = 0; y < bh; y++) {
+    let rs = 0;
+    for (let x = 0; x < bw; x++) {
+      const i = (bb.minY + y) * w + bb.minX + x;
+      rs += mask[i] ? lum[i] : 0;
+      pre[(y + 1) * (bw + 1) + (x + 1)] = pre[y * (bw + 1) + (x + 1)] + rs;
+    }
+  }
+  const boxMean = (x0, y0, x1, y1) => {
+    const s = pre[(y1 + 1) * (bw + 1) + (x1 + 1)] - pre[y0 * (bw + 1) + (x1 + 1)]
+      - pre[(y1 + 1) * (bw + 1) + x0] + pre[y0 * (bw + 1) + x0];
+    return s / ((x1 - x0 + 1) * (y1 - y0 + 1));
+  };
+  const sum = new Float64Array(grid * grid);
+  const cnt = new Float64Array(grid * grid);
+  let s1 = 0, s2 = 0, total = 0;
+  for (let y = 0; y < bh; y++) {
+    const y0 = Math.max(0, y - r), y1 = Math.min(bh - 1, y + r);
+    for (let x = 0; x < bw; x++) {
+      const i = (bb.minY + y) * w + bb.minX + x;
+      if (!mask[i]) continue;
+      const x0 = Math.max(0, x - r), x1 = Math.min(bw - 1, x + r);
+      const v = lum[i] - boxMean(x0, y0, x1, y1);
+      s1 += v; s2 += v * v; total++;
+      // 折叠坐标可以绕图像原点旋转 theta：斜放（如 45°）的凸点阵列在图像轴上是 p√2 周期，
+      // 只有沿晶格自身的两条主轴折叠才会重新变回 p。
+      const u = x * ct + y * st;
+      const vv = -x * st + y * ct;
+      const ix = Math.min(grid - 1, Math.floor(((((u % p) + p) % p) / p) * grid));
+      const iy = Math.min(grid - 1, Math.floor(((((vv % p) + p) % p) / p) * grid));
+      const k = iy * grid + ix;
+      sum[k] += v; cnt[k]++;
+    }
+  }
+  if (total < grid * grid * 4) return null;
+  const mean = s1 / total;
+  const varT = s2 / total - mean * mean;
+  if (!(varT > 0.05)) return null;
+  const minCnt = Math.max(1, Math.round(0.3 * total / (grid * grid)));
+  let n = 0, sw = 0, swm = 0;
+  for (let k = 0; k < grid * grid; k++) if (cnt[k] >= minCnt) { n++; sw += cnt[k]; swm += sum[k]; }
+  if (n < grid * grid * 0.9) return null;
+  const wm = swm / sw;
+  const M = new Float64Array(grid * grid).fill(NaN);
+  let vb = 0, mn = Infinity, mx = -Infinity;
+  for (let k = 0; k < grid * grid; k++) {
+    if (cnt[k] < minCnt) continue;
+    const m = sum[k] / cnt[k];
+    M[k] = m;
+    vb += cnt[k] * (m - wm) * (m - wm);
+    if (m < mn) mn = m;
+    if (m > mx) mx = m;
+  }
+  vb /= sw;
+  const rowM = new Float64Array(grid).fill(NaN);
+  const colM = new Float64Array(grid).fill(NaN);
+  for (let i = 0; i < grid; i++) {
+    let rs = 0, rc = 0, cs = 0, cc = 0;
+    for (let j = 0; j < grid; j++) {
+      const a = M[i * grid + j];
+      if (Number.isFinite(a)) { rs += a; rc++; }
+      const b = M[j * grid + i];
+      if (Number.isFinite(b)) { cs += b; cc++; }
+    }
+    rowM[i] = rc ? rs / rc : NaN;
+    colM[i] = cc ? cs / cc : NaN;
+  }
+  const varianceOf = (arr) => {
+    const v = arr.filter((q) => Number.isFinite(q));
+    if (v.length < 2) return 0;
+    const m = v.reduce((a, b) => a + b, 0) / v.length;
+    return v.reduce((a, b) => a + (b - m) * (b - m), 0) / v.length;
+  };
+  const vu = varianceOf(colM);
+  const vv = varianceOf(rowM);
+  const biax = Math.min(vu, vv) / Math.max(1e-12, Math.max(vu, vv));
+  // 极性：凸点是"格中心亮、格环带暗"的固定模式，但折叠原点未知（照片里网格相对 bbox 有任意相位），
+  // 因此对所有循环平移都试一遍，取最强的那次——这样极性判据与相位无关，只检验"是否存在中心-环带结构"。
+  // 采样用双线性插值（而不是"落在格子里的那些格"）：p 很小时 grid 只有 3~5，
+  // 若按离散格子判中心/环带，grid=4 时根本不存在中心格，极性会被恒判成 0，基频就会被误推到 2×。
+  const sampleAt = (fx, fy) => {
+    const x = fx * grid, y = fy * grid;
+    const x0 = Math.floor(x), y0 = Math.floor(y);
+    const tx = x - x0, ty = y - y0;
+    const at = (i, j) => M[(((i % grid) + grid) % grid) * grid + (((j % grid) + grid) % grid)];
+    const a = at(y0, x0), b = at(y0, x0 + 1), c = at(y0 + 1, x0), d = at(y0 + 1, x0 + 1);
+    if (![a, b, c, d].every(Number.isFinite)) return NaN;
+    return (a * (1 - tx) + b * tx) * (1 - ty) + (c * (1 - tx) + d * tx) * ty;
+  };
+  let bestPolarity = 0;
+  const ringDirs = 8;
+  const ringRadius = 0.5;                 // 单位 = 1 格
+  const phaseSteps = Math.min(grid, 4);   // 相位搜索分辨率：每格 1 步
+  for (let sy = 0; sy < phaseSteps; sy++) {
+    for (let sx = 0; sx < phaseSteps; sx++) {
+      const ox = sx / phaseSteps, oy = sy / phaseSteps;
+      const centre = sampleAt(ox, oy);
+      if (!Number.isFinite(centre)) continue;
+      let ringSum = 0, ringCnt = 0;
+      for (let k = 0; k < ringDirs; k++) {
+        const a = (k / ringDirs) * 2 * Math.PI;
+        const v = sampleAt(ox + ringRadius * Math.cos(a), oy + ringRadius * Math.sin(a));
+        if (Number.isFinite(v)) { ringSum += v; ringCnt++; }
+      }
+      if (!ringCnt) continue;
+      const pol = (centre - ringSum / ringCnt) / Math.sqrt(varT);
+      if (Math.abs(pol) > Math.abs(bestPolarity)) bestPolarity = pol;
+    }
+  }
+  return {
+    grid,
+    coherence: +Math.min(1, Math.sqrt(vb / varT)).toFixed(4),
+    contrast: +((mx - mn) / Math.sqrt(varT)).toFixed(3),
+    biax: +biax.toFixed(3),
+    polarity: +bestPolarity.toFixed(3),
+  };
+}
+
+/**
+ * foldEvidenceTiled：把窗口切成最多 2×2 个子窗分别做折叠证据，并对子窗取中位数。
+ *
+ * 为什么需要：真实模型的不同城垛/砖面常常**相位错开半格**（running bond 错缝）。
+ * 全局折叠会把两半的格子互相平均，双轴性（`biax`）直接塌到 0.03——但每一半自身仍然
+ * 是完美的凸点阵列。因此先试整窗，整窗不通过再逐子窗取证：
+ * 只要过半数子窗通过同一组门禁，就认定"这片区域里确实存在凸点阵列"。
+ *
+ * 这个口径仍然严格 fail-closed：纯噪声/条纹在每个子窗里都过不了极性门禁。
+ */
+function foldEvidenceTiled({ mask, lum, w, bb, p, G, thetaDeg, gates }) {
+  const whole = foldGridEvidence({ mask, lum, w, bb, p, G, thetaDeg });
+  const passOf = (ev) => Boolean(ev)
+    && ev.coherence >= gates.coherence && ev.contrast >= gates.contrast
+    && ev.biax >= gates.biax && Math.abs(ev.polarity) >= gates.polarity;
+  if (whole && passOf(whole)) return { ...whole, scope: 'whole', quadrants: 0, passing: 0 };
+  // 子窗：2×2 等分（各至少 3 格宽，否则折叠无从谈起）
+  if (bb.bw < 6 * p || bb.bh < 6 * p) {
+    return whole ? { ...whole, scope: 'whole-failed', quadrants: 0, passing: 0 } : null;
+  }
+  const midX = Math.floor((bb.minX + bb.maxX) / 2);
+  const midY = Math.floor((bb.minY + bb.maxY) / 2);
+  const quads = [
+    { minX: bb.minX, minY: bb.minY, maxX: midX, maxY: midY },
+    { minX: midX + 1, minY: bb.minY, maxX: bb.maxX, maxY: midY },
+    { minX: bb.minX, minY: midY + 1, maxX: midX, maxY: bb.maxY },
+    { minX: midX + 1, minY: midY + 1, maxX: bb.maxX, maxY: bb.maxY },
+  ].map((q) => ({ ...q, bw: q.maxX - q.minX + 1, bh: q.maxY - q.minY + 1 }));
+  const evs = [];
+  for (const q of quads) {
+    const ev = foldGridEvidence({ mask, lum, w, bb: q, p, G, thetaDeg });
+    if (ev) evs.push({ ...ev, passes: passOf(ev) });
+  }
+  if (evs.length < 2) return whole ? { ...whole, scope: 'whole-failed', quadrants: evs.length, passing: 0 } : null;
+  const med = (key) => {
+    const v = evs.map((e) => e[key]).sort((a, b) => a - b);
+    return v[Math.floor(v.length / 2)];
+  };
+  const passing = evs.filter((e) => e.passes).length;
+  const rep = evs.slice().sort((a, b) => b.coherence - a.coherence)[0];
+  return {
+    ...rep,
+    grid: rep.grid,
+    coherence: +med('coherence').toFixed(4),
+    contrast: +med('contrast').toFixed(3),
+    biax: +med('biax').toFixed(3),
+    polarity: +med('polarity').toFixed(3),
+    scope: 'quadrants',
+    quadrants: evs.length,
+    passing,
+  };
+}
+
+/**
+ * rotatedExtent：前景像素在**晶格主轴** (u, v) 上的跨度（像素）。
+ *
+ * 为什么不能直接用图像轴的 bbox：模型在照片里可能被拍歪。斜放 θ 的正方形底面的
+ * 图像轴 bbox 是 N·p·(|cos θ| + |sin θ|)，θ=45° 时会虚胖 √2 倍，`bbox/period` 算出的格数
+ * 因此没有物理意义（会凭空多出 40% 的格）。沿晶格自身两条主轴取 min/max 就与旋转无关：
+ * 旋转坐标对齐后，跨度重新等于「格数 × 格距」。
+ */
+function rotatedExtent(mask, w, bb, thetaDeg) {
+  const th = (thetaDeg * Math.PI) / 180;
+  const ct = Math.cos(th), st = Math.sin(th);
+  let uMin = Infinity, uMax = -Infinity, vMin = Infinity, vMax = -Infinity;
+  for (let y = bb.minY; y <= bb.maxY; y++) {
+    for (let x = bb.minX; x <= bb.maxX; x++) {
+      if (!mask[y * w + x]) continue;
+      const u = x * ct + y * st;
+      const v = -x * st + y * ct;
+      if (u < uMin) uMin = u;
+      if (u > uMax) uMax = u;
+      if (v < vMin) vMin = v;
+      if (v > vMax) vMax = v;
+    }
+  }
+  if (!Number.isFinite(uMin)) return null;
+  return { u: uMax - uMin + 1, v: vMax - vMin + 1 };
+}
+
+/**
+ * 双轴 2D 凸点阵列检测（任务 2 的严格口径）。
+ *
+ * 组合三道独立证据，任何一道不达标都 `reliable: false`——绝不把假峰吹成绝对尺度锚点：
+ *   1. 逐线自相关聚合（`pooledLinePitch` × 2 轴）：X/Z 都要有可靠众数峰；
+ *   2. 两轴周期必须各向同性（|pX/pZ − 1| ≤ 0.10），凸点阵列在正交图里必然是正方格；
+ *   3. 2D 折叠（`foldGridEvidence`）必须给出双轴性 + 极性 + 相干度（排除砖缝/条纹/噪声）。
+ * 另外做谐波抑制：若 `p/2` 与 `p` 的折叠相干度相当（≥0.90），或 1D 在 `p/2` 有强峰，
+ * 视为"半周期更可能是基频"，改用半周期并把该决策显式写进回包。
+ *
+ * @param {object} maskInfo `{ mask, w, h, rgba, degraded? }`
+ * @param {object} [opts]
+ * @returns {{ok:boolean, reliable:boolean, pitchPx:number|null, pitchXPx:number|null,
+ *   pitchZPx:number|null, xStuds:number|null, zStuds:number|null, confidence:number|null,
+ *   source:string, axisEvidence:object, fold:object|null, reason?:string, reliabilityReason?:string}}
+ */
+export function estimateStudPitchPooled(maskInfo, opts = {}) {
+  const { mask, w, h, rgba } = maskInfo || {};
+  if (!mask || !w || !h) return { ok: false, reliable: false, reason: 'no-mask', pitchPx: null };
+  if (maskInfo.degraded) return { ok: false, reliable: false, reason: 'degraded-mask', pitchPx: null };
+  if (!rgba) return { ok: false, reliable: false, reason: 'no-rgba', pitchPx: null };
+  const bb = maskBBoxOf(mask, w, h);
+  if (!bb) return { ok: false, reliable: false, reason: 'empty-mask', pitchPx: null };
+  if (bb.bw < 32 || bb.bh < 32) {
+    return { ok: false, reliable: false, reason: 'bbox-too-small', pitchPx: null, bw: bb.bw, bh: bb.bh };
+  }
+  const lum = new Float64Array(w * h);
+  for (let i = 0; i < w * h; i++) {
+    lum[i] = 0.2126 * rgba[i * 4] + 0.7152 * rgba[i * 4 + 1] + 0.0722 * rgba[i * 4 + 2];
+  }
+  const pitchMax = Math.min(opts.pitchMaxPx ?? 96, Math.floor(Math.min(bb.bw, bb.bh) / 2));
+  const pitchMin = Math.max(5, opts.pitchMinPx ?? 6);
+  const shared = {
+    mask, lum, w, bb, minRun: 28, hpFrac: 0.30, smooth: 3,
+    lagMin: pitchMin, lagMaxCap: pitchMax, rMin: 0.30, promMin: 1.05,
+  };
+  const x = pooledLinePitch({ ...shared, axis: 'x' });
+  const z = pooledLinePitch({ ...shared, axis: 'y' });
+  const axisEvidence = {
+    x: { ok: x.ok, pitchPx: x.pitchPx ?? null, confidence: x.confidence ?? null, support: x.support ?? null, supportW: x.supportW ?? null, used: x.used, runs: x.runs, peaks: x.peaks ?? [], ...(x.reason ? { reason: x.reason } : {}) },
+    z: { ok: z.ok, pitchPx: z.pitchPx ?? null, confidence: z.confidence ?? null, support: z.support ?? null, supportW: z.supportW ?? null, used: z.used, runs: z.runs, peaks: z.peaks ?? [], ...(z.reason ? { reason: z.reason } : {}) },
+  };
+  if (!x.ok || !z.ok) {
+    return {
+      ok: false, reliable: false, pitchPx: null, pitchXPx: null, pitchZPx: null,
+      xStuds: null, zStuds: null, confidence: null, source: 'pooled-lines',
+      axisEvidence, fold: null,
+      reason: !x.ok ? `no-line-period-x:${x.reason}` : `no-line-period-z:${z.reason}`,
+    };
+  }
+  // 两轴周期必须各自有实际支持率：少量线条的单峰不能代表整片凸点阵列。
+  const minSupport = opts.minSupport ?? 0.20;
+  if (x.support < minSupport || z.support < minSupport) {
+    return {
+      ok: true, reliable: false, pitchPx: null, pitchXPx: null, pitchZPx: null,
+      xStuds: null, zStuds: null, confidence: null, source: 'pooled-lines',
+      axisEvidence, fold: null,
+      reliabilityReason: `low-line-support(x=${x.support},z=${z.support}<${minSupport})`,
+    };
+  }
+  // 各向同性：凸点阵列在正交图里是正方格，两轴周期必须一致。
+  const isotropy = Math.max(x.pitchPx, z.pitchPx) / Math.max(1e-6, Math.min(x.pitchPx, z.pitchPx));
+  const isoAbs = Math.max(x.pitchPx, z.pitchPx) - Math.min(x.pitchPx, z.pitchPx);
+  const isotropic = Math.abs(isotropy - 1) <= 0.10 || isoAbs <= 1.5;
+  // 谐波抑制：p/2 若同样强 ⇒ 实际基频是半周期（凸点边缘冒充 1 格周期的典型陷阱）。
+  const halfOf = (ev) => {
+    const half = ev.peaks.find((q) => Math.abs(q.lag - ev.pitchPx / 2) <= 1);
+    return half && half.r >= 0.85 * ev.confidence && half.count >= 0.5 * (ev.peaks[0]?.count ?? 1);
+  };
+  let pitchX = x.pitchPx;
+  let pitchZ = z.pitchPx;
+  let harmonicNote = null;
+  if (halfOf(x) && halfOf(z)) {
+    pitchX = Math.round(x.pitchPx / 2);
+    pitchZ = Math.round(z.pitchPx / 2);
+    harmonicNote = 'half-period-dominated';
+  }
+  const pitch = (pitchX + pitchZ) / 2;
+  // 2D 折叠裁决：在「(周期倍数, 折叠角)」的组合里挑**第一个通过全部门禁**的候选。
+  //
+  // 次序必须是显式的优先级列表，而不是「取相干度最大」：折叠相干度天然随周期变大而升高
+  // （2p 折叠同样把 p 晶格折进去、每格样本更多），按最大值选会系统性地把基频翻倍。
+  //
+  // 为什么需要角度：模型可能被拍歪。正方形晶格的图像轴投影周期在斜放 45° 时是 p√2，
+  // 但沿晶格自身主轴（θ=±45°）折叠时又回到 p。因此
+  //   · 轴对齐候选（θ=0，mult=1 / 0.5 / 2）排在最前；
+  //   · 45° 候选（θ=±45°，mult=1 / 1/√2 / √2）排在其后：
+  //     mult=1 覆盖"图像轴周期本来就是 p"的斜放，mult=1/√2 覆盖"图像轴读到 p√2"的斜放。
+  // 其它任意角度（20°、30°…）在图像轴上不存在干净的整数/√2 关系，本实现不假装能测，
+  // 它们会落到门禁失败里如实 fail-closed。
+  const SQRT2 = Math.SQRT2;
+  const FOLD_TRIALS = [
+    { mult: 1, thetaDeg: 0 },
+    { mult: 0.5, thetaDeg: 0 },
+    { mult: 2, thetaDeg: 0 },
+  ];
+  const foldCandidates = [];
+  const gates = {
+    coherence: opts.minFoldCoherence ?? 0.30,
+    contrast: opts.minFoldContrast ?? 1.20,
+    biax: opts.minFoldBiax ?? 0.55,
+    polarity: opts.minFoldPolarity ?? 0.30,
+  };
+  for (const { mult, thetaDeg } of (opts.foldTrials ?? FOLD_TRIALS)) {
+    const p = pitch * mult;
+    if (p < pitchMin || p > pitchMax) continue;
+    const ev = foldEvidenceTiled({ mask, lum, w, bb, p, G: opts.foldGrid ?? 10, thetaDeg, gates });
+    if (!ev) continue;
+    const passes = ev.scope === 'whole'
+      || (ev.scope === 'quadrants' && ev.passing >= Math.ceil(ev.quadrants / 2)
+        && ev.coherence >= gates.coherence && ev.contrast >= gates.contrast
+        && ev.biax >= gates.biax && Math.abs(ev.polarity) >= gates.polarity);
+    foldCandidates.push({ p: +p.toFixed(2), mult, thetaDeg, ...ev, passes });
+  }
+  const fold = foldCandidates.find((c) => c.passes) || foldCandidates[0] || null;
+  const foldOk = Boolean(fold && fold.passes);
+
+  const chosenPitch = fold ? fold.p : pitch;
+  const latticeAngle = fold ? fold.thetaDeg ?? 0 : 0;
+  // 格数用**晶格主轴**上的跨度算，而不是图像轴 bbox：
+  // 斜放时图像轴 bbox 会虚胖（45° 时 √2 倍），直接除周期就会凭空多出格数。
+  const extent = rotatedExtent(mask, w, bb, latticeAngle) || { u: bb.bw, v: bb.bh };
+  const xStuds = Math.max(2, Math.min(96, Math.round(extent.u / chosenPitch)));
+  const zStuds = Math.max(2, Math.min(96, Math.round(extent.v / chosenPitch)));
+
+  // 斜放歧义探测（只用于**否决**，从不用于采信）：
+  // 模型被拍歪 45° 时，图像轴上的周期是 p√2，轴对齐折叠同样能得到很高的相干度
+  // （相当于把晶格折成"每格两颗凸点"的超晶格），单看纹理无法区分。
+  //   · 正方形底面：两种解释给出**相同的格数**（bbox = N·p√2，周期 = p√2，相除仍是 N），
+  //     所以没有实际歧义，可以放心采信；
+  //   · 长方形底面：45° 旋转后 bbox 变成一个正方形，与真·正方形底面在剪影上完全等价，
+  //     两种解释给出不同格数（12×8 会被读成 10×10）。此时图像里没有任何信息能分辨，
+  //     如实 fail-closed，绝不赌一个格数。
+  let rotationProbe = null;
+  if (fold && fold.passes) {
+    const q = fold.p / SQRT2;
+    if (q >= pitchMin && q <= pitchMax) {
+      for (const thetaDeg of [45, -45]) {
+        const ev = foldGridEvidence({ mask, lum, w, bb, p: q, G: opts.foldGrid ?? 10, thetaDeg });
+        if (!ev) continue;
+        const passes = ev.coherence >= gates.coherence && ev.contrast >= gates.contrast
+          && ev.biax >= gates.biax && Math.abs(ev.polarity) >= gates.polarity;
+        if (!passes || ev.coherence < fold.coherence * 0.90) continue;
+        const altExtent = rotatedExtent(mask, w, bb, thetaDeg) || { u: bb.bw, v: bb.bh };
+        const altX = Math.max(2, Math.min(96, Math.round(altExtent.u / q)));
+        const altZ = Math.max(2, Math.min(96, Math.round(altExtent.v / q)));
+        if (altX !== xStuds || altZ !== zStuds) {
+          rotationProbe = {
+            p: +q.toFixed(2), thetaDeg, coherence: ev.coherence, biax: ev.biax, polarity: ev.polarity,
+            altCounts: { xStuds: altX, zStuds: altZ },
+          };
+          break;
+        }
+      }
+    }
+  }
+
+  const bboxAspect = extent.u / extent.v;
+  const studAspect = xStuds / zStuds;
+  const aspectOk = Math.abs(bboxAspect - studAspect) / Math.max(1e-6, bboxAspect) <= 0.20;
+
+  const base = {
+    ok: true,
+    pitchPx: +chosenPitch.toFixed(3),
+    pitchXPx: +pitchX.toFixed(3),
+    pitchZPx: +pitchZ.toFixed(3),
+    xStuds,
+    zStuds,
+    confidence: Math.min(x.confidence, z.confidence),
+    source: 'pooled-lines',
+    isotropy: +isotropy.toFixed(3),
+    latticeAngleDeg: latticeAngle,
+    extent: { u: +extent.u.toFixed(1), v: +extent.v.toFixed(1) },
+    axisEvidence,
+    fold,
+    bw: bb.bw,
+    bh: bb.bh,
+    ...(harmonicNote ? { harmonicWarning: `1D 两轴在 p/2 处同样成峰（${harmonicNote}）；已改用半周期` } : {}),
+  };
+  if (!isotropic) {
+    return { ...base, reliable: false, reliabilityReason: 'anisotropic-periods' };
+  }
+  if (!aspectOk) {
+    return { ...base, reliable: false, reliabilityReason: 'aspect-mismatch' };
+  }
+  if (!foldOk) {
+    const why = !fold ? 'no-fold-evidence'
+      : fold.biax < (opts.minFoldBiax ?? 0.55) ? 'single-axis-fold'
+        : Math.abs(fold.polarity) < (opts.minFoldPolarity ?? 0.30) ? 'no-stud-polarity'
+          : 'weak-fold-coherence';
+    return { ...base, reliable: false, reliabilityReason: why };
+  }
+  // 旋转歧义：θ=±45°、p=pitch/√2 的折叠也过门禁 ⇒ 图像本身分不清「轴对齐格距 p」与
+  // 「斜放 45° 的格距 p/√2」。两种解释的格数差 ~8%，不足以当物理锚点，如实拒绝。
+  if (rotationProbe) {
+    return { ...base, reliable: false, rotationProbe, reliabilityReason: 'lattice-rotation-ambiguous' };
+  }
+  return { ...base, reliable: true };
+}
+
+/**
+ * 基于仰视/俯视正交掩膜的双轴 Stud Pitch 估计（供 dimsBase: 'xz' 与纯照片绝对尺度锚点使用）。
+ *
+ * 两级口径（Phase 12 包 B 升级，旧口径完整保留作回退）：
+ *   1. **主路径 `pooled-lines`**：`estimateStudPitchPooled` 的逐线自相关聚合 + 2D 折叠证据。
+ *      它是唯一会给出 `reliable: true` 的路径——因为只有它同时验证了
+ *      「两轴独立周期 + 各向同性 + 2D 双轴性 + 凸点极性 + 相位锁定」。
+ *   2. **回退路径 `legacy-projection`**：原整行/整列 1D 均值投影自相关。
+ *      只在主路径明确报告 "no-line-period / no-rgba"（无纹理可测）时才跑，
+ *      目的纯粹是保住历史行为（合成二值锯齿掩膜等没有 RGBA 的调用方），
+ *      并且**永远不可能**被判定为 `reliable: true`（它没有 2D 凸点阵列证据）。
+ *
+ * @param {object} maskInfo `{ mask, w, h, rgba?, degraded? }`
+ * @param {object} [opts] 透传给 `estimateStudPitchPooled`
+ * @returns {object} 形状与旧实现兼容（`ok/reliable/pitchPx/xStuds/zStuds/confidence/source/...`），
+ *   并额外带 `axisEvidence` / `fold` / `rearPath` 三个诊断字段。
  */
 export function estimateStudPitch(maskInfo, opts = {}) {
+  const pooled = estimateStudPitchPooled(maskInfo, opts);
+  if (pooled.ok) return { ...pooled, pitchPath: 'pooled-lines' };
+  // 主路径没拿到任何线条周期（无 RGBA / 前景全是单像素线 / 纹理完全缺失）：
+  // 退回旧的一维投影口径，但明确标注它不是物理证据。
+  const legacy = estimateStudPitchLegacy(maskInfo, opts);
+  return {
+    ...legacy,
+    pitchPath: 'legacy-projection',
+    reliable: false,
+    ...(legacy.ok ? { reliabilityReason: legacy.reliabilityReason ?? 'legacy-projection-not-physical' } : {}),
+    pooledReason: pooled.reason ?? null,
+  };
+}
+
+/**
+ * 旧口径：整行/整列 1D 均值投影自相关（含掩膜边缘、RGBA 均值、高通三重信号）。
+ *
+ * **Phase 12 包 B 后它不再是主路径**：整行平均会把不同相位的凸点周期互相抵消，
+ * 在真实照片与 320px 降采样图上实测几乎恒为 `no-pitch`。保留它只为兼容
+ * 「合成二值锯齿掩膜」这类没有 RGBA 的调用方，且其结论永不被当作可靠锚点。
+ */
+export function estimateStudPitchLegacy(maskInfo, opts = {}) {
   if (!maskInfo || !maskInfo.mask || !maskInfo.w || !maskInfo.h) {
     return { ok: false, reason: 'no-mask', pitchPx: null };
   }

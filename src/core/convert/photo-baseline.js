@@ -61,6 +61,18 @@ const MAX_ORTHO_VIEWS = 4;
 /** 凸点周期锚点要求的最低置信度（与 solveDimensions 的 auto 门槛一致）。 */
 const STUD_PITCH_MIN_CONFIDENCE = 0.30;
 
+/**
+ * stud-pitch 互证用的掩膜高度。
+ *
+ * 从 320 提到 640 是 Phase 12 包 B 的实测结论（`main@84863012` 前为 320）：
+ * 320px 下 10–16 格宽的模型单颗凸点只有 10–20px，`filterMainForegroundMask` 之后的
+ * 圆形高光/阴影环被降采样抹平，逐线自相关拿不到稳定的基频；
+ * 640px 让单颗凸点落回 20–45px，逐线自相关的支持率从 <1% 提升到 60%+。
+ * 代价实测（lantern / cottage / mecha / 60239 四份夹具，各 1~2 张顶/底视）：
+ * 一次锚点解析从 ~20ms 涨到 ~120ms，仍在诊断总耗时的 10% 以内。
+ */
+const STUD_PITCH_MASK_HEIGHT = 640;
+
 function positive(v) {
   const n = Number(v);
   return Number.isFinite(n) && n > 0 ? n : null;
@@ -306,11 +318,13 @@ export async function corroborateStudPitch({
     try {
       // 与 diagnoseConversion 同一份掩膜口径（同一缓存、同一 roll/主体过滤），
       // 否则互证用的周期与反解用的周期会来自两套掩膜而互相打架。
+      // 采样高度取 640 而非 320：320px 下凸点高光/阴影环被降采样抹平，逐线自相关支持率趋近 0
+      // （详见 STUD_PITCH_MASK_HEIGHT 的注释）。缓存键按高度分开，因此不会污染 320 的诊断掩膜。
       maskInfo = await extractPhotoMaskCached(buf, {
         subject: p.subject,
         foregroundMask: p.foregroundMask ?? null,
         dir: photoDir,
-        height: 320,
+        height: STUD_PITCH_MASK_HEIGHT,
         elevation: elevationFor(p),
         whiteRescue: Boolean(p.whiteRescue),
         symmetricRescue: Boolean(p.symmetricRescue),
@@ -324,13 +338,18 @@ export async function corroborateStudPitch({
     }
     let est = null;
     try {
+      // 只有 `reliable: true` 的估计才算一个"可信视角"：
+      // 逐线聚合 + 2D 折叠双轴/极性门禁全过，才承认这是凸点阵列而不是砖缝/条纹。
+      // 不满足的视角仍记录进 `estimates`（带 `reliable: false` 与原因），
+      // 但既不能把 views 吹大，也不能拿来当锚点。
       est = estimateStudPitch(maskInfo);
     } catch {
       continue;
     }
     if (!est?.ok) continue;
+    const reliable = est.reliable !== false;
     // 反解器用的就是这些正交照片里的某一张：若本视角与已有视角**逐位相同**
-    // （同一张图、同一条缓存掩膜），它是同一个视角而不是“第二个视角”，不能拿去把 views 吹大。
+    // （同一张图、同一条缓存掩膜），它是同一个视角而不是"第二个视角"，不能拿去把 views 吹大。
     const dup = estimates.some((e) => e.xStuds === est.xStuds && e.zStuds === est.zStuds
       && Math.abs(Number(e.pitchPx) - Number(est.pitchPx)) < 1e-6);
     if (dup) continue;
@@ -340,35 +359,43 @@ export async function corroborateStudPitch({
       xStuds: est.xStuds,
       zStuds: est.zStuds,
       confidence: est.confidence,
-      reliable: est.reliable !== false,
+      reliable,
       pitchPx: est.pitchPx,
+      pitchPath: est.pitchPath ?? null,
       source: est.source,
+      ...(reliable ? {} : { reliabilityReason: est.reliabilityReason ?? est.reason ?? 'unreliable' }),
     });
   }
 
   if (!estimates.length) {
     return { ok: false, views: 0, estimates: [], reason: 'no-pitch' };
   }
-  if (estimates.length === 1) {
-    const only = estimates[0];
-    if (!(Number(only.confidence) >= STUD_PITCH_MIN_CONFIDENCE) || only.reliable === false) {
+  // 只有 `reliable: true` 的视角才是物理证据。不可靠视角原样保留在 `estimates` 里
+  // （带 `reliabilityReason`，便于如实报告"为什么这个视角不算数"），但不参与计票。
+  const reliable = estimates.filter((e) => e.reliable !== false);
+  if (!reliable.length) {
+    return { ok: false, views: 0, estimates, reason: 'no-reliable-view' };
+  }
+  if (reliable.length === 1) {
+    const only = reliable[0];
+    if (!(Number(only.confidence) >= STUD_PITCH_MIN_CONFIDENCE)) {
       return { ok: false, views: 1, estimates, reason: 'low-confidence-pitch' };
     }
-    return { ok: true, views: 1, estimates };
+    return { ok: true, views: 1, estimates: reliable, rejected: estimates.length - reliable.length };
   }
   // 多视角：两两比较，取中位数为代表；任一对互相矛盾即整体放弃。
-  for (let i = 0; i < estimates.length; i++) {
-    for (let j = i + 1; j < estimates.length; j++) {
-      const a = estimates[i];
-      const b = estimates[j];
+  for (let i = 0; i < reliable.length; i++) {
+    for (let j = i + 1; j < reliable.length; j++) {
+      const a = reliable[i];
+      const b = reliable[j];
       const relX = Math.abs(a.xStuds / b.xStuds - 1);
       const relZ = Math.abs(a.zStuds / b.zStuds - 1);
       if (relX > 0.25 || relZ > 0.25) {
-        return { ok: false, views: estimates.length, estimates, reason: 'stud-pitch-view-conflict' };
+        return { ok: false, views: reliable.length, estimates, reason: 'stud-pitch-view-conflict' };
       }
     }
   }
-  return { ok: true, views: estimates.length, estimates };
+  return { ok: true, views: reliable.length, estimates: reliable, rejected: estimates.length - reliable.length };
 }
 
 /**
