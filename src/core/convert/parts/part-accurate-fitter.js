@@ -1261,6 +1261,89 @@ export function normalizeIdsAndSteps(parts) {
   return list;
 }
 
+function closeRecoveredPillarSpans(parts, grid, recoveredRuns, surface, ctx) {
+  const { cat, index, name, defaultColor, surfaceWeight, partStatus, phase, forcePlateLayers } = ctx;
+  const roundByHeight = new Map([1, 3].map((h) => [h, index.canonicalFamily('round', h, { preferredOnly: true })
+    .find((entry) => entry.sx === 1 && entry.sz === 1 && topStudProfile(cat, entry.id)?.hasStuds)]));
+  if ([...roundByHeight.values()].some((part) => !part)) return null;
+
+  // Runs are independent columns but they share `current`, so the geometry snapshot (and the
+  // set of mount-referenced parents) must be taken per run: a run closed earlier may have
+  // removed the very part a later run would otherwise have counted as an obstacle.
+  const snapshot = (list) => ({
+    connectors: list.map((part) => ({
+      part,
+      ...partConnectors(part, cat.parts[part.part]),
+      boxes: partBoxes(part, cat.parts[part.part]),
+    })),
+    referenced: new Set(list.flatMap((part) => [part.mount, part.snap?.on])),
+  });
+  let current = parts;
+  let state = null;
+  let spans = 0;
+  for (const { x, z, y0, y1 } of recoveredRuns) {
+    if (![x, z, y0, y1].every(Number.isInteger) || y1 - y0 < 6) continue;
+    const { connectors, referenced } = snapshot(current);
+    const atAxis = ({ pos, dir }) => dir === '+y' && Math.abs(pos[0] - x - 0.5) < 1e-6
+      && Math.abs(pos[2] - z - 0.5) < 1e-6;
+    const lower = connectors.flatMap(({ studs }) => studs).filter((stud) => stud.kind === 'top'
+      && atAxis(stud) && Number.isInteger(stud.pos[1]) && stud.pos[1] <= y0 && stud.pos[1] >= y0 - 3);
+    const upper = connectors.flatMap(({ receptors }) => receptors).filter((receptor) => receptor.kind === 'antistud'
+      && atAxis(receptor) && Number.isInteger(receptor.pos[1]) && receptor.pos[1] >= y1 && receptor.pos[1] <= y1 + 3);
+    if (!lower.length || !upper.length) continue;
+    const start = Math.max(...lower.map(({ pos }) => pos[1]));
+    const end = Math.min(...upper.map(({ pos }) => pos[1]));
+    const height = end - start;
+    if (forcePlateLayers?.some((y) => Number(y) >= start && Number(y) < end)) continue;
+    if (Array.from({ length: height }, (_, i) => start + i).some((y) => !occ(grid, x, y, z))) continue;
+    // A non-round surface assertion over the shaft means "this column is not a cylinder".
+    // `hints` is optional on the classifier result, so read it defensively: a missing field
+    // must mean "no assertions", never a thrown TypeError that silently drops the candidate.
+    if ((surface.hints ?? []).some(({ box, kind }) => kind !== 'round'
+      && x >= box.x0 && x < box.x1 && z >= box.z0 && z < box.z1 && start < box.y1 && end > box.y0)) continue;
+
+    const affected = connectors.filter(({ boxes }) => boxes.some((box) => box.x1 > x && box.x0 < x + 1
+      && box.z1 > z && box.z0 < z + 1 && box.y1 > start && box.y0 < end));
+    if (affected.some(({ part }) => {
+      const def = cat.parts[part.part];
+      return (part.up ?? '+y') !== '+y' || part.snap || part.mount || referenced.has(part.id)
+        || part.at[0] !== x || part.at[2] !== z || part.at[1] < start || part.at[1] + def.h > end
+        || !['round', 'brick', 'plate'].includes(def.kind) || ![1, 3].includes(def.h)
+        || def.size[0] !== 1 || def.size[1] !== 1;
+    })) continue;
+
+    // Retain the model's brick phase where that fills the span with as few thin pieces
+    // as possible. Otherwise phase locally from the lower connector plane.
+    const pad = ((phase - start) % 3 + 3) % 3;
+    const brickStart = pad <= height % 3 ? start + pad : start;
+    const runColor = resolveColor(grid, x, start, end, z, 1, 1, defaultColor, surfaceWeight);
+    const replacement = [];
+    for (let y = start; y < end;) {
+      const h = y >= brickStart && (y - brickStart) % 3 === 0 && y + 3 <= end ? 3 : 1;
+      replacement.push({
+        id: `pillar-${x}-${z}-${y}`,
+        part: roundByHeight.get(h).id,
+        at: [x, y, z],
+        rot: 0,
+        color: resolveColor(grid, x, y, y + h, z, 1, 1, runColor, surfaceWeight),
+        status: partStatus,
+        step: 1,
+      });
+      y += h;
+    }
+    const occupiedHeight = affected.reduce((n, { part }) => n + cat.parts[part.part].h, 0);
+    if (occupiedHeight === height && replacement.length >= affected.length) continue;
+    const removed = new Set(affected.map(({ part }) => part));
+    const proposal = [...current.filter((part) => !removed.has(part)), ...replacement];
+    const checked = audit(normalizeIdsAndSteps(proposal), cat, name);
+    if (checked.total > 0 || checked.comps !== 1) continue;
+    current = proposal;
+    state = checked;
+    spans++;
+  }
+  return state ? { parts: normalizeIdsAndSteps(current), state, spans } : null;
+}
+
 /** 零件在凸点网格上的占位矩形（按目录 size/h 与 rot 推）。 */
 function partFootprint(p, cat) {
   const def = cat.parts?.[p.part];
@@ -2041,7 +2124,14 @@ function fitOnce(voxelGrid, opts, cfg, shared) {
   // （mecha 实测 fill 0.31 < 0.5），观察点名的门洞 / 内腔也必须真的被挖掉。
   // 否则一份正确的 observations 会静默不生效——那比不接先验更糟。
   const shouldCarve = localOpts.hollow !== false && shellThickness > 0 && fillBefore >= minFillToCarve;
-  const shell = shouldCarve
+  // 剥壳会削掉双坡屋顶的内侧支撑行（详见下方 opt-in 分支）。这份「未剥壳的原始表面分类」
+  // 只在 `preserveRoofSlopes` 打开时才算：默认路径不多跑一次全网格分类，逐位与旧行为一致。
+  const observedRoof = shouldCarve && !bomInitial && localOpts.useSlopes !== false
+    && localOpts.preserveRoofSlopes === true
+    && voxelGrid.carveAudit?.carveFidelity === 'sharp'
+    ? classifySurfaceCells(voxelGrid)
+    : null;
+  const shellRaw = shouldCarve
     ? carveShell(voxelGrid, {
       thickness: shellThickness,
       keepBottomPlates: localOpts.keepBottomPlates ?? 0,
@@ -2068,6 +2158,27 @@ function fitOnce(voxelGrid, opts, cfg, shared) {
         };
       })()
       : { grid: voxelGrid, removedVoxels: 0, alreadyHollow: true, shellThickness: 0, before: voxelGrid.count(), after: voxelGrid.count(), rejectedCavities: [], cavityRejected: false });
+  // 双坡屋顶内侧支撑行保护（opt-in，`opts.preserveRoofSlopes`）。
+  //
+  // 剥壳会把双坡屋顶的内侧支撑行削掉：原始雕刻体里 96 个斜坡面格，剥壳后只剩 24 个，
+  // 屋面读起来就是一块平顶。把这条支撑行补回去，斜坡召回从 0/10 提到 8/10、
+  // Part+Color 从 0.3733 提到 0.4626（cottage 实测）。
+  //
+  // **为什么默认关闭**：同一组实测里 Connection F1 从 0.1242 掉到 0.1027、位置精度从
+  // 0.1818 掉到 0.1558——补回的屋面行把阶梯轮廓抹平，砖层彼此对不齐。真实照片上这是净损失，
+  // 所以它是**显式能力**而不是默认行为：默认路径（不传该选项）逐位不变，
+  // 需要「屋面斜坡优先于连接密度」的场合由调用方自己开启。
+  let shell = shellRaw;
+  if (observedRoof?.roofBackingCells.size && shell.removedVoxels > 0) {
+    shell = carveShell(voxelGrid, {
+      thickness: shellThickness,
+      keepBottomPlates: localOpts.keepBottomPlates ?? 0,
+      keepLargestComponent: true,
+      bridgeDiagonals: localOpts.bridgeDiagonals !== false,
+      preserveCells: observedRoof.roofBackingCells,
+      ...(cavityBoxes.length ? { cavities: cavityBoxes } : {}),
+    });
+  }
   // 体素级双边正则化（Phase 7 包 A）：只修补**壳层**上的 1 格雕刻抖动。
   // 为什么不放在剥壳之前：实测三个冻结基准的**原始**雕刻体（未剥壳）本就高度双边对称
   // （`xMirrorIoU` 0.66–1.00），退化恰恰发生在剥壳之后（逐层均值 0.54 → 0.44–0.53）。
@@ -3477,6 +3588,21 @@ function fitOnce(voxelGrid, opts, cfg, shared) {
     }
   }
 
+  // A restored run can cross several thin and brick courses. Refit just its 1×1
+  // shaft against the unchanged ends after pruning and side attachments have settled.
+  const recoveredRuns = voxelGrid.carveAudit?.restoredColumns;
+  const completedPillars = !bomInitial && localOpts.detectPillars !== false && localOpts.roundPillars !== false
+    && localOpts.roundColumns !== false && recoveredRuns?.length && finalState.total === 0 && finalState.comps === 1
+    ? closeRecoveredPillarSpans(finalParts, grid, recoveredRuns, surface, {
+      cat, index, name, defaultColor, surfaceWeight, partStatus, phase: localOpts.phase ?? phaseInfo.phase,
+      forcePlateLayers: localOpts.forcePlateLayers,
+    })
+    : null;
+  if (completedPillars) {
+    finalParts = completedPillars.parts;
+    finalState = completedPillars.state;
+  }
+
   let bomConservation = 0;
   if (bomInitial) {
     const used = new Map();
@@ -3519,6 +3645,7 @@ function fitOnce(voxelGrid, opts, cfg, shared) {
     gridSymmetry,
     regularization,
     symmetryActivation,
+    completedPillarSpans: completedPillars?.spans ?? 0,
   };
 }
 
@@ -3850,6 +3977,7 @@ export function fitPartsAccurate(voxelGrid, opts = {}) {
       symmetry: best.gridSymmetry,
       symmetryRegularization: best.regularization,
       symmetryActivation: best.symmetryActivation,
+      ...(best.completedPillarSpans ? { completedPillarSpans: best.completedPillarSpans } : {}),
       symmetryCourses: best.courses.filter((course) => course.symmetry).map((course) => ({
         course: course.course,
         y: course.y,
