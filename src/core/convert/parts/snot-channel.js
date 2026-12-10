@@ -1030,38 +1030,65 @@ export function solveSnotChannel(grid, ctx = {}) {
               continue;
             }
 
-            // 侧装甲逐层选件：`layers[li]` 从候选表里按 `(li + k) % N` 轮转取第一个
-            // 「有库存的」件，然后**一次性**调用 `attachSnotCladding(core, layers, { dir })`。
+            // 侧装甲逐层选件：**每条意图都要把整张候选表试一遍**，而不是只认排序第一名。
             //
             // 为什么必须一次性整串提交（而不是逐层试错）：`attachSnotCladding` 内部从第 1 层
             // 重新扣一遍，逐层调用会把前一次的产物和重放件撞 id；而且「每层单独挑能扣上的件」
             // 会把一整套本来扣不上的层级组合蒙混过关（外层扣上了、内层其实是另一件）。
             // 层内颜色统一取整条意图的外皮色——外挂的是一整片装甲，不是每层换色。
+            //
+            // **层内候选回退（`cladRotate` 轮换）**：候选表是按「稳定性」排序的（矩形板 → 光面瓦
+            // → 圆件 → 异形件），排序第一的件（通常是 2×3 的 `3023`）在紧缝里常常一个底孔都
+            // 落不下去——它太宽，外挂位置被相邻件顶住。旧实现此时整条意图回滚，**从不试**候选表
+            // 里同样已发现、只是窄一号的 `3024`(1×1) / `3710`(1×4)，于是「能力发现找到了 5 种侧甲
+            // 却只用得上第 1 种」。现在按 `(li + cladRotate) % N` 轮换整表重试，`cladRotate` 从
+            // 0 递增到 `N-1`：轮换 0 的层序与旧实现**逐位相同**（`(li + 0) % N`），
+            // 所以旧模型首轮就成功时产出不变；首轮失败才有机会用上后续候选。
+            //
+            // 代价与上限：每次轮换是一次 `attachSnotCladding`（底孔×凸点枚举，比一次
+            // `findCandidates` 便宜一到两个数量级），失败时用 `attemptSnapshot` 原子回滚。
+            // 轮换次数由候选表长度封顶（默认 5），不随模型规模膨胀，确定性不受影响。
             let claddingIds = [];
-            try {
-              const localRem = bom ? new Map(bom) : null;
-              if (localRem) {
-                const coreAvail = localRem.get(corePart) || 0;
-                if (coreAvail <= 0) throw new Error('no-core-stock');
-                localRem.set(corePart, coreAvail - 1);
-              }
-              const layers = [];
-              for (let li = 0; li < maxLayers; li++) {
-                let claddingPart = null;
-                for (let k = 0; k < claddingCandidates.length; k++) {
-                  const cand = claddingCandidates[(li + k) % claddingCandidates.length];
-                  if (!localRem || (localRem.get(cand) || 0) > 0) { claddingPart = cand; break; }
+            let claddingFailMsg = null;
+            const cladTries = Math.max(1, claddingCandidates.length);
+            for (let cladRotate = 0; cladRotate < cladTries && claddingIds.length === 0; cladRotate++) {
+              // 每一轮都以「本轮开始前的模型」为基准做增删判定：失败轮次可能已经写进第 1 层
+              // （子件 `mount` / `snap.on` 指向核心件或更内一层），必须整树摘干净再换轮换，
+              // 否则下一轮会同时踩到「残留层占住凸点」与 `duplicate-id` 两种失败。
+              const roundBefore = snapshotModel();
+              const roundIds = new Set(roundBefore.map((p) => p.id));
+              try {
+                const localRem = bom ? new Map(bom) : null;
+                if (localRem) {
+                  const coreAvail = localRem.get(corePart) || 0;
+                  if (coreAvail <= 0) throw new Error('no-core-stock');
+                  localRem.set(corePart, coreAvail - 1);
                 }
-                if (!claddingPart) break;
-                if (localRem) localRem.set(claddingPart, localRem.get(claddingPart) - 1);
-                layers.push({ part: claddingPart, color, count: 1, step: baseStep + 1 + li, id: nextSnotId() });
+                const layers = [];
+                for (let li = 0; li < maxLayers; li++) {
+                  let claddingPart = null;
+                  for (let k = 0; k < claddingCandidates.length; k++) {
+                    const cand = claddingCandidates[(li + cladRotate + k) % claddingCandidates.length];
+                    if (!localRem || (localRem.get(cand) || 0) > 0) { claddingPart = cand; break; }
+                  }
+                  if (!claddingPart) break;
+                  if (localRem) localRem.set(claddingPart, localRem.get(claddingPart) - 1);
+                  layers.push({ part: claddingPart, color, count: 1, step: baseStep + 1 + li, id: nextSnotId() });
+                }
+                if (layers.length === 0) throw new Error('no-cladding-stock');
+                const created = b.attachSnotCladding(core.id, layers, { dir, step: baseStep + 1, status: partStatus });
+                claddingIds = created.flatMap((c) => c.parts);
+              } catch (err) {
+                claddingFailMsg = String(err?.message || err).slice(0, 60);
+                // 失败轮次把本轮新写的层整树摘掉（核心件保留，它是上一层的成功产物）
+                for (const p of b.model().parts) {
+                  if (!roundIds.has(p.id)) { try { b.remove(p.id); } catch { /* 已随父件摘掉 */ } }
+                }
+                continue;
               }
-              if (layers.length === 0) throw new Error('no-cladding-stock');
-              const created = b.attachSnotCladding(core.id, layers, { dir, step: baseStep + 1, status: partStatus });
-              claddingIds = created.flatMap((c) => c.parts);
-            } catch (err) {
-              if (stats.reasons.length < 24) stats.reasons.push(`cladding-failed:${corePart}:${String(err?.message || err).slice(0, 60)}`);
-              claddingIds = [];
+            }
+            if (claddingIds.length === 0 && claddingFailMsg) {
+              if (stats.reasons.length < 24) stats.reasons.push(`cladding-failed:${corePart}:x${cladTries}:${claddingFailMsg}`);
             }
 
             if (claddingIds.length === 0) {
