@@ -388,7 +388,7 @@ export function carveShell(grid, opts = {}) {
       for (let x = 0; x < X; x++) {
         const i = idx(x, y, z);
         if (!working[i]) continue;
-        const keep = y < keepBottomPlates || (dist[i] >= 1 && dist[i] <= thickness);
+        const keep = y < keepBottomPlates || (dist[i] >= 1 && dist[i] <= thickness) || opts.preserveCells?.has(i);
         if (!keep) { out.data[i] = 0; removed++; }
       }
     }

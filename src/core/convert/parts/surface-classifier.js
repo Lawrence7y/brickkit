@@ -385,7 +385,8 @@ export function classifySurfaceCells(grid, opts = {}) {
 
   const ridges = findRoofRidges(g, slopes);
   const roofSlopes = roofSlopeSections(slopes, ridges);
-  const inheritedSlopes = new Map();
+  const roofSlopeCells = new Map();
+  const roofBackingCells = new Set();
   const slopeRuns = [];
   for (const [key, { x, y, z, direction: { dx, dz, rot }, reach }] of slopes) {
     let y0 = y;
@@ -396,8 +397,16 @@ export function classifySurfaceCells(grid, opts = {}) {
       while (span <= reach && g(x + dx * span, py, z + dz * span)) span++;
       if (span <= reach) break;
       y0 = py;
-      // 单侧台阶可由整砖错缝形成，保留其游程证据；双坡汇聚时才用它覆盖下层格。
-      if (roofSlopes.has(key)) inheritedSlopes.set(`${x},${py},${z}`, rot);
+      // 单侧台阶仍可由整砖错缝形成，只有双坡汇聚才把游程传给拟合器。
+    }
+    if (roofSlopes.has(key)) {
+      for (let py = y0; py <= y; py++) {
+        roofSlopeCells.set(`${x},${py},${z}`, rot);
+        // One inward backing row per stepped cell: that is the row a slope needs as its stud
+        // row. It is emitted as a *diagnostic* — `carveShell` only honours it when the caller
+        // passes `preserveCells`, so the default carve stays bit-identical.
+        roofBackingCells.add((py * Z + z + dz) * X + x + dx);
+      }
     }
     slopeRuns.push({ x, z, y0, y1: y + 1, rot });
   }
@@ -405,9 +414,9 @@ export function classifySurfaceCells(grid, opts = {}) {
   for (const cell of cells) {
     const { x, y, z } = cell;
     const key = `${x},${y},${z}`;
-    if (cell.kind === 'box' && inheritedSlopes.has(key)) {
+    if (cell.kind === 'box' && roofSlopeCells.has(key)) {
       cell.kind = 'slope';
-      cell.rot = inheritedSlopes.get(key);
+      cell.rot = roofSlopeCells.get(key);
     }
     // 显式提示仍覆盖几何分类及朝向。
     for (const h of hints) {
@@ -420,7 +429,7 @@ export function classifySurfaceCells(grid, opts = {}) {
     columns.set(key, cell.kind);
   }
 
-  return { cells, histogram, columns, hintHits, hintWarnings, roundColumns: round.runs, ridges, slopeRuns };
+  return { cells, histogram, columns, hintHits, hintWarnings, hints, roundColumns: round.runs, ridges, slopeRuns, roofSlopeCells, roofBackingCells };
 }
 
 /**
