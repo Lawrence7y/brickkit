@@ -223,6 +223,57 @@ function roofSlopeSections(slopes, ridges) {
 
 
 /**
+ * Find complete brick-height terraces converging on the same ridge. Requiring
+ * the same sequence along neighboring cross sections rejects isolated steps.
+ * Heights are half-open, like the course spans used by the fitter.
+ */
+export function findRoofCourses({ ridges, roofSlopeRuns }) {
+  const sections = new Map();
+  for (const run of roofSlopeRuns) {
+    const axis = run.rot % 180 === 0 ? 'x' : 'z';
+    const along = run[axis];
+    const key = `${axis},${along}`;
+    if (!sections.has(key)) sections.set(key, new Map());
+    const runs = sections.get(key);
+    const across = axis === 'x' ? run.z : run.x;
+    runs.set(`${across},${run.y1}`, run);
+  }
+  const brickHeight = 3;
+  const bands = new Map();
+  for (const ridge of ridges) {
+    const { axis, y, width } = ridge;
+    const across = axis === 'x' ? ridge.z : ridge.x;
+    const runs = sections.get(`${axis},${ridge[axis]}`);
+    if (!runs) continue;
+    const end = y + 1;
+    let start = end - brickHeight;
+    // Each complete terrace is one stud farther from both sides of the ridge.
+    for (let offset = 1; start >= brickHeight; offset++) {
+      const left = runs.get(`${across - offset},${start}`);
+      const right = runs.get(`${across + width - 1 + offset},${start}`);
+      const inward = axis === 'x' ? 180 : 90;
+      if (left?.y0 !== start - brickHeight || right?.y0 !== left.y0
+        || left.rot !== inward || right.rot !== (inward + 180) % 360) break;
+      start -= brickHeight;
+    }
+    if (end - start < 3 * brickHeight) continue;
+    const key = `${axis},${across},${width},${start},${end}`;
+    if (!bands.has(key)) bands.set(key, { start, end, positions: new Set() });
+    bands.get(key).positions.add(ridge[axis]);
+  }
+  const supported = [...bands.values()].filter(({ positions }) => [...positions].some((p) => positions.has(p + 1)));
+  if (supported.length === 0) return [];
+  // The fitter uses one global phase per horizontal slice. Conflicting roofs
+  // at overlapping heights cannot both prescribe a safe course boundary.
+  const starts = new Set();
+  for (const { start, end } of supported) {
+    for (let y = start; y < end; y += brickHeight) starts.add(y);
+  }
+  const sorted = [...starts].sort((a, b) => a - b);
+  return sorted.some((y, i) => i > 0 && y - sorted[i - 1] < brickHeight) ? [] : sorted;
+}
+
+/**
  * 盒是否与网格有交集（供 `clipHintBoxToGrid` 与调用方复用）。
  * `undefined` / `null` 端点表示该轴不设限。
  */
@@ -387,6 +438,7 @@ export function classifySurfaceCells(grid, opts = {}) {
   const roofSlopes = roofSlopeSections(slopes, ridges);
   const roofSlopeCells = new Map();
   const roofBackingCells = new Set();
+  const roofSlopeRuns = [];
   const slopeRuns = [];
   for (const [key, { x, y, z, direction: { dx, dz, rot }, reach }] of slopes) {
     let y0 = y;
@@ -399,7 +451,9 @@ export function classifySurfaceCells(grid, opts = {}) {
       y0 = py;
       // 单侧台阶仍可由整砖错缝形成，只有双坡汇聚才把游程传给拟合器。
     }
+    const run = { x, z, y0, y1: y + 1, rot };
     if (roofSlopes.has(key)) {
+      roofSlopeRuns.push(run);
       for (let py = y0; py <= y; py++) {
         roofSlopeCells.set(`${x},${py},${z}`, rot);
         // One inward backing row per stepped cell: that is the row a slope needs as its stud
@@ -408,7 +462,7 @@ export function classifySurfaceCells(grid, opts = {}) {
         roofBackingCells.add((py * Z + z + dz) * X + x + dx);
       }
     }
-    slopeRuns.push({ x, z, y0, y1: y + 1, rot });
+    slopeRuns.push(run);
   }
 
   for (const cell of cells) {
@@ -429,7 +483,7 @@ export function classifySurfaceCells(grid, opts = {}) {
     columns.set(key, cell.kind);
   }
 
-  return { cells, histogram, columns, hintHits, hintWarnings, hints, roundColumns: round.runs, ridges, slopeRuns, roofSlopeCells, roofBackingCells };
+  return { cells, histogram, columns, hintHits, hintWarnings, hints, roundColumns: round.runs, ridges, slopeRuns, roofSlopeRuns, roofSlopeCells, roofBackingCells };
 }
 
 /**

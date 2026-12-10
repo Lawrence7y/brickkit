@@ -32,8 +32,8 @@ import {
   CANONICAL_BY_SHAPE,
 } from './part-catalog-index.js';
 import { carveShell, bboxFillRatio, fillPinholes, carveCavities, gridHasGround } from './hollow-shell.js';
-import { estimatePhase, segmentCourses } from './course-phase.js';
-import { classifySurfaceCells } from './surface-classifier.js';
+import { estimatePhase, findPlateLayers, segmentCourses } from './course-phase.js';
+import { classifySurfaceCells, findRoofCourses } from './surface-classifier.js';
 import { solveSnotChannel } from './snot-channel.js';
 import { compileObservationPriors } from '../vlm/observation-priors.js';
 import {
@@ -2126,11 +2126,14 @@ function fitOnce(voxelGrid, opts, cfg, shared) {
   const shouldCarve = localOpts.hollow !== false && shellThickness > 0 && fillBefore >= minFillToCarve;
   // 剥壳会削掉双坡屋顶的内侧支撑行（详见下方 opt-in 分支）。这份「未剥壳的原始表面分类」
   // 只在 `preserveRoofSlopes` 打开时才算：默认路径不多跑一次全网格分类，逐位与旧行为一致。
-  const observedRoof = shouldCarve && !bomInitial && localOpts.useSlopes !== false
-    && localOpts.preserveRoofSlopes === true
+  const observedRoof = shouldCarve && localOpts.useSlopes !== false && localOpts.preserveRoofSlopes === true
     && voxelGrid.carveAudit?.carveFidelity === 'sharp'
+    && (!bomInitial || [...bomInitial.keys()].some((id) => index.get(id)?.kind === 'slope'))
     ? classifySurfaceCells(voxelGrid)
     : null;
+  const roofCourseStarts = observedRoof ? findRoofCourses(observedRoof) : [];
+  const roofEavePlates = roofCourseStarts.length ? findPlateLayers(voxelGrid)
+    .filter(({ reason }) => reason === 'interior-flange' || reason === 'taper-base').map(({ y }) => y) : [];
   const shellRaw = shouldCarve
     ? carveShell(voxelGrid, {
       thickness: shellThickness,
@@ -2158,18 +2161,11 @@ function fitOnce(voxelGrid, opts, cfg, shared) {
         };
       })()
       : { grid: voxelGrid, removedVoxels: 0, alreadyHollow: true, shellThickness: 0, before: voxelGrid.count(), after: voxelGrid.count(), rejectedCavities: [], cavityRejected: false });
-  // 双坡屋顶内侧支撑行保护（opt-in，`opts.preserveRoofSlopes`）。
-  //
-  // 剥壳会把双坡屋顶的内侧支撑行削掉：原始雕刻体里 96 个斜坡面格，剥壳后只剩 24 个，
-  // 屋面读起来就是一块平顶。把这条支撑行补回去，斜坡召回从 0/10 提到 8/10、
-  // Part+Color 从 0.3733 提到 0.4626（cottage 实测）。
-  //
-  // **为什么默认关闭**：同一组实测里 Connection F1 从 0.1242 掉到 0.1027、位置精度从
-  // 0.1818 掉到 0.1558——补回的屋面行把阶梯轮廓抹平，砖层彼此对不齐。真实照片上这是净损失，
-  // 所以它是**显式能力**而不是默认行为：默认路径（不传该选项）逐位不变，
-  // 需要「屋面斜坡优先于连接密度」的场合由调用方自己开启。
+  // Keep the backing row needed for the studs of a slope. Infer course starts
+  // from the original roof profile so retained interior voxels cannot shift them.
+  // This remains opt-in while the photo-derived connection tradeoff is unresolved.
   let shell = shellRaw;
-  if (observedRoof?.roofBackingCells.size && shell.removedVoxels > 0) {
+  if (observedRoof?.roofBackingCells.size && shellRaw.removedVoxels > 0) {
     shell = carveShell(voxelGrid, {
       thickness: shellThickness,
       keepBottomPlates: localOpts.keepBottomPlates ?? 0,
@@ -2249,8 +2245,11 @@ function fitOnce(voxelGrid, opts, cfg, shared) {
     phase: localOpts.phase ?? phaseInfo.phase,
     preferStructuralHeights: localOpts.preferStructuralHeights === true,
     courseHeights: localOpts.courseHeights,
+    roofCourseStarts,
+    roofEavePlates,
     ...(localOpts.splitThinRuns !== undefined ? { splitThinRuns: localOpts.splitThinRuns } : {}),
   });
+  const roofStarts = new Set(seg.courses.filter(({ reason }) => reason === 'roof-terrace').map(({ y }) => y));
 
   // 隔离细柱（按片分段，见 `detectIsolatedColumns`）：BOM 模式也开——库存里有没有圆柱是
   // 候选过滤的事，不该拿它当「这根柱子存不存在」的判据（旧实现只在无 BOM 时判，BOM 下
@@ -2467,14 +2466,22 @@ function fitOnce(voxelGrid, opts, cfg, shared) {
     return candidates;
   };
 
+  const slopeProfileAt = (cand, x, y, z, h) => {
+    const profile = topStudProfile(cat, cand.part, cand.rot);
+    if (!profile?.partialStuds) return null;
+    if (h === 3 && roofStarts.has(y) && profile.studlessCells.some(([dx, dz]) => (
+      observedRoof.roofSlopeCells.get(`${x + dx},${y},${z + dz}`) !== cand.rot
+    ))) return null;
+    return profile;
+  };
   const runSingleLayer = (y, h, kind, cmRows, cmCount, pattern, quota) => {
     const family = kind === 'plate' ? 'plate' : 'brick';
     const candidates = candidatesFor(family, h);
     if (candidates.length === 0) return null;
     const makeSlopeCallbacks = (layerY, layerH, isBom) => ({
       slopeOk: (cand, x, z) => {
-        const prof = topStudProfile(cat, cand.part, cand.rot);
-        if (!prof || !prof.partialStuds) return false;
+        const prof = slopeProfileAt(cand, x, layerY, z, layerH);
+        if (!prof) return false;
         // 1) 斜面无凸点低侧：上方不能有被压住的占据体素（否则下一层悬空或穿进斜面）
         for (const [dx, dz] of prof.studlessCells) {
           for (let py = layerY + layerH; py < Math.min(Y, layerY + layerH + 3); py++) {
@@ -2941,8 +2948,8 @@ function fitOnce(voxelGrid, opts, cfg, shared) {
         areaWeight: localOpts.areaWeight,
         surfaceBonus: localOpts.surfaceBonus,
         slopeOk: (cand, x, z) => {
-          const prof = topStudProfile(cat, cand.part, cand.rot);
-          if (!prof || !prof.partialStuds) return false;
+          const prof = slopeProfileAt(cand, x, y, z, h);
+          if (!prof) return false;
           for (const [dx, dz] of prof.studlessCells) {
             for (let py = y + h; py < Math.min(Y, y + h + 3); py++) {
               if (occ(grid, x + dx, py, z + dz)) return false;
@@ -3069,8 +3076,8 @@ function fitOnce(voxelGrid, opts, cfg, shared) {
           areaWeight: localOpts.areaWeight,
           surfaceBonus: localOpts.surfaceBonus,
           slopeOk: (cand, x, z) => {
-            const prof = topStudProfile(cat, cand.part, cand.rot);
-            if (!prof || !prof.partialStuds) return false;
+            const prof = slopeProfileAt(cand, x, y, z, h);
+            if (!prof) return false;
             for (const [dx, dz] of prof.studlessCells) {
               if (aboveOcc[z + dz]?.[x + dx]) return false;
             }
@@ -3242,8 +3249,8 @@ function fitOnce(voxelGrid, opts, cfg, shared) {
       ...(retileBudget ? { bomBudget: retileBudget } : {}),
       areaWeight: areaWeightOverride ?? localOpts.areaWeight,
       slopeOk: (cand, x, z) => {
-        const prof = topStudProfile(cat, cand.part, cand.rot);
-        if (!prof || !prof.partialStuds) return false;
+        const prof = slopeProfileAt(cand, x, yStart, z, course.h);
+        if (!prof) return false;
         for (const [dx, dz] of prof.studlessCells) {
           for (let py = yStart + course.h; py < Math.min(Y, yStart + course.h + 3); py++) {
             if (occ(grid, x + dx, py, z + dz)) return false;
@@ -3422,8 +3429,8 @@ function fitOnce(voxelGrid, opts, cfg, shared) {
               spreadOrder: true,
               areaWeight: localOpts.areaWeight,
               slopeOk: (cand, x, z) => {
-                const prof = topStudProfile(cat, cand.part, cand.rot);
-                if (!prof || !prof.partialStuds) return false;
+                const prof = slopeProfileAt(cand, x, y, z, h);
+                if (!prof) return false;
                 for (const [dx, dz] of prof.studlessCells) if (aboveOcc[z + dz]?.[x + dx]) return false;
                 return true;
               },
@@ -3629,6 +3636,7 @@ function fitOnce(voxelGrid, opts, cfg, shared) {
     grid,
     seg,
     phaseInfo,
+    roofStarts,
     surface,
     cavityAfterPinholes,
     finalState,
@@ -3670,6 +3678,7 @@ function fitOnce(voxelGrid, opts, cfg, shared) {
  *   `false` 时逐位回到未正则化的拟合结果（`stats.partAccurate.symmetryRegularization.bypassed === true`）。
  *   正则化只修补剥壳引入的 1 格双边抖动，且被证据门槛 / 4 面凹坑门槛 / 原始雕刻体上限 /
  *   连通分量守卫四道条件约束，详见 `symmetry-tiler.js` 的 `regularizeVoxelSymmetry`。
+ * @param {boolean} [opts.preserveRoofSlopes=false] Retain the backing of observed gable slopes and align roof courses to their terraces.
  * @param {number} [opts.symmetryRegularizeThreshold=0.72] 启动正则化所需的全局镜像 IoU 门槛。
  * @returns {{parts:Array<object>, model:object, courses:Array<object>, stats:object}}
  */
@@ -3939,6 +3948,7 @@ export function fitPartsAccurate(voxelGrid, opts = {}) {
       bboxFillBefore: best.fillBefore,
       phaseOffset: best.phaseInfo.phase,
       phaseReason: best.phaseInfo.reason,
+      ...(best.roofStarts.size ? { roofCourseStarts: [...best.roofStarts] } : {}),
       plateLayers: best.courses.filter((c) => c.h === 1).length,
       surfaceHistogram: best.surface.histogram,
       shellAttempts: attempts,
