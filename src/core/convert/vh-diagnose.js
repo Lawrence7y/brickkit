@@ -8,10 +8,12 @@ import { validate } from '../core.js';
 import { parseDimsOverride, evaluateScaleGate } from './scale-gate.js';
 import { computeModelSpan } from './layer-profile.js';
 import { fitPartsAccurate } from './parts/part-accurate-fitter.js';
+import { compileObservationPriors } from './vlm/observation-priors.js';
 import {
   VH_VOTE_SEQUENCE,
   chooseVisualHullCandidate,
   chooseSharperVisualHull,
+  losesSideCladdings,
   shouldStopCarving,
   spanScaleError,
 } from './vh-scale-policy.js';
@@ -72,19 +74,79 @@ function occupiedVoxelSpan(grid) {
   return { xStuds: maxX - minX + 1, zStuds: maxZ - minZ + 1, yPlates: maxY - minY + 1 };
 }
 
+/** Clip subtractive hints to the supported space beside measured columns. */
+function protectObservedColumns(priors, columns) {
+  const warnings = Array.isArray(priors.warnings) ? [...priors.warnings] : [];
+  const cavityBoxes = Array.isArray(priors.cavityBoxes) ? priors.cavityBoxes : [];
+  const remainingCavities = [];
+  const volume = (b) => Math.max(0, b.x1 - b.x0) * Math.max(0, b.y1 - b.y0) * Math.max(0, b.z1 - b.z0);
+  for (const cavity of cavityBoxes) {
+    let box = cavity.box;
+    for (const { x, z, y0, y1 } of columns) {
+      if (!box || x < box.x0 || x >= box.x1 || z < box.z0 || z >= box.z1 || y0 >= box.y1 || y1 <= box.y0) continue;
+      // Keep the largest remaining box so each measured cavity retains its
+      // identity and the fitter can audit its actual subtraction.
+      const opening = { ...box, y0: Math.max(box.y0, y0), y1: Math.min(box.y1, y1) };
+      const fragments = [{ ...opening, x1: x }, { ...opening, x0: x + 1 },
+        { ...opening, z1: z }, { ...opening, z0: z + 1 }];
+      box = fragments.reduce((largest, fragment) => volume(fragment) > volume(largest) ? fragment : largest);
+      if (!volume(box)) box = null;
+    }
+    if (box === cavity.box) remainingCavities.push(cavity);
+    else {
+      warnings.push({ code: 'obs-cavity-conflicts-with-column', id: cavity.id, stage: 'cavity',
+        message: `Cavity ${cavity.id} was clipped around a column supported by both level silhouettes.` });
+      if (box) remainingCavities.push({ ...cavity, box });
+    }
+  }
+  return { ...priors, cavityBoxes: remainingCavities, warnings };
+}
+
+/** A square grid's diagonal can attest to a mirror axis in a level photograph. */
+function isLevelDiagonal({ az, el, roll }) {
+  return Math.abs(el) < 10 && Math.abs(roll) < 5
+    && Math.abs(Math.abs(az - 90 * Math.round(az / 90)) - 45) < 5;
+}
+
+function symmetryAboutBounds(mask, w, h, bounds) {
+  return bounds && maskSymmetryAxes(mask, w, h, {
+    x: (bounds.minX + bounds.maxX) / 2,
+    y: (bounds.minY + bounds.maxY) / 2,
+  });
+}
+
 /** Check that the quantized parts preserve symmetry visible in the observed silhouette. */
 function auditBuiltSilhouettes(model, catalog, views) {
-  const violations = [];
-  let sumIoU = 0;
-  for (const view of views) {
+  const summaries = views.map((view) => {
     const projected = projectModelBoxesOrtho(model, catalog, {
       az: view.az, el: view.el, roll: view.roll, w: view.w, h: view.h,
     });
-    const built = maskSymmetryAxes(projected.mask, projected.w, projected.h).symmetry;
-    if (view.observedSymmetry >= 0.72 && view.observedSymmetry - built > 0.08) violations.push(view.photoId);
-    sumIoU += scorePreparedMasksCpu(view, projected).silhouetteIoU;
-  }
-  return { violations, meanIoU: views.length ? sumIoU / views.length : null };
+    const observed = view.observedAxes;
+    const built = maskSymmetryAxes(projected.mask, projected.w, projected.h);
+    const symmetryViolation = observed.symmetry >= 0.72 && observed.symmetry - built.symmetry > 0.08;
+    const level = Math.abs(view.el) < 10 && Math.abs(view.roll) < 5;
+    // A level view can attest to a left-right reflection. An apparently
+    // rectangular outline alone cannot establish a matching roof and base.
+    const axisViolation = level ? observed.x >= 0.82 && observed.x - built.x > 0.08 : symmetryViolation;
+    // The centroid moves when a few legal claddings sit on one side. For
+    // corroborated oblique views, also measure both axes about the subject
+    // bounds used to anchor the camera.
+    const anchored = symmetryViolation && isLevelDiagonal(view) && view.bbox
+      ? {
+        observed: symmetryAboutBounds(view.mask, view.w, view.h, view.bbox),
+        built: symmetryAboutBounds(projected.mask, projected.w, projected.h, projected.bbox),
+      }
+      : null;
+    const { silhouetteIoU } = scorePreparedMasksCpu(view, projected);
+    return { photoId: view.photoId, az: view.az, el: view.el, roll: view.roll, height: view.h,
+      observed, built, silhouetteIoU, symmetryViolation, axisViolation, ...(anchored ? { anchored } : {}) };
+  });
+  return {
+    violations: summaries.filter((v) => v.symmetryViolation).map((v) => v.photoId),
+    axisViolations: summaries.filter((v) => v.axisViolation).map((v) => v.photoId),
+    meanIoU: summaries.length ? summaries.reduce((sum, v) => sum + v.silhouetteIoU, 0) / summaries.length : null,
+    views: summaries,
+  };
 }
 
 /**
@@ -294,8 +356,8 @@ export async function runVisualHullDiagnosis({
         const axes = maskSymmetryAxes(r.cleanedMask, w, h);
         return {
           az: r.it.adoptedPose.az, el: r.it.adoptedPose.el, roll: r.camRoll,
-          photoId: r.it.photoId, w, h, mask: r.cleanedMask,
-          observedSymmetry: axes.symmetry, horizontalSymmetry: axes.x, verticalSymmetry: axes.y,
+          photoId: r.it.photoId, w, h, mask: r.cleanedMask, bbox: r.bbox,
+          observedAxes: axes,
         };
       }) : [];
       const fitAttempt = (vhGrid, voteRatio) => {
@@ -311,6 +373,14 @@ export async function runVisualHullDiagnosis({
           // 早先这里只留了 stats，把 parts/model 丢在局部作用域里——后果是下游
           // `planScaffold` 的 `diagnosis.visualHull.parts?.length` 永远为 0，
           // 于是 Visual Hull 脚手架分支在**任何**输入下都不会触发。
+          const robustColumns = vhGrid.carveAudit?.restoredColumns;
+          const compiledPriors = opts.observationPriors && typeof opts.observationPriors === 'object'
+            ? opts.observationPriors : null;
+          const observationPriors = hasPriors && robustColumns?.length
+            ? protectObservedColumns(compiledPriors ?? compileObservationPriors(opts.observations, {
+              catalog, dims: vhDims,
+            }), robustColumns)
+            : compiledPriors;
           const fitResult = hasPriors
             ? fitPartsAccurate(vhGrid, {
               catalog,
@@ -321,7 +391,7 @@ export async function runVisualHullDiagnosis({
               partStatus: 'inferred',
               preferredIds: curatedPartIds(),
               ...(opts.observations && typeof opts.observations === 'object' ? { observations: opts.observations } : {}),
-              ...(opts.observationPriors && typeof opts.observationPriors === 'object' ? { observationPriors: opts.observationPriors } : {}),
+              ...(observationPriors && typeof observationPriors === 'object' ? { observationPriors } : {}),
             })
             : fitHullToParts(vhGrid, {
               catalog,
@@ -445,33 +515,55 @@ export async function runVisualHullDiagnosis({
           const strictSilhouette = attempts[0]?.silhouette;
           const fitSharp = (config) => {
             const grid = carveVisualHull(viewMasks, vhDims, { align: 'auto', carveFidelity: 'sharp', ...config });
+            if (config.columnScale && !grid.carveAudit?.restoredColumns?.length) return null;
             return fitAttempt(grid, null);
           };
           const sharper = configs.map(fitSharp);
-          const best = chooseSharperVisualHull(chosen, sharper, strictSilhouette);
-          if (!opts.bom && best === chosen && sharper.some((a) => a?.builtSilhouettes?.violations.length)) {
+          const bomReprojectionHeight = chosen?.fitResult?.stats?.partAccurate?.bom ? vhDims.yPlates : null;
+          if (bomReprojectionHeight) chosen.builtSilhouettes = auditBuiltSilhouettes(chosen.fitResult.model, catalog, symmetryViews);
+          const best = chooseSharperVisualHull(chosen, sharper, strictSilhouette, { bomReprojectionHeight });
+          if (best === chosen && sharper.some((a) => a?.builtSilhouettes?.violations.length)) {
             if (obliqueOnly) {
-              const diagonal = symmetryViews.filter((v) => Math.abs(v.el) < 10 && Math.abs(v.roll) < 5
-                && Math.abs(Math.abs(v.az - 90 * Math.round(v.az / 90)) - 45) < 5
-                && Math.min(v.horizontalSymmetry, v.verticalSymmetry) >= 0.84);
+              const diagonal = symmetryViews.filter((v) => isLevelDiagonal(v)
+                && Math.min(v.observedAxes.x, v.observedAxes.y) >= 0.84);
               const opposite = diagonal.some((a) => diagonal.some((b) =>
                 Math.abs(Math.cos((a.az - b.az) * Math.PI / 180) + 1) < 0.02));
               const bothEnds = symmetryViews.some((v) => v.el >= 85) && symmetryViews.some((v) => v.el <= -85);
               if (opposite && bothEnds && vhDims.xStuds === vhDims.zStuds) {
-                const symmetric = fitSharp({ ...perspective, sampleY: 0.6, symmetricEnds: true });
-                chosen = chooseSharperVisualHull(best, [symmetric], strictSilhouette, { allowPriorAsymmetry: hasPriors });
+                const config = { ...perspective, sampleY: 0.6, symmetricEnds: true };
+                const symmetric = fitSharp(config);
+                const fallback = chooseSharperVisualHull(best, [symmetric], strictSilhouette, {
+                  allowPriorAsymmetry: hasPriors, bomReprojectionHeight,
+                });
+                // Project the diagonal sampling footprint with a half-cell
+                // uncertainty in the horizontal span of the end plates.
+                const columnScale = Math.SQRT2 * (1 + 0.5 / vhDims.xStuds);
+                const recovered = fitSharp({ ...config, columnScale });
+                const recoveryPolicy = { bomReprojectionHeight, openingReference: best?.silhouette };
+                chosen = chooseSharperVisualHull(fallback, [recovered], strictSilhouette, recoveryPolicy);
+                if (chosen === fallback && recovered && losesSideCladdings(recovered, fallback)) {
+                  // Bracket the focal estimate independently for end views.
+                  // The level views continue to anchor the recovered runs.
+                  const boundary = fitSharp({ ...config, columnScale, sampleY: 0.8,
+                    perspective: config.perspective * 0.875, levelPerspective: config.perspective });
+                  chosen = chooseSharperVisualHull(fallback, [boundary], strictSilhouette, recoveryPolicy);
+                }
               }
             } else {
               // Test the shared support across a mirror axis when the level
               // silhouettes independently corroborate that axis.
               const mirrors = ['z', 'x'].filter((axis) => symmetryViews.filter((v) => {
                 const az = axis === 'x' ? v.az : v.az - 90;
-                return Math.abs(v.el) < 10 && Math.abs(v.roll) < 5 && v.horizontalSymmetry > 0.82
+                return Math.abs(v.el) < 10 && Math.abs(v.roll) < 5 && v.observedAxes.x > 0.82
                   && Math.abs(az - 180 * Math.round(az / 180)) <= 5;
               }).length >= 2);
               const symmetric = mirrors.map((mirrorAxis) => fitSharp({ topExact: true, margin: 1, sampleY: 0.55, mirrorAxis }));
-              if (best && symmetric.some(Boolean)) best.builtSilhouettes = auditBuiltSilhouettes(best.fitResult.model, catalog, symmetryViews);
-              chosen = chooseSharperVisualHull(best, symmetric, strictSilhouette, { fitSymmetry: true, allowPriorAsymmetry: hasPriors });
+              if (best && !best.builtSilhouettes && symmetric.some(Boolean)) {
+                best.builtSilhouettes = auditBuiltSilhouettes(best.fitResult.model, catalog, symmetryViews);
+              }
+              chosen = chooseSharperVisualHull(best, symmetric, strictSilhouette, {
+                fitSymmetry: true, allowPriorAsymmetry: hasPriors, bomReprojectionHeight,
+              });
             }
           } else {
             chosen = best;
