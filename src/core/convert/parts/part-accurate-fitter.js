@@ -22,7 +22,7 @@
  * 全部决策只来自体素网格、照片颜色、目录几何与调用方传入的 `--bom`。
  */
 
-import { validate, partBoxes, partConnectors, partsConnected } from '../../core.js';
+import { validate, partBoxes, partConnectors } from '../../core.js';
 import { computeModelSpan } from '../layer-profile.js';
 import { evaluateScaleGate } from '../scale-gate.js';
 import {
@@ -34,7 +34,7 @@ import {
 import { carveShell, bboxFillRatio, fillPinholes, carveCavities, gridHasGround } from './hollow-shell.js';
 import { estimatePhase, segmentCourses } from './course-phase.js';
 import { classifySurfaceCells } from './surface-classifier.js';
-import { partVoxelCells, solveSnotChannel } from './snot-channel.js';
+import { solveSnotChannel } from './snot-channel.js';
 import { compileObservationPriors } from '../vlm/observation-priors.js';
 import {
   detectGridSymmetry,
@@ -57,7 +57,6 @@ const STRUCTURAL_CODES = new Set([
 const MAX_PART_DIM = 8;
 /** 无 BOM 时的最大件尺寸：与既有 BRICK_CANDIDATES_A / PLATE_CANDIDATES_A 同口径（最长 4 格）。 */
 const PLAIN_MAX_DIM = 4;
-const PLAIN_LONG_BRICK_MAX_DIM = 6;
 const PLAIN_MAX_AREA = Infinity;
 /** 板层允许更大的件：底板/端盖本来就是大块薄板（真值里 8×8 / 8×6 板都存在）。 */
 const PLAIN_PLATE_MAX_DIM = 8;
@@ -1301,48 +1300,6 @@ function studComponents(parts, cat) {
     groups.get(r).push(i);
   }
   return [...groups.values()].sort((x, y) => y.length - x.length);
-}
-
-function hasLongBrickCourse(grid, courses, length) {
-  const { xStuds: X, zStuds: Z } = grid;
-  const offsets = Array.from({ length: length - 1 }, (_, i) => i + 1);
-  for (const { y, h } of courses) {
-    if (h !== 3) continue;
-    const continuous = (x, z) => occ(grid, x, y, z) && occ(grid, x, y + 1, z) && occ(grid, x, y + 2, z);
-    for (let z = 0; z < Z; z++) {
-      for (let x = 0; x < X; x++) {
-        if (!continuous(x, z)) continue;
-        if (offsets.every((i) => continuous(x + i, z))
-          || offsets.every((i) => continuous(x, z + i))) return true;
-      }
-    }
-  }
-  return false;
-}
-
-function sameOccupiedVoxels(before, after, cat) {
-  const occupied = (parts) => {
-    const cells = new Set();
-    for (const part of parts) for (const cell of partVoxelCells(part, cat)) cells.add(cell);
-    return cells;
-  };
-  const a = occupied(before);
-  const b = occupied(after);
-  return a.size === b.size && [...a].every((cell) => b.has(cell));
-}
-
-// For a single connected model, E - V + 1 counts independent connection
-// cycles. Joining two short pieces into one should keep those alternate paths.
-function connectionCycleRank(parts, cat) {
-  const defs = parts.map((p) => cat.parts[p.part]);
-  const connectors = parts.map((p, i) => partConnectors(p, defs[i]));
-  let edges = 0;
-  for (let i = 0; i < parts.length; i++) {
-    for (let j = i + 1; j < parts.length; j++) {
-      if (partsConnected(parts[i], defs[i], parts[j], defs[j], connectors[i], connectors[j])) edges++;
-    }
-  }
-  return edges - parts.length + 1;
 }
 
 /**
@@ -3677,7 +3634,7 @@ export function fitPartsAccurate(voxelGrid, opts = {}) {
       hardOk: hard.ok,
       hardReasons: hard.reasons,
     });
-    candidates.push({ r, score, hard, cfg });
+    candidates.push({ r, score, hard });
     if (r.finalState.total === 0 && r.spanGate.ok && (!bomInitial || (r.bomConservation || 0) >= 0.90)) break;
   }
 
@@ -3719,7 +3676,7 @@ export function fitPartsAccurate(voxelGrid, opts = {}) {
             hardReasons: hard.reasons,
             cavitiesDropped: true,
           });
-          safeCandidates.push({ r, score, hard, cfg });
+          safeCandidates.push({ r, score, hard });
         }
         const safePass = safeCandidates.filter((c) => c.hard.ok);
         if (safePass.length > 0) {
@@ -3741,21 +3698,6 @@ export function fitPartsAccurate(voxelGrid, opts = {}) {
     }
   }
   if (selected) best = selected.r;
-  let longBrickRetile = false;
-  // Test standard longer bricks on thin observed assemblies. A new packing
-  // must preserve the occupied shape, have fewer pieces and keep the cycle
-  // rank of the original rigid assembly.
-  if (!bomInitial && !priors && opts.plainMaxDim == null && voxelGrid.carveAudit?.carveFidelity === 'sharp'
-    && selected?.hard.ok && best?.finalState.total === 0 && best.spanGate.ok
-    && best.shell.alreadyHollow && hasLongBrickCourse(voxelGrid, best.courses, PLAIN_LONG_BRICK_MAX_DIM)) {
-    const wide = fitOnce(voxelGrid, { ...opts, plainMaxDim: PLAIN_LONG_BRICK_MAX_DIM }, selected.cfg, shared);
-    if (wide.finalState.total === 0 && wide.spanGate.ok && hardVerdict(wide).ok
-      && wide.parts.length < best.parts.length && sameOccupiedVoxels(best.parts, wide.parts, cat)
-      && connectionCycleRank(wide.parts, cat) >= connectionCycleRank(best.parts, cat)) {
-      best = wide;
-      longBrickRetile = true;
-    }
-  }
   const hardOk = !!selected?.hard?.ok;
   if (fallingBack) {
     // 全部带 cavity 的候选都违反硬不变量 → 整批 cavity 作废（`cavitiesRejected: true`）。
@@ -3873,7 +3815,6 @@ export function fitPartsAccurate(voxelGrid, opts = {}) {
       plateLayers: best.courses.filter((c) => c.h === 1).length,
       surfaceHistogram: best.surface.histogram,
       shellAttempts: attempts,
-      ...(longBrickRetile ? { longBrickRetile: true } : {}),
       bom: bomStats,
       // 硬门禁总账（fail-closed 可见性）：`hardOk:false` 表示所有候选都没能满足
       // 「非空 / 单连通 / 接地」硬不变量，下游不得把它当成无错成功。
