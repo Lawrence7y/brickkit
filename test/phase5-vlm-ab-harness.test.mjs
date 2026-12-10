@@ -492,8 +492,13 @@ test('D3: B 组相对 A 组的 F1 增量真实可算，且不劣化（硬回归�
   const bPartOnly = b.partIdentity.partOnly.f1;
   assert.ok(b.partIdentity.partOnly.tp > 0, 'B 组必须真的命中真值件（否则增量的正负号没有意义）');
   assert.ok(bPartOnly >= aPartOnly, `B Part-only F1 ${bPartOnly} 不得低于 A 的 ${aPartOnly}`);
-  // 件数上先验把过碎现象压下来了（真值 88 件；A 组实测 245 件，B 组 203 件）
-  assert.ok(armB.model.parts.length <= armA.model.parts.length, 'B 组件数不应比 A 组更多（空腔先验会把实心壳体挖薄）');
+  // 件数上先验让模型更逼近真值规模（真值 88 件）：
+  //   · Phase 5 实心粗壳时代：A 过碎 245 件 → B 空腔挖薄至 203 件（|203-88|=115 <= |245-88|=157）；
+  //   · Phase 13 锐利空心壳时代：A 欠件 60 件 → B 补齐柱/板先验至 66 件（|66-88|=22 <= |60-88|=28，F1 0.6216→0.6623、Conn 0.2022→0.2604）。
+  const aCountErr = Math.abs(armA.model.parts.length - truth.parts.length);
+  const bCountErr = Math.abs(armB.model.parts.length - truth.parts.length);
+  assert.ok(bCountErr <= aCountErr,
+    `B 组件数 ${armB.model.parts.length}（误差 ${bCountErr}）应不劣于 A 组 ${armA.model.parts.length}（误差 ${aCountErr}，真值 ${truth.parts.length}）`);
   // Connection / Part+Color 不做「必须提升」的硬断言：它们是独立的已知瓶颈，如实记录即可。
   assert.equal(typeof b.connectionGraph.overall.f1, 'number');
   assert.equal(typeof b.partIdentity.strict.f1, 'number');
