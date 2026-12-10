@@ -1045,6 +1045,8 @@ function projectPerspectiveBox(projected, view, points) {
  *   `topExact` tests an axial projection for near-normal top and bottom views.
  *   `perspective` estimates focal length in units of the short image edge. `perspectiveScale`
  *   compensates for the foreground bbox measuring near surfaces larger than the model centre.
+ *   `levelPerspective` lets level views retain their focal estimate when end views are bracketed.
+ *   `columnScale` tests an alternate horizontal calibration for runs supported by symmetric end plates.
  * @returns {VoxelGrid} 网格对象上附加 `carveAudit`（本档票选/对齐策略的逐视角审计）
  */
 export function carveVisualHull(viewMasks, dims, opts = {}) {
@@ -1133,6 +1135,7 @@ export function carveVisualHull(viewMasks, dims, opts = {}) {
       const scale = Math.min(bw / projW, bh / projH);
       uniform = sharp ? obliqueAnchor(activeMask, v.w, bbox, cam, grid.dims) : null;
       if (uniform && opts.perspectiveScale) uniform.scale *= opts.perspectiveScale;
+      if (uniform && opts.horizontalScale && Math.abs(el) < 10) uniform.horizontalScale = opts.horizontalScale;
       if (!uniform && Number.isFinite(scale) && scale > 0) {
         uniform = {
           scale,
@@ -1146,8 +1149,9 @@ export function carveVisualHull(viewMasks, dims, opts = {}) {
 
     const depthLimit = (Math.abs(cam.dir[0]) * grid.xStuds + Math.abs(cam.dir[1]) * grid.yPlates * PLATE
       + Math.abs(cam.dir[2]) * grid.zStuds) / 2;
-    const distance = sharp && uniform && opts.perspective > 0
-      ? Math.max(depthLimit + 1, opts.perspective * Math.min(v.w, v.h) / uniform.scale)
+    const focal = sharp && Math.abs(el) < 10 ? opts.levelPerspective ?? opts.perspective : opts.perspective;
+    const distance = sharp && uniform && focal > 0
+      ? Math.max(depthLimit + 1, focal * Math.min(v.w, v.h) / uniform.scale)
       : null;
     return {
       az,
@@ -1202,7 +1206,7 @@ export function carveVisualHull(viewMasks, dims, opts = {}) {
       // 并把网格投影框中心对齐到掩膜前景 bbox 中心——既不拉伸，也不落到背景留白上。
       const u = view.uniform;
       return [
-        round(u.bcx + (xc - u.pcx) * u.scale),
+        round(u.bcx + (xc - u.pcx) * u.scale * (u.horizontalScale ?? 1)),
         round(u.bcy - (yc - u.pcy) * u.scale),
       ];
     }
@@ -1350,6 +1354,57 @@ export function carveVisualHull(viewMasks, dims, opts = {}) {
           if (!data[grid.idx(mirrorX, iy, mirrorZ)]) grid.data[grid.idx(ix, iy, iz)] = 0;
         }
       }
+    }
+  }
+
+  const reflectionsAt = (x, z) => [[x, z], [z, x], [X - 1 - z, Z - 1 - x], [X - 1 - x, Z - 1 - z]];
+  const symmetricEvidence = (data, x, y, z) => {
+    const reflections = reflectionsAt(x, z);
+    return [y, Y - 1 - y].flatMap((ry) => reflections.map(([rx, rz]) => grid.idx(rx, ry, rz)))
+      .filter((i) => data[i]);
+  };
+  const restoredColumns = [];
+  if (sharp && opts.symmetricEnds === true && X === Z && opts.columnScale > 1) {
+    // Diagonal masks can retain isolated runs under a different transverse
+    // calibration while the unscaled estimate better anchors the end plates.
+    const probe = carveVisualHull(viewMasks.map((v) => ({ ...v, colorImg: null })), dims, {
+      ...opts, columnScale: null, horizontalScale: opts.columnScale,
+    });
+    const data = grid.data.slice();
+    const symmetric = (x, y, z) => x >= 0 && x < X && z >= 0 && z < Z
+      && symmetricEvidence(data, x, y, z).length >= 3;
+    const isolated = (present, x, y, z) => !present(x - 1, y, z) && !present(x + 1, y, z)
+      && !present(x, y, z - 1) && !present(x, y, z + 1);
+    const present = (x, y, z) => probe.get(x, y, z);
+    const recarveLayers = new Set();
+    for (let z = 0; z < Z; z++) {
+      for (let x = 0; x < X; x++) {
+        for (let y = 1; y < Y - 1; y++) {
+          const start = y;
+          let exposed = 0;
+          while (y < Y - 1 && present(x, y, z) && isolated(present, x, y, z)) {
+            if (isolated(symmetric, x, y, z) && !symmetric(x, y, z)) exposed++;
+            y++;
+          }
+          const length = y - start;
+          if (length < 6 || exposed < length * 0.75 || !symmetric(x, start - 1, z) || !symmetric(x, y, z)) continue;
+          restoredColumns.push({ x, z, y0: start, y1: y });
+          for (let py = start; py < y; py++) {
+            grid.set(x, py, z, 1);
+            recarveLayers.add(py);
+          }
+        }
+      }
+    }
+    // Apply the sharper free-space estimate only in the layers bracketed by
+    // supported runs. Carry the same camera into reprojection and sampling.
+    for (const y of recarveLayers) {
+      for (let z = 0; z < Z; z++) for (let x = 0; x < X; x++) {
+        if (!probe.get(x, y, z)) grid.set(x, y, z, 0);
+      }
+    }
+    if (restoredColumns.length) {
+      for (const view of views) if (view.uniform && Math.abs(view.el) < 10) view.uniform.horizontalScale = opts.columnScale;
     }
   }
 
@@ -1512,12 +1567,7 @@ export function carveVisualHull(viewMasks, dims, opts = {}) {
       for (let iz = 0; iz < Z; iz++) {
         for (let ix = 0; ix < X; ix++) {
           const i = grid.idx(ix, iy, iz);
-          const reflections = [
-            [ix, iz], [iz, ix], [X - 1 - iz, Z - 1 - ix], [X - 1 - ix, Z - 1 - iz],
-          ];
-          const pairedY = Y - 1 - iy;
-          const evidence = [iy, pairedY].flatMap((y) => reflections.map(([x, z]) => grid.idx(x, y, z)))
-            .filter((j) => data[j]);
+          const evidence = symmetricEvidence(data, ix, iy, iz);
           grid.data[i] = Number(evidence.length >= 3);
           if (grid.data[i] && !data[i]) {
             grid.colors[i] = colors[evidence[0]];
@@ -1572,7 +1622,7 @@ export function carveVisualHull(viewMasks, dims, opts = {}) {
           };
         }
         if (view.alignMode === 'bbox-uniform' && view.uniform) {
-          return { x: view.uniform.scale, y: view.uniform.scale };
+          return { x: view.uniform.scale * (view.uniform.horizontalScale ?? 1), y: view.uniform.scale };
         }
         return {
           x: (view.w - 1) / Math.max(1e-6, 2 * view.cam.hw),
@@ -1713,6 +1763,9 @@ export function carveVisualHull(viewMasks, dims, opts = {}) {
       sampleY, sampleVotes, topExact: opts.topExact === true, mirrorAxis: opts.mirrorAxis ?? null,
       symmetricEnds: opts.symmetricEnds === true,
       perspective: opts.perspective ?? null, perspectiveScale: opts.perspectiveScale ?? null,
+      ...(opts.levelPerspective ? { levelPerspective: opts.levelPerspective } : {}),
+      ...(opts.horizontalScale ? { horizontalScale: opts.horizontalScale } : {}),
+      ...(opts.columnScale ? { columnScale: opts.columnScale, restoredColumns } : {}),
     } : {}),
     align,
     viewCount: views.length,

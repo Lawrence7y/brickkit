@@ -170,12 +170,52 @@ export function chooseVisualHullCandidate(candidates, target) {
   return best;
 }
 
+export function losesSideCladdings(candidate, reference) {
+  const previous = reference?.fitResult?.stats?.partAccurate?.snot?.sideCladdings ?? 0;
+  const current = candidate?.fitResult?.stats?.partAccurate?.snot?.sideCladdings ?? 0;
+  return current < previous;
+}
+
+/** Distinguish an asymmetric shape from a shifted projected centroid. */
+function preservesBoundsSymmetry(candidate, reference) {
+  const fit = candidate.builtSilhouettes;
+  const baseline = reference?.builtSilhouettes;
+  if (!fit?.views?.length || fit.views.length !== baseline?.views?.length) return false;
+  return fit.violations.every((id) => {
+    const view = fit.views.find((entry) => entry.photoId === id);
+    const previous = baseline.views.find((entry) => entry.photoId === id);
+    const observed = view?.anchored?.observed;
+    const built = view?.anchored?.built;
+    return observed && built && previous
+      && Math.min(observed.x, observed.y) >= 0.82
+      && Math.max(observed.x - built.x, observed.y - built.y) <= 0.08
+      && view.silhouetteIoU >= previous.silhouetteIoU;
+  });
+}
+
+/** The BOM assembly may shift the two ends of a level silhouette by one plate each. */
+function preservesBomReprojection(candidate, reference, yPlates) {
+  const fitted = candidate.builtSilhouettes;
+  const previous = reference?.builtSilhouettes;
+  if (!fitted?.views?.length || fitted.axisViolations?.length !== 0
+    || fitted.views.length !== previous?.views?.length) return false;
+  return fitted.views.every((view) => {
+    const baseline = previous.views.find((v) => v.photoId === view.photoId);
+    // End and tilted views get only pixel rounding slack. The plate-height
+    // allowance is meaningful for level images, where Y projects vertically.
+    const level = Math.abs(view.el) < 10 && Math.abs(view.roll) < 5;
+    const tolerance = (level ? Math.min(0.08, 2 / yPlates) : 0) + 1 / view.height;
+    return baseline && view.silhouetteIoU >= Math.max(0.55, baseline.silhouetteIoU - tolerance);
+  });
+}
+
 /** Promote a finer hull only if it fits the observations and still builds at scale. */
 export function chooseSharperVisualHull(
   reference,
   candidates,
   strictSilhouette,
-  { fitSymmetry = false, allowPriorAsymmetry = false } = {},
+  { fitSymmetry = false, allowPriorAsymmetry = false, bomReprojectionHeight = null,
+    openingReference = reference?.silhouette } = {},
 ) {
   const baseline = reference?.silhouette;
   const referenceBom = reference?.fitResult?.stats?.partAccurate?.bom;
@@ -195,19 +235,28 @@ export function chooseSharperVisualHull(
   for (const candidate of candidates) {
     if (!candidate?.spanGate?.ok || !candidate.occupiedSpanGate?.ok) continue;
     const { errors, warnings } = structuralOf(candidate);
-    if (errors || warnings || candidate.validation?.connectedComponents !== 1
-      || (!allowPriorAsymmetry && candidate.builtSilhouettes?.violations.length)) continue;
+    if (errors || warnings || candidate.validation?.connectedComponents !== 1) continue;
     const fit = candidate.fitResult?.stats?.partAccurate;
     if (fit?.hardGate?.ok === false) continue;
-    if (referenceBom && ((fit?.bom?.outsideBom ?? Infinity) > 0
-      || (fit?.bom?.conservationRate ?? 0) < referenceBom.conservationRate)) continue;
+    if (referenceBom && (fit?.bom?.outsideBom !== 0
+      || !(fit.bom.conservationRate >= referenceBom.conservationRate)
+      || !candidate.fitResult.stats.bomUsage?.deficits
+      || Object.keys(candidate.fitResult.stats.bomUsage.deficits).length)) continue;
+    const restoredColumns = candidate.audit?.restoredColumns?.length > 0;
+    if (restoredColumns && losesSideCladdings(candidate, reference)) continue;
+    if (bomReprojectionHeight) {
+      if (!preservesBomReprojection(candidate, reference, bomReprojectionHeight)) continue;
+    } else if (candidate.builtSilhouettes?.violations.length) {
+      if (restoredColumns ? !preservesBoundsSymmetry(candidate, reference) : !allowPriorAsymmetry) continue;
+    }
     const silhouette = candidate.silhouette;
     if (!silhouette || silhouette.minSilhouetteCoverage < coverageFloor) continue;
     const fillsObservedOpening = silhouette.views?.some((view) => {
       if (view.holePixels < Math.max(16, view.observedPixels * 0.015)) return false;
-      const previous = baseline?.views?.find((v) => v.photoId === view.photoId);
-      return previous?.holePixels > 0
-        && view.filledHolePixels / view.holePixels > previous.filledHolePixels / previous.holePixels + 0.015;
+      const filled = view.filledHolePixels / view.holePixels;
+      if (restoredColumns && filled > 2 / 3) return true;
+      const previous = openingReference?.views?.find((v) => v.photoId === view.photoId);
+      return previous?.holePixels > 0 && filled > previous.filledHolePixels / previous.holePixels + 0.015;
     });
     if (fillsObservedOpening) continue;
     const score = quality(candidate);
