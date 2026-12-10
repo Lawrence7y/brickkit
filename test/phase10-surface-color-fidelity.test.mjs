@@ -541,13 +541,18 @@ const CASES = {
 /**
  * Phase 10 包 B 的实测下限（`main@648a9c54` 现状口径，本机实测）。
  * 这六行是**回归防线**：本包的改动只允许持平或更好。
+ *
+ * Phase 11 包 B 只上调了一格：`mecha` 无 BOM `0.0730 → 0.0876`。
+ * 那一格是 Phase 10 遗留的**去斑回归**（去斑只数 6 邻域票、不看这一格自己的像素，
+ * 5 格被改错的体素每一格自身像素都支持原色号），由 `regularizeColorBuffer` 的
+ * `selfEvidenceK` 自证闸门修复。下限随实测上调，这条防线因此同时锁住「不许退回去」。
  */
 const PART_COLOR_FLOOR = {
   lantern: { plain: 0.2703, bom: 0.2955 },
   // `cottage` 无 BOM 是本包的主提升：0.3733 → 0.4533（+0.0800）。
   // 下限写在**提升后**的实测值上：这条防线同时锁住「不许退回去」。
   cottage: { plain: 0.4533, bom: 0.5638 },
-  mecha: { plain: 0.0730, bom: 0.2619 },
+  mecha: { plain: 0.0876, bom: 0.2619 },
 };
 const PART_ONLY_FLOOR = {
   lantern: { plain: 0.3784, bom: 0.9700 },

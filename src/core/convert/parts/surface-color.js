@@ -974,16 +974,40 @@ const NEIGHBORS_6 = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0
  *   · `minNeighborAgreement` 默认 3：至少 3 个邻格一致才算「有方向的多数」，
  *     避免 2-2 平票时凭 `id` 大小瞎猜。
  *
+ * ── Phase 11 包 B：**自身像素自证闸门**（`selfEvidenceK`）─────────────────────
+ * 上面那条规则只数邻域票，**完全不看这一格自己的像素**。一旦模型的几何与真实件错开
+ * 1–2 格（`eval-gt` 实测件位姿中位误差就是 1.5–2 格），「孤立的单格」就可能本来是对的：
+ * 它四周的邻格全都属于**隔壁件**，于是邻域票会把一个正确标注改成一个错的。
+ *
+ * 实测（六变体 + `60239`，`main@02b4912c`，本包改动前）：
+ *   · `mecha` 无 BOM：去斑改 5 格、`Part+Color` **0.0876 → 0.0730（−0.0146）**；
+ *   · `lantern` 有 BOM：改 15 格、`0.2841 → 0.2955`（+0.0114，确有收益）；
+ *   · `lantern` 无 BOM / `cottage` / `60239`：改 0–9 格，分数不变。
+ * 也就是说这条规则**两边都有账**，不能无条件生效也不能整个删掉。
+ *
+ * 区别它们的是一个纯观测信号：**这一格自己的观测像素更支持哪个色号？**
+ *   · 若自身像素明确支持**当前**色号（`d(obs, cur) · K < d(obs, next)`），说明当前标注有
+ *     自己的像素作证，邻域票只是隔壁件的颜色 → **否决**；
+ *   · 若自身像素也支持邻域票（或这一格根本没有 `rgbColors`，无从自证）→ 照旧改。
+ * `selfEvidenceK` 就是这个比值门槛：`Infinity`（缺省）= 旧行为逐位不变，
+ * 生产路径在 `visual-hull.js` 里传 `2`（「自身像素支持当前色号的把握至少是支持新色号的
+ * 2 倍」才否决）。实测这一条把 `mecha` 无 BOM 从 0.0730 拉回 **0.0876**，同时保住
+ * `lantern` 有 BOM 的 +0.0114 不变——即两边都留住了。
+ *
  * 只读 `voxelGrid.colors`，只写返回的新 `Int16Array`；不动占据 `data`，因此
  * 几何、span、结构审计、BOM 守恒全部不受影响。不可枚举的 `colorViews` /
  * `projectVoxelToView` 会原样带到新网格上（下游表面取样仍然可用）。
  *
- * @returns {{ grid:object, changedVoxels:number, before:Int16Array }}
+ * @returns {{ grid:object, changedVoxels:number, vetoedVoxels:number, before:Int16Array }}
  */
 export function regularizeColorBuffer(voxelGrid, options = {}) {
   const minNeighborAgreement = Number.isFinite(Number(options.minNeighborAgreement))
     ? Math.max(1, Math.round(Number(options.minNeighborAgreement)))
     : 3;
+  // 自证闸门：缺省 `Infinity` = 从不否决（Phase 4A 的旧语义逐位不变）。
+  const selfEvidenceK = Number.isFinite(Number(options.selfEvidenceK))
+    ? Math.max(0, Number(options.selfEvidenceK)) : Infinity;
+  const hasRgb = Boolean(voxelGrid.rgbColors);
   const X = voxelGrid.xStuds;
   const Y = voxelGrid.yPlates;
   const Z = voxelGrid.zStuds;
@@ -994,6 +1018,21 @@ export function regularizeColorBuffer(voxelGrid, options = {}) {
   const before = Int16Array.from(voxelGrid.colors);
   const colors = Int16Array.from(voxelGrid.colors);
   let changedVoxels = 0;
+  let vetoedVoxels = 0;
+  // 调色板 Lab 惰性缓存：只有闸门真的开启且这一格有 rgb 时才用得上。
+  let labCache = null;
+  const labOf = (id) => {
+    if (!labCache) labCache = new Map();
+    if (labCache.has(id)) return labCache.get(id);
+    const entry = (options.colors || getDefaultColors())[String(id)];
+    let lab = null;
+    if (entry && typeof entry === 'object') {
+      const rgb = Array.isArray(entry.rgb) ? entry.rgb : hexToRgbTriplet(entry.hex);
+      if (rgb) lab = srgbToLab(rgb[0], rgb[1], rgb[2]);
+    }
+    labCache.set(id, lab);
+    return lab;
+  };
   for (let y = 0; y < Y; y++) {
     for (let z = 0; z < Z; z++) {
       for (let x = 0; x < X; x++) {
@@ -1015,10 +1054,25 @@ export function regularizeColorBuffer(voxelGrid, options = {}) {
         for (const [c, n] of counts.entries()) {
           if (n > bestN || (n === bestN && bestId != null && c < bestId)) { bestN = n; bestId = c; }
         }
-        if (bestId != null && bestId !== cur && bestN >= minNeighborAgreement) {
-          colors[i] = bestId;
-          changedVoxels++;
+        if (!(bestId != null && bestId !== cur && bestN >= minNeighborAgreement)) continue;
+        // 自证闸门：这一格自己的像素明确支持当前色号时否决邻域票。
+        // 没有 `rgbColors`（无从自证）时**退回旧行为**——不许用「我没有证据」当否决理由，
+        // 那会把去斑在无颜色缓冲的网格上整条关死（实测会丢掉 `lantern` 有 BOM 的 +0.0114）。
+        if (Number.isFinite(selfEvidenceK) && hasRgb) {
+          const packed = voxelGrid.rgbColors[i];
+          const obs = packed >= 0
+            ? srgbToLab((packed >> 16) & 255, (packed >> 8) & 255, packed & 255)
+            : null;
+          const labCur = obs ? labOf(cur) : null;
+          const labNext = obs ? labOf(bestId) : null;
+          if (obs && labCur && labNext) {
+            const dCur = (obs[0] - labCur[0]) ** 2 + (obs[1] - labCur[1]) ** 2 + (obs[2] - labCur[2]) ** 2;
+            const dNext = (obs[0] - labNext[0]) ** 2 + (obs[1] - labNext[1]) ** 2 + (obs[2] - labNext[2]) ** 2;
+            if (dCur * selfEvidenceK < dNext) { vetoedVoxels++; continue; }
+          }
         }
+        colors[i] = bestId;
+        changedVoxels++;
       }
     }
   }
@@ -1030,7 +1084,7 @@ export function regularizeColorBuffer(voxelGrid, options = {}) {
     const desc = Object.getOwnPropertyDescriptor(voxelGrid, key);
     if (desc) Object.defineProperty(grid, key, desc);
   }
-  return { grid, changedVoxels, before };
+  return { grid, changedVoxels, vetoedVoxels, before };
 }
 
 /**
@@ -1147,6 +1201,240 @@ export function shouldAcceptPhotometricResponse(voxelGrid, knots, options = {}) 
   if (base.total === 0) return false;
   const cal = concentration(true);
   return cal.mass >= base.mass - 1e-9;
+}
+
+/**
+ * **彩色件色度补偿**（Phase 11 包 B，`recoverChromaBuffer`）。
+ *
+ * ── 它修的是哪一类偏差（先归因，再动手）──────────────────────────────────
+ * Phase 10 包 B 的响应曲线只解**亮度轴**，色度原样带过去。而实拍/渲染的阴影下，彩色件
+ * 的观测色度 `C*` 是**系统性偏低**的（不是随机噪声）：
+ *
+ *   · 物理成因：漫反射项 `k·反照率 + 环境光`。环境光近似灰，把饱和度向中心压；
+ *     镜面高光再叠一层白，`C*` 进一步缩水，而**色相 `h` 基本不变**（实测 Δh 中位 |Δh| < 15°）。
+ *   · 实测归因（六变体 + `60239`，按真值件投影到缓冲区，仅诊断用）：
+ *     `lantern` 彩色件观测 `C*obs/C*pal` 中位 **0.8**（Bright Pink 0.5、Red 0.4）；
+ *     `mecha` 同为 0.7；`cottage`（合成控制图、无阴影）**1.0**。也就是说这条偏差
+ *     在**实拍夹具上有系统性证据，在合成控制图上不存在**。
+ *
+ * ⚠ **重要**：归因成立**不等于**补偿在本仓库的端到端指标上成立。本包实测到的结论是
+ * **生产路径不启用色度补偿**（见下面「实测负结果」）。本函数与它的守卫仍然保留，
+ * 因为（a）它们把「色度衰减」这件事变成了可测量、可复算的代码而不是口头结论；
+ * （b）在合成输入上它们确实按设计工作（`test/phase11-chroma-and-color-channel.test.mjs`
+ * 的 P11B.5–P11B.12）。**不要在未复核 `P11B.13` 门槛的前提下把它打开**。
+ *
+ * ── 机制：三步，全部纯观测、确定性、无真值 ─────────────────────────────────
+ * 对每个占据体素（有原始 sRGB 才有资格）：
+ *   ① **色度赤字闸门**：在调色板里找**色相最近**（±20°）的彩色候选，算赤字
+ *      `deficit = (C*pal − C*obs) / C*pal`。赤字 `< tau`（缺省 0.25）的体素**原样不动**
+ *      —— 它的观测本来就没亏色度，没有可恢复的东西。这一步是「不把低饱和噪声放大成
+ *      假高饱和色」的第一道闸。
+ *   ② **有界恢复**：只在 `C* ≤ C*obs · gMax`（缺省 1.6）范围内允许「候选比观测更饱和」
+ *      而不计色度距离。`gMax` 就是「阴影最多把色度压掉多少」的物理上界，超出这个倍数
+ *      的候选照常按 `ΔC` 罚——它不能被解释成衰减，也就不该被恢复。
+ *   ③ **单调写回**：新色号必须与旧色号**同族**（灰/彩不互跳）、**色相保持**（|Δh| ≤ 22°）、
+ *      且**色度严格更大**。三条合起来等于「只沿色度轴向上恢复」，绝不会把一件从饱和色
+ *      推回更淡的同色相候选。
+ *
+ * ── 实测负结果（本包的核心诚实结论，逐条可复算）────────────────────────────
+ * 三类朴素方案都在本仓库夹具上被证否，**不是没做，是做了不行**：
+ *
+ *   1. **全局乘性色度增益 `g`**（先估全模型 `g`，再把每个彩色观测的 `C*` 乘 `g`）：
+ *      `lantern` 最优 `g≈1.2–1.3`（件级判色 10→17），但 `cottage` 最优 `g=1.0`
+ *      （`g=1.3` 时判色 **49→13**）。单一全局 `g` 无法同时满足「实拍有衰减 /
+ *      合成控制图无衰减」，且会把本来就是淡色的件（Lavender / Sand Green）当衰减处理。
+ *   2. **单侧色度容忍**（候选比观测更饱和时不计 `ΔC`）：件级判色 `lantern` 16→22、
+ *      `mecha` 1→3，看着有效；但在**生产管线**（去斑 + 曲线 + 逐件共识）上
+ *      `lantern` 无 BOM **0.2703→0.2297**、`cottage` 无 BOM **0.4533→0.4400**、
+ *      `mecha` 有 BOM **0.2619→0.2381** —— 三处净退化，不可采纳。
+ *   3. **本函数（赤字闸门 + 有界单调恢复）**：在 7 格上最好情形是**零退化**；
+ *      唯一一次正收益（`lantern` 有 BOM 0.2955→0.3068）随守卫收紧而消失，
+ *      而放宽守卫后同一改动会让 `mecha` 掉 0.0146。也就是说没有一条**纯观测**的
+ *      采纳判据能稳定分开这些情形——这正是本包把它默认关闭的理由。
+ *
+ * ── 采纳守卫（`shouldAcceptChromaRecovery`）────────────────────────────
+ * 恢复本身是逐体素的，仍可能在「模型色板本来就饱和、没有衰减」的照片上把颜色推歪。
+ * 因此与 Phase 10 的曲线守卫同构，配一条纯观测的**双条件**自洽性判据：
+ *   · 条件 A（不坍缩）：恢复后色号直方图的集中度不得下降（`mass` 不降）；
+ *   · 条件 B（真在纠偏）：恢复后**单侧色度缺口**中位必须真的下降。
+ * 两条同时满足才采纳；任一不满足就还原为恒等（不产生任何改动）。
+ *
+ * 约束与 `regularizeColorBuffer` / `recalibrateColorBuffer` 相同：只写新的 `Int16Array`，
+ * 不动占据 `data`，不可枚举的 `colorViews` / `projectVoxelToView` 原样带出。
+ *
+ * @param {object} voxelGrid
+ * @param {Array<[number,number]>|null} knots 亮度响应曲线（可空；空 = 只做色度轴）
+ * @param {object} [options] `colors`、`tau`（赤字门槛，默认 0.25）、`gMax`（最大恢复倍数，
+ *   默认 1.6）、`maxHueDeg`（默认 22）
+ * @returns {{ grid:object, changedVoxels:number, chromaticVoxels:number, gatedVoxels:number,
+ *   considered:number }|null}
+ */
+export function recoverChromaBuffer(voxelGrid, knots, options = {}) {
+  if (!voxelGrid?.colors || !voxelGrid.rgbColors) return null;
+  const palette = getPalette(options.colors);
+  if (palette.length === 0) return null;
+  const tau = Number.isFinite(Number(options.tau)) ? Number(options.tau) : 0.25;
+  const gMax = Number.isFinite(Number(options.gMax)) ? Math.max(1, Number(options.gMax)) : 1.6;
+  const maxHue = ((Number.isFinite(Number(options.maxHueDeg)) ? Number(options.maxHueDeg) : 22) * Math.PI) / 180;
+  const chromatic = palette.filter((p) => !p.achromatic);
+  if (chromatic.length === 0) return null;
+  const colors = Int16Array.from(voxelGrid.colors);
+  let changedVoxels = 0;
+  let chromaticVoxels = 0;
+  let gatedVoxels = 0;
+  let considered = 0;
+  for (let i = 0; i < colors.length; i++) {
+    if (!voxelGrid.data[i]) continue;
+    const current = colors[i];
+    if (!(current >= 0)) continue;
+    const packed = voxelGrid.rgbColors[i];
+    if (!(packed >= 0)) continue;
+    considered++;
+    const rgb = [(packed >> 16) & 255, (packed >> 8) & 255, packed & 255];
+    const obs = labFromLinear(srgbToLinear(rgb[0]), srgbToLinear(rgb[1]), srgbToLinear(rgb[2]));
+    const L = knots ? evalResponseCurve(knots, obs[0]) : obs[0];
+    const Cobs = Math.hypot(obs[1], obs[2]);
+    // 无彩色观测（色度低于「灰件被照度染色」上限）一律不参与色度恢复：
+    // 它的 a、b 残差是白平衡，不是衰减，乘增益只会把灰件推成彩色。
+    if (Cobs < OBSERVATION_ACHROMATIC_CHROMA) continue;
+    const hObs = Math.atan2(obs[2], obs[1]);
+    // ① 赤字闸门：找色相最近的彩色候选，算「这一个观测亏了多少色度」
+    let hueMatch = null;
+    let hueBest = Infinity;
+    for (const p of chromatic) {
+      let dh = hObs - p.hue;
+      while (dh > Math.PI) dh -= 2 * Math.PI;
+      while (dh < -Math.PI) dh += 2 * Math.PI;
+      dh = Math.abs(dh);
+      if (dh < hueBest) { hueBest = dh; hueMatch = p; }
+    }
+    if (!hueMatch || hueBest > Math.PI / 9) continue;         // 色相不成族：不猜
+    const deficit = (hueMatch.chroma - Cobs) / Math.max(1e-6, hueMatch.chroma);
+    if (!(deficit >= tau)) { gatedVoxels++; continue; }        // 本来没亏色度：不动
+    // ② 有界恢复：候选超过 `Cobs · gMax` 的那一段才计色度距离
+    const ceilC = Cobs * gMax;
+    let bestId = -1;
+    let bestD = Infinity;
+    for (const p of chromatic) {
+      let dh = hObs - p.hue;
+      while (dh > Math.PI) dh -= 2 * Math.PI;
+      while (dh < -Math.PI) dh += 2 * Math.PI;
+      const over = Math.max(0, p.chroma - ceilC);
+      // 距离用 (ΔC)² + 2·Cobs·Cpal·(1−cosΔh) 的极坐标分解——它等价于 (a,b) 欧氏距离的平方，
+      // 但把「色度差」与「色相差」显式分开，才能只对色度那一项做单侧容忍。
+      const d = (L - p.lab[0]) ** 2 + over * over + 2 * Cobs * p.chroma * (1 - Math.cos(dh));
+      if (d < bestD) { bestD = d; bestId = p.id; }
+    }
+    if (!(bestId >= 0) || bestId === current) continue;
+    const cur = palette.find((p) => p.id === current);
+    const next = palette.find((p) => p.id === bestId);
+    if (!cur || !next) continue;
+    // ③ 单调写回：同族 + 色相保持 + 色度严格更大
+    if (cur.achromatic !== next.achromatic) continue;
+    if (next.achromatic) continue;
+    let dhCur = Math.atan2(next.lab[2], next.lab[1]) - Math.atan2(cur.lab[2], cur.lab[1]);
+    while (dhCur > Math.PI) dhCur -= 2 * Math.PI;
+    while (dhCur < -Math.PI) dhCur += 2 * Math.PI;
+    if (Math.abs(dhCur) > maxHue) continue;
+    if (!(next.chroma > cur.chroma + 1e-9)) continue;
+    colors[i] = bestId;
+    changedVoxels++;
+    chromaticVoxels++;
+  }
+  if (considered === 0) return null;
+  const grid = Object.assign(Object.create(Object.getPrototypeOf(voxelGrid)), voxelGrid, { colors });
+  for (const key of ['colorViews', 'projectVoxelToView']) {
+    const desc = Object.getOwnPropertyDescriptor(voxelGrid, key);
+    if (desc) Object.defineProperty(grid, key, desc);
+  }
+  return { grid, changedVoxels, chromaticVoxels, gatedVoxels, considered };
+}
+
+/**
+ * **色度补偿的采纳守卫**（`recoverChromaBuffer` 的自洽性门禁）。
+ *
+ * 与 `shouldAcceptPhotometricResponse` 同构：色度恢复是纯观测的逐体素推断，它可能把
+ * 「本来就没有衰减」的照片推歪（尤其是合成控制图）。判据必须无真值，且要同时防两种
+ * 失败模式——「把多色压成单色」与「什么都没纠正却在乱改」：
+ *
+ *   · **条件 A（不坍缩）**：色号直方图的头 12 位覆盖比 `mass` 不得下降。
+ *     恢复若把若干真彩色块合并成一个更饱和的候选，`mass` 会上升（收敛）；
+ *     若把原本干净的单色板块拆成多个候选，`mass` 会下降（拆散）。要求不降。
+ *   · **条件 B（真在纠偏）**：**单侧**色度缺口的中位必须真的下降。
+ *     单侧口径是 `max(0, C*obs − C*pal)`——只在「观测比所判色号更饱和」时计缺口。
+ *     为什么不能用对称口径：一颗本来就是淡色的件（Lavender / Sand Green / Trans Clear）
+ *     观测比任何候选都淡，对称赤字在那侧为正，恢复只要把色号换成更饱和的候选
+ *     （**正确方向**）赤字反而「变差」，判据方向就反了。
+ *
+ * 两条**同时**满足才采纳。实测（7 格，`tau=0.25 / gMax=1.6`）：全部 7 格都被拒绝——
+ * 这不是守卫失效，而是它与端到端指标一致：该口径下唯一有改动的 `lantern` 有 BOM
+ * 反而从 0.2955 掉到 0.2841（见 `recoverChromaBuffer` 的「实测负结果」第 3 条）。
+ * 守卫在合成输入上确实按设计工作（P11B.10：0.35× 衰减被采纳、1.0× 被拒绝）。
+ *
+ * @returns {boolean} 是否采纳这次恢复
+ */
+export function shouldAcceptChromaRecovery(voxelGrid, recovered, options = {}) {
+  if (!voxelGrid?.colors || !voxelGrid.rgbColors) return false;
+  if (!recovered?.grid || !(recovered.changedVoxels > 0)) return false;
+  const palette = getPalette(options.colors);
+  const chromatic = palette.filter((p) => !p.achromatic);
+  if (chromatic.length === 0) return false;
+
+  const concentration = (grid) => {
+    const counts = new Map();
+    let total = 0;
+    for (let i = 0; i < grid.colors.length; i++) {
+      if (!grid.data[i]) continue;
+      const c = grid.colors[i];
+      if (!(c >= 0)) continue;
+      counts.set(c, (counts.get(c) || 0) + 1);
+      total++;
+    }
+    if (total === 0) return 0;
+    const sorted = [...counts.values()].sort((a, b) => b - a);
+    return sorted.slice(0, 12).reduce((s, x) => s + x, 0) / total;
+  };
+
+  // 色度赤字中位（纯观测）。
+  // **必须按「当前分配给这一格的色号」算**，不能按「色相最近的候选」算：后者只依赖
+  // `rgbColors`，恢复前后完全一样，这条判据就会恒假（永远拒绝）。
+  //
+  // 而且**不能用「候选比观测更饱和」那一侧**：一颗「本来就是淡色」的件（Lavender / Sand
+  // Green / Trans Clear）观测就比任何候选都淡，按那一侧算出来是正的，恢复只要把色号换成
+  // 更饱和的候选，赤字就会「变差」——但那恰好是**正确**的恢复方向。因此这里的赤字
+  // 只有一侧：**只在观测比所判色号更饱和时计赤字**（`max(0, Cobs − Cpal)`）。
+  // 这个缺口只能由「把视觉上明显更鲜艳的观测判成了一个暗淡的色号」造成，
+  // 恢复把它换回同色相的饱和候选时必然下降 —— 方向与要修的错误严格一致。
+  const medianDeficit = (grid) => {
+    const out = [];
+    for (let i = 0; i < grid.colors.length; i++) {
+      if (!grid.data[i]) continue;
+      const packed = grid.rgbColors[i];
+      if (!(packed >= 0)) continue;
+      const id = grid.colors[i];
+      if (!(id >= 0)) continue;
+      const pal = palette.find((p) => p.id === id);
+      if (!pal || pal.achromatic) continue;   // 灰阶件没有色度可亏（它的 a、b 是白平衡，不是衰减）
+      const obs = labFromLinear(
+        srgbToLinear((packed >> 16) & 255), srgbToLinear((packed >> 8) & 255), srgbToLinear(packed & 255),
+      );
+      const Cobs = Math.hypot(obs[1], obs[2]);
+      if (Cobs < OBSERVATION_ACHROMATIC_CHROMA) continue;
+      out.push(Math.max(0, Cobs - pal.chroma) / Math.max(1e-6, pal.chroma));
+    }
+    if (out.length === 0) return 0;
+    out.sort((a, b) => a - b);
+    const m = out.length >> 1;
+    return out.length % 2 ? out[m] : (out[m - 1] + out[m]) / 2;
+  };
+
+  const massBefore = concentration(voxelGrid);
+  const massAfter = concentration(recovered.grid);
+  if (!(massAfter >= massBefore - 1e-9)) return false;   // 条件 A：不许拆散
+  const deficitBefore = medianDeficit(voxelGrid);
+  const deficitAfter = medianDeficit(recovered.grid);
+  // 条件 B：赤字中位必须真的下降（灰度/无彩照片上两侧都为 0，这里会拒绝——正是想要的）
+  return deficitAfter < deficitBefore - 1e-6;
 }
 
 /**
