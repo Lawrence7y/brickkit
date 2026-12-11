@@ -1410,7 +1410,7 @@ if (useVisualHullBranch) {
 
   push('// ===================== TODO：改模处方（convert-diagnose 输出内联）=====================');
   push('// 骨架只保证「尺寸/分层/对称/无穿模」正确；零件编号与颜色按下列处方逐条替换后再跑 diff。');
-  push('// 每条处方给出：优先级 / 影响的 Y 片区间 / 对应的 COURSES module / 宽度偏差 / 层厚告警 / 缺失颜色 / 可用父件凸点。');
+  push('// 每条处方给出：优先级 / 影响的 Y 片区间 / 对应的 COURSES module / 宽度偏差 / 层厚告警 / 候选零件形态 / 缺失颜色 / 可用父件凸点。');
   if (plan.prescriptions.length) {
     for (const pr of plan.prescriptions.slice(0, 12)) {
       push('// ===== TODO[' + String(pr.priority || 'low').toUpperCase() + '] 层 ' + (Array.isArray(pr.layerRange) ? '[' + pr.layerRange.join('..') + '] 片' : 'band ' + pr.band) + ' =====');
@@ -1435,7 +1435,12 @@ if (useVisualHullBranch) {
       }
       if (Number.isFinite(pr.thicknessMismatch) && Math.abs(pr.thicknessMismatch) >= 0.18) {
         push('//    层厚修正：thicknessMismatch=' + pr.thicknessMismatch
-          + (pr.thicknessMismatch > 0 ? '（实拍比模型厚：薄板 -> 3 片厚砖）' : '（模型比实拍厚：厚砖 -> 局部悬挑薄板）'));
+          + (pr.thicknessMismatch > 0 ? '（实拍比模型厚：薄板 -> 3 片厚砖）' : '（模型比实拍厚：厚砖 -> 局部薄板或斜坡）'));
+      }
+      if (Array.isArray(pr.partSuggestions) && pr.partSuggestions.length) {
+        for (const { partNo, role, reason } of pr.partSuggestions) {
+          push('//    候选零件：' + partNo + '（' + role + '） ' + reason);
+        }
       }
       if (Array.isArray(pr.missingColors) && pr.missingColors.length) {
         push('//    缺失实拍颜色：' + pr.missingColors.join('、')

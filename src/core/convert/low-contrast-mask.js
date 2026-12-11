@@ -43,6 +43,9 @@
  *  5. **碎片清理**：面积小于 `max(24, 0.06%·像素数)` 且**不与 baseMask 连通**的孤立小块剔除，
  *     避免背景纹理中的零星暗点被闭进前景。
  *
+ *  当整幅外带未通过亮背景门禁时，可以从 `subject` 框的内环复核纸面。框内允许有限的
+ *  线性明度变化，并逐边核对拟合后的均匀度。抠图在独立的裁切画布上完成，原框外掩膜原样保留。
+ *
  * ── 护栏（全部实测，见 `test/phase15-low-contrast-mask-and-fast-test.test.mjs`）────────
  *   · 非亮背景 → `not-bright-bg`；背景有彩（彩度 > 12）→ `bg-chroma-too-high`；
  *   · 背景不均匀（外带同色占比 < 0.90）→ `bg-not-uniform`；背景噪声大（色差 p95 > 4）→ `bg-noisy`；
@@ -81,6 +84,18 @@ export const LOW_CONTRAST_GUARDS = Object.freeze({
   minFgRatio: 0.005,        // 前景占比下限（低于即判「什么都没恢复」）
 });
 
+const SUBJECT_RING_GUARDS = Object.freeze({
+  minMedianL: 70,
+  minBrightL: 78,        // 曝光偏暗时，内环高分位仍须明亮
+  minDarkL: 60,
+  maxLightSpan: 20,      // 限制整体照明落差
+  uniformityTol: 5,
+  maxDP95: 5.5,
+  shadowMinDrop: 6,      // 纸面同色且中等幅度变暗，到达这一范围可能是投影
+  shadowMaxDrop: 32,
+  shadowChromaTol: 8,
+});
+
 /** 中位数（自适应顺序统计，避免依赖数组已排序）。 */
 function medianOf(list) {
   if (!list.length) return 0;
@@ -116,10 +131,10 @@ function luminanceGradient(lab, w, h) {
   return grad;
 }
 
-/** 剔除「小块且与 baseMask 不连通」的前景分量。原地改写 `mask`，返回剔除的块数。 */
-function dropUnsupportedSpecks(mask, baseMask, w, h) {
+/** 剔除无基准支撑的小块。主体框分支只恢复与基准前景相连的分量。 */
+function dropUnsupportedSpecks(mask, baseMask, w, h, requireSupport) {
   const n = w * h;
-  const minArea = Math.max(LOW_CONTRAST_GUARDS.minSpeckleAbs,
+  const minArea = requireSupport ? n + 1 : Math.max(LOW_CONTRAST_GUARDS.minSpeckleAbs,
     Math.round(n * LOW_CONTRAST_GUARDS.minSpeckleRatio));
   const seen = new Uint8Array(n);
   const queue = new Int32Array(n);
@@ -158,12 +173,13 @@ function dropUnsupportedSpecks(mask, baseMask, w, h) {
  * @param {number} input.w
  * @param {number} input.h
  * @param {Uint8Array} input.baseMask  原掩膜（1 = 前景）；本函数只**扩增**，不会把它的前景改回背景
+ * @param {number[]} [input.subject]  归一化 [x,y,w,h]，用于整幅亮背景门禁失败后的框内复核
  * @param {object} [input.opts]  覆盖 `LOW_CONTRAST_GUARDS` 中的同名键（仅测试/调参用）
  * @returns {{accepted:boolean, reason?:string, mask?:Uint8Array, bgRatio?:number,
  *            components?:object, fragmentation?:object, stats:object}}
  *   `accepted:false` 时 `stats.reason` 说明拒收原因，调用方必须原样沿用 `baseMask`。
  */
-export function rescueLowContrastMask({ rgba = null, lab = null, w, h, baseMask, opts = {} } = {}) {
+export function rescueLowContrastMask({ rgba = null, lab = null, w, h, baseMask, subject = null, opts = {} } = {}) {
   const G = { ...LOW_CONTRAST_GUARDS, ...opts };
   const guard = (key) => (Number.isFinite(Number(opts[key])) ? Number(opts[key]) : G[key]);
 
@@ -176,6 +192,79 @@ export function rescueLowContrastMask({ rgba = null, lab = null, w, h, baseMask,
     return { accepted: false, reason: 'no-pixels', stats: { reason: 'no-pixels' } };
   }
 
+  const outer = rescueInFrame(labArr, w, h, baseMask, guard);
+  if (!outer.backgroundRejected || !subject) return outer.result;
+  const rect = subjectRect(subject, w, h);
+  if (!rect) return outer.result;
+  return rescueSubjectRing(labArr, w, h, baseMask, rect, guard, outer.result.reason);
+}
+
+/** 仅取像素中心在框内的像素，旋转后仍按相同规则包含边界像素。 */
+function subjectRect(subject, w, h) {
+  if (!Array.isArray(subject) || subject.length !== 4 || !subject.every(Number.isFinite)) return null;
+  const [x, y, dw, dh] = subject;
+  const lower = (v, size) => Math.max(0, Math.ceil(v * size - 0.5 - 1e-9));
+  const upper = (v, size) => Math.min(size, Math.floor(v * size + 0.5 + 1e-9));
+  const x0 = lower(x, w), x1 = upper(x + dw, w);
+  const y0 = lower(y, h), y1 = upper(y + dh, h);
+  if (x1 - x0 < 9 || y1 - y0 < 9) return null;
+  return { x0, y0, w: x1 - x0, h: y1 - y0 };
+}
+
+function rescueSubjectRing(lab, w, h, baseMask, rect, guard, outerReason) {
+  const { x0, y0, w: cw, h: ch } = rect;
+  const croppedLab = new Float32Array(cw * ch * 3);
+  const croppedBase = new Uint8Array(cw * ch);
+  for (let y = 0; y < ch; y++) {
+    const start = (y0 + y) * w + x0;
+    const row = y * cw;
+    croppedLab.set(lab.slice(start * 3, (start + cw) * 3), row * 3);
+    croppedBase.set(baseMask.subarray(start, start + cw), row);
+  }
+  const context = { scope: 'subject-ring', outerReason };
+  const { result } = rescueInFrame(croppedLab, cw, ch, croppedBase, guard, context);
+  if (!result.accepted) return result;
+
+  const mask = baseMask.slice();
+  for (let y = 0; y < ch; y++) {
+    mask.set(result.mask.subarray(y * cw, (y + 1) * cw), (y0 + y) * w + x0);
+  }
+  const baseFg = baseMask.reduce((count, pixel) => count + (pixel ? 1 : 0), 0);
+  const newFg = baseFg + result.stats.addedPixels;
+  const fgRatio = newFg / (w * h);
+  const components = foregroundComponents(mask, w, h, { fgIsOne: true });
+  const fragmentation = classifyFragmentation(components);
+  return {
+    ...result,
+    mask, bgRatio: 1 - fgRatio, components, fragmentation,
+    stats: {
+      ...result.stats,
+      subjectFgRatio: result.stats.fgRatio,
+      baseFg, newFg, fgRatio: +fgRatio.toFixed(4),
+      growth: +(newFg / Math.max(1, baseFg)).toFixed(3),
+      components: components.count, main: +components.main.toFixed(3), verdict: fragmentation.verdict,
+    },
+  };
+}
+
+/** 内环关于框中心对称，X/Y 的最小二乘斜率可分别求解。只校正 L，a/b 仍须均匀。 */
+function fitRingLight(lab, indices, w, h) {
+  let sumL = 0, xx = 0, yy = 0, xL = 0, yL = 0;
+  for (const i of indices) {
+    const x = (i % w) / (w - 1) - 0.5;
+    const y = Math.floor(i / w) / (h - 1) - 0.5;
+    const L = lab[i * 3];
+    sumL += L;
+    xx += x * x;
+    yy += y * y;
+    xL += x * L;
+    yL += y * L;
+  }
+  return { center: sumL / indices.length, dx: xL / xx, dy: yL / yy };
+}
+
+function rescueInFrame(labArr, w, h, baseMask, guard, context = null) {
+  const n = w * h;
   // ── 1) 亮背景门禁 ────────────────────────────────────────────────────────
   const band = Math.max(2, Math.round(Math.min(w, h) * guard('edgeBandRatio')));
   const bandIdx = [];
@@ -184,27 +273,36 @@ export function rescueLowContrastMask({ rgba = null, lab = null, w, h, baseMask,
       if (x < band || x >= w - band || y < band || y >= h - band) bandIdx.push(y * w + x);
     }
   }
-  const bgL = medianOf(bandIdx.map((i) => labArr[i * 3]));
+  const bandL = bandIdx.map((i) => labArr[i * 3]);
+  const bgL = medianOf(bandL);
   const bgA = medianOf(bandIdx.map((i) => labArr[i * 3 + 1]));
   const bgB = medianOf(bandIdx.map((i) => labArr[i * 3 + 2]));
   const bgChroma = Math.hypot(bgA, bgB);
+  const light = context ? fitRingLight(labArr, bandIdx, w, h) : null;
 
+  const ring = SUBJECT_RING_GUARDS;
   const dist = new Float32Array(n);
+  const shadow = light ? new Uint8Array(n) : null;
   for (let i = 0; i < n; i++) {
-    const dl = labArr[i * 3] - bgL;
+    const expectedL = light
+      ? light.center + light.dx * ((i % w) / (w - 1) - 0.5) + light.dy * (Math.floor(i / w) / (h - 1) - 0.5)
+      : bgL;
+    const dl = labArr[i * 3] - expectedL;
     const da = labArr[i * 3 + 1] - bgA;
     const db = labArr[i * 3 + 2] - bgB;
     dist[i] = Math.sqrt(dl * dl + da * da + db * db);
+    if (shadow && dl <= -ring.shadowMinDrop && dl >= -ring.shadowMaxDrop
+      && Math.hypot(da, db) <= ring.shadowChromaTol) shadow[i] = 1;
   }
   const bandDist = bandIdx.map((i) => dist[i]);
-  const uniformityTol = guard('uniformityTol');
-  let uniform = 0;
-  for (const d of bandDist) if (d <= uniformityTol) uniform++;
-  const bgUniformity = uniform / Math.max(1, bandDist.length);
+  const uniformityTol = context ? SUBJECT_RING_GUARDS.uniformityTol : guard('uniformityTol');
+  const uniformity = (samples) => samples.filter((d) => d <= uniformityTol).length / samples.length;
+  const bgUniformity = uniformity(bandDist);
   const bgDP95 = percentileOf(bandDist, 0.95);
   const bgDP99 = percentileOf(bandDist, 0.99);
 
   const stats = {
+    ...context,
     reason: 'ok',
     band,
     bgL: +bgL.toFixed(2),
@@ -214,14 +312,39 @@ export function rescueLowContrastMask({ rgba = null, lab = null, w, h, baseMask,
     bgDP99: +bgDP99.toFixed(3),
   };
 
-  const reject = (reason, extra = {}) => ({
-    accepted: false, reason, stats: { ...stats, reason, ...extra },
+  const reject = (reason, backgroundRejected = false) => ({
+    backgroundRejected,
+    result: { accepted: false, reason, stats: { ...stats, reason } },
   });
 
-  if (!(bgL >= guard('minBgL'))) return reject('not-bright-bg');
-  if (!(bgChroma <= guard('maxBgChroma'))) return reject('bg-chroma-too-high');
-  if (!(bgUniformity >= guard('minBgUniformity'))) return reject('bg-not-uniform');
-  if (!(bgDP95 <= guard('maxBgDP95'))) return reject('bg-noisy');
+  const minL = context ? ring.minMedianL : guard('minBgL');
+  if (!(bgL >= minL)) return reject('not-bright-bg', true);
+  if (!(bgChroma <= guard('maxBgChroma'))) return reject('bg-chroma-too-high', true);
+  if (light) {
+    const bright = percentileOf(bandL, 0.95);
+    const dark = percentileOf(bandL, 0.05);
+    const span = Math.max(bright - dark, Math.abs(light.dx) + Math.abs(light.dy));
+    stats.bgLightSpan = +span.toFixed(2);
+    if (!(bright >= ring.minBrightL && dark >= ring.minDarkL)) return reject('not-bright-bg', true);
+    if (!(span <= ring.maxLightSpan)) return reject('bg-not-uniform', true);
+
+    // 逐边检查，避免少量桌面杂物被其它较长的白纸边稀释。
+    const sides = [[], [], [], []];
+    for (const i of bandIdx) {
+      const x = i % w, y = Math.floor(i / w);
+      if (y < band) sides[0].push(dist[i]);
+      if (y >= h - band) sides[1].push(dist[i]);
+      if (x < band) sides[2].push(dist[i]);
+      if (x >= w - band) sides[3].push(dist[i]);
+    }
+    for (const side of sides) {
+      if (!(uniformity(side) >= guard('minBgUniformity'))) return reject('bg-not-uniform', true);
+      if (!(percentileOf(side, 0.95) <= ring.maxDP95)) return reject('bg-noisy', true);
+    }
+  } else {
+    if (!(bgUniformity >= guard('minBgUniformity'))) return reject('bg-not-uniform', true);
+    if (!(bgDP95 <= guard('maxBgDP95'))) return reject('bg-noisy', true);
+  }
 
   // ── 2) 边缘屏障与生长门槛（由该图背景噪声标定）────────────────────────────
   const grad = luminanceGradient(labArr, w, h);
@@ -234,7 +357,8 @@ export function rescueLowContrastMask({ rgba = null, lab = null, w, h, baseMask,
   }
   const bgGradP99 = percentileOf(bandGrad, 0.99);
   const edgeT = Math.max(guard('edgeTFloor'), bgGradP99 * guard('edgeTMul') + guard('edgeTBias'));
-  const weakTol = Math.max(guard('weakTolFloor'), bgDP99 * guard('weakTolMul') + guard('weakTolBias'));
+  const weakTolMul = light ? 1 : guard('weakTolMul');
+  const weakTol = Math.max(guard('weakTolFloor'), bgDP99 * weakTolMul + guard('weakTolBias'));
   stats.bgGradP99 = +bgGradP99.toFixed(3);
   stats.edgeT = +edgeT.toFixed(2);
   stats.weakTol = +weakTol.toFixed(2);
@@ -252,13 +376,14 @@ export function rescueLowContrastMask({ rgba = null, lab = null, w, h, baseMask,
   const queue = new Int32Array(n);
   let qh = 0;
   let qt = 0;
-  const push = (i) => {
-    if (outside[i] || barrier[i] || !(dist[i] < weakTol)) return;
+  const push = (i, seed = false) => {
+    // 框内沿边缘和基准掩膜分界。亮度拟合只确认纸面入口，避免纸面渐变在框内形成第二道假屏障。
+    if (outside[i] || barrier[i] || ((!light || seed) && !(dist[i] < weakTol))) return;
     outside[i] = 1;
     queue[qt++] = i;
   };
-  for (let x = 0; x < w; x++) { push(x); push((h - 1) * w + x); }
-  for (let y = 1; y < h - 1; y++) { push(y * w); push(y * w + (w - 1)); }
+  for (let x = 0; x < w; x++) { push(x, true); push((h - 1) * w + x, true); }
+  for (let y = 1; y < h - 1; y++) { push(y * w, true); push(y * w + (w - 1), true); }
   while (qh < qt) {
     const cur = queue[qh++];
     const cx = cur % w;
@@ -269,8 +394,9 @@ export function rescueLowContrastMask({ rgba = null, lab = null, w, h, baseMask,
   }
 
   const mask = new Uint8Array(n);
-  for (let i = 0; i < n; i++) mask[i] = outside[i] ? 0 : 1;
-  const specklesDropped = dropUnsupportedSpecks(mask, baseMask, w, h);
+  // 环带分支的中等暗度同色区可能是紧贴主体的投影，不能仅凭洪泛没到达就当成零件。
+  for (let i = 0; i < n; i++) mask[i] = outside[i] || (shadow?.[i] && !baseMask[i]) ? 0 : 1;
+  const specklesDropped = dropUnsupportedSpecks(mask, baseMask, w, h, !!context);
 
   // ── 4) 采纳闸门 ────────────────────────────────────────────────────────
   let fgCount = 0;
@@ -302,11 +428,6 @@ export function rescueLowContrastMask({ rgba = null, lab = null, w, h, baseMask,
   if (addedPixels <= 0) return reject('no-recovery');
 
   return {
-    accepted: true,
-    mask,
-    bgRatio: 1 - fgRatio,
-    components,
-    fragmentation,
-    stats,
+    result: { accepted: true, mask, bgRatio: 1 - fgRatio, components, fragmentation, stats },
   };
 }

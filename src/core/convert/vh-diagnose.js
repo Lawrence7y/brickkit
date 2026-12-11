@@ -46,6 +46,18 @@ function curatedPartIds() {
   return CURATED_IDS;
 }
 
+/** 将归一化主体框转到 rotatePrepared 使用的顺时针像素坐标系。 */
+function rotateSubject(subject, deg = 0) {
+  if (!Array.isArray(subject) || subject.length !== 4 || !subject.every(Number.isFinite)) return null;
+  const [x, y, w, h] = subject;
+  switch (((Math.round(deg / 90) % 4) + 4) % 4) {
+    case 1: return [1 - y - h, x, h, w];
+    case 2: return [1 - x - w, 1 - y - h, w, h];
+    case 3: return [y, 1 - x - w, h, w];
+    default: return subject;
+  }
+}
+
 /**
  * 把低对比度救援叠加到候选视角上（**原地**改写每个候选的 `maskInfo`）。返回逐视角审计数组。
  *
@@ -63,9 +75,9 @@ function curatedPartIds() {
 function applyLowContrastToCandidates(candidates) {
   const audit = [];
   /** 对单份 prepared 掩膜做救援；返回 `{ info, accepted, reason?, stats? }`。 */
-  const rescuePrepared = (info) => {
+  const rescuePrepared = (info, subject) => {
     const rescued = rescueLowContrastMask({
-      rgba: info.rgba ?? null, w: info.w, h: info.h, baseMask: info.mask,
+      rgba: info.rgba ?? null, w: info.w, h: info.h, baseMask: info.mask, subject,
     });
     if (!rescued.accepted) return { info, accepted: false, reason: rescued.reason, stats: rescued.stats };
     return {
@@ -92,11 +104,10 @@ function applyLowContrastToCandidates(candidates) {
       audit.push({ photoId, accepted: false, reason: 'no-mask' });
       continue;
     }
-    const main = rescuePrepared(info);
-    // 雕刻链路里还有一条 `rawMaskInfo`（未按 `appliedRot90` 旋转的原始掩膜）分支，
-    // 由 `vh-diagnose` 在「清单声明的 roll 与标定出的 roll 不一致」时使用。
-    // 只救 `maskInfo` 而漏掉它，那条分支就会悄悄退回未增强的掩膜。两者各自带自己的 `rgba`。
-    const raw = it.rawMaskInfo && it.rawMaskInfo !== info ? rescuePrepared(it.rawMaskInfo) : null;
+    const subject = it.photo?.subject;
+    const main = rescuePrepared(info, rotateSubject(subject, it.appliedRot90));
+    // 标定滚转与清单不一致时会从 rawMaskInfo 重转，原始掩膜使用未旋转的框。
+    const raw = it.rawMaskInfo && it.rawMaskInfo !== info ? rescuePrepared(it.rawMaskInfo, subject) : null;
     if (raw?.accepted) it.rawMaskInfo = raw.info;
     if (main.accepted) it.maskInfo = main.info;
     audit.push({

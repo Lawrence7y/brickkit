@@ -41,6 +41,7 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
+import { createHash } from 'node:crypto';
 import { extractPhotoMask, extractPhotoMaskCached } from '../diff.js';
 import { rescueLowContrastMask } from './low-contrast-mask.js';
 
@@ -203,7 +204,7 @@ export async function extractMaskWithRescue(fileBuf, {
       const rescued = await extract(fileBuf, { ...base, whiteRescue: true, symmetricRescue: true });
       if (!rescued.degraded) info = rescued;
     }
-    if (lowContrastRescue) info = applyLowContrastRescue(info);
+    if (lowContrastRescue) info = applyLowContrastRescue(info, subject);
     return { ok: true, info, code: null, warning: null };
   } catch (e) {
     if (e?.name === 'ExternalPhotoMaskError') throw e;
@@ -228,26 +229,26 @@ export async function extractMaskWithRescue(fileBuf, {
  * 拒收时把原因写进 `rescueStats.lowContrast` 并原样返回 info（**不新增 warning、不改降级口径**：
  * 用户显式要求增强却没增强成功属于诊断信息，不是输入错误）。
  */
-function applyLowContrastRescue(info) {
+function applyLowContrastRescue(info, subject) {
   if (!info || !info.mask || !info.w || !info.h) return info;
   const rescued = rescueLowContrastMask({
-    rgba: info.rgba ?? null, w: info.w, h: info.h, baseMask: info.mask,
+    rgba: info.rgba ?? null, w: info.w, h: info.h, baseMask: info.mask, subject,
   });
-  const prevRescueStats = info.rescueStats && typeof info.rescueStats === 'object' ? info.rescueStats : null;
-  if (!rescued.accepted) {
-    return {
-      ...info,
-      rescueStats: { ...(prevRescueStats || {}), lowContrast: rescued.stats },
-    };
-  }
+  const rescueStats = { ...info.rescueStats, lowContrast: rescued.stats };
+  if (!rescued.accepted) return { ...info, rescueStats };
+
+  // 主块占比有改善时解除碎片化降级。掩膜摘要也使用最终采纳的结果。
+  const degraded = info.degraded && rescued.fragmentation.main < (info.fragmentation?.main ?? 0);
   const digest = info.maskDigest
     ? {
       ...info.maskDigest,
+      maskSha1: createHash('sha1').update(rescued.mask).digest('hex'),
       fgCount: rescued.stats.newFg,
       fgRatio: rescued.stats.fgRatio,
       maskPath: 'low-contrast-rescue',
-      degraded: !!info.degraded,
+      degraded: !!degraded,
       options: { ...(info.maskDigest.options || {}), lowContrastRescue: true },
+      rescueStats,
     }
     : null;
   return {
@@ -258,9 +259,8 @@ function applyLowContrastRescue(info) {
     fgComponents: rescued.components,
     fragmentation: rescued.fragmentation,
     maskMainRatio: rescued.components.main,
-    // 主块占比若因增强而变好，就不该继续挂着「碎片化」的降级标签；变坏时保持原判（只升不降）。
-    degraded: info.degraded && rescued.fragmentation.main < (info.fragmentation?.main ?? 0),
-    rescueStats: { ...(prevRescueStats || {}), lowContrast: rescued.stats },
+    degraded,
+    rescueStats,
     ...(digest ? { maskDigest: digest } : {}),
   };
 }
