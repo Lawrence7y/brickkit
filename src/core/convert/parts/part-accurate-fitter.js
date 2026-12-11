@@ -32,7 +32,7 @@ import {
   CANONICAL_BY_SHAPE,
 } from './part-catalog-index.js';
 import { carveShell, bboxFillRatio, fillPinholes, carveCavities, gridHasGround } from './hollow-shell.js';
-import { estimatePhase, findPlateLayers, segmentCourses } from './course-phase.js';
+import { estimatePhase, findLateralPlateLayers, findPlateLayers, segmentCourses } from './course-phase.js';
 import { classifySurfaceCells, findRoofCourses } from './surface-classifier.js';
 import { solveSnotChannel } from './snot-channel.js';
 import { compileObservationPriors } from '../vlm/observation-priors.js';
@@ -617,6 +617,7 @@ function tileCourse(mask, W, D, candidates, pattern, ctx = {}) {
       if (z + pd < D && mask[z + pd]?.[x]) boundaryGrad += zGrad[z + pd] || 0;
     }
     let score = hits * 100 + crossGrad * 12 - boundaryGrad * 4 - bridges * 60 - (pw * pd) * areaWeight;
+    if (ctx.colorPenalty) score += ctx.colorPenalty(cand, x, z);
     // ── BOM 模式窄格预留 ─────────────────────────────────────────────────────
     // 1 格宽的小件（1×1 / 1×2 / 1×3）是窄手臂、细柱、檐口的**唯一**可行解。
     // 大板件提前把它们吃干净，后面整段窄结构就铺不上、上层跟着塌（实测灯笼 y=7/8 两段）。
@@ -2234,10 +2235,18 @@ function fitOnce(voxelGrid, opts, cfg, shared) {
   const detectTransitions = localOpts.detectTransitions !== undefined
     ? localOpts.detectTransitions
     : (bomPlateShare == null ? true : bomPlateShare >= 0.4);
+  // A narrow bilateral flare in a sharp sparse hull can be wider than the
+  // studs beneath it because it was built on its side. Keep individual plates
+  // available in that band so a nominal brick course cannot swallow the wings.
+  const inferredPlateLayers = !bomInitial && !localOpts.forcePlateLayers && !priors
+    && localOpts.inferLateralPlateLayers === true && fillBefore < 0.45
+    && voxelGrid.carveAudit?.carveFidelity === 'sharp'
+    ? findLateralPlateLayers(voxelGrid)
+    : [];
   const seg = segmentCourses(grid, {
     bom: bomInitial,
     catalogIndex: index,
-    forcePlateLayers: localOpts.forcePlateLayers,
+    forcePlateLayers: localOpts.forcePlateLayers ?? inferredPlateLayers,
     detectTransitions,
     transitionJaccard: localOpts.transitionJaccard,
     coalesceJitter: shell.removedVoxels > 0 && fillBefore >= 0.45,
@@ -2680,7 +2689,28 @@ function fitOnce(voxelGrid, opts, cfg, shared) {
       for (const [x, z] of narrow.cells) rows[z][x] = 1;
       return rows;
     })();
+    // The roof backing consumes part of the shared BOM budget and can change
+    // the wall tiling below it. Prefer footprints within a single observed
+    // color region. This is a weak tie-break against seam and support evidence.
+    const colorPenalty = bomBudget && roofStarts.size && voxelGrid.colors && localOpts.roofColorCoherence !== false
+      ? (cand, x, z) => {
+        const votes = new Map();
+        let observed = 0;
+        let majority = 0;
+        for (let py = y; py < y + h; py++) for (let pz = z; pz < z + cand.d; pz++) for (let px = x; px < x + cand.w; px++) {
+          if (!occ(voxelGrid, px, py, pz)) continue;
+          const color = voxelGrid.colors[(py * Z + pz) * X + px];
+          if (color < 0) continue;
+          observed++;
+          const count = (votes.get(color) || 0) + 1;
+          votes.set(color, count);
+          majority = Math.max(majority, count);
+        }
+        return 4 * (observed - majority) / h;
+      }
+      : null;
     const tiles = tileCourse(cmRows, X, Z, candidates, pattern, {
+      colorPenalty,
       symmetry: layerSymmetry,
       symmetryPairing: localOpts.symmetryTiling !== false,
       catalogIndex: index,
@@ -3637,6 +3667,7 @@ function fitOnce(voxelGrid, opts, cfg, shared) {
     seg,
     phaseInfo,
     roofStarts,
+    inferredPlateLayers,
     surface,
     cavityAfterPinholes,
     finalState,
@@ -3679,6 +3710,8 @@ function fitOnce(voxelGrid, opts, cfg, shared) {
  *   正则化只修补剥壳引入的 1 格双边抖动，且被证据门槛 / 4 面凹坑门槛 / 原始雕刻体上限 /
  *   连通分量守卫四道条件约束，详见 `symmetry-tiler.js` 的 `regularizeVoxelSymmetry`。
  * @param {boolean} [opts.preserveRoofSlopes=false] Retain the backing of observed gable slopes and align roof courses to their terraces.
+ * @param {boolean} [opts.roofColorCoherence=true] Prefer color-consistent footprints in the opt-in roof BOM fit.
+ * @param {boolean} [opts.inferLateralPlateLayers=false] Infer thin courses for paired lateral flares in a sharp, sparse plain hull.
  * @param {number} [opts.symmetryRegularizeThreshold=0.72] 启动正则化所需的全局镜像 IoU 门槛。
  * @returns {{parts:Array<object>, model:object, courses:Array<object>, stats:object}}
  */
@@ -3949,6 +3982,7 @@ export function fitPartsAccurate(voxelGrid, opts = {}) {
       phaseOffset: best.phaseInfo.phase,
       phaseReason: best.phaseInfo.reason,
       ...(best.roofStarts.size ? { roofCourseStarts: [...best.roofStarts] } : {}),
+      ...(best.inferredPlateLayers.length ? { inferredPlateLayers: best.inferredPlateLayers } : {}),
       plateLayers: best.courses.filter((c) => c.h === 1).length,
       surfaceHistogram: best.surface.histogram,
       shellAttempts: attempts,

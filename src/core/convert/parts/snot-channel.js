@@ -772,7 +772,7 @@ export function solveSnotChannel(grid, ctx = {}) {
     ? Math.max(0, Math.round(Number(ctx.maxAudits)))
     : Math.max(8, Math.min(24, Math.round(240 / Math.max(1, baseParts.length))));
   let auditsLeft = auditBase;
-  // 侧装甲落位尝试预算（通路 2a / 2a′）：每次 `tryAdd` 都要对全模型的件做穿模复查，
+  // 侧装甲落位尝试预算（通路 2a）：每次 `tryAdd` 都要对全模型的件做穿模复查，
   // 外露凸点数 × 候选件数 × 受体数很容易到上万次。同样按**次数**封顶（确定性）。
   let sideTriesLeft = Number.isFinite(Number(ctx.maxSideTries)) ? Math.max(0, Math.round(Number(ctx.maxSideTries))) : 200;
   const spendAudit = () => {
@@ -1183,67 +1183,8 @@ export function solveSnotChannel(grid, ctx = {}) {
   // 未被覆盖的目标体素，就可以直接扣一片侧装甲上去。这是「能力驱动」最省的一手：
   // 不额外消耗核心砖库存、不改变主体骨架、侧装件也必然挂在已有刚性件上。
   if (maxSideCladdings > 0) {
-    const remainingCovered = () => buildCoveredMask(grid, b.model().parts, cat);
-    let cov = remainingCovered();
+    let cov = buildCoveredMask(grid, b.model().parts, cat);
 
-    /**
-     * 某一格是否**只被朝上薄皮**占着（≥1 件，且每件都是 `up` 缺省/`+y`、无 `snot`、件高 ≤ 1 片）。
-     * 这是子路径 2a′ 的准入条件：被侧装甲或厚件覆盖的格不该被替换。
-     */
-    const cellCoveredByThinSkin = (partList, catRef, x, y, z) => {
-      const key = `${x},${y},${z}`;
-      let hits = 0;
-      for (const p of partList) {
-        const def = defOf(catRef, p.part);
-        if (!def) continue;
-        if (p.up && p.up !== '+y') continue;
-        if (p.snot) continue;
-        if ((def.h ?? 3) > 1) continue;
-        if (!cellsOf(p, catRef).has(key)) continue;
-        hits++;
-      }
-      return hits > 0;
-    };
-
-    /**
-     * 子路径 2a′：找出「被新侧甲整体取代」的冗余朝上薄皮件并**真的移除**它们。
-     *
-     * 判据（只读几何与件的种类，不含件号/套装知识）：
-     *   · 朝上（`up` 缺省或 `+y`）、无 `snot`、件高 ≤ 1 片（薄皮）；
-     *   · 该件的**全部实体格**都落在新侧甲 `cladCells` 之内（新侧甲完全罩住它）；
-     *   · 该件至少覆盖一格「网格里有料」的格（它确实在充当外表面）。
-     * 移除后由调用方整机 `validate` 复核（零 error / 单连通 / 结构审计不倒退），
-     * 任何一项不达标就恢复被移除的件。
-     * @returns {Array<object>} 已移除零件的原样快照（含 id / at / rot / up / snot / step）
-     */
-    const redundantThinSkin = (partList, catRef, cladCells, materialCells, cladId) => {
-      const removed = [];
-      const parentIds = new Set(partList.flatMap((p) => [p.mount, p.snap?.on]));
-      for (const p of partList) {
-        if (p.id === cladId || parentIds.has(p.id)) continue;
-        const def = defOf(catRef, p.part);
-        if (!def) continue;
-        if (p.up && p.up !== '+y') continue;
-        if (p.snot) continue;
-        if ((def.h ?? 3) > 1) continue;
-        const cs = cellsOf(p, catRef);
-        if (cs.size === 0) continue;
-        let inside = true;
-        let touchesMaterial = false;
-        for (const k of cs) {
-          if (!cladCells.has(k)) { inside = false; break; }
-          if (materialCells.has(k)) touchesMaterial = true;
-        }
-        if (!inside || !touchesMaterial) continue;
-        removed.push(b.remove(p.id));
-      }
-      return removed;
-    };
-    const needColor = (x, y, z) => {
-      const c = Number(colorAt(x, y, z));
-      // 0 = 黑色（合法）；负数（`-1`）才是「这一格没取到色」的哨兵。
-      return Number.isFinite(c) && c >= 0 ? c : defaultColor;
-    };
     // 通路 2a 的最小补缺量：只补 1 格的侧甲不值得发（单格补丁不省件号，还容易被
     // 判成单凸点悬臂）。真实模型的侧甲缺口都是整条竖纹，2 格是「确实是一片装甲」的下限。
     const minGapGain = Number.isFinite(Number(ctx.minGapGain)) ? Math.max(1, Math.round(Number(ctx.minGapGain))) : 2;
@@ -1257,40 +1198,27 @@ export function solveSnotChannel(grid, ctx = {}) {
       for (const stub of stubs) {
         if (sidePlaced >= maxSideCladdings || auditsLeft <= 0 || sideTriesLeft <= 0) break;
         const [dx, dz] = DIR_VEC[stub.dir];
-        // 外露侧凸点的外侧格（按凸点自身高度 ±2 片、左右 ±1 格）里找**目标体素**：
-        //   · 优先「网格里有料、却没有任何件覆盖」的缺口格——那才是侧甲该补的表皮；
-        //   · 没有缺口时才退到「只被朝上薄皮覆盖」的格，交给子路径 2a′ 做冗余薄皮替换
-        //     （铺砌器往往先把外沿铺满朝上薄板，只找缺口格会让 2a 全程空转）。
-        // 两条都必须排除「已被侧装甲 / 厚件覆盖」的格：那些不是缺失的表皮，
-        // 硬塞侧甲只会叠一层无用装甲并触发悬臂审计。
-        let target = null;
-        for (const wantUncovered of [true, false]) {
-          for (const oy of [0, -1, 1, -2, 2]) {
-            for (const lat of [0, 1, -1]) {
-              const ty = Math.floor(stub.pos[1] - 1e-6) + oy;
-              const bx = Math.floor(stub.pos[0] - 1e-6) + dx;
-              const bz = Math.floor(stub.pos[2] - 1e-6) + dz;
-              const tx = bx + (stub.dir === '+x' || stub.dir === '-x' ? 0 : lat);
-              const tz = bz + (stub.dir === '+z' || stub.dir === '-z' ? 0 : lat);
-              if (tx < 0 || tz < 0 || ty < 0 || tx >= X || ty >= Y || tz >= Z) continue;
-              const idx = (ty * Z + tz) * X + tx;
-              if (!occ(grid, tx, ty, tz)) continue;
-              if (cov[idx]) {
-                if (wantUncovered) continue;
-                if (!cellCoveredByThinSkin(b.model().parts, cat, tx, ty, tz)) continue;
-              }
-              target = { x: tx, y: ty, z: tz, covered: Boolean(cov[idx]) };
+        // Grid faces use half-open cells. At an integral face, the neighbor
+        // across a negative-facing stud starts one cell before the face.
+        const outwardCell = (coord, dir) => dir < 0 ? Math.floor(coord + 1e-6) - 1
+          : Math.floor(coord - 1e-6) + dir;
+        const bx = outwardCell(stub.pos[0], dx);
+        const bz = outwardCell(stub.pos[2], dz);
+        const by = Math.floor(stub.pos[1] - 1e-6);
+        let hasGap = false;
+        for (const oy of [0, -1, 1, -2, 2]) {
+          for (const lat of [0, 1, -1]) {
+            const ty = by + oy;
+            const tx = bx + (dx ? 0 : lat);
+            const tz = bz + (dz ? 0 : lat);
+            if (occ(grid, tx, ty, tz) && !cov[(ty * Z + tz) * X + tx]) {
+              hasGap = true;
               break;
             }
-            if (target) break;
           }
-          if (target) break;
+          if (hasGap) break;
         }
-        if (!target) continue;
-        // 只接受**真正没被覆盖**的目标格：那是侧甲该补的表皮缺口。
-        // 已覆盖的格交给子路径 2a′（需要显式授权 `maxSkinSwaps`），
-        // 因为「叠一层装甲在已有表皮上」既不补缺口，又引入单凸点悬臂与多余件号。
-        if (target.covered) continue;
+        if (!hasGap) continue;
         // 通路 2a 的颜色必须来自**外表面颜色证据**：目标格所在的那面墙，已落位的朝上薄皮
         // 用的是哪个色号就用哪个；拿不到证据就放弃这条——挂一片颜色是猜的装甲会让
         // Part+Color 对账「多一件 + 错一色」双倍扣分（实测真实照片 mecha BOM 正是如此）。
@@ -1363,38 +1291,7 @@ export function solveSnotChannel(grid, ctx = {}) {
               continue;
             }
 
-            // 子路径 2a′（冗余薄皮替换）：新侧甲要盖住的格**已经被一片朝上薄件占着**时，
-            // 那片薄皮就是「被侧甲取代的外表皮」——把它整个摘掉（只摘**完全落在新侧甲
-            // 实体格之内**的薄件，摘完不许有体素失去覆盖、不许断连）。
-            // 不这么做的后果是实测出来的：铺砌器先把外沿铺满朝上板，侧凸点外侧永远
-            // 「已被覆盖」→ 通路 2a 全程找不到目标格，`sideCladdings` 恒为 0。
-            let coveredRemovals = [];
-            // 冗余薄皮替换只在 `maxSkinSwaps > 0` 时启用：它本质是「摘一片朝上薄件、
-            // 换一片侧装甲」，属于改写**已落位件**的操作，必须由调用方显式授权。
-            // 未授权时只认「真正没被任何件盖住的目标格」——那才是侧装甲该补的缺口。
-            if (gain <= 0 && maxSkinSwaps > 0) {
-              const cladCells = cellsOf(res.part, cat);
-              const materialCells = new Set([...cladCells].filter((k) => {
-                const [x, y, z] = k.split(',').map(Number);
-                return occ(grid, x, y, z) === 1;
-              }));
-              if (materialCells.size > 0) {
-                let newlyCovered = 0;
-                for (const k of materialCells) {
-                  const [x, y, z] = k.split(',').map(Number);
-                  if (!beforeCovered[(y * Z + z) * X + x]) newlyCovered++;
-                }
-                if (newlyCovered > 0) {
-                  coveredRemovals = redundantThinSkin(b.model().parts, cat, cladCells, materialCells, res.part.id);
-                }
-              }
-            }
-            // 接受条件：**真的补上了 minGapGain 个缺口格**（或授权薄皮替换时摘掉了冗余薄皮）。
-            // 这条不能放宽成「能扣上就收」：铺砌器已经把外沿铺满、目标格其实不缺料时，
-            // 再挂一片装甲只是「多一件 + 多一个新颜色」，会同时拉低 Part-only 与
-            // Part+Color 的 precision——实测 GT-Voxel lantern plain 的 Part+Color 会因此
-            // 从 0.50 掉到 0.473、meanPositionError 从 0.4733 涨到 0.5617。
-            if (gain >= Math.max(1, minGapGain) || coveredRemovals.length > 0) {
+            if (gain >= minGapGain) {
               auditBudget--;
               const after = spendAudit();
               // 连通性判据是「**不比基线更差**」而不是「必须恰好 1 个」：调用方传进来的零件
@@ -1402,12 +1299,11 @@ export function solveSnotChannel(grid, ctx = {}) {
               // 侧装通道来负责。`total` 里已经按 `comps-1` 计了罚分，所以 `<= baseline.total`
               // 已经涵盖「连通性不得变差」。
               if (after && after.errors === 0 && after.comps <= baseline.comps && after.total <= baseline.total) {
-                best = { part: res.part, clad, gain, coveredRemovals };
+                best = { part: res.part, clad };
               }
             }
             if (best) break;
-            try { b.remove(res.part.id); } catch {}
-            restoreParts(coveredRemovals);
+            b.remove(res.part.id);
           }
           if (best) break;
         }
@@ -1421,7 +1317,6 @@ export function solveSnotChannel(grid, ctx = {}) {
         sidePlaced++;
         progressed = true;
         stats.sideCladdings++;
-        stats.skinSwaps += best.coveredRemovals.length;
         addedIds.push(best.part.id);
         if (bom) bom.set(best.clad, Math.max(0, (bom.get(best.clad) || 0) - 1));
       }
@@ -1478,8 +1373,9 @@ export function solveSnotChannel(grid, ctx = {}) {
               const ownIn = owners.get(`${x - dx},${y},${z - dz}`);
               if (!ownIn || ownIn.size === 0) continue;
               if (![...ownIn].every((id) => isCoreTop(id, byId))) continue;
-              const lat = (d === '+x' || d === '-x') ? z : x;
-              const key = `${d}|${lat}`;
+              const lat = dx ? z : x;
+              const plane = dx ? x : z;
+              const key = `${d}|${plane}|${lat}`;
               if (!bands.has(key)) bands.set(key, { d, lat, cells: [] });
               bands.get(key).cells.push({ x, y, z, own: [...own], ownIn: [...ownIn] });
             }
