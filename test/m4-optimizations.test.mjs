@@ -258,6 +258,8 @@ test('F22-1: 6 个核心大文件已完成模块拆分并保持入口体积收�
     'src/core/convert/photo-baseline.js',
     // 2026-12-07：Phase 4/5 抽出的照片 IO 边界、表面取色与 VLM 先验闭环子模块
     'src/core/convert/photo-io.js',
+    // 2026-12-11（Phase 15 包 B）：低对比度/白底白件掩膜增强通道（opt-in，默认关闭）
+    'src/core/convert/low-contrast-mask.js',
     'src/core/convert/parts/surface-color.js',
     'src/core/convert/parts/symmetry-tiler.js',
     'src/core/convert/vlm/observation-priors.js',
@@ -331,6 +333,8 @@ test('F22-2: 门面重导出数量兼容旧调用方且所有子模块可正常�
     'src/core/convert/photo-baseline.js',
     // 2026-12-07：Phase 4/5 抽出的照片 IO 边界、表面取色与 VLM 先验闭环子模块
     'src/core/convert/photo-io.js',
+    // 2026-12-11（Phase 15 包 B）：低对比度/白底白件掩膜增强通道（opt-in，默认关闭）
+    'src/core/convert/low-contrast-mask.js',
     'src/core/convert/parts/surface-color.js',
     'src/core/convert/parts/symmetry-tiler.js',
     'src/core/convert/vlm/observation-priors.js',

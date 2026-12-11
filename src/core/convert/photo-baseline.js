@@ -567,6 +567,11 @@ export function buildAutoScaleGate({ diag = null, catalog = null, scaleAnchor = 
  *   4. 没有 `dims` 时解析**物理尺度锚点**（标定垫 / 凸点周期），命中就按锚点重建基准重跑一次；
  *      没有锚点则如实标注 `baseline-proportional`，绝不伪造绝对尺寸。
  *
+ * `diagnose` 里的选项（含 Phase 15 包 B 的 `lowContrastRescue`）由本函数**逐字转发**给
+ * `diagnoseConversion`，两次重跑（aspect 自洽 / 物理锚点）用的是同一份 `diagnose`，因此
+ * 增强开关不会在重跑时悄悄丢失——这一点在 `lowContrastRescue` 上尤其重要：丢了就等于
+ * 「第一次救了、第二次没救」，产物尺寸与掩膜来源对不上。
+ *
  * 返回 `baseline` 字段记录实际用了什么（含是否 repass 及其原因），`scaleAnchor` / `autoScaleGate`
  * 记录尺度锚点与量纲自检，便于回包与断言。
  */
@@ -582,6 +587,7 @@ export async function diagnosePhotoOnly({
   diagnose = {},
   deriveAspect = true,
   allowPhysicalAnchor = true,
+  lowContrastRescue = false,
 } = {}) {
   let w = Math.max(2, Math.round(Number(baseWidth ?? 8)));
   let d = Math.max(2, Math.round(Number(baseDepth ?? w)));
@@ -593,8 +599,13 @@ export async function diagnosePhotoOnly({
     ...(baseHeight != null ? { plates: baseHeight } : {}),
     ...(aspect != null ? { aspectXY: aspect } : {}),
   });
+  // 低对比度掩膜增强只走 `true` 这一条：显式顶层参数优先于 `diagnose` 内同名键，
+  // 保证「CLI 传了 --low-contrast-mask、调用方忘了同步 diagnose」时不会默默降级成关闭。
+  const diagnoseBase = lowContrastRescue === true
+    ? { ...diagnose, lowContrastRescue: true }
+    : diagnose;
   const run = (extraDiagnose = null) => diagnoseConversion(build(aspectUsed), catalog, photoSet, photoDir, {
-    ...diagnose,
+    ...diagnoseBase,
     ...(extraDiagnose || {}),
     noRender: true,
     ...(dims ? { dims } : {}),
