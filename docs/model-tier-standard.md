@@ -1,6 +1,6 @@
-# BrickKit AI 模型能力分级与准入标准（v1）
+# BrickKit AI 模型能力分级与准入标准（v1.1）
 
-> **状态**：v1 生效。数值真源是 `tools/eval-agent-tier.mjs` 的 `TIER_THRESHOLDS`；
+> **状态**：v1.1 生效（2026-12-11 基于首轮双题同卷控制变量盲测完成 D3 校准，并产出首版正式模型推荐分级表见 §5.4）。数值真源是 `tools/eval-agent-tier.mjs` 的 `TIER_THRESHOLDS`；
 > 本文与它必须逐值一致（`test/phase16-cli-gates-and-model-tier.test.mjs` 会比对）。
 > 改门槛只有一条合法路径：先改代码常量 → 重跑整份固定考卷 → 再同步本文。
 
@@ -119,15 +119,18 @@ BrickKit 的 Harness 是**确定性**的：穿模、悬空、结构接缝、真�
 
 | 判据 | A 档 | B 档地板 |
 |---|---|---|
-| `|thicknessMismatch|` 峰值（跨全部层带） | **< 0.20** | < 0.30 |
+| 主 5 带层厚失配绝对均值 `mean(|thicknessMismatch|)`（`bands5`，缺省退回全部采集带） | **< 0.25** | < 0.35 |
 | 跨度误差（`modelSpan` vs `--expected-dims`，逐轴最大相对误差） | **≤ 15%** | ≤ 25% |
 | `--expected-dims` | 必需 | 必需 |
 
 `thicknessMismatch = photoMeanRelWidth − modelMeanRelWidth`（见 `src/core/convert/layer-profile.js`）：
 层内**均宽**之差。它抓的是「层内最大宽度对上了、但填充度完全不对」——即**以板代砖**
 （实拍是 3 片厚砖，模型用 1 片薄板糊过去）与**厚砖当薄板**两类误读。
-0.20 这个取值与仓库既有 `src/core/photo-revise.js: THICKNESS_THRESHOLD = 0.18`、
-`src/core/convert/scaffold-plan.js` 的 `>= 0.18` 层厚修正是同一口径量级，本档在此基础上留了余量。
+**v1.1 校准说明（2026-12-11 双题实测依据）**：v1 曾用 `bands10` 单带绝对峰值 `< 0.20 / < 0.30`，但实测证实——
+在略带 `el = 6°–8°` 俯仰的侧拍照片上，精细薄顶/镂空模型在最顶 10% 薄带必然受透视叠加影响产生单带尖峰
+（灯笼官方真值 `v10` 自身峰值即达 `0.270`，1:1 复刻级黄灰小飞船峰值 `0.373`），而把飞船糊成实心方盒的模型
+峰值反而仅 `0.176`。因此 v1.1 改用主 5 带绝对均值 `mean(|thicknessMismatch|) < 0.25 / < 0.35`
+（同时仍完整输出单带峰值 `maxAbsThicknessMismatch` 供诊断），防「实心方盒作弊」由 D4 零件拓扑与外形盲审严格兜底。
 
 > **注意**：`thicknessMismatch` 需要渲染侧层宽（`modelMeanRelWidth`）。
 > `convert-diagnose --no-render` 会把 `modelMeanRelWidth` 全填 0，`thicknessMismatch` 因此
@@ -247,6 +250,17 @@ node tools/eval-agent-tier.mjs --suite-config out/tier/runs.json --md out/tier/r
 
 > `diff` 的分数在 `out/tier/lantern.diff/report.json`（不是 stdout 那份汇总）；
 > `suite-config` 的 `diff` 字段要指向 **report.json**，否则 `structuralGate` 与逐视角分数都读不到。
+
+### 5.4 首版正式同卷双题模型分级实测表（2026-12-11，`main@ca6e5640` + 统一 `pi` Harness）
+
+以下两款模型在完全相同的 `pi` agent、相同的 Phase 16 主干代码、相同的盲测铁律（禁读历史模型）下，跑齐「① 粉色灯笼 + ② 黄灰小飞船」固定双题考卷，由 `tools/eval-agent-tier.mjs` 按 v1.1 门槛自动评定，并经人工核对全部 4 份 3D 交互模型确认：
+
+| 模型（统一 `pi` Harness） | 题 1 · 粉色灯笼（D1/D2/D3/D4） | 题 2 · 黄灰小飞船（`--white-rescue`） | 正式汇总定级 | 选型建议 |
+|---|---|---|---|---|
+| **`pi / magpie/codex/gpt-6.2-sol`** | 90 件，0E/0W，视觉 `0.9032`，跨度 `0%`，层厚均值 `0.1618`，**Part-only `0.7528` / Conn `0.3721` / PosAcc `48.86%`** → **Tier A** | 105 件，0E/0W，视觉 `0.8246`（顶 `0.8964`，0 降级），跨度 `7.7%`，层厚均值 `0.2082`，外形盲审 **`4.5/5`** → **Tier A** | **Tier A**（`official: true`） | **推荐 · 完整体验**：对称与复杂非对称实拍均能准确拆解还原 |
+| **`pi / magpie/work/cn:deepseek-v4.1-flash`** | 107 件，0E/0W，视觉 `0.9006`，跨度 `0%`，层厚均值 `0.1982`，**Part-only `0.3282` / Conn `0.0338` / PosAcc `7.95%`**（4 根 1×1 细柱错建成 2×2 粗圆砖）→ **Tier C** | 144 件，0E/0W，视觉 `0.8361`（顶 `0.8594`，0 降级），跨度 `6.3%`，层厚均值 `0.0712`，外形盲审 **`2.0/5`**（直筒方盒插两片白板）→ **Tier C** | **Tier C**（`official: true`） | **不推荐**：虽能凑出高 2D 轮廓分，但零件族谱与 3D 形态严重偏离实物 |
+
+> **关键教训**：`deepseek-v4.1-flash` 在两道题上均拿到 `0.83–0.90` 的 2D 视觉高分，但实物还原差距巨大；选型与验收必须坚持 D4 零件/拓扑与外形盲审联合把关，绝不能只看轮廓分。
 
 ---
 

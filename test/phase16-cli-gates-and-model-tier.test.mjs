@@ -547,34 +547,46 @@ test('P16T.5: 假绿拦阻 —— 关键视角降级豁免直接否决 A 档（C
   assert.equal(nonCritical.metrics.degradedCriticalViews.length, 0);
 });
 
-test('P16T.6: 层厚拦阻 —— |thicknessMismatch| ≥ 0.20 否决 A 档；≥ 0.30 掉到 C 档', () => {
+test('P16T.6: 层厚拦阻（v1.1 校准）—— mean(|thicknessMismatch|) ≥ 0.25 否决 A 档；≥ 0.35 掉到 C 档，且单带透视尖峰不误杀', () => {
   const mild = evaluateSingleModelRun(goodRunInput({
     diagnose: {
       modelSpan: { xStuds: 10, zStuds: 10, yPlates: 36 },
-      layerProfile: { bands5: [{ band: 2, yPlates: [14.4, 28.8], thicknessMismatch: -0.24 }] },
+      layerProfile: { bands5: [{ band: 2, yPlates: [14.4, 28.8], thicknessMismatch: -0.28 }] },
     },
   }));
-  assert.equal(mild.tier, 'B', '层厚 0.24（A 门槛 0.20 / B 地板 0.30）应落 B 档');
-  assert.ok(mild.failures.some((f) => f.tier === 'A' && /层厚失配峰值/.test(f.msg)));
+  assert.equal(mild.tier, 'B', '层厚均值 0.28（A 门槛 0.25 / B 地板 0.35）应落 B 档');
+  assert.ok(mild.failures.some((f) => f.tier === 'A' && /层厚失配均值/.test(f.msg)));
   assert.ok(mild.caveats.some((c) => c.code === 'thickness-mismatch'));
 
-  // 边界必须与标准文档「无 >= 0.20」逐字对齐：恰好 0.20 也算严重告警，不能因等号放过
+  // 边界必须与标准文档「< 0.25 / < 0.35」逐字对齐：恰好 0.25 也否决 A 档，恰好 0.35 否决 B 档
   const exact = evaluateFidelity({
     modelSpan: { xStuds: 10, zStuds: 10, yPlates: 36 },
-    layerProfile: { bands5: [{ band: 1, yPlates: [0, 36], thicknessMismatch: 0.20 }] },
+    layerProfile: { bands5: [{ band: 1, yPlates: [0, 36], thicknessMismatch: 0.25 }] },
   }, '10x10x36');
-  assert.equal(exact.passA, false, '恰好 0.20 必须否决 A 档（文档口径是 >= 0.20）');
+  assert.equal(exact.passA, false, '恰好 0.25 必须否决 A 档（文档口径是 >= 0.25）');
   assert.equal(exact.passB, true);
   const justUnder = evaluateFidelity({
     modelSpan: { xStuds: 10, zStuds: 10, yPlates: 36 },
-    layerProfile: { bands5: [{ band: 1, yPlates: [0, 36], thicknessMismatch: 0.199 }] },
+    layerProfile: { bands5: [{ band: 1, yPlates: [0, 36], thicknessMismatch: 0.249 }] },
   }, '10x10x36');
-  assert.equal(justUnder.passA, true, '0.199 < 0.20 应通过 A 档');
+  assert.equal(justUnder.passA, true, '0.249 < 0.25 应通过 A 档');
   const atB = evaluateFidelity({
     modelSpan: { xStuds: 10, zStuds: 10, yPlates: 36 },
-    layerProfile: { bands5: [{ band: 1, yPlates: [0, 36], thicknessMismatch: 0.30 }] },
+    layerProfile: { bands5: [{ band: 1, yPlates: [0, 36], thicknessMismatch: 0.35 }] },
   }, '10x10x36');
-  assert.equal(atB.passB, false, '恰好 0.30 必须否决 B 档');
+  assert.equal(atB.passB, false, '恰好 0.35 必须否决 B 档');
+
+  // 单带透视尖峰不误杀（复现真实飞船 1:1 复刻模型：bands5 均值 0.208 < 0.25，但 bands10 顶带 0.373）
+  const spikeButClean = evaluateFidelity({
+    modelSpan: { xStuds: 14, zStuds: 16, yPlates: 12 },
+    layerProfile: {
+      bands5: [0.351, 0.348, -0.221, -0.025, 0.096].map((v, i) => ({ band: i + 1, thicknessMismatch: v })),
+      bands10: [{ band: 2, thicknessMismatch: 0.373 }],
+    },
+  }, '13x16x13');
+  assert.equal(spikeButClean.metrics.meanAbsThicknessMismatch, 0.2082);
+  assert.equal(spikeButClean.metrics.maxAbsThicknessMismatch, 0.373);
+  assert.equal(spikeButClean.passA, true, '主 5 带均值 0.2082 < 0.25 应通过 A 档，不被单带透视尖峰误杀');
 
   const severe = evaluateSingleModelRun(goodRunInput({
     diagnose: {
@@ -582,15 +594,15 @@ test('P16T.6: 层厚拦阻 —— |thicknessMismatch| ≥ 0.20 否决 A 档；�
       layerProfile: { bands5: [{ band: 2, yPlates: [14.4, 28.8], thicknessMismatch: 0.42 }] },
     },
   }));
-  assert.equal(severe.tier, 'C', '层厚 0.42 超过 B 地板 0.30，应掉到 C');
-  // 三个来源都要被扫到（profile / bands5 / bands10），只扫一处会漏
+  assert.equal(severe.tier, 'C', '层厚均值 0.42 超过 B 地板 0.35，应掉到 C');
+  // 缺 bands5 时退回 bands10 依然生效
   const onlyBands10 = evaluateSingleModelRun(goodRunInput({
     diagnose: {
       modelSpan: { xStuds: 10, zStuds: 10, yPlates: 36 },
       layerProfile: { bands10: [{ band: 4, yPlates: [21.6, 25.2], thicknessMismatch: -0.27 }] },
     },
   }));
-  assert.equal(onlyBands10.tier, 'B', 'bands10 里的层厚缺陷也必须被扫到（不能只看 bands5）');
+  assert.equal(onlyBands10.tier, 'B', '无 bands5 时 bands10 里的层厚缺陷也必须被扫到');
   assert.ok(onlyBands10.failures.some((f) => f.tier === 'A' && /bands10/.test(f.msg)));
 });
 
@@ -852,7 +864,8 @@ test('P16T.15: 门槛常量与标准文档一致（防止文档与代码各说�
   check(TIER_THRESHOLDS.visual.A.minViewScoreMin);
   check(TIER_THRESHOLDS.visual.B.overallScoreMin);
   check(TIER_THRESHOLDS.visual.B.minViewScoreMin);
-  check(TIER_THRESHOLDS.fidelity.A.maxAbsThicknessMismatch);
+  check(TIER_THRESHOLDS.fidelity.A.meanAbsThicknessMismatch);
+  check(TIER_THRESHOLDS.fidelity.B.meanAbsThicknessMismatch);
   check(TIER_THRESHOLDS.fidelity.A.maxSpanError * 100);
   check(TIER_THRESHOLDS.pedigree.A.partOnlyF1Min);
   check(TIER_THRESHOLDS.pedigree.A.connectionF1Min);
@@ -894,16 +907,17 @@ test('P16T.16: 归一化工具 —— expectedDims 复用 scale-gate 解析器�
 
 test('P16T.17: evaluateFidelity 单独可测 —— 三个层带来源都扫、缺渲染如实报 blocker', () => {
   const want = '10x10x36';
-  // profile / bands5 / bands10 三个来源都参与
+  // profile / bands5 / bands10 三个来源都参与（仅提供一种时即作为主层带）
   for (const key of ['profile', 'bands5', 'bands10']) {
     const r = evaluateFidelity({
       modelSpan: { xStuds: 10, zStuds: 10, yPlates: 36 },
-      layerProfile: { [key]: [{ band: 1, yPlates: [0, 36], thicknessMismatch: -0.22 }] },
+      layerProfile: { [key]: [{ band: 1, yPlates: [0, 36], thicknessMismatch: -0.28 }] },
     }, want);
     assert.equal(r.evaluated, true, `${key} 路径应可评测`);
-    assert.equal(r.metrics.maxAbsThicknessMismatch, 0.22, `${key} 的层厚必须被扫到`);
-    assert.equal(r.passA, false, `${key}: 0.22 > 0.20 应否 A 档`);
-    assert.equal(r.passB, true, `${key}: 0.22 < 0.30 仍可 B 档`);
+    assert.equal(r.metrics.meanAbsThicknessMismatch, 0.28, `${key} 的层厚均值必须被扫到`);
+    assert.equal(r.metrics.maxAbsThicknessMismatch, 0.28, `${key} 的层厚峰值必须被扫到`);
+    assert.equal(r.passA, false, `${key}: 0.28 >= 0.25 应否 A 档`);
+    assert.equal(r.passB, true, `${key}: 0.28 < 0.35 仍可 B 档`);
   }
   // 层带对象用 key 索引（bands5 有时是 {'0':…} 形态）
   const asObject = evaluateFidelity({
