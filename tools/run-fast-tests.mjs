@@ -51,7 +51,9 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
  *      所以筛选必须按**整文件实测耗时**做，不能按"看起来只是单测"猜）。
  *
  * ── 实测耗时（2026-12-11，Windows / Node 22.22.2，单文件串行）────────────────
- * 收入的文件：0.25–21 s（多数 < 2 s）。**刻意不收**的：
+ * 收入的文件：0.25–21 s（多数 < 2 s）；全清单（20 文件 / 222 用例）整跑 **68.5 s**。
+ * Phase 16 包 B 新增的 `test/phase16-cli-gates-and-model-tier.test.mjs` 占比最大（单文件 12.1 s，
+ * 内含两次真实 CPU 渲染 `diff`，已并行）；它守住「CLI 会不会说假话」，不能挪去 `npm test`。**刻意不收**的：
  *   · `test/phase13-low-elevation-visual-hull.test.mjs` **218 s**——8 格端到端
  *     `diagnosePhotoOnly` × `plain`/`BOM` 重建，快速入口等不起（它仍在 `npm test` 里）；
  *   · `test/phase15-low-contrast-mask-and-fast-test.test.mjs` **186 s**——本包的增强验证
@@ -80,6 +82,10 @@ export const FAST_TESTS = Object.freeze([
   { file: 'test/mask-dark-part-recall.test.mjs', why: '深色件召回不退化' },
   { file: 'test/mask-scoring-reproducibility.test.mjs', why: '掩膜实现确定性与评分可复现' },
   { file: 'test/phase15-fast-entry-contract.test.mjs', why: '本入口自身的契约：清单存在、package.json 接线、Windows 不弹黑窗、参数语义' },
+  // Phase 16 包 B：本文件里两次真实 CLI `diff`（CPU 渲染，约 5.5 s/次）已改并行，
+  // 整文件实测 12.1 s（Windows / Node 22）。它是「CLI 是否在说假话」这个类别唯一的守卫：
+  // 降级视角假绿、eval-gt --ceilings 空合同、booklet 虚报页数，三者都不会被别的用例捕获。
+  { file: 'test/phase16-cli-gates-and-model-tier.test.mjs', why: 'Phase 16 包 B：diff 降级假绿审计 + eval-gt --ceilings 门禁 + booklet 真实页数 + 模型能力分级四维门槛' },
 
   // ── Part-F1 门禁与冻结上界 ──────────────────────────────────────────────
   { file: 'test/part-f1-ceiling.test.mjs', why: 'Part-F1 冻结上界（reachColor / partColorMax 只升不降）' },

@@ -87,6 +87,8 @@ const BOOL_FLAGS = new Set([
   'mask-preflight', 'include-mechanisms', 'include-modules', 'white-rescue',
   'low-contrast-mask',
   'white-balance', 'no-white-balance',
+  // Phase 16 包 B：`diff` 的关键视角降级豁免拦截（默认关闭，保持既有调用方与历史测试 100% 向后兼容）
+  'strict-degraded',
 ]);
 const OPTIONAL_VALUE_FLAGS = new Set(['fixtures']);
 const VALUE_FLAGS = new Set([
@@ -99,7 +101,7 @@ const VALUE_FLAGS = new Set([
   'for', 'view-rect', 'ortho-half', 'state-hash', 'main-root', 'focus-parts',
   'target', 'dist', 'child', 'task', 'request', 'inventory', 'receipts',
   'id', 'color', 'at', 'delta', 'on', 'snot', 'module', 'note', 'evidence',
-  'rect', 'wb-rect', 'top-k', 'remote-endpoint', 'gt', 'equiv',
+  'rect', 'wb-rect', 'top-k', 'remote-endpoint', 'gt', 'equiv', 'ceilings',
   'write-photos', 'projection', 'fov', 'dims-base', 'archetype', 'color-availability',
   'theme', 'bag', 'format', 'fps', 'unit-scale', 'target-studs-x',
   'observations', 'round', 'max-questions', 'answers',
@@ -236,11 +238,16 @@ const HELP = `brickkit <命令> [参数]
                                                          官方 .dat 真实几何，stderr/stdout 报 noDat 与回退件；缺 .dat 的件显式回退参数化并计数）；
                                                          --geom param 退回参数化近似几何（旧行为，仅供对照实验）
   diff <model.brick.json> --photos photos.json --dir 照片目录 [--photo <id>] [--out-dir out/diff] [--w 640] [--mode joint|sweep|fixed] [--roll 0|90|180|270] [--no-browser]
-                                                         数值对账（默认 joint 联合标定：每张照片 320px 粗扫 标注az±30°步15 × 4 向滚转取最优，再取全组分数加权圆周中位数得全局 yaw 偏移 Δ，正式打分统一 az=标注az+Δ、冻结各照片滚转——单张择优虚高被压制；sweep=旧逐照片 ±20° 方位角+滚转择优；fixed=仅清单姿态+4 向滚转，批量变体筛选用）。joint/fixed 总分 = 0.45 归一IoU + 0.10 长宽比 + 0.05 颜色直方图 + 0.22 色块结构（16×16 网格众数粗色类一致率，可见内部结构差异）+ 0.18 未归一IoU（比例惩罚）——与 src/core/diff.js 的 JOINT_W 逐字段一致，零件位置/几何合计 0.95、颜色仅 0.05；sweep 沿用旧 0.5/0.2/0.3 公式。机关 open 状态照片跳过。写 outDir/<id>.png 三联图与 report.json（structureSim/roll/poseAz/bestAz/scale 逐张诊断）。**双门槛**：overall.score ≥ 0.6 且 structuralGate.passed === true 才退出 0；未达总分、或任一非降级视角触发结构否决（score<0.48 / silhouetteIoU<0.54 / peripheralIoU<0.42 / chiralMismatch / structureSim<0.22 且 colorSim<0.25）退出 1（供智能体迭代）；照片文件缺失的条目跳过并列出。**--roll 0|90|180|270**：锁死滚转角、跳过四向择优（定角实验用；报告写入 row.maskHandoff：请求/实际角度、交接掩膜 sha1、首尾锚点，实际角≠请求角直接抛错）；**--handoff-anchors "nose:p079+p081;tail:p080+p082"**：把零件组可见像素质心写进 maskHandoff.anchors
+                                                         数值对账（默认 joint 联合标定：每张照片 320px 粗扫 标注az±30°步15 × 4 向滚转取最优，再取全组分数加权圆周中位数得全局 yaw 偏移 Δ，正式打分统一 az=标注az+Δ、冻结各照片滚转——单张择优虚高被压制；sweep=旧逐照片 ±20° 方位角+滚转择优；fixed=仅清单姿态+4 向滚转，批量变体筛选用）。joint/fixed 总分 = 0.45 归一IoU + 0.10 长宽比 + 0.05 颜色直方图 + 0.22 色块结构（16×16 网格众数粗色类一致率，可见内部结构差异）+ 0.18 未归一IoU（比例惩罚）——与 src/core/diff.js 的 JOINT_W 逐字段一致，零件位置/几何合计 0.95、颜色仅 0.05；sweep 沿用旧 0.5/0.2/0.3 公式。机关 open 状态照片跳过。写 outDir/<id>.png 三联图与 report.json（structureSim/roll/poseAz/bestAz/scale 逐张诊断）。**双门槛**：overall.score ≥ 0.6 且 structuralGate.passed === true 才退出 0；未达总分、或任一非降级视角触发结构否决（score<0.48 / silhouetteIoU<0.54 / peripheralIoU<0.42 / chiralMismatch / structureSim<0.22 且 colorSim<0.25）退出 1（供智能体迭代）；照片文件缺失的条目跳过并列出。**--roll 0|90|180|270**：锁死滚转角、跳过四向择优（定角实验用；报告写入 row.maskHandoff：请求/实际角度、交接掩膜 sha1、首尾锚点，实际角≠请求角直接抛错）；**--handoff-anchors "nose:p079+p081;tail:p080+p082"**：把零件组可见像素质心写进 maskHandoff.anchors；回包恒带 **degradedAudit** { totalDegraded, degradedViews, degradedCriticalViews, hasCriticalDegraded, warning }——structuralGate 只审非降级视角，关键视角（kind=top/bottom、|el|≥70、或 exterior 且 az≈0/90/180/270）一旦因掩膜降级被豁免，其分数不代表真实轮廓，warning 会点名要求复核；**--strict-degraded**：把 hasCriticalDegraded=true 升级为失败（exit 1，failedBy='degraded-critical-view'），默认关闭以保持既有退出码语义
   calibrate <model.brick.json> --photos photos.json --photo <照片id> --dir 照片目录 [--no-browser]
                                                          机位标定：先用纯 CPU 扫描 480 组 (24 az × 5 el × 4 roll) 粗筛，再选 Top-K 进入 320px 精细扫描（--no-browser 或无浏览器环境自动走 cpu-approx），输出 best 与 top5，并附与清单标注方位角的偏差
   check-observations <obs.json> --model <model.brick.json>
                                                          观察清单→BOM 数值对账：inventory 数量区间（obs-count）、整类缺失（obs-missing）、模型多出 (零件×颜色)（model-extra）、evidence 引用（obs-evidence）与 format 校验；退出码 0=ok / 1=有 error
+  eval-gt <pred.brick.json> --gt <truth.brick.json> [--equiv e.json] [--photos p.json] [--ceilings f.json [--model 键]] [-o out.json]
+                                                         逐件真值评测（Part+Color / Part-only F1、全局刚体防作弊位姿、连接图 F1、证据覆盖率）。
+                                                         给了 --ceilings 就按 bench/fixtures/part-f1-ceilings.v1.json 的上界复算 Part 级门禁
+                                                         （required = max(下限, 比例×可达上界)）；上界条目按 --gt 真值路径匹配、--model 兜底，
+                                                         匹配不到或缺上界一律 ceiling-missing 判失败，门禁不通过 exit 1。不传 --ceilings 时回包与旧版逐字段一致
   photo-init <照片目录> [-o photos.json] [--no-subject] [--reference ref.photos.json]
                                                          扫描照片目录，读取 SHA-256 与分辨率，通过智能主体框（proposeSubject）与文件名关键词推断机位，生成 photos.json
   convert-diagnose <model.brick.json> --photos <photos.json> --dir <照片目录> [-o out/diagnose.json] [--bands 5]
@@ -262,7 +269,7 @@ const HELP = `brickkit <命令> [参数]
                                                          生成的脚本须位于仓库内执行（按 import.meta.url 反查仓库根并 import src/core/builder.js；
                                                          仓库外可用 BRICKKIT_ROOT 覆盖）。scaffold -h 只打印本条用法
                                                          先 scaffold 再微调零件号，弱模型无需从零推算三维坐标
-  booklet <model.brick.json> -o out.pdf                  生成拼装图纸 PDF（A4 横版，含子组件、可开合、零件清单）
+  booklet <model.brick.json> -o out.pdf                  生成拼装图纸 PDF（A4 横版，含子组件、可开合、零件清单）。回包 pages = 真实 PDF 页数（pdfjs 实测），domPages = DOM .page 计数；两者不等时附 pageCountNote 说明（page.pdf 按 @page 分页，超高 .page 会被切页）
   auto-step <model.brick.json> [-o out.brick.json] [--force] [--max-per-step 8] [--pretty]
                                                          自动分步：按「支撑拓扑 → 同类同层对称聚类（每步 ≤8 件）→ 子组件独立成步」
                                                          重排 parts[].step 并生成 steps[]（只改 step 与 steps[]，坐标/颜色/模块/证据不动）。
@@ -916,8 +923,27 @@ async function main() {
       const skipped = [...(report.skipped || []), ...report.photos.filter((r) => r.error).map((r) => ({ id: r.id, file: r.file, reason: r.error }))];
       const gatePassed = report.structuralGate ? report.structuralGate.passed : true;
       const pass = report.overall.score >= 0.6 && gatePassed;   // 0.6 总分门槛 + 单视角拓扑/结构门禁：任一视角致命失配即退出 1
-      out({ ok: pass, threshold: 0.6, mode, geom, ...(report.render ? { render: report.render } : {}), ...(mode === 'joint' ? { yawDelta: report.yawDelta } : {}), outDir, reportFile: path.join(outDir, 'report.json'), overall: report.overall, structuralGate: report.structuralGate, skipped, photos: report.photos });
-      process.exit(pass ? 0 : 1);
+      // ── 降级视角证据审计（Phase 16 包 B）───────────────────────────────────
+      // `structuralGate` 只审 `!degraded` 的视角（这是对的：椭圆保底掩膜的 IoU 不能当真轮廓定罪）。
+      // 副作用是「关键视角一旦降级就从门禁里整段消失」，于是 diff 可以在关键视角根本没量到时退出 0。
+      // 这里把这份豁免**显式记账**：默认只旁挂 `degradedAudit`（退出码语义逐字不变，
+      // 既有调用方与历史测试零影响），`--strict-degraded` 才把它升级成失败。
+      const degradedAudit = buildDegradedAudit(report.photos);
+      const strictDegraded = Boolean(flag('strict-degraded', false));
+      const blockedByDegraded = strictDegraded && degradedAudit.hasCriticalDegraded;
+      const finalPass = pass && !blockedByDegraded;
+      out({
+        ok: finalPass, threshold: 0.6, mode, geom,
+        ...(report.render ? { render: report.render } : {}),
+        ...(mode === 'joint' ? { yawDelta: report.yawDelta } : {}),
+        outDir, reportFile: path.join(outDir, 'report.json'),
+        overall: report.overall, structuralGate: report.structuralGate,
+        degradedAudit,
+        ...(strictDegraded ? { strictDegraded: true } : {}),
+        ...(blockedByDegraded ? { failedBy: 'degraded-critical-view' } : {}),
+        skipped, photos: report.photos,
+      });
+      process.exit(finalPass ? 0 : 1);
     }
     case 'calibrate': {
       const f = args[0] || fail('缺少模型文件');
@@ -953,7 +979,23 @@ async function main() {
       if (geom !== 'ldraw' && geom !== 'param') fail(`--geom 只能是 ldraw / param，收到 ${geom}`);
       const model = readJSON(f);
       const baked = geom === 'ldraw' ? bakeFor(model) : null;
-      const pages = await booklet(model, o, baked); out({ ok: true, file: o, pages, geom }); break;
+      // `booklet()` 返回 DOM `#pages .page` 计数（排版单元），而 `page.pdf()` 按 CSS `@page` 分页，
+      // 一个 `.page` 内容超高时会被切成两页 —— 两者本就不等价（实测灯笼 DOM 17 / PDF 19）。
+      // 因此 `pages` 一律以**真实 PDF 页数**为准，DOM 计数降级为 `domPages` 诊断字段；
+      // 读不到真实页数时（pdfjs 缺失/解析失败）才回退 DOM 计数，并用 `pageCountNote` 明确说明这不是实测值。
+      const domPages = await booklet(model, o, baked);
+      const pdfPages = await countPdfPages(o);
+      const pages = pdfPages ?? domPages;
+      out({
+        ok: true, file: o, pages, domPages, geom,
+        pageCountSource: pdfPages === null ? 'dom-fallback' : 'pdf',
+        ...(pages !== domPages
+          ? { pageCountNote: `${pdfPages === null
+            ? `DOM 计 ${domPages} 个 .page，但读不到 PDF 真实页数（pdfjs-dist 缺失或解析失败），pages 回退为 DOM 计数，不得当作实测值`
+            : `DOM 有 ${domPages} 个 .page，真实 PDF 为 ${pages} 页：page.pdf() 按 CSS @page 分页，超高 .page 会被切成多页（pages 取实测 PDF 页数）`}` }
+          : {}),
+      });
+      break;
     }
     case 'photo-init': {
       const dir = flag('dir') || args[0] || fail('缺少照片目录：photo-init <照片目录>');
@@ -2026,21 +2068,53 @@ async function main() {
     }
 
     case 'eval-gt': {
-      const f = args[0] || fail('缺少待测模型文件：eval-gt <pred.brick.json> --gt <truth.brick.json> [--equiv <equiv.json>] [--photos <photos.json>]');
+      const f = args[0] || fail('缺少待测模型文件：eval-gt <pred.brick.json> --gt <truth.brick.json> [--equiv <equiv.json>] [--photos <photos.json>] [--ceilings <fixture.json> [--model <键>]]');
       const gtFile = flag('gt') || fail('缺少 --gt <truth.brick.json>');
       const equivFile = flag('equiv');
       const photosFile = flag('photos');
+      const ceilingsFile = flag('ceilings');
+      const modelKey = flag('model');
       const o = flag('o');
+      if (ceilingsFile === true) fail('--ceilings 缺路径参数：--ceilings bench/fixtures/part-f1-ceilings.v1.json');
+      if (ceilingsFile !== undefined && ceilingsFile !== false && !fs.existsSync(String(ceilingsFile))) {
+        fail(`找不到 --ceilings 夹具文件：${ceilingsFile}`);
+      }
+      if (modelKey === true) fail('--model 缺取值：--model <夹具里的模型键>');
       const predModel = readJSON(f);
       const gtModel = readJSON(String(gtFile));
       const equiv = equivFile ? readJSON(String(equivFile)) : null;
       const photoSet = photosFile ? readJSON(String(photosFile)) : null;
       const res = evaluateAgainstGroundTruth(predModel, gtModel, cat, { equiv, photoSet });
+      // `--ceilings` 是可选旁挂结论：不给时回包与旧输出逐字段一致（既有 CLI 调用方不受影响）。
+      // 给了就与 `tools/eval-gt.mjs` 的 `--ceilings` 契约 **逐字对齐**（同一份 `tools/part-f1-gate.mjs`、
+      // 同样的 fail-closed 语义）：
+      //   · 上界条目按真值路径优先、`--model <键>` 兜底；匹配不到是 `ceiling-missing`，**不是**「跳过」；
+      //   · 缺任何一条上界（partOnlyMax / partColorMax / connMax）同样 fail-closed；
+      //   · 门禁不通过即 exit 1，严禁把「没有上界」或「低于门槛」写成通过。
+      if (ceilingsFile !== undefined && ceilingsFile !== false) {
+        // 动态 import：不给 `--ceilings` 时连模块解析都不做（保持旧路径零新增开销）。
+        const { pickCeilingEntry, evaluatePartF1Gate } = await import('../tools/part-f1-gate.mjs');
+        const fixture = readJSON(String(ceilingsFile));
+        const entry = pickCeilingEntry(fixture, {
+          ...(modelKey !== undefined && modelKey !== false ? { model: String(modelKey) } : {}),
+          truthPath: String(gtFile),
+        });
+        // 与 tools/eval-gt.mjs 同口径：真值路径写进回包，下游（eval-dataset --part-f1 /
+        // bench-model-tiers）才能按路径反查上界条目，而不是靠猜模型名。
+        res.truthPath = String(gtFile).split(path.sep).join('/');
+        res.partF1Gate = evaluatePartF1Gate({ gtReport: res, ceilings: entry });
+        res.ceilingsSource = {
+          path: String(ceilingsFile).split(path.sep).join('/'),
+          matched: Boolean(entry),
+          tier: entry?.tier ?? null,
+        };
+      }
       if (o) {
         fs.mkdirSync(path.dirname(path.resolve(String(o))), { recursive: true });
         fs.writeFileSync(String(o), JSON.stringify(res, null, 2) + '\n');
       }
       out(res);
+      if (res.partF1Gate && res.partF1Gate.ok !== true) process.exit(1);
       break;
     }
 
@@ -2375,6 +2449,93 @@ async function launch(model, baked) {
   fs.writeFileSync(tmp, embed(model, baked, baked ? 'ldraw' : 'param'));
   return { browser, url: pathToFileURL(tmp).href, tmpDir };
 }
+/**
+ * 关键视角判据（`diff` 的降级豁免审计专用，Phase 16 包 B）。
+ *
+ * 为什么需要它：`structuralGate`（`src/core/diff/attribution.js`）**只审 `!degraded` 的视角**，
+ * 这是刻意的——椭圆保底掩膜产出的 IoU 不代表真实轮廓匹配，拿它做结构否决等于用假证据定罪。
+ * 但反过来也留了一个口子：一张**顶视/底视/正交侧视**的照片一旦被判降级，它就从门禁里整段消失，
+ * 于是 `diff` 可以在「关键视角根本没量到」的情况下输出 `ok: true` + exit 0。
+ * 实测真身：黄灰小飞船默认 `diff` 的 `top_88` 得分仅 `0.273` 却因 `degraded: true` 被豁免，
+ * CLI 报 `ok: true`——能力一般的模型会据此以为已经过关。
+ *
+ * 关键视角 = 顶/底端面（`kind: 'top'|'bottom'` 或 `|elevation| >= 70`）
+ *        ∪ 正交四向（`kind === 'exterior'` 且方位角在 0/90/180/270 的 ±10° 内）。
+ * 这两类恰恰是「零件位置偏置、端面结构错乱、风车状不对称」最先暴露的地方，
+ * 也是面积平均分最容易掩盖的地方。侧向斜视（如 az=45°）不在关键集内——它本就可以由别的视角覆盖。
+ *
+ * @param {{id?:string, kind?:string, elevation?:number, azimuth?:number}|null} row `report.photos[]` 的一条
+ * @returns {boolean}
+ */
+export function isCriticalDegradedView(row) {
+  if (!row || typeof row !== 'object') return false;
+  const kind = String(row.kind ?? '');
+  if (kind === 'top' || kind === 'bottom') return true;
+  const el = Number(row.elevation);
+  if (Number.isFinite(el) && Math.abs(el) >= 70) return true;
+  if (kind !== 'exterior') return false;
+  const az = Number(row.azimuth);
+  if (!Number.isFinite(az)) return false;
+  const off = Math.abs(((az % 360) + 360) % 360);
+  const nearestQuarter = Math.round(off / 90) * 90;
+  return Math.abs(off - nearestQuarter) <= 10;
+}
+
+/**
+ * `degradedAudit`：把所有「因掩膜降级而被 `structuralGate` 豁免的视角」显式记账。
+ *
+ * 这不是第二套门禁（门禁仍只有 `structuralGate` 一套），而是**证据完整性**的旁挂体检：
+ * `totalDegraded = 0` 才说明每一个打上分的视角都真的量到了轮廓。
+ * `hasCriticalDegraded` 为真时，`--strict-degraded` 会把它升级成失败（exit 1，`failedBy: 'degraded-critical-view'`）；
+ * 不传该开关时保持既有退出码语义，但 `warning` 字段必须说清「存在关键视角降级豁免，建议复核」。
+ *
+ * @param {Array<object>} photos `report.photos[]`
+ * @returns {{totalDegraded:number, degradedViews:string[], degradedCriticalViews:string[],
+ *            hasCriticalDegraded:boolean, warning:string|null}}
+ */
+export function buildDegradedAudit(photos) {
+  const rows = Array.isArray(photos) ? photos : [];
+  const degraded = rows.filter((r) => r && r.degraded === true);
+  const degradedViews = degraded.map((r) => String(r.id ?? r.file ?? '(未命名)'));
+  const degradedCriticalViews = degraded.filter(isCriticalDegradedView).map((r) => String(r.id ?? r.file ?? '(未命名)'));
+  const totalDegraded = degradedViews.length;
+  const hasCriticalDegraded = degradedCriticalViews.length > 0;
+  const warning = hasCriticalDegraded
+    ? `存在关键视角降级豁免：${degradedCriticalViews.join(', ')} 因掩膜降级（椭圆保底）被 structuralGate 豁免，`
+      + '其分数不代表真实轮廓匹配。建议用 --white-rescue / --low-contrast-mask 或修正 photos.json 的 subject 主体框复核，'
+      + '并在结论里注明「这些视角未作数」；确需把它当门禁时加 --strict-degraded。'
+    : null;
+  return { totalDegraded, degradedViews, degradedCriticalViews, hasCriticalDegraded, warning };
+}
+
+/**
+ * 读取真实 PDF 的页数（`booklet` 的 `pages` 必须是这个数，不是 DOM `.page` 计数）。
+ *
+ * 为什么不能用 DOM 计数：`#pages .page` 是**排版单元**，而 `page.pdf()` 按 CSS `@page`
+ * 分页——一个 `.page` 若内容超过一页高，Chromium 会把它切成两页。实测真身：
+ * 灯笼 DOM 17 个 `.page`，实际 PDF 19 页；本轮 `booklet --geom param` 小模型 DOM 4 个 `.page`、PDF 6 页。
+ * 回包写 17 而文件是 19，下游（尤其是「页数对不对」这种验收判据）就会拿虚报的数字当证据。
+ *
+ * 依赖 `pdfjs-dist` 的 **legacy** 构建：v6 主构建用了 `Promise.try`（需 Node 24+），
+ * 本仓库 Node 22 实测只能走 `legacy/build/pdf.mjs`（`tools/manual-pages.mjs` 已钉住同一结论）。
+ *
+ * @param {string} pdfPath 已落盘的 PDF
+ * @returns {Promise<number|null>} 解析失败返回 null（调用方据此保底并给出 `pageCountNote`，绝不编造页数）
+ */
+export async function countPdfPages(pdfPath) {
+  const entry = path.join(ROOT, 'node_modules/pdfjs-dist/legacy/build/pdf.mjs');
+  if (!fs.existsSync(entry)) return null;
+  try {
+    const pdfjs = await import(pathToFileURL(entry).href);
+    const doc = await pdfjs.getDocument({ data: new Uint8Array(fs.readFileSync(pdfPath)), disableFontFace: true }).promise;
+    const n = Number(doc.numPages);
+    if (doc.destroy) await doc.destroy().catch(() => {});
+    return Number.isInteger(n) && n > 0 ? n : null;
+  } catch {
+    return null;
+  }
+}
+
 async function booklet(model, outFile, baked) {
   fs.mkdirSync(path.dirname(path.resolve(outFile)), { recursive: true });
   const { browser, url, tmpDir } = await launch(model, baked);
@@ -2497,4 +2658,9 @@ async function render(model, q, outFile, baked, openStuds = null) {
     if (tmpDir) fs.rmSync(tmpDir, { recursive: true, force: true });
   }
 }
-main().catch((e) => fail(e.message));
+// 只在**作为入口执行**时跑主流程：被单测 import 时只暴露纯函数
+// （`buildDegradedAudit` / `isCriticalDegradedView` / `countPdfPages`），
+// 否则 import 这个文件会立刻按测试进程的 argv 解析子命令并 exit，纯函数就完全无法单测。
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  main().catch((e) => fail(e.message));
+}
