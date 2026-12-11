@@ -334,6 +334,38 @@ export function analyzeSeamContinuity(model, catalog, opts = {}) {
   };
 }
 
+const THICK_BRICKS = [
+  ['3001', 'whole-brick', '用 2×4 三片高砖补齐较宽实心层'],
+  ['3004', 'whole-brick', '用 1×2 三片高砖补齐窄边'],
+  ['3010', 'whole-brick', '用 1×4 三片高长砖跨过同层拼缝'],
+  ['3622', 'whole-brick', '用 1×3 三片高砖补齐窄长层段'],
+];
+const WEDGE_PLATES = [
+  ['41769', 'right-wedge-plate', '用右楔形一片高薄板收出斜边'],
+  ['41770', 'left-wedge-plate', '用左楔形一片高薄板匹配对侧斜边'],
+];
+const THIN_CONTOURS = [
+  ...WEDGE_PLATES,
+  ['3039', 'slope', '用 2×2 斜坡砖降低端面填充量，保留局部三片高度'],
+  ['85984', 'low-slope', '用 1×2 两片高斜坡衔接更低的端面'],
+  ['3023', 'thin-plate', '用 1×2 一片高薄板保留窄悬挑'],
+  ['3020', 'thin-plate', '用 2×4 一片高薄板保留较宽平直悬挑'],
+];
+const SEAM_BRIDGES = [
+  ['3710', 'seam-bridge', '用 1×4 长板跨缝，扣住缝两侧凸点'],
+  ['3020', 'seam-bridge', '用 2×4 板跨接较宽界面并压住下层拼缝'],
+  ['3010', 'running-bond', '三片高层用 1×4 长砖跨缝，与相邻层错开'],
+];
+const MIRRORED_ARMS = [
+  ['3004', 'mirrored-arm', '短直臂用 1×2 砖，按对称轴重新放置两侧零件'],
+  ['3622', 'mirrored-arm', '窄长臂用 1×3 砖，缩短时从同一外端内收'],
+  ...WEDGE_PLATES,
+];
+
+function partSuggestions(candidates) {
+  return candidates.map(([partNo, role, reason]) => ({ partNo, role, reason }));
+}
+
 /**
  * 根据剖面与空闲凸点生成结构化改模处方
  */
@@ -369,6 +401,7 @@ export function generatePrescriptions(layerProfile, freeStuds, modelSpan, symmet
       freeStudsCount: freeStuds.length,
       freeStuds: freeStuds.slice(0, 6),
       seamBreach: true,
+      partSuggestions: partSuggestions(SEAM_BRIDGES),
       seamDiagnosis: {
         detachedPairs: det.length,
         throughSeams: seams.length,
@@ -388,6 +421,7 @@ export function generatePrescriptions(layerProfile, freeStuds, modelSpan, symmet
       availableParents: [],
       freeStudsCount: freeStuds.length,
       freeStuds: freeStuds.slice(0, 6),
+      partSuggestions: partSuggestions(MIRRORED_ARMS),
     });
   } else if (symmetryDiagnosis?.diagonalMismatchParts?.length > 0) {
     prescriptions.push({
@@ -401,12 +435,14 @@ export function generatePrescriptions(layerProfile, freeStuds, modelSpan, symmet
       availableParents: [],
       freeStudsCount: freeStuds.length,
       freeStuds: freeStuds.slice(0, 6),
+      partSuggestions: partSuggestions(MIRRORED_ARMS),
     });
   }
 
   for (const b of layerProfile) {
     const hasWidthIssue = Math.abs(b.deltaStuds) >= 0.5;
-    const hasThicknessIssue = Math.abs(b.thicknessMismatch ?? 0) >= 0.18;
+    const thicknessMismatch = b.thicknessMismatch ?? 0;
+    const hasThicknessIssue = Math.abs(thicknessMismatch) >= 0.18;
     const hasColorIssue = Array.isArray(b.missingColors) && b.missingColors.length > 0;
 
     if (!hasWidthIssue && !hasThicknessIssue && !hasColorIssue) continue;
@@ -458,10 +494,10 @@ export function generatePrescriptions(layerProfile, freeStuds, modelSpan, symmet
     }
 
     if (hasThicknessIssue) {
-      if ((b.thicknessMismatch ?? 0) > 0) {
+      if (thicknessMismatch > 0) {
         issue += `；【以板代砖告警】实拍层内均宽比 (${b.photoMeanRelWidth}) 远大于模型 (${b.modelMeanRelWidth})，说明实拍该层为多层厚砖（Brick 3片高）或叠板结构，而模型仅用了单层薄板（Plate 1片高）撑外沿，必须将薄底板改为厚砖结构`;
       } else {
-        issue += `；【层厚过满告警】模型层内均宽比 (${b.modelMeanRelWidth}) 显著大于实拍 (${b.photoMeanRelWidth})，说明实拍该层为局部悬挑/镂空薄板而非整块实心厚砖`;
+        issue += `；【层厚过满告警】模型层内均宽比 (${b.modelMeanRelWidth}) 显著大于实拍 (${b.photoMeanRelWidth})，说明实拍该层可能为局部悬挑薄板、镂空结构或逐段降低的斜坡，应按轮廓选择形态`;
       }
     }
 
@@ -475,7 +511,10 @@ export function generatePrescriptions(layerProfile, freeStuds, modelSpan, symmet
       band: b.band,
       issue,
       targetDeltaStuds: b.deltaStuds,
-      thicknessMismatch: b.thicknessMismatch ?? 0,
+      thicknessMismatch,
+      partSuggestions: hasThicknessIssue
+        ? partSuggestions(thicknessMismatch > 0 ? THICK_BRICKS : THIN_CONTOURS)
+        : [],
       missingColors: b.missingColors || [],
       availableParents,
       freeStudsCount: bandStuds.length,
