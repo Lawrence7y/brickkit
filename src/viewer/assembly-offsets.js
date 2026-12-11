@@ -1,4 +1,4 @@
-import {partConnectors,partBoxes} from '../core/core.js';
+import {partConnectors,partBoxes,partsConnected} from '../core/core.js';
 const vectors={'+x':[1,0,0],'-x':[-1,0,0],'+y':[0,1,0],'-y':[0,-1,0],'+z':[0,0,1],'-z':[0,0,-1]};
 const add=(a,b)=>a.map((v,i)=>v+b[i]);
 const sub=(a,b)=>a.map((v,i)=>v-b[i]);
@@ -76,25 +76,80 @@ export function multidirExplodeOffsets(model,cat,objs,gap,modelCenter){
  if(!parts.length)return new Map();
  const byId=new Map(parts.map(p=>[p.id,p]));
  const wBox=new Map(parts.map(p=>[p.id,worldBox(p,cat?.parts?.[p.part])]));
- const compRoot=new Map();
- const findRoot=(id,seen=new Set())=>{
-  if(compRoot.has(id))return compRoot.get(id);
-  if(seen.has(id))return id;seen.add(id);
-  const p=byId.get(id),pid=p?.snap?.on||p?.mount;
-  const r=(pid&&byId.has(pid))?findRoot(pid,seen):id;
-  compRoot.set(id,r);return r;
+ const layerRankById=new Map(objs.map(o=>[o.p.id,o.layerRank??0]));
+
+ // Build physical connected components (snap/mount links + real connector/contact adjacency)
+ // so parts placed via explicit `at` coordinates (without `snap.on`) stay in the main body
+ // instead of being misclassified as detached ground props.
+ const ufParent=new Map(parts.map(p=>[p.id,p.id]));
+ const ufFind=id=>{
+  let r=id;
+  while(ufParent.get(r)!==r)r=ufParent.get(r);
+  let cur=id;
+  while(cur!==r){const nxt=ufParent.get(cur);ufParent.set(cur,r);cur=nxt;}
+  return r;
  };
- for(const p of parts)findRoot(p.id);
+ const ufUnion=(a,b)=>{
+  const ra=ufFind(a),rb=ufFind(b);
+  if(ra!==rb)ufParent.set(ra,rb);
+ };
+ for(const p of parts){
+  const pid=p?.snap?.on||p?.mount;
+  if(pid&&byId.has(pid))ufUnion(p.id,pid);
+ }
+ const contactTol=0.14;
+ for(let i=0;i<parts.length;i++){
+  const a=parts[i],bA=wBox.get(a.id),defA=cat?.parts?.[a.part];
+  for(let j=i+1;j<parts.length;j++){
+   const b=parts[j];
+   if(ufFind(a.id)===ufFind(b.id))continue;
+   const bB=wBox.get(b.id);
+   if(bA.x1+contactTol<bB.x0||bB.x1+contactTol<bA.x0)continue;
+   if(bA.y1+contactTol<bB.y0||bB.y1+contactTol<bA.y0)continue;
+   if(bA.z1+contactTol<bB.z0||bB.z1+contactTol<bA.z0)continue;
+   const defB=cat?.parts?.[b.part];
+   let linked=false;
+   if(defA&&defB){
+    try{linked=Boolean(partsConnected(a,defA,b,defB));}catch{linked=false;}
+   }
+   if(!linked){
+    const ox=Math.min(bA.x1,bB.x1)-Math.max(bA.x0,bB.x0);
+    const oy=Math.min(bA.y1,bB.y1)-Math.max(bA.y0,bB.y0);
+    const oz=Math.min(bA.z1,bB.z1)-Math.max(bA.z0,bB.z0);
+    const touching=(ox>=-contactTol&&oy>=-contactTol&&oz>=-contactTol)
+     &&((ox>0.05&&oz>0.05)||(ox>0.05&&oy>0.05)||(oy>0.05&&oz>0.05));
+    if(touching)linked=true;
+   }
+   if(linked)ufUnion(a.id,b.id);
+  }
+ }
+ const compRoot=new Map(parts.map(p=>[p.id,ufFind(p.id)]));
  const compCounts=new Map();
  for(const r of compRoot.values())compCounts.set(r,(compCounts.get(r)||0)+1);
- let mainRoot=parts[0]?.id||null,bestScore=-1;
+ let mainComp=compRoot.get(parts[0].id),bestCompScore=-1;
  for(const [r,cnt] of compCounts){
-  const def=cat?.parts?.[byId.get(r)?.part];
-  const area=(def?.size?.[0]||1)*(def?.size?.[1]||1);
-  const sc=cnt*100+area;
-  if(sc>bestScore){bestScore=sc;mainRoot=r;}
+  let areaSum=0;
+  for(const p of parts){
+   if(compRoot.get(p.id)!==r)continue;
+   const def=cat?.parts?.[p.part];
+   areaSum+=(def?.size?.[0]||1)*(def?.size?.[1]||1);
+  }
+  const sc=cnt*1000+areaSum;
+  if(sc>bestCompScore){bestCompScore=sc;mainComp=r;}
  }
- // Identify genuinely detached ground props (outside main vehicle XZ footprint + 1 stud margin)
+ // Pick mainRoot inside mainComp: prefer snap-tree root at lowest layerRank with largest footprint
+ const mainParts=parts.filter(p=>compRoot.get(p.id)===mainComp);
+ const minMainLayer=Math.min(...mainParts.map(p=>layerRankById.get(p.id)??0));
+ let mainRoot=mainParts[0]?.id||null,bestRootScore=-Infinity;
+ for(const p of mainParts){
+  const isTreeRoot=!(p.snap?.on&&byId.has(p.snap.on))&&!(p.mount&&byId.has(p.mount));
+  const def=cat?.parts?.[p.part];
+  const area=(def?.size?.[0]||1)*(def?.size?.[1]||1);
+  const rank=layerRankById.get(p.id)??minMainLayer;
+  const sc=(isTreeRoot?500:0)-(rank-minMainLayer)*200+area*10;
+  if(sc>bestRootScore){bestRootScore=sc;mainRoot=p.id;}
+ }
+ // Identify genuinely detached ground props (physically disconnected AND outside main XZ footprint + 1 stud margin)
  let mainMinX=Infinity,mainMaxX=-Infinity,mainMinZ=Infinity,mainMaxZ=-Infinity;
  const compBounds=new Map();
  for(const p of parts){
@@ -103,24 +158,22 @@ export function multidirExplodeOffsets(model,cat,objs,gap,modelCenter){
   if(b.x0<cb.x0)cb.x0=b.x0;if(b.x1>cb.x1)cb.x1=b.x1;
   if(b.z0<cb.z0)cb.z0=b.z0;if(b.z1>cb.z1)cb.z1=b.z1;
   compBounds.set(r,cb);
-  if(r===mainRoot){
+  if(r===mainComp){
    if(b.x0<mainMinX)mainMinX=b.x0;if(b.x1>mainMaxX)mainMaxX=b.x1;
    if(b.z0<mainMinZ)mainMinZ=b.z0;if(b.z1>mainMaxZ)mainMaxZ=b.z1;
   }
  }
  const detachedRoots=new Set();
  for(const [r,cb] of compBounds){
-  if(r===mainRoot)continue;
+  if(r===mainComp)continue;
   if(cb.x1<mainMinX-1.0||cb.x0>mainMaxX+1.0||cb.z1<mainMinZ-1.0||cb.z0>mainMaxZ+1.0){
    detachedRoots.add(r);
   }
  }
 
- const layerRankById=new Map(objs.map(o=>[o.p.id,o.layerRank??0]));
- const mainRank=layerRankById.get(mainRoot)??0;
- const mainB=mainRoot&&wBox.get(mainRoot);
- const bodyCx=mainB?mainB.cx:(modelCenter?.x||0);
- const bodyCz=mainB?mainB.cz:(modelCenter?.z||0);
+ const mainRank=minMainLayer;
+ const bodyCx=Number.isFinite(mainMinX)?(mainMinX+mainMaxX)/2:(modelCenter?.x||0);
+ const bodyCz=Number.isFinite(mainMinZ)?(mainMinZ+mainMaxZ)/2:(modelCenter?.z||0);
 
  // Classify coaxial wheel chains (e.g. axle -> rim -> tire)
  const isCoaxialChain=new Map();
@@ -192,7 +245,7 @@ export function multidirExplodeOffsets(model,cat,objs,gap,modelCenter){
   const maxY=Math.max(...g.ids.map(id=>byId.get(id).at?.[1]??0));
   let anchorSum=0,anchorCnt=0;
   for(const p of parts){
-   if((p.up||'+y')==='+y'&&!isCoaxialChain.get(p.id)&&!isUnder.get(p.id)&&compRoot.get(p.id)===mainRoot){
+   if((p.up||'+y')==='+y'&&!isCoaxialChain.get(p.id)&&!isUnder.get(p.id)&&compRoot.get(p.id)===mainComp){
     const py=p.at?.[1]??0;
     if(py>=minY-0.6&&py<=maxY+0.6){
      anchorSum+=Math.max(0,(layerRankById.get(p.id)??mainRank)-mainRank)*uprightStep;
@@ -225,20 +278,30 @@ export function multidirExplodeOffsets(model,cat,objs,gap,modelCenter){
  const solveUprightY=id=>{
   if(uprightYMemo.has(id))return uprightYMemo.get(id);
   if(uprightVisiting.has(id))return 0;
-  if(id===mainRoot){uprightYMemo.set(id,0);return 0;}
+  if(id===mainRoot&&(layerRankById.get(id)??mainRank)<=mainRank){uprightYMemo.set(id,0);return 0;}
   uprightVisiting.add(id);
   const p=byId.get(id);
-  let y=Math.max(0,((layerRankById.get(id)??mainRank)-mainRank)*uprightStep);
+  const myRank=layerRankById.get(id)??mainRank;
+  let y=Math.max(0,(myRank-mainRank)*uprightStep);
   const pid=p?.snap?.on||p?.mount,parent=pid?byId.get(pid):null;
   if(parent){
    const pu=parent.up||'+y';
+   const pRank=layerRankById.get(pid)??mainRank;
    if((pu==='+y'||pu==='-y')&&!isUnder.get(pid)&&!isCoaxialChain.get(pid)&&!snotOff.has(pid)&&!detachedRoots.has(compRoot.get(pid))){
-    y=Math.max(y,solveUprightY(pid)+stackStep);
+    // Keep same-elevation parts level across snap-linked and explicit-at parts;
+    // only bump above parent when parent sits at the same or higher layerRank.
+    const minAbove=pRank>=myRank?solveUprightY(pid)+stackStep:solveUprightY(pid)+uprightStep*0.65;
+    y=Math.max(y,minAbove);
    }
   }
   uprightVisiting.delete(id);uprightYMemo.set(id,y);return y;
  };
 
+ const hasCoaxialWheels=[...isCoaxialChain.values()].some(Boolean);
+ const xSpread=hasCoaxialWheels?0.28:0.34;
+ const zSpread=hasCoaxialWheels?0.82:0.34;
+ const xDead=hasCoaxialWheels?0.75:0.35;
+ const zDead=hasCoaxialWheels?0.25:0.35;
  const out=new Map(),visiting=new Set();
  const axisGap=Math.max(0.85,gap);
  const latGap=Math.max(0.68,gap*1.15);
@@ -268,7 +331,7 @@ export function multidirExplodeOffsets(model,cat,objs,gap,modelCenter){
    else if(Math.abs(rdx)>2.0)px=Math.sign(rdx)*push;
    const rRank=layerRankById.get(r)??0,pRank=layerRankById.get(id)??rRank;
    res=id===r?[px,0,pz]:[px,Math.max(gap*1.85,(pRank-rRank)*gap*1.85),pz];
-  }else if(id===mainRoot){
+  }else if(id===mainRoot&&(layerRankById.get(id)??mainRank)<=mainRank){
    res=[0,0,0];
   }else if(isUnder.get(id)){
    const b=wBox.get(id);
@@ -278,8 +341,8 @@ export function multidirExplodeOffsets(model,cat,objs,gap,modelCenter){
    res=[0,solveUprightY(id),0];
   }else{
    const y=solveUprightY(id),b=wBox.get(id);
-   const dx=Math.abs(b.cx-bodyCx)>0.75?(b.cx-bodyCx)*0.28*latGap:0;
-   const dz=Math.abs(b.cz-bodyCz)>0.25?(b.cz-bodyCz)*0.82*latGap:0;
+   const dx=Math.abs(b.cx-bodyCx)>xDead?(b.cx-bodyCx)*xSpread*latGap:0;
+   const dz=Math.abs(b.cz-bodyCz)>zDead?(b.cz-bodyCz)*zSpread*latGap:0;
    res=[dx,y,dz];
   }
   visiting.delete(id);out.set(id,res);return res;
@@ -298,7 +361,7 @@ export function multidirExplodeOffsets(model,cat,objs,gap,modelCenter){
  }
  const pinned=new Set([mainRoot]);
  const ids=parts.map(p=>p.id);
- for(let iter=0;iter<24;iter++){
+ for(let iter=0;iter<48;iter++){
   let moved=false;
   for(let i=0;i<ids.length;i++){
    const idA=ids[i],bA=wBox.get(idA),oA=out.get(idA);
