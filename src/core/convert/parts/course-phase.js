@@ -71,6 +71,52 @@ export function analyzeLayers(grid) {
   return rows;
 }
 
+/** Find short, paired lateral flares around a continuous core. */
+export function findLateralPlateLayers(grid) {
+  const { X, Y, Z } = gridDims(grid);
+  const sections = analyzeLayers(grid);
+  const plateLayers = new Set();
+  for (const axis of ['x', 'z']) {
+    const span = axis === 'x' ? X : Z;
+    const across = axis === 'x' ? Z : X;
+    const section = sections.map(({ footprint }) => {
+      const width = new Uint16Array(span);
+      for (let z = 0; z < Z; z++) for (let x = 0; x < X; x++) {
+        width[axis === 'x' ? x : z] += footprint[z * X + x];
+      }
+      return { width, lo: width.findIndex(Boolean), hi: width.findLastIndex(Boolean) };
+    });
+    for (let start = 2; start < Y - 2; start++) {
+      const base = section[start - 1];
+      const below = section[start - 2];
+      if (base.lo < 0 || base.hi - base.lo < 2 || base.lo !== below.lo || base.hi !== below.hi) continue;
+      const baseFootprint = sections[start - 1].footprint;
+      const isPairedFlare = (y) => {
+        const { lo, hi, width } = section[y];
+        const left = base.lo - lo;
+        const right = hi - base.hi;
+        if (left < 2 || right < 2 || Math.abs(left - right) > 1) return false;
+        // Each wing is a narrow strip in the direction across the spine. A
+        // widened full-width course is evidence of a platform, not a wing.
+        const wing = (from, to) => width.slice(from, to).every((n) => n >= 2 && n <= across / 2);
+        if (!wing(lo, base.lo) || !wing(base.hi + 1, hi + 1)) return false;
+        const footprint = sections[y].footprint;
+        return baseFootprint.every((n, i) => !n || footprint[i]);
+      };
+      if (!isPairedFlare(start)) continue;
+      let end = start + 1;
+      while (end < Y && isPairedFlare(end)) end++;
+      if (end - start < 2 || end - start > 2 * BRICK_H) continue;
+      // A tapered tip can disappear asymmetrically in one slice. Require the
+      // core-width section to resume before treating the widening as local.
+      const closes = section.slice(end, end + 2).some(({ lo, hi }) => lo >= base.lo && hi >= lo && hi - lo <= base.hi - base.lo);
+      if (!closes) continue;
+      for (let y = start; y < end; y++) plateLayers.add(y);
+    }
+  }
+  return [...plateLayers].sort((a, b) => a - b);
+}
+
 /** A 的足迹是否**严格包含** B 的足迹（A ⊋ B）。 */
 function strictlyContains(a, b) {
   let extra = 0;
