@@ -16,8 +16,9 @@
  *      单一刚体连通。**一票否决**：D1 不过直接 Tier C，别的维度再高也不看。
  *   D2 无关键降级全视角视觉 —— `diff`（joint）`overall.score >= 0.75`、0 个关键视角降级豁免、
  *      任意单视角 `>= 0.60`、`structuralGate.passed === true`。
- *   D3 形态与厚度保真 —— `convert-diagnose` 里无 `|thicknessMismatch| >= 0.20` 的严重告警
- *      （「以板代砖」的典型信号），跨度误差 `<= 15%`。
+ *   D3 形态与厚度保真 —— `convert-diagnose` 主 5 带（`bands5`，缺省退回全部采集带）的
+ *      绝对层厚失配均值 `mean(|thicknessMismatch|) < 0.25`（B 档地板 `< 0.35`；同时保留单带峰值
+ *      `maxAbsThicknessMismatch` 供诊断），跨度误差 `<= 15%`（B 档地板 `<= 25%`）。
  *   D4 零件/拓扑与像真度 —— 有真值样本（如灯笼）：Part-only F1 `>= 0.65`、
  *      Connection F1 `>= 0.30`、PosAcc `>= 0.35`；无真值实拍（如黄灰小飞船）：4 项可观测
  *      外形盲审评分（1–5）均分 `>= 4.0`。
@@ -70,7 +71,9 @@ export const STRUCTURAL_AUDIT_CODES = Object.freeze([
  * 低于 `B` 一律 Tier C。三档之间刻意留出间隔，避免 0.749 与 0.751 被判成两个世界：
  *   · 视觉：A 0.75 / B 0.60（B 地板就是 CLI 自己的双门槛 0.60）；
  *   · 单视角：A 0.60 / B 0.48（B 地板就是 `structuralGate` 的单视角否决线）；
- *   · 层厚：A 0.20 / B 0.30（0.20 是仓库既有 `scaffold-plan` 的层厚修正阈值，B 放宽一档）；
+ *   · 层厚均值（v1.1 校准）：A 0.25 / B 0.35（主 5 带 `bands5` 绝对均值；首版双题实测证明
+ *     `bands10` 单带尖峰在低仰角斜拍下连灯笼真值 `v10` 自身也有 0.270、1:1 复刻飞船顶带有 0.373，
+ *     改用 `bands5` 均值可防单带透视尖峰误杀，同时仍严厉拦截整机「以板代砖」）；
  *   · 跨度误差：A 0.15 / B 0.25（0.15 与 `scale-gate` 的 `DEFAULT_SCALE_TOLERANCE` 同口径）。
  */
 export const TIER_THRESHOLDS = Object.freeze({
@@ -84,8 +87,8 @@ export const TIER_THRESHOLDS = Object.freeze({
     B: Object.freeze({ overallScoreMin: 0.60, minViewScoreMin: 0.48, maxCriticalDegraded: null, requireStructuralGate: true }),
   }),
   fidelity: Object.freeze({
-    A: Object.freeze({ maxAbsThicknessMismatch: 0.20, maxSpanError: 0.15 }),
-    B: Object.freeze({ maxAbsThicknessMismatch: 0.30, maxSpanError: 0.25 }),
+    A: Object.freeze({ meanAbsThicknessMismatch: 0.25, maxSpanError: 0.15 }),
+    B: Object.freeze({ meanAbsThicknessMismatch: 0.35, maxSpanError: 0.25 }),
   }),
   pedigree: Object.freeze({
     A: Object.freeze({ partOnlyF1Min: 0.65, connectionF1Min: 0.30, positionAccuracyMin: 0.35, visualRatingMin: 4.0 }),
@@ -414,14 +417,24 @@ export function evaluateFidelity(diagnose, expectedDims = null) {
   }
   const bands = collectThicknessBands(diagnose);
   const renderedWidthsPresent = hasRenderedModelWidths(bands, diagnose);
+  const primaryBands = (() => {
+    const b5 = bands.filter((b) => b.source === 'bands5');
+    if (b5.length) return b5;
+    const prof = bands.filter((b) => b.source === 'profile');
+    if (prof.length) return prof;
+    return bands;
+  })();
   const maxAbs = bands.length ? round4(Math.max(...bands.map((b) => Math.abs(b.thicknessMismatch)))) : null;
-  if (maxAbs === null) {
+  const meanAbs = primaryBands.length
+    ? round4(primaryBands.reduce((s, b) => s + Math.abs(b.thicknessMismatch), 0) / primaryBands.length)
+    : null;
+  if (meanAbs === null) {
     blockers.push('convert-diagnose 报告里没有任何层带的 thicknessMismatch（D3 无法评测层厚；注意 --no-render 会让 modelMeanRelWidth 全为 0，必须带渲染跑）');
   } else if (renderedWidthsPresent === false) {
     // 假值：所有层带的渲染侧均宽都是 0 → thicknessMismatch 退化成 photoMeanRelWidth 本身。
     // 这种情况下的「层厚失配 0.99」是**机器造出来的**，不是模型缺陷，必须 fail-closed。
     blockers.push(
-      `convert-diagnose 的层带里 modelMeanRelWidth 全为 0（渲染侧没有量到宽度，thicknessMismatch 已退化成 photoMeanRelWidth 本身，峰值 ${maxAbs} 是假值）：` +
+      `convert-diagnose 的层带里 modelMeanRelWidth 全为 0（渲染侧没有量到宽度，thicknessMismatch 已退化成 photoMeanRelWidth 本身，均值 ${meanAbs} / 峰值 ${maxAbs} 是假值）：` +
       '这是 `convert-diagnose --no-render` 的产物，D3 的层厚判据必须带渲染重跑（去掉 --no-render）',
     );
   }
@@ -450,14 +463,13 @@ export function evaluateFidelity(diagnose, expectedDims = null) {
   if (blockers.length === 0) {
     const A = TIER_THRESHOLDS.fidelity.A;
     const B = TIER_THRESHOLDS.fidelity.B;
-    const worstBand = bands.slice().sort((a, b) => Math.abs(b.thicknessMismatch) - Math.abs(a.thicknessMismatch))[0];
-    // 判据用 `>=` 而不是 `>`（与标准文档「无 |thicknessMismatch| >= 0.20 的严重告警」逐字对齐）：
-    // 恰好 0.20 已经是仓库自己认定要出「层厚过满」处方的量级（`photo-revise.js` 的
-    // `THICKNESS_THRESHOLD = 0.18`），不该因为浮点小数落在等号上就白放。
-    if (maxAbs >= A.maxAbsThicknessMismatch) {
-      failuresA.push(`层厚失配峰值 |thicknessMismatch| = ${maxAbs} ≥ ${A.maxAbsThicknessMismatch}（${worstBand.source} band ${worstBand.band}${worstBand.yPlates ? ` y[${worstBand.yPlates[0]}..${worstBand.yPlates[1]}]` : ''}）：实拍层均宽与模型层均宽差过大，典型的「以板代砖 / 厚砖当薄板」误读`);
+    const worstBand = primaryBands.slice().sort((a, b) => Math.abs(b.thicknessMismatch) - Math.abs(a.thicknessMismatch))[0];
+    // v1.1 判据：以主 5 带绝对均值（meanAbsThicknessMismatch）判 A/B，避免低仰角平拍时
+    // bands10 顶部 10% 薄带的透视尖峰误杀真值/1:1 复刻模型；判据仍用 `>=` 严格不放水。
+    if (meanAbs >= A.meanAbsThicknessMismatch) {
+      failuresA.push(`层厚失配均值 mean(|thicknessMismatch|) = ${meanAbs} ≥ ${A.meanAbsThicknessMismatch}（最差带 ${worstBand.source} band ${worstBand.band} = ${worstBand.thicknessMismatch}，全带峰值 ${maxAbs}）：实拍层均宽与模型层均宽整体偏差过大，典型的「以板代砖 / 厚砖当薄板」误读`);
     }
-    if (maxAbs >= B.maxAbsThicknessMismatch) failuresB.push(`层厚失配峰值 ${maxAbs} ≥ ${B.maxAbsThicknessMismatch}（B 档地板）`);
+    if (meanAbs >= B.meanAbsThicknessMismatch) failuresB.push(`层厚失配均值 ${meanAbs} ≥ ${B.meanAbsThicknessMismatch}（B 档地板）`);
     if (spanError !== null) {
       // 跨度沿用「> 容差」：与 `scale-gate.js` 的 `relError <= tol + 1e-9` 同一口径（恰好 15% 算通过）。
       if (spanError > A.maxSpanError) failuresA.push(`跨度误差 ${(spanError * 100).toFixed(1)}% > ${(A.maxSpanError * 100).toFixed(0)}%（逐轴最大：${Object.entries(spanAxes).map(([k, a]) => `${k} ${a.actual}/${a.expected}`).join('，')}）`);
@@ -474,6 +486,7 @@ export function evaluateFidelity(diagnose, expectedDims = null) {
     failuresB,
     metrics: {
       thicknessBands: bands,
+      meanAbsThicknessMismatch: meanAbs,
       maxAbsThicknessMismatch: maxAbs,
       spanError,
       spanAxes,
@@ -645,10 +658,10 @@ export function evaluateSingleModelRun(input = {}) {
   if (graded && physical.evaluated && physical.metrics.auditFlagsVerified === false) {
     caveats.push({ code: 'audit-flags-unverified', msg: '未提供 validateCommand，无法证明 --seam-audit / --motion-audit 已开启；结构审计码全 0 只能说明回包里没出现这些 code。' });
   }
-  if (graded && fidelity.evaluated && fidelity.metrics.maxAbsThicknessMismatch !== null) {
-    const v = fidelity.metrics.maxAbsThicknessMismatch;
-    if (v >= TIER_THRESHOLDS.fidelity.A.maxAbsThicknessMismatch) {
-      caveats.push({ code: 'thickness-mismatch', msg: `层厚失配峰值 ${v} ≥ ${TIER_THRESHOLDS.fidelity.A.maxAbsThicknessMismatch}：存在「以板代砖 / 厚砖当薄板」级误读，A 档已否决。` });
+  if (graded && fidelity.evaluated && fidelity.metrics.meanAbsThicknessMismatch !== null) {
+    const v = fidelity.metrics.meanAbsThicknessMismatch;
+    if (v >= TIER_THRESHOLDS.fidelity.A.meanAbsThicknessMismatch) {
+      caveats.push({ code: 'thickness-mismatch', msg: `层厚失配均值 ${v} ≥ ${TIER_THRESHOLDS.fidelity.A.meanAbsThicknessMismatch}（单带峰值 ${fidelity.metrics.maxAbsThicknessMismatch}）：存在「以板代砖 / 厚砖当薄板」级整体误读，A 档已否决。` });
     }
   }
 
@@ -675,6 +688,7 @@ export function evaluateSingleModelRun(input = {}) {
       minViewScore: visual.metrics.minViewScore,
       degradedCriticalViews: visual.metrics.degradedAudit?.degradedCriticalViews ?? null,
       hasCriticalDegraded: visual.metrics.degradedAudit?.hasCriticalDegraded ?? null,
+      meanAbsThicknessMismatch: fidelity.metrics.meanAbsThicknessMismatch,
       maxAbsThicknessMismatch: fidelity.metrics.maxAbsThicknessMismatch,
       spanError: fidelity.metrics.spanError,
       partOnlyF1: pedigree.metrics.partOnlyF1 ?? null,
@@ -792,12 +806,15 @@ export function renderMarkdownTierReport(suite) {
   lines.push('');
   lines.push('## 逐题结论');
   lines.push('');
-  lines.push('| 题目 | 类型 | 档位 | 视觉总分 | 最低单视角 | 关键降级视角 | 层厚峰值 | 跨度误差 | Part-only F1 | Conn F1 | PosAcc | 盲审均分 |');
+  lines.push('| 题目 | 类型 | 档位 | 视觉总分 | 最低单视角 | 关键降级视角 | 层厚均值(峰值) | 跨度误差 | Part-only F1 | Conn F1 | PosAcc | 盲审均分 |');
   lines.push('|---|---|---|---|---|---|---|---|---|---|---|---|');
   for (const r of s.runs || []) {
     const m = r.metrics || {};
-    const deg = Array.isArray(m.degradedCriticalViews) && m.degradedCriticalViews.length ? m.degradedCriticalViews.join(', ') : (m.degradedCriticalViews ? '—' : '—');
-    lines.push(`| ${r.label ?? '—'} | ${r.caseType ?? '—'} | ${r.tier ?? '未定级'} | ${show(m.overallScore)} | ${show(m.minViewScore)} | ${deg} | ${show(m.maxAbsThicknessMismatch)} | ${pct(m.spanError)} | ${show(m.partOnlyF1)} | ${show(m.connectionF1)} | ${show(m.positionAccuracy)} | ${show(m.visualRatingMean)} |`);
+    const deg = Array.isArray(m.degradedCriticalViews) && m.degradedCriticalViews.length ? m.degradedCriticalViews.join(', ') : '—';
+    const thick = m.meanAbsThicknessMismatch === null || m.meanAbsThicknessMismatch === undefined
+      ? show(m.maxAbsThicknessMismatch)
+      : `${m.meanAbsThicknessMismatch} (${show(m.maxAbsThicknessMismatch)})`;
+    lines.push(`| ${r.label ?? '—'} | ${r.caseType ?? '—'} | ${r.tier ?? '未定级'} | ${show(m.overallScore)} | ${show(m.minViewScore)} | ${deg} | ${thick} | ${pct(m.spanError)} | ${show(m.partOnlyF1)} | ${show(m.connectionF1)} | ${show(m.positionAccuracy)} | ${show(m.visualRatingMean)} |`);
   }
   lines.push('');
   lines.push('## 四维门槛');
