@@ -85,6 +85,7 @@ const BOOL_FLAGS = new Set([
   'edge-guided', 'l4',
   'part-accurate',
   'mask-preflight', 'include-mechanisms', 'include-modules', 'white-rescue',
+  'low-contrast-mask',
   'white-balance', 'no-white-balance',
 ]);
 const OPTIONAL_VALUE_FLAGS = new Set(['fixtures']);
@@ -1024,6 +1025,9 @@ async function main() {
       const f = args[0] || fail('缺少模型文件：convert-diagnose <model.brick.json>');
       const model = readJSON(f);
       const wrFlag = flag('white-rescue');
+      // --low-contrast-mask：低对比度/白底白件掩膜增强（Phase 15 包 B）。默认关闭，
+      // 显式开启才进 `vh-diagnose` 的 opt-in 支路（掩膜默认口径与旧实现逐像素相同）。
+      const lcFlag = Boolean(flag('low-contrast-mask'));
       const r = await diagnoseConversion(model, cat, photoSet, dir, {
         bands,
         geom,
@@ -1032,6 +1036,7 @@ async function main() {
         ...(edgeGuided ? { edgeGuided: true } : {}),
         ...(wbRect && wbRect.length === 4 ? { wbRect } : {}),
         ...(wrFlag !== undefined ? { whiteRescue: Boolean(wrFlag) } : {}),
+        ...(lcFlag ? { lowContrastRescue: true } : {}),
       });
       if (o) {
         fs.mkdirSync(path.dirname(path.resolve(o)), { recursive: true });
@@ -1193,6 +1198,8 @@ async function main() {
       // 显式 --dims-base 仍然优先（保持既有语义）；带 -m 参考模型时维持旧默认 yPlates 不变。
       const effectiveDimsBase = dimsBase ?? (modelPath ? undefined : 'auto');
       const wrFlag = flag('white-rescue');
+      // --low-contrast-mask：低对比度/白底白件掩膜增强（Phase 15 包 B）。默认关闭。
+      const lcFlag = Boolean(flag('low-contrast-mask'));
       const diagOpts = {
         bands: bandsN,
         ...(bomObj ? { bom: bomObj } : {}),
@@ -1200,6 +1207,7 @@ async function main() {
         ...(effectiveDimsBase ? { dimsBase: effectiveDimsBase } : {}),
         ...(archetype ? { archetype } : {}),
         ...(wrFlag !== undefined ? { whiteRescue: Boolean(wrFlag) } : {}),
+        ...(lcFlag ? { lowContrastRescue: true } : {}),
         // 显式基准格数同时锚定 xz 反解（solveDimensions 的 baseWidth/baseDepth）。
         // 只在用户真的给了旗标时传：默认值不能冒充用户声明。
         ...(baseWFlag !== undefined && baseWFlag !== false ? { baseWidth: baseW } : {}),
@@ -1234,6 +1242,7 @@ async function main() {
           aspectXY,
           dims,
           diagnose: diagOpts,
+          lowContrastRescue: lcFlag,
         });
         diag = r.diag;
       }
@@ -1347,6 +1356,16 @@ async function main() {
             dimsSource: diag.visualHull.dimsSource ?? null,
             voxels: diag.visualHull.count ?? 0,
             parts: Array.isArray(diag.visualHull.parts) ? diag.visualHull.parts.length : 0,
+            // 低对比度掩膜增强的逐视角审计（`--low-contrast-mask` 时才存在这个键）：
+            // 只在开启时出现，默认路径的回包字段集合逐字不变。摘出「哪几张被采纳/被拒收、
+            // 拒收理由是什么」，让 `--low-contrast-mask` 不再是「开了但不知道发生了什么」。
+            ...(Array.isArray(diag.visualHull.lowContrastRescue) ? {
+              lowContrastRescue: diag.visualHull.lowContrastRescue.map((r) => ({
+                photoId: r.photoId, accepted: r.accepted,
+                ...(r.reason ? { reason: r.reason } : {}),
+                ...(r.stats ? { baseFg: r.stats.baseFg, newFg: r.stats.newFg, fgRatio: r.stats.fgRatio, growth: r.stats.growth } : {}),
+              })),
+            } : {}),
           },
         } : {}),
         // Track B / B1：零件级精确拟合摘要。**只在 `--part-accurate` 时出现**——

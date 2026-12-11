@@ -8,6 +8,7 @@ import { validate } from '../core.js';
 import { parseDimsOverride, evaluateScaleGate } from './scale-gate.js';
 import { computeModelSpan } from './layer-profile.js';
 import { fitPartsAccurate } from './parts/part-accurate-fitter.js';
+import { rescueLowContrastMask } from './low-contrast-mask.js';
 import { compileObservationPriors } from './vlm/observation-priors.js';
 import {
   VH_VOTE_SEQUENCE,
@@ -43,6 +44,70 @@ function curatedPartIds() {
     }
   }
   return CURATED_IDS;
+}
+
+/**
+ * 把低对比度救援叠加到候选视角上（**原地**改写每个候选的 `maskInfo`）。返回逐视角审计数组。
+ *
+ * 在 `analyzeVisualHullViews` **之前**执行：它的筛子会对 `degraded` 掩膜直接丢视角
+ * （`reason: 'degraded-mask'`），而白底白件最坏的情形正是「边界吸收不足 → 降级」，
+ * 先筛后救等于把要救的那批提前扔掉。
+ *
+ * 只救**自带解码像素**的视角：照片走 `extractPhotoMask` 时都带 `rgba`，就地增强零额外解码；
+ * 内联/外部掩膜没有像素时记 `reason:'no-pixels'` 后跳过——不猜、不重读盘。
+ *
+ * 采纳后同步改写 `mask` / `bgRatio` / `fgComponents` / `fragmentation` / `maskMainRatio`，
+ * `maskPath` 标成 `low-contrast-rescue`；`degraded` 只允许「由坏变好」，绝不把原本不降级的视角
+ * 拖成降级。返回的审计数组写进 `visualHull.lowContrastRescue`，让「这一轮是救出来的」可追溯。
+ */
+function applyLowContrastToCandidates(candidates) {
+  const audit = [];
+  /** 对单份 prepared 掩膜做救援；返回 `{ info, accepted, reason?, stats? }`。 */
+  const rescuePrepared = (info) => {
+    const rescued = rescueLowContrastMask({
+      rgba: info.rgba ?? null, w: info.w, h: info.h, baseMask: info.mask,
+    });
+    if (!rescued.accepted) return { info, accepted: false, reason: rescued.reason, stats: rescued.stats };
+    return {
+      accepted: true,
+      stats: rescued.stats,
+      info: {
+        ...info,
+        mask: rescued.mask,
+        bgRatio: rescued.bgRatio,
+        maskPath: 'low-contrast-rescue',
+        fgComponents: rescued.components,
+        fragmentation: rescued.fragmentation,
+        maskMainRatio: rescued.components.main,
+        degraded: info.degraded && rescued.components.main < (info.fragmentation?.main ?? 0),
+        rescueStats: { ...(info.rescueStats || {}), lowContrast: rescued.stats },
+      },
+    };
+  };
+
+  for (const it of candidates) {
+    const info = it.maskInfo;
+    const photoId = it.photoId ?? it.photo?.id ?? it.file ?? null;
+    if (!info?.mask) {
+      audit.push({ photoId, accepted: false, reason: 'no-mask' });
+      continue;
+    }
+    const main = rescuePrepared(info);
+    // 雕刻链路里还有一条 `rawMaskInfo`（未按 `appliedRot90` 旋转的原始掩膜）分支，
+    // 由 `vh-diagnose` 在「清单声明的 roll 与标定出的 roll 不一致」时使用。
+    // 只救 `maskInfo` 而漏掉它，那条分支就会悄悄退回未增强的掩膜。两者各自带自己的 `rgba`。
+    const raw = it.rawMaskInfo && it.rawMaskInfo !== info ? rescuePrepared(it.rawMaskInfo) : null;
+    if (raw?.accepted) it.rawMaskInfo = raw.info;
+    if (main.accepted) it.maskInfo = main.info;
+    audit.push({
+      photoId,
+      accepted: main.accepted,
+      ...(main.accepted ? {} : { reason: main.reason }),
+      stats: main.stats,
+      ...(raw ? { rawAccepted: raw.accepted } : {}),
+    });
+  }
+  return audit;
 }
 
 /**
@@ -208,6 +273,16 @@ export async function runVisualHullDiagnosis({
     return { ...it, ...poseInfo };
   });
 
+  // ── 低对比度 / 白底白件掩膜增强（Phase 15 包 B，显式 opt-in）────────────────────
+  // 为什么在这里而不是在 `photo-convert.js` 抽掩膜处：`photo-convert.js` 是本包**不可修改**
+  // 的冻结文件，而 `maskInfo` 已经带着解码后的 `rgba`，在这里叠加救援既能拿到像素，也不必重读盘。
+  // 必须在 `analyzeVisualHullViews` **之前**：它的筛子会直接丢掉 `degraded` 掩膜，
+  // 而白底白件最坏的情况正是「边界吸收不足 → 降级」——先筛后救等于把要救的那批提前扔了。
+  // `opts.lowContrastRescue === true` 才执行；不开启时 `allCandidatePhotos` 与后续结果逐位不变。
+  const lowContrastAudit = opts.lowContrastRescue === true
+    ? applyLowContrastToCandidates(allCandidatePhotos)
+    : null;
+
   const viewAnalysis = analyzeVisualHullViews(allCandidatePhotos, opts);
   const usableViewRecords = viewAnalysis.usableViews.map((it) => {
     const rot90 = it.adoptedPose.roll ? Math.round(it.adoptedPose.roll / 90) * 90 : 0;
@@ -284,6 +359,10 @@ export async function runVisualHullDiagnosis({
     // 不让下游把 `undefined` 与"选了第 0 档"混为一谈）。
     carveAttempts: [],
     selectedAttempt: null,
+    // 低对比度掩膜增强的逐视角审计：**只在显式开启时才有这个字段**（默认 `false` 时不新增键，
+    // 保证未开启时回包字段集合与旧实现逐字相同）。
+    // 开启但无一被采纳时是空数组之外的数组（不是缺键），下游据此能区分「没开」与「开了但全被拒收」。
+    ...(lowContrastAudit ? { lowContrastRescue: lowContrastAudit } : {}),
   };
 
   // 早退分支：诊断字段沿用 baseResult（`reason` 标出降级来自旗标，不是视角不足）。
@@ -644,6 +723,7 @@ export async function runVisualHullDiagnosis({
             audit: a.audit,
           })),
           selectedAttempt: chosen ? chosen.order : null,
+          ...(lowContrastAudit ? { lowContrastRescue: lowContrastAudit } : {}),
         };
       }
     } catch (err) {

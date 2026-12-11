@@ -60,7 +60,7 @@
   - 四模型无 BOM `--part-accurate`：`cottage`（74 件，`0.4371 / 0.2517 / 0.1095`）全过 3 项 Part F1 门禁；`lantern`（174 件，`0.3511 / 0.2672 / 0.0109`，加通用 `observations v2` 离线 A/B 升至 `0.4580` 跨过 `0.3908` 门限）；`mecha`（60 件，`0.2585 / 0.0408 / 0.0103`，加先验 `0.2857`）；`60239`（`16×11×14` `synthetic-control` 91 件，`0.0659 / 0.0330 / 0`，B2 上界 `0.600 / 0.143 / 0.389`，保留 `syntheticControlSamples` 与 `pendingRealPhotoEvidence`）；四模型均值 Part-only `0.2782`、Graph `0.0327`、`validatePassRate: 1.0`。
   - **BOM 守恒率（严格逐件零超用 `deficits: {}`，`spanOk: true`）**：三模型全线保持 ≥ 93%：`lantern` **`100.0%`（88/88）**、`cottage` **`93.51%`（72/77，P7-A 提升 +2.60%）**、`mecha` **`93.10%`（81/87）**。
 
-**Verification Date:** 2026-12-10（Node 22.22.2 / npm 10.9.7 / Windows）
+**Verification Date:** 2026-12-11（Node 22.22.2 / npm 10.9.7 / Windows）
 
 > **历史基线对照说明**：
 > - 2026-11-30（上一交付快照，`docs/交付状态.md`）：`npm test` 1,835/1,835 + E2E 140/140。
@@ -190,6 +190,18 @@ gate 现在会拦住而不是让 diff 面积归一掩盖它。要真正解决需
 `npm run test:all` = 依次执行两者。glob 以双引号传入（Windows `cmd.exe` 不展开 glob，Node 自己解析）；
 **不能**只传 `test/e2e` 目录——Node 22.22 会把它当模块解析并报 `MODULE_NOT_FOUND`。
 
+**新增快速入口 `npm run test:fast`（Phase 15 包 B，2026-12-11）**：`node tools/run-fast-tests.mjs`，
+挑 **19 个**稳定、无需 Chromium 的核心文件跑一遍——核心物理校验（`core` / `builder*` / `defect-gates` /
+`ground-support`）、F22 模块化、规范三副本一致、去硬编码守卫、照片掩膜边界与碎片化判据、
+Part-F1 冻结上界、Phase 14 屋顶/侧甲对称、Phase 15 快速入口契约。
+**实测 57.7 s（195 pass / 0 fail / 4 skip）**，落在「15–90 秒」目标内。它是**旁挂入口**：
+`test` / `test:e2e` / `test:all` 三条脚本逐字未改，全量门禁仍按上面的 `npm test` 口径执行。
+筛选是按**整文件实测耗时**做的，不是按「看起来像单测」猜——`--test-name-pattern` 只决定跑哪些用例，
+不会省掉模块顶层 import，因此 `phase13-low-elevation-visual-hull`（**218 s**，8 格端到端重建）与
+`phase15-low-contrast-mask-and-fast-test`（**186 s**，四模型端到端验收）都**刻意留在 `npm test` 里**，
+只把它们的**信号**（Part-F1 冻结上界、快速入口契约）以轻量件形式收进快速清单。
+Windows 下以 `spawnSync(process.execPath, …, { windowsHide: true })` 前景同步执行，不弹命令提示符窗口。
+
 ### 4.1 上一版的 `viewer-session-page` flake：根因与修复
 
 上一版把它记成「CPU/浏览器争用下的等待超时」，证据是"两次失败落在不同断言点"。那个证据**指向的是症状**：
@@ -217,14 +229,53 @@ gate 现在会拦住而不是让 diff 面积归一掩盖它。要真正解决需
 
 ## 5. 仍未复核 / 仍为红的项（不粉饰）
 
-- **零件级还原（主线，仍未过门禁）**：无 BOM `--part-accurate` 的 Part-only F1 现为 `lantern 0.3511` / `cottage 0.4371` / `mecha 0.2585` / `60239 0.0659`（可达上界 `0.977` / `0.923` / `0.792` / **`0.600`**），仍仅 `cottage` 过 Part F1 门禁。**Connection F1 仍是全仓最大瓶颈**（无 BOM `0.00–0.11`，有 BOM 亦仅 `0.028–0.085`）；P6-A 如实验证真实雕刻体素因边界 1 格抖动未达 `mirrorIoU >= 0.85`，需在 Phase 7 做铺砌前体素双边正则化。
-- **颜色通道受上游件号上限主导**：P6-C 已在 `surface-color.js` 落地线性域照度不变匹配（快 4.3×）与抗离群 MAD 聚合，但 Oracle 实验证明 `mecha plain` 颜色完美也仅 `0.0816`，说明必须先解件号/骨架精度；且生产路径默认保持 `surfaceColor` 采样关闭以避免骨架不洁时劣化。
-- **`60239` 深度截断已闭环，但实拍证据仍 pending**：Phase 6 包 B 通过 `resolveAnchorBBox` 将 `60239` 跨度恢复至 `16×11×14`、B2 上界拉升至 `reach 39/91 / partOnlyMax 0.600 / connMax 0.389`，关闭 Phase 5 审计 P2；但 `60239` 仍无真实多角度实拍照片（`pendingRealPhotoEvidence` 保留）。
-- **自动复原绝对尺度**：无物理标定垫 / 双轴 `stud-pitch` 时 `autoScaleGate.absoluteScaleVerified` 恒为 `false`；灯笼无标定垫仍解出 `8×10×31` vs 实物 `10×10×36`。
-- **`bench-model-tiers --suite --pred-dir out/phase6-preds` 仍非全绿**：4/4 样本均已独立评测（`selfCompareSamples: []`、`pendingSamples: []`），均值 Part-only F1 `0.2782` / Graph F1 `0.0327`，`partF1Summary.allEvaluatedPassed: false`（仅 `cottage` 通过，`lantern` / `mecha` / `60239` 均如实报 `part-only-low`）。
-- **历史遗留债务（Phase 6 审计记录，入 Phase 7 队列）**：`src/manual-v2/extractor.js:86,114` 与 `src/mcp/server.js:160` 存在 `2ddd6ccd` 之前的历史 `60239` 路径/生成器判断，待 Phase 7 改为数据驱动配置。
-- **`holdout` 留出集与线上 VLM 实测仍未采集**：`eval-holdout.mjs` 仍为 **exit 4 / `holdout-not-collected`**（ledger **0 字节**）；线上 VLM（`tools/vlm-ab-eval.mjs` 无凭证）仍诚实返回 **exit 3 / `pending-live-llm-api`**（`networkCalls: 0`）；第三方盲拼与实物物理签收同样待采集。
-- **`bench/manifests/*.json` 的代码绑定**：P1-3 改了 `src/core/photo-convert.js`（抽 `photo-io.js`），三份清单的 `code.photoConvert` 绑定已**先实跑后重冻**（`blob c5cce6b1… → 7646c54d…`、`bytes 24734 → 26555`，`frozen.reason: "P1-3: diagnoseConversion photoDir fail-closed & path boundary guard"`）；`expectation` / `gateProbes` / `negatives[].expect` / `expectationDigest` 均未改动。后续再改这些文件仍必须重跑再冻，顺序不能颠倒。
+> 本节在 2026-12-11（Phase 15 包 B）做过一次**口径清理**：删掉已在 Phase 7–14 解决的过期条目
+> （`src/manual-v2/extractor.js` / `src/mcp/server.js` 的 `60239` 硬编码、`lantern 0.3511` 未过门禁、
+> `bench-model-tiers --pred-dir out/phase6-preds` 的旧均值），并换成 Phase 14 实测数字。
+> 保留的每一条都是**当前仍成立**的项——不因为"看起来不好看"而删，也不因为"上轮写过"而留。
+
+- **零件级还原（主线，仍未全过门禁）**：无 BOM `--part-accurate` 的 Part-only / Part+Color / Connection F1 现为
+  `lantern 0.6216 / 0.2838 / 0.2022`、`cottage 0.5333 / 0.4533 / 0.1242`、`mecha 0.3066 / 0.0876 / 0.0141`、
+  `60239 0.0600 / 0.0300 / 0`（可达上界 `0.977 / 0.923 / 0.792` / B2 `0.600 / 0.143 / 0.389`）。
+  **`lantern` / `cottage` 已过全部 Part-F1 门禁**（Phase 13-A / 14-B 复测），**`mecha` / `60239` 仍未过**。
+  **Connection F1 仍是全仓最大瓶颈**：Phase 13-A 把 `lantern` 从 `0.0909` 拉到 `0.2022`（2.22×，逼近 GT-Voxel `0.2472`），
+  但 `cottage 0.1242` / `mecha 0.0141` / `60239 0` 仍低，BOM 口径亦仅 `0.028–0.094`。
+- **BOM 口径在更完整掩膜上会退化（Phase 15 实测，必须先修拟合器再谈默认化）**：`60239 BOM` 在有 BOM 约束时
+  `fitPartsAccurate` 本来就把声明 `16×11×14` 压成 `11×10×10`（守恒率 `0.4396`，Phase 6 记录在案）；
+  开启低对比度增强后掩膜变完整，雕刻体素更大，BOM 拟合却进一步压到 `9×10×7`
+  （`conservationRate 0.1538`、Part-only `0.6107 → 0.2667`、Connection `0.0123 → 0`）。
+  结构面没有问题（两个口径下都是 0 error / 6 结构码全 0 / 单连通），退化只在 BOM 拟合的收敛上。
+  因此 `--low-contrast-mask` 保持 **opt-in**，且该退化已在 `test/phase15-low-contrast-mask-and-fast-test.test.mjs`
+  的 `P15B.4(bom)` 里**正向断言**（守恒率与 Part-only 必须低于默认口径），防止它被某次重冻悄悄抹成"已通过"。
+- **白底白件掩膜仍是能力边界，且只在渲染控制图上验证过**：`60239` 白色车身（`L*≈81–99`）拍在纯白背景（`L*≈100`）上时，
+  默认掩膜只抽出有颜色零件，逐视角覆盖真值投影 `19%–63%`（top 19% / flat_270 27% / flat_0 31% / flat_180 36% /
+  bottom 41% / flat_90 63%，Phase 13-B 归因）。Phase 15 的 opt-in 通道在该控制图上把召回拉到 `45%–84%`、
+  `carveVisualHull` 3D IoU `0.0611 → ≈0.46`（实测 `0.4620`）、端到端 `plain` IoU `0.3868 → 0.5415`。
+  **但 `bench/fixtures/60239-synthetic-photos` 是仓库渲染器无头渲染的合成控制图，不是实拍**；
+  真实照片的白件高光、阴影、白平衡偏移都未进入这组数字，**真实实拍是否同样受益仍未验证**。
+  同时 `src/core/diff/mask-extract.js`（`diffMaskExtract` 哈希）与 `60239` 默认口径的
+  `reachColor >= 7 / partColorMax >= 0.143` 双冻结决定了它**不能默认开启**。
+- **颜色通道受上游件号上限主导**：`surface-color.js` 已有线性域照度不变匹配（快 4.3×）与抗离群 MAD 聚合，
+  但 Oracle 实验证明 `mecha plain` 颜色完美也仅 `0.0816`，说明必须先解件号/骨架精度；
+  `surfaceColor` 采样在默认路径保持关闭，仅在 `partAccurate === true` 分支生效。
+- **`60239` 实拍证据仍 pending**：`resolveAnchorBBox` 已把跨度恢复至 `16×11×14`、B2 上界拉升至
+  `reach 39/91 / partOnlyMax 0.600 / connMax 0.389`（Phase 6-B），但 `60239` 仍无真实多角度实拍照片
+  （`pendingRealPhotoEvidence` 保留，`syntheticControlSamples` 也在）。
+- **自动复原绝对尺度**：无物理标定垫 / 双轴 `stud-pitch` 时 `autoScaleGate.absoluteScaleVerified` 恒为 `false`；
+  灯笼无标定垫仍解出 `8×10×31` vs 实物 `10×10×36`；Phase 12-B 的多视角凸点周期互证已落地但仓内夹具
+  缺乏清晰凸点阵列，四份夹具诚实维持 `baseline-proportional`。
+- **`bench-model-tiers --suite` 仍非全绿**：4/4 样本均已独立评测（`selfCompareSamples: []`、`pendingSamples: []`），
+  `partF1Summary.allEvaluatedPassed: false`——Phase 13–14 后**只剩 `mecha` 与 `60239` 未过**
+  （`lantern` / `cottage` 已由 `tools/refresh-part-f1-suite.mjs` 复测通过全套 Part-F1 门禁）。
+- **`holdout` 留出集与线上 VLM 实测仍未采集**：`eval-holdout.mjs` 仍为 **exit 4 / `holdout-not-collected`**（ledger **0 字节**）；
+  线上 VLM（`tools/vlm-ab-eval.mjs` 无凭证）仍诚实返回 **exit 3 / `pending-live-llm-api`**（`networkCalls: 0`）；
+  第三方盲拼与实物物理签收同样待采集。
+- **`bench/manifests/*.json` 的代码绑定**：Phase 15 包 B 改动了 `src/core/convert/photo-io.js`、`src/core/convert/vh-diagnose.js`
+  与 `src/core/convert/photo-baseline.js`——**这三份文件都不在三份冻结清单的 `code.*` 绑定列表内**
+  （清单冻结的是 `diff.js` / `diff-provenance.js` / `roll-consensus.js` / `external-photo-mask.js` / `core.js` /
+  `photo-convert.js` / `convert/scale-gate.js` / `diff/*.js` / `viewer/pose-geometry.js` / `bench/*` / `test/photo-benchmark.test.mjs`），
+  因此三份基准 `--only hash` 仍全部 `bench-passed`、**无需重冻**。后续若改动上述任一冻结文件，仍必须
+  先实跑再重冻，顺序不能颠倒。
 
 ---
 

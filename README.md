@@ -54,12 +54,19 @@ BrickKit 定义了一套数据格式（`brickbuild` `0.3`，100% 向后兼容 `0
 npm ci                           # 按 package-lock.json 安装依赖
 node build.mjs                   # 打包 dist/viewer.html
 npm test                         # 顶层单元/回归套件（test/*.test.mjs）
+npm run test:fast                # 快速回归（19 个核心文件、无需 Chromium、实测 57.7 s）；日常改动用它
 npm run test:e2e                 # Tier 1–5 E2E（test/e2e/**/*.test.mjs，串行以避免浏览器争用）
 npm run test:all                 # 先 npm test 再 test:e2e
 open dist/viewer.html            # 直接双击也可以；内嵌示例模型“林间小屋”
 ```
 
 > `npm test` 只跑顶层套件；E2E 由 `npm run test:e2e` 单独跑（glob 以双引号传入，Windows `cmd.exe` 不展开 glob，交给 Node 自己解析）。`npm run test:all` = 两者依次执行，与本节描述一致。
+>
+> `npm run test:fast`（`tools/run-fast-tests.mjs`）是**旁挂入口**，不改变 `test` / `test:e2e` / `test:all` 的语义：
+> 它挑 19 个稳定、无需浏览器的核心文件（核心物理校验、F22 模块化、规范三副本一致、去硬编码守卫、
+> 照片掩膜边界、Part-F1 冻结上界、Phase 13/14/15 关键单测），失败时直接打印 `node --test` 原始输出。
+> `--list` 列清单、`--filter <子串>` 按路径筛、`-- --test-name-pattern "…"` 透传给 Node；
+> 在 Windows 下以 `windowsHide: true` 前景同步执行，不弹命令提示符窗口。
 
 `dist/viewer.html` 是完全自包含的单文件，可以直接发给别人或放到任何静态网站上。地址加 `#view=book` 直接打开拼装图纸。
 
@@ -192,10 +199,11 @@ tools/                  诊断与对账工具（convert-diagnose、structure-ban
 
 **已知限制**
 
-- **零件级还原（最严重的一条）**：`scaffold` 的轮廓与绝对尺度可以过门禁，但无 BOM `--part-accurate` 的 Part-only F1 现为 `lantern 0.3511` / `cottage 0.4371` / `mecha 0.2585` / `60239 0.0870`（可达上界 `0.977` / `0.923` / `0.792` / `0.124`），虽较 Phase 4（`0.2943 / 0.4371 / 0.1727`）显著改善，仍仅 `cottage` 过门禁，且 **Connection F1（0.00–0.11）是当前最大瓶颈**（明细见 [TEST_READY.md](TEST_READY.md) §3.2）。
+- **零件级还原（最严重的一条）**：`scaffold` 的轮廓与绝对尺度可以过门禁，但**无 BOM** `--part-accurate` 的 Part-only / Part+Color / Connection F1 现为 `lantern 0.6216 / 0.2838 / 0.2022`、`cottage 0.5333 / 0.4533 / 0.1242`、`mecha 0.3066 / 0.0876 / 0.0141`、`60239 0.0600 / 0.0300 / 0`（可达上界 `0.977 / 0.923 / 0.792 / 0.124`）。Phase 13–14 已把 `lantern` 与 `cottage` 推过全部 Part-F1 门禁，**`mecha` 与 `60239` 仍未过**；**Connection F1（0.00–0.20）仍是全仓最大瓶颈**——Phase 13-A 让 `lantern` 从 `0.0909` 升到 `0.2022`，但它与 GT-Voxel 上界 `0.2472` 仍有差距，其余三格更低（明细见 [TEST_READY.md](TEST_READY.md) §3.2）。
+- **白底白件掩膜（Phase 15 落地 opt-in，默认路径未改）**：`60239` 的白色车身（`L*≈81–99`）拍在纯白背景（`L*≈100`）上时，默认掩膜只抽出有颜色零件，逐视角覆盖真值投影的 `19%–63%`（[TEST_READY.md](TEST_READY.md) §5，Phase 13-B 归因）。Phase 15 新增**显式 opt-in** 通道 `--low-contrast-mask`（`src/core/convert/low-contrast-mask.js`）：开启后同一控制图六视角召回升到 `45%–84%`、`carveVisualHull` 3D IoU `0.0611 → ≈0.46`、端到端 `plain` IoU `0.3868 → 0.5415` 且仍是 0 error / 6 结构码全 0 / 单连通。**但默认仍关闭**——`src/core/diff/mask-extract.js` 已被 `bench/manifests/lantern-gt.v1.json` 冻结哈希，`60239` 默认口径的 `reachColor/partColorMax` 也被 `bench/fixtures/part-f1-ceilings.v1.json` 冻结；更关键的是 `60239 BOM` 口径在更完整掩膜上反而退化（Part-only `0.6107 → 0.2667`，BOM 保守率 `0.4396 → 0.1538`），先在 `test/phase15-low-contrast-mask-and-fast-test.test.mjs` 如实钉住再谈默认化。真实实拍照片是否同样受益**尚未验证**（控制图是渲染件，不是实拍）。
 - **颜色的独立瓶颈（默认路径未修）**：`resolvePlacementColor` 对每件在其整个实体体积上做多数票，1×1/2×2 小件的体积被相邻件颜色主导。按件外露表面取样（`src/core/convert/parts/surface-color.js`）**只在 `partAccurate === true` 分支**生效，默认 `scaffold` 路径保持原行为。
 - **自动照片复原的绝对尺度**：`mecha` 纯照片 Visual Hull 整轴坍缩已在 Phase 5 修复（`4×4×17 → 8×4×20`），但无物理标定垫 / 双轴 `stud-pitch` 时 `autoScaleGate.absoluteScaleVerified` 仍恒为 `false`，绝不伪造绝对尺寸；灯笼无标定垫仍解出 `8×10×31`（实物 `10×10×36`）。
-- **档位评测的 `ceiling-missing` 与 `pending` 均已清零，但门禁仍不全过**：`bench-model-tiers.mjs --suite --pred-dir out/phase5-preds` 实测四个样本全部独立进入评测（`selfCompareSamples: []`、`pendingSamples: []`），均值 Part-only F1 `0.2834`、Graph F1 `0.0327`，但 `partF1Summary.allEvaluatedPassed: false`——仅 `cottage` 过门禁，`lantern` / `mecha` / `60239` 均如实报 `part-only-low`，且 `60239` 显式保留 `syntheticControlSamples` 与 `pendingRealPhotoEvidence`。
+- **档位评测的 `ceiling-missing` 与 `pending` 均已清零，但门禁仍不全过**：`bench-model-tiers.mjs --suite --pred-dir <pred 目录>` 实测四个样本全部独立进入评测（`selfCompareSamples: []`、`pendingSamples: []`），但 `partF1Summary.allEvaluatedPassed: false`——**Phase 13–14 后只剩 `mecha` 与 `60239` 未过**（`lantern` / `cottage` 已由 `tools/refresh-part-f1-suite.mjs` 复测通过全部 Part-F1 门禁），且 `60239` 显式保留 `syntheticControlSamples` 与 `pendingRealPhotoEvidence`（渲染控制图不是实拍证据）。
 - 场景/环境光、透明件折射、印刷图案均不建模；颜色以 LDraw 色号为准。
 - 零件 × 颜色是否真实存在于某个官方套装，目前没有数据（无 Rebrickable/BrickLink 联动），因此无法自动排除「件号对但该颜色不存在」的候选。
 
