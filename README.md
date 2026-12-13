@@ -2,16 +2,34 @@
 
 **把自己拼的乐高实物模型（多角度照片）整理成可交互的 3D 拼装演示、爆炸图和乐高风格拼装图纸。**
 
+<details>
+<summary>开发阶段与验证记录（Phase 8–16 · 全量实测 · 点击展开）</summary>
+
 > **交付状态（2026-12-11 Phase 16 + 爆炸图物理连通修复 + Phase 15 + Phase 14–8 + 3D 展示阶段动画 + 收口止损全量实测，数字真源见 [TEST_READY.md](TEST_READY.md)）**：已完成 `brickbuild 0.3` + M1–M18 确定性工具链、**39 工具** / 5 个工作流 Prompt / 3 资源的标准 MCP 服务（含工作区路径边界守卫）、UI v3 单文件工作台（[dist/viewer.html](dist/viewer.html)，10,030 KB / baked parts 120，新增**阶段性 3D 展示演出、子弹时间与纯乐高积木 VFX 系统**，已修复 `multidirExplodeOffsets` 显式 `at` 模型按零件展开粘连重叠缺陷，并将 `src/viewer/main.js` 瘦身至 5,648 行）与 4,609 件多盒正交轮廓识别索引；全库 `catalog-verify` 4,609/4,609 核对通过（`hardErrors: []`），`31062-bird`（107 件）、`60239`（91 件）与 `lantern v10`（88 件）均达成完整结构/机构审计 0 error / 0 warning。Track B + Phase 4–15 + **Phase 16（`193f1dea` 物理连通爆炸图 + `e4a66277` / `1a6eaaed` P16-A 真实桌面白纸 `subject-ring` 掩膜救援与结构化零件形态处方 + `262a92f6` P16-B `diff --strict-degraded` 防假绿、`eval-gt --ceilings` 门禁、`booklet` 真实 PDF 页数、以及 AI 模型能力分级标准 [docs/model-tier-standard.md](docs/model-tier-standard.md) 与评测工具 `tools/eval-agent-tier.mjs`）** 全部合入 `main`：默认路径 **`lantern.plain`（`0.6216 / 0.2838 / 0.2022`）与 `cottage.plain`（`0.5333 / 0.4533 / 0.1242`）均已通过全部 Part-F1 门禁**，其余默认路径与冻结上界零退化。**全量实测（`main@1a6eaaed`，2026-12-11）**：`npm run test:all` 单条命令全绿（31m45s）——`npm test` **2,532 / 2,532 PASS（11 suites，0 fail / 0 skip，1,755.4s）** + `npm run test:e2e` **142 / 142 PASS（147.5s）**，合计 **2,674 / 2,674 PASS**；日常快速回归 `npm run test:fast` **227 / 227 PASS（20 文件，0 fail / 0 skip）**；`--check-fixture` 严格模式 exit 0（4/4 全复算匹配），三份冻结照片基准 `--only hash` 全 `bench-passed`，`eval-holdout.mjs` 仍诚实 **exit 4（`holdout-not-collected`，0 字节 ledger）**。**仍未完成**任意新实拍照片的自动精确复原验收与多模型同卷正式定级：SNOT `2b`/`2c`、屋顶阶梯保护、窄翼板层识别、白底白件掩膜增强与色度补偿均保持显式开启；`mecha` / `60239` 无 BOM 门禁与 BOM `conn-low` 仍有提升空间；`60239` 仍待真实实拍；缺清晰凸点/物理标定垫时 `absoluteScaleVerified` 恒为 `false`；多模型同卷分级表（待 Phase 16 合入后补齐双题盲测）、多档位线上 VLM（`pending-live-llm-api`）、严格隔离 `holdout` 留出集与第三方盲拼物理签收仍待采集。完整实测与回归口径统一见 [TEST_READY.md](TEST_READY.md)。
+
+</details>
 
 > **在线交互演示（GitHub Pages，`gh-pages` 已同步最新版本）**：
 > - **示例 1 · 林间小屋**：[3D 交互展示](https://lawrence7y.github.io/brickkit/) ｜ [乐高风格拼装图纸（`#view=book`）](https://lawrence7y.github.io/brickkit/#view=book)
 > - **示例 2 · 四翼重装侦察机甲塔（实物照片重建）**：[3D 交互展示](https://lawrence7y.github.io/brickkit/mecha.html) ｜ [乐高风格拼装图纸（`#view=book`）](https://lawrence7y.github.io/brickkit/mecha.html#view=book)
 > - **示例 3 · 60239 警车（270° 漂移 + 子弹时间 + 乐高胎烟 VFX + 人仔打招呼）**：[3D 交互展示](https://lawrence7y.github.io/brickkit/60239.html) ｜ [乐高风格拼装图纸（`#view=book`）](https://lawrence7y.github.io/brickkit/60239.html#view=book)
 
-BrickKit 定义了一套数据格式（`brickbuild` `0.3`，100% 向后兼容 `0.2`）、照片拍摄规范、校验工具、标准 MCP Server 与单文件网页查看器（含 0.3 审核向导），并提供输出 JSON 的命令行，方便 AI 智能体（Harness）接入：智能体负责“看照片 → 调工具/写数据”，BrickKit 负责“校验 → 渲染对比 → 审核确认 → 展示 → 出图纸”。
+| 3D 交互演示（林间小屋） | 分层爆炸图 |
+|---|---|
+| ![3D 交互演示](docs/images/3d.png) | ![分层爆炸图](docs/images/explode-layer.png) |
 
-![3D 展示](docs/images/3d.png)
+## 快速开始
+
+需要 Node.js 22.13+。下面是最短命令，完整命令、测试与依赖说明见 [快速开始（完整说明）](#快速开始完整说明)。
+
+```bash
+npm ci            # 安装依赖
+node build.mjs    # 打包 dist/viewer.html
+open dist/viewer.html   # 直接打开，内嵌示例模型「林间小屋」
+```
+
+
+BrickKit 定义了一套数据格式（`brickbuild` `0.3`，100% 向后兼容 `0.2`）、照片拍摄规范、校验工具、标准 MCP Server 与单文件网页查看器（含 0.3 审核向导），并提供输出 JSON 的命令行，方便 AI 智能体（Harness）接入：智能体负责“看照片 → 调工具/写数据”，BrickKit 负责“校验 → 渲染对比 → 审核确认 → 展示 → 出图纸”。
 
 | 爆炸图 · 按层级 | 爆炸图 · 按模块 |
 |---|---|
@@ -46,7 +64,7 @@ BrickKit 定义了一套数据格式（`brickbuild` `0.3`，100% 向后兼容 `0
 
 ---
 
-## 快速开始
+## 快速开始（完整说明）
 
 需要 Node.js 22.13+（当前锁定的 PDF 依赖要求；本轮验证使用 22.22.2）。
 
