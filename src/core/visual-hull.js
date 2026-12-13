@@ -14,7 +14,7 @@ import { PLATE, validate, partBoxes } from './core.js';
 import { maskBBox } from './diff.js';
 import { evaluateScaleGate } from './convert/scale-gate.js';
 import { computeModelSpan } from './convert/layer-profile.js';
-import { fitPartsAccurate } from './convert/parts/part-accurate-fitter.js';
+import { fitPartsAccurate, localSurfaceObservations } from './convert/parts/part-accurate-fitter.js';
 import {
   applySurfaceColors, regularizeColorBuffer, recalibrateColorBuffer, collectPhotometricResponse,
   shouldAcceptPhotometricResponse, recoverChromaBuffer, shouldAcceptChromaRecovery,
@@ -3077,6 +3077,8 @@ function applySurfaceColorPass(fitted, voxelGrid, cat, opts) {
       catalog: cat,
       name: fitted.model?.meta?.name || opts.name || 'Visual Hull Model',
       dims: { xStuds: workingGrid.xStuds, zStuds: workingGrid.zStuds, yPlates: workingGrid.yPlates },
+      // 去斑后重拟合仍需对同一区域使用局部提示并统计实际命中。
+      observations: localSurfaceObservations(opts),
       bom: opts.bom ?? null,
       defaultColor: opts.defaultColor ?? 71,
       partStatus: opts.status || 'inferred',
@@ -3198,6 +3200,7 @@ export function fitHullToParts(voxelGrid, opts = {}) {
     const fitted = fitPartsAccurate(voxelGrid, {
       catalog: cat,
       name,
+      observations: localSurfaceObservations(opts),
       dims: { xStuds: X, zStuds: Z, yPlates: Y },
       bom: opts.bom ?? null,
       defaultColor,

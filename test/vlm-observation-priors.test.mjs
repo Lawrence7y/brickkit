@@ -397,6 +397,131 @@ test('P4B.3: surfaces 提示真的驱动拟合器选件（round 家族出现在�
   assert.equal(v.stats.connectedComponents, 1);
 });
 
+// ───────────────────── P4B.3b 缺省轴 surface 提示：编译 → 分类对照 ─────────────────────
+/**
+ * 回归（MCP 接入验收实测发现）：`compileObservationPriors` 把**省略轴**编译成 `null` 端点，
+ * 分类器的网格裁切阶段曾原样保留 `null`，而 `inBox` 与 `part-accurate-fitter.js:1303`
+ * 都按**数值**比较端点 —— `x >= null` 恒真、`x < null` 恒假，于是任何带缺省轴的 surface
+ * 提示静默命中 0 格（无 warning），显式写全同一表面却能命中 16 格。
+ *
+ * 契约：裁切后每个端点是具体整数，缺省轴落成该轴的实际半开全域 `[0, n)`；
+ * 越界拒绝与显式 `0` 边界语义不变。
+ */
+const DIMS_4 = Object.freeze({ xStuds: 4, yPlates: 4, zStuds: 4 });
+const solid4 = () => ({ ...DIMS_4, data: new Uint8Array(64).fill(1) });
+// `dims` 缺省：编译器只归一盒不判越界，缺省轴留 `null`，越界门禁交给分类器（本回归的被测面）。
+const slopePriors = (region) => compileObservationPriors(
+  { ...base, surfaces: [{ id: 's', kind: 'slope', region, evidence: ['p1'] }] });
+// 带 `dims`：编译器已裁一次，分类器必须再裁且结果一致（两条路径不得分叉）。
+const slopePriorsWithDims = (region) => compileObservationPriors(
+  { ...base, surfaces: [{ id: 's', kind: 'slope', region, evidence: ['p1'] }] }, { dims: DIMS_4 });
+const AXIS_KEYS = ['x0', 'x1', 'y0', 'y1', 'z0', 'z1'];
+
+test('P4B.3b: 缺省轴 surface 提示 ≡ 显式全区间（x / y / z 逐轴省略 + 全省略）', () => {
+  const cases = [
+    [{ x: 3 }, { x: 3, y: [0, 3], z: [0, 3] }],
+    [{ y: 3 }, { x: [0, 3], y: 3, z: [0, 3] }],
+    [{ z: 3 }, { x: [0, 3], y: [0, 3], z: 3 }],
+    [{}, { x: [0, 3], y: [0, 3], z: [0, 3] }],
+  ];
+  for (const [omitted, explicit] of cases) {
+    const a = classifySurfaceCells(solid4(), { hints: slopePriors(omitted).surfaceHints });
+    const b = classifySurfaceCells(solid4(), { hints: slopePriors(explicit).surfaceHints });
+    const label = JSON.stringify(omitted);
+    assert.ok(a.hintHits.slope > 0, `${label} 的缺省轴提示命中 0 格（端点被当成了数值）`);
+    assert.deepEqual(a.hintHits, b.hintHits, `${label} 与显式全区间命中不一致`);
+    assert.deepEqual(a.histogram, b.histogram, `${label} 与显式全区间类别直方图不一致`);
+    assert.deepEqual(a.cells, b.cells, `${label} 与显式全区间逐格结果不一致`);
+    // 两类消费者（`inBox` / `part-accurate-fitter` 的 `box.x0 ...`）都按数值比较，端点必须落成整数
+    for (const { box } of a.hints) {
+      for (const k of AXIS_KEYS) assert.ok(Number.isInteger(box[k]), `${label} 裁切后 box.${k} 不是具体整数（值为 ${box[k]}）`);
+    }
+    // 编译器先裁一遍（给了 dims）不得让结果分叉
+    const viaDims = classifySurfaceCells(solid4(), { hints: slopePriorsWithDims(omitted).surfaceHints });
+    assert.deepEqual(viaDims.hintHits, a.hintHits, `${label} 在给了 dims 的编译路径上命中不一致`);
+  }
+
+  // 验收实测用例：4×4×4 全实体上 `{region:{y:3}}` 必须在顶层 16 格命中
+  const top = classifySurfaceCells(solid4(), { hints: slopePriors({ y: 3 }).surfaceHints });
+  assert.equal(top.hintHits.slope, 16);
+  const sloped = top.cells.filter((c) => c.kind === 'slope');
+  assert.equal(sloped.length, 16);
+  assert.ok(sloped.every((c) => c.y === 3), '缺省轴被当成 0 会把命中挤到别的层');
+});
+
+test('P4B.3b: 显式 0 边界不被当成缺省轴（x:0 / z:0 仍只覆盖那一壁）', () => {
+  const g = solid4();
+  const prior = (region) => slopePriors(region).surfaceHints;
+  const wallX0 = classifySurfaceCells(g, { hints: prior({ x: 0, y: [0, 3], z: [0, 3] }) });
+  assert.equal(wallX0.hintHits.slope, 16);
+  assert.ok(wallX0.cells.filter((c) => c.kind === 'slope').every((c) => c.x === 0));
+  const wallZ0 = classifySurfaceCells(g, { hints: prior({ x: [0, 3], y: [0, 3], z: 0 }) });
+  assert.equal(wallZ0.hintHits.slope, 16);
+  assert.ok(wallZ0.cells.filter((c) => c.kind === 'slope').every((c) => c.z === 0));
+  // 0 边界与「缺省轴 = 全域」不能混为一谈：x:0 的命中数远小于全域提示
+  const whole = classifySurfaceCells(g, { hints: prior({}) });
+  assert.ok(whole.hintHits.slope > wallX0.hintHits.slope);
+  assert.ok(clipHintBoxToGrid({ x0: 0, x1: 4 }, DIMS_4).x0 === 0);
+});
+
+test('P4B.3b: 缺省轴不放松越界拒绝（单轴越界仍整条跳过 + 具名 warning）', () => {
+  const plain = classifySurfaceCells(solid4(), {});
+  const outOfBounds = [
+    { y: [10, 12] },                       // 唯一的轴越界、其余缺省
+    { x: [-99, -1], z: [0, 3] },           // 越界轴 + 缺省轴混写
+    { x: [-99, -1], y: [0, 3], z: [0, 3] },
+  ];
+  for (const region of outOfBounds) {
+    const hints = slopePriors(region).surfaceHints;   // 编译器不判越界时必须原样交给分类器
+    const r = classifySurfaceCells(solid4(), { hints });
+    const label = JSON.stringify(region);
+    assert.deepEqual(r.hintHits, {}, `${label} 的越界提示不得生效`);
+    assert.deepEqual(r.histogram, plain.histogram, `${label} 的越界提示不得改变分类结果`);
+    assert.ok(r.hintWarnings.some((w) => w.code === 'obs-region-out-of-bounds'), `${label} 必须留具名 warning`);
+  }
+  // 越界 + 缺省轴的盒裁切仍返回 null（不得被「补全域」救活）
+  assert.equal(clipHintBoxToGrid({ x0: -99, x1: -1, y0: null, y1: null }, DIMS_4), null);
+  assert.equal(clipHintBoxToGrid({ y0: 10, y1: 12 }, DIMS_4), null);
+  // 与网格部分相交的盒：缺省轴补全域、有界轴裁到网格内
+  assert.deepEqual(clipHintBoxToGrid({ x0: -5, x1: 2, y0: null, y1: null, z0: 1, z1: 99 }, DIMS_4),
+    { x0: 0, x1: 2, y0: 0, y1: 4, z0: 1, z1: 4 });
+});
+
+test('P4B.3c: 无 region 的已编译 surface 提示不重写任何格子（与显式 region:{} 区分）', () => {
+  const plain = classifySurfaceCells(solid4(), {});
+  const compiled = (surface) => compileObservationPriors(
+    { ...base, surfaces: [{ id: 's', kind: 'slope', ...surface, evidence: ['p1'] }] });
+
+  // 「模型只说了类别、没说位置」：region 缺属性 / 为 null → 编译器透传 region:null + bounded:false
+  for (const [label, surface] of [['缺 region 属性', {}], ['region:null', { region: null }]]) {
+    const priors = compiled(surface);
+    assert.equal(priors.surfaceHints.length, 1, `${label} 应被编译器如实收录（不是被编译器吞掉）`);
+    assert.equal(priors.surfaceHints[0].region, null, `${label} 的 region 未被透传为 null`);
+    assert.equal(priors.surfaceHints[0].bounded, false, `${label} 的 bounded 未透传为 false`);
+    // 家族/件号偏好仍由编译器产出，不受分类器影响
+    assert.ok(priors.preferredFamilies.some((f) => f.family === 'slope'), `${label} 的家族偏好被改动`);
+
+    const r = classifySurfaceCells(solid4(), { hints: priors.surfaceHints });
+    assert.deepEqual(r.hintHits, {}, `${label} 不得命中任何表面格`);
+    assert.deepEqual(r.histogram, plain.histogram, `${label} 不得把全部表面重分类`);
+    assert.deepEqual(r.cells, plain.cells, `${label} 不得改变任何格的类别/朝向`);
+    assert.deepEqual(r.hintWarnings, [], `${label} 不是越界，不该出 obs-region-out-of-bounds`);
+  }
+
+  // 显式 region:{} 是「明确指定全域」，仍覆盖全部表面格；它和无空间信息的提示必须区分
+  const explicitEmpty = classifySurfaceCells(solid4(), {
+    hints: compiled({ region: {} }).surfaceHints,
+  });
+  assert.equal(explicitEmpty.histogram.slope, plain.cells.length, '显式 region:{} 必须仍是全域覆盖');
+  assert.equal(explicitEmpty.hintHits.slope, plain.cells.length);
+
+  // 手写的全 null 盒（没有编译器签名）仍按全域生效，不因上面的区分被误丢
+  const handWritten = classifySurfaceCells(solid4(), {
+    hints: [{ kind: 'tile', box: { x0: null, x1: null, y0: null, y1: null, z0: null, z1: null } }],
+  });
+  assert.equal(handWritten.histogram.tile, plain.cells.length, '手写全 null 盒不得被当成无空间信息的编译提示');
+});
+
 // ───────────────────────────── P4B.4 无 observations 逐位不变 ─────────────────────────────
 
 test('P4B.4: 不传 observations / observationPriors 时拟合器行为逐位不变', () => {

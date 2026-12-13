@@ -35,7 +35,7 @@ import { carveShell, bboxFillRatio, fillPinholes, carveCavities, gridHasGround }
 import { estimatePhase, findLateralPlateLayers, findPlateLayers, segmentCourses } from './course-phase.js';
 import { classifySurfaceCells, findRoofCourses } from './surface-classifier.js';
 import { solveSnotChannel } from './snot-channel.js';
-import { compileObservationPriors } from '../vlm/observation-priors.js';
+import { compileObservationPriors, SURFACE_KIND_TO_FAMILY } from '../vlm/observation-priors.js';
 import {
   detectGridSymmetry,
   detectLayerSymmetry,
@@ -650,6 +650,8 @@ function tileCourse(mask, W, D, candidates, pattern, ctx = {}) {
     // 表面家族奖励：独立立柱用圆砖、外露平顶用瓦、斜屋顶用斜坡——几何上更贴近实物，也更接近真值零件分布。
     const sk = ctx.surfaceKindAt ? ctx.surfaceKindAt(x, z) : null;
     if (sk && sk === cand.kind) score -= surfaceBonus;
+    // 只给当前位置本来就合法的同族候选加分，不抹去原有的立柱、斜面或跨层支撑证据。
+    else if (ctx.localFamilies && ctx.localFamilies.get(`${x},${z}`) === cand.kind) score -= PRIOR_PART_BONUS;
     // 隔离细柱：几何证据（三维连续 ≤2×2 的柱段）胜过表面类别，单独给一档强奖励。
     // 没有这条时，`roundColumns` 判出的柱子在 3 片砖课程里只有最底 1 片够得到 `round`
     // 类别，另外 2 片的 `box` 让普通砖把柱位吃掉（实测灯笼 4 根角柱全部丢位）。
@@ -2326,15 +2328,20 @@ function fitOnce(voxelGrid, opts, cfg, shared) {
 
   const bomHasTile = bomInitial ? [...bomInitial.keys()].some((id) => index.get(id)?.kind === 'tile') : false;
   const bomHasRound = bomInitial ? [...bomInitial.keys()].some((id) => index.get(id)?.kind === 'round') : false;
-  const surface = classifySurfaceCells(grid, {
+  const surfaceOptions = {
     roundTips: localOpts.roundTips === true || bomHasRound || priorRound,
     roundColumns: !bomInitial && localOpts.roundColumns !== false,
     tileHint: localOpts.tileHint === true || bomHasTile || priorTile,
     // 显式 `surfaceHints`（调用方手写）与编译后的 `observation-priors.surfaceHints` 都吃；
     // 后者在前（权重高），重叠时由分类器按 confidence 裁决。
     hints: [...surfaceHints, ...(Array.isArray(localOpts.surfaceHints) ? localOpts.surfaceHints : [])],
-  });
-  // （`isolated` 已在课程精化之前算好，见上方。）
+  };
+  const surface = classifySurfaceCells(grid, surfaceOptions);
+  // 局部答案只用于选件。保留无提示的几何分类做跨层、立柱和斜面判定，
+  // 避免单层薄板提示覆盖整根柱子的几何证据。命中统计来自同一个分类器。
+  const localSurface = shared.localSurfaceHints
+    ? classifySurfaceCells(grid, { ...surfaceOptions, hints: shared.localSurfaceHints }) : null;
+  const localCells = localSurface?.cells.filter(({ x, y, z, kind }) => surface.columns.get(`${x},${y},${z}`) !== kind);
 
   const bomBudget = bomInitial ? new Map(bomInitial) : null;
   const parts = [];
@@ -2709,8 +2716,13 @@ function fitOnce(voxelGrid, opts, cfg, shared) {
         return 4 * (observed - majority) / h;
       }
       : null;
+    const localFamilies = localCells?.length ? new Map() : null;
+    for (const cell of localCells ?? []) {
+      if (cell.y >= y && cell.y < y + h) localFamilies.set(`${cell.x},${cell.z}`, SURFACE_KIND_TO_FAMILY[cell.kind]);
+    }
     const tiles = tileCourse(cmRows, X, Z, candidates, pattern, {
       colorPenalty,
+      localFamilies,
       symmetry: layerSymmetry,
       symmetryPairing: localOpts.symmetryTiling !== false,
       catalogIndex: index,
@@ -3668,7 +3680,7 @@ function fitOnce(voxelGrid, opts, cfg, shared) {
     phaseInfo,
     roofStarts,
     inferredPlateLayers,
-    surface,
+    surface: localSurface ?? surface,
     cavityAfterPinholes,
     finalState,
     preRepairState,
@@ -3686,6 +3698,15 @@ function fitOnce(voxelGrid, opts, cfg, shared) {
     symmetryActivation,
     completedPillarSpans: completedPillars?.spans ?? 0,
   };
+}
+
+/** 只按原始清单的显式标记分流。已编译先验没有原始作用域，不能混用。 */
+export function localSurfaceObservations({ observations, observationPriors, surfaceHints }) {
+  if (observations?.scope !== 'local-surfaces') return null;
+  if (observationPriors || surfaceHints?.length) {
+    throw new Error('local-surfaces 不能同时传入其他先验或表面提示');
+  }
+  return observations;
 }
 
 /**
@@ -3730,6 +3751,7 @@ export function fitPartsAccurate(voxelGrid, opts = {}) {
   // ── observations v2 软先验 ─────────────────────────────────────────────────
   // 优先吃调用方已经编译好的 `observationPriors`；否则现编译 `observations`。
   // 两者都没有（或编译结果 `usable === false`）时 `priors` 为 null——先验通道整体关闭。
+  const local = localSurfaceObservations(opts);
   let priors = null;
   let priorWarnings = [];
   if (opts.observationPriors && typeof opts.observationPriors === 'object') {
@@ -3742,10 +3764,26 @@ export function fitPartsAccurate(voxelGrid, opts = {}) {
       catalog: cat,
       dims: { xStuds: X, yPlates: Y, zStuds: Z },
     });
+    if (local) {
+      // 同时查原清单，避免越界裁切或空候选把混入的其他意图悄悄丢掉。
+      const present = (value) => Array.isArray(value) ? value.length > 0 : value != null;
+      const surfaces = Array.isArray(local.surfaces) ? local.surfaces : [local.surfaces];
+      if (!compiled.ok || compiled.sourceVersion !== 2 || !surfaces.length
+        || ['inventory', 'cavities', 'assemblies', 'decisions'].some((key) => present(local[key]))
+        || surfaces.some((s) => !['x', 'y', 'z'].every((k) => s?.region?.[k] != null)
+          || ['part', 'parts', 'partHints', 'color'].some((k) => present(s[k])))) {
+        throw new Error('local-surfaces 仅接受三轴有界的 v2 表面观察，不能混入空腔、总成、件号或颜色');
+      }
+      compiled.preferredFamilies = [];
+    }
     priorWarnings = compiled.warnings || [];
     priors = compiled.usable ? compiled : null;
   }
-  const shared = { cat, name, defaultColor, partStatus, surfaceWeight, index, bomInitial, priors };
+  // 将局部提示与整模策略隔离。完整编译结果只保留给最终命中统计和告警。
+  const shared = {
+    cat, name, defaultColor, partStatus, surfaceWeight, index, bomInitial,
+    priors: local ? null : priors, localSurfaceHints: local ? priors?.surfaceHints : null,
+  };
 
   // ── 阶梯回退：结构审计不干净就换一档，直到「零错误 + 零结构审计码 + span 合规」──────
   // 当原始体素本身已低于剥壳阈值时（shouldCarve 恒为 false），厚度 1/2/0 完全等价，只跑 [0] 避免 3 倍重复计算。
@@ -4001,6 +4039,7 @@ export function fitPartsAccurate(voxelGrid, opts = {}) {
       observationPriors: priors
         ? {
           enabled: true,
+          ...(local ? { scope: local.scope } : {}),
           surfaceHints: (priors.surfaceHints || []).length,
           surfaceHintHits: best.surface.hintHits || {},
           cavityBoxes: (priors.cavityBoxes || []).length,

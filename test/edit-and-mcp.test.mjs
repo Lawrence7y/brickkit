@@ -150,10 +150,10 @@ test('W2.2: brickkit mcp real stdio child process handshake, tools/resources & f
     // 2. List tools & verify full required tool coverage
     const tList = await client.request('tools/list');
     const names = new Set(tList.result.tools.map((t) => t.name));
-    assert.equal(tList.result.tools.length, 39);
+    assert.equal(tList.result.tools.length, 40);
     for (const reqTool of [
       'catalog_search', 'colors_list', 'studs_inspect', 'snap_compute', 'candidates_enumerate',
-      'photo_plan', 'photo_init', 'check_photos', 'photo_slice', 'sample_color', 'identify_part', 'convert_diagnose',
+      'photo_plan', 'photo_init', 'check_photos', 'photo_slice', 'photo_choices', 'sample_color', 'identify_part', 'convert_diagnose',
       'scaffold_generate', 'model_edit', 'actions_apply', 'auto_step',
       'model_validate', 'part_f1_gate', 'observations_propose_parts', 'observations_check', 'plan_check', 'diff_run', 'calibrate_pose', 'optimize_run',
       'export_bundle',

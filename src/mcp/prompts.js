@@ -3,6 +3,8 @@
  * 把《VLM 重建编排指南》的核心工作流封装成开箱即用的标准化 Prompt，供支持 MCP Prompts 的客户端一键触发。
  */
 
+import { parseDimsOverride } from '../core/convert/scale-gate.js';
+
 export const MCP_PROMPTS = [
   {
     name: 'reconstruct-from-photos',
@@ -13,6 +15,8 @@ export const MCP_PROMPTS = [
       { name: 'backgroundMode', description: '背景模式：auto / mat / chroma-baseplate / plain（默认 auto）', required: false },
       { name: 'colorAvailabilityPath', description: '可选：离线颜色可买性映射表（Rebrickable CSV / JSON）路径', required: false },
       { name: 'bomPath', description: '可选：已知 BOM / 零件袋清单路径', required: false },
+      { name: 'observationsPath', description: '可选：observations v2 清单路径，会原样传给 scaffold_generate 作为软先验（需配 partAccurate: true）', required: false },
+      { name: 'choiceDims', description: '已确认的宽格 x 深格 x 高片（如 8x8x29）。提供时启用 photo_choices 看图选形，已有 observationsPath 时优先用清单。', required: false },
     ],
   },
   {
@@ -101,6 +105,30 @@ export function getMcpPrompt(name, rawArgs = {}) {
     const bomLine = args.bomPath
       ? `- 已知 BOM/零件袋位于 \`${args.bomPath}\`：请在 \`check_photos\` 传入 \`bomPath\` 限定候选范围，并用 \`bom_bag_check\` 随时防止超用或遗漏。`
       : '- 若关键结构件或隐藏内部构造存在歧义，先用 `grill_scan` 提取高增益问题向我确认，再用 `grill_apply` 锁死真值。';
+    const useChoices = args.choiceDims && !args.observationsPath;
+    if (useChoices && (typeof rawArgs.choiceDims !== 'string' || !parseDimsOverride(args.choiceDims))) {
+      throw createInvalidParamsError('choiceDims 需要已确认的 WxDxH 字符串（宽格 x 深格 x 高片，如 8x8x29）');
+    }
+    const source = `photosPath: <本次 photos.json>, dir: ${JSON.stringify(args.photosDir)}, dims: ${JSON.stringify(args.choiceDims)}`;
+    const planningLines = useChoices ? [
+      `4. 先调 \`photo_choices(${source})\`。按 tasks 顺序看 PNG，只判断各角度照片中角标框内的可见表面。3–4 个候选代表件只示意形状，不能证明实物件号或内部空腔。不要按字母顺序猜答案。`,
+      '- 不同角度的证据冲突或看不清时选 `?`。保留原参数，再调 `photo_choices`，加上本轮 `setId` 和 `answers: [{taskId, optionId, confidence}]`。`confidence` 默认 0.7，低于 0.5 跳过。不要填写三维坐标、件号或证据。',
+      `- 成功且 \`observations\` 非空时，保留 v2 清单顶层的 \`scope: "local-surfaces"\`，原样传给 \`scaffold_generate(${source}, outPath: <脚手架 .mjs 输出路径>, partAccurate: true, observations: <返回的 observations>)\`。核对 \`partAccurate.observationPriors\`：\`enabled\` 只表示尝试，\`applied: true\` 才说明局部选件被采纳并引起选件变化，\`attemptedSurfaceHintHits\` 是尝试命中，\`surfaceHintHits\` 是最终采纳命中。\`applied: false\` 时整批保留基线、\`surfaceHintHits\` 为空，按 \`warnings\` 里的 \`obs-local-no-hit\` / \`obs-local-unchanged\` / \`obs-local-outside-region\` / \`obs-local-unsafe\` 说明原因，不要声称还原率提升。没有可采纳答案时保留无提示基线，省略 \`observations\`，不得传空值或编造证据。`,
+      '- 运行脚手架后先调 `model_validate(seamAudit: true, motionAudit: true)`。仅当出现 `step-order` 且没有用户自定步骤时，才调 `auto_step(modelPath: <生成的模型>, force: true, outPath: <新文件>)`。核实只有 `parts[].step` 和 `steps[]` 改变，再对新文件重跑 `model_validate(seamAudit: true, motionAudit: true)`，确认步序警告消失且无新增问题。',
+    ] : [
+      '4. 在动手摆件前先规划模块拆分（底盘/核心骨架/外观壳/独立子组件/可开合部分）、内部必须预留的空腔位置，以及支撑大悬臂的错缝内部骨架（标 `status: "inferred"`）。',
+    ];
+    // 传了 observationsPath 才插入这一段：无参数时提示词逐字与旧版一致。
+    const obsPath = JSON.stringify(args.observationsPath);
+    const obsLine = args.observationsPath
+      ? `- 本次提供了 observations v2 清单 ${obsPath}：初稿脚手架带它生成 —— \`scaffold_generate(photosPath: <本任务的 photos.json>, dir: ${JSON.stringify(args.photosDir)}, outPath: <脚手架 .mjs 输出路径>, partAccurate: true, observationsPath: ${obsPath})\`。显式写 \`partAccurate: true\`，不要同时传 \`l4: true\` 或 \`noVisualHull: true\`，也不要改成内联 \`observations\`。清单只能来自这个文件：不要自编几何，也不要为了凑通过改写 \`region\` 数字。`
+      : '';
+    const obsVerifyLines = args.observationsPath
+      ? [
+        '- 回包先看 `partAccurate.observationPriors`，只核对清单里实际有的类型：有 `surfaces` 段看 `surfaceHintHits` 的命中格数；有 `cavities` 段看 `cavityVoxels` / `cavities` / `cavitiesRejected`；有 `assemblies` / `inventory` 段看 `snotHints` / `preferredFamilies` / `inventoryHints`。`enabled: true` 只表示通道打开，不等于命中；清单里没有的类型不必汇报为零。',
+        '- `warnings` 非空表示有部分先验没生效（如 `obs-region-out-of-bounds`），要如实说明。若返回 `ok:false`（如 `obs-photo-mismatch` / `obs-priors-unusable` / `obs-not-applied`），不要改照片 id、改 `region` 数字或补造 `evidence` 去凑通过：证据不足时先 `grill_scan` 向我确认，或去掉 `observationsPath` 退回纯照片路径，把该结构标 `status: "inferred"` 并在交付里说明。',
+      ]
+      : [];
 
     text = [
       `请使用 BrickKit MCP 从实拍照片目录 \`${args.photosDir}\` 重建乐高模型 **${args.modelName}**。请严格按以下六阶段推进，每步依据工具返回的数值与图像决策：`,
@@ -110,10 +138,12 @@ export function getMcpPrompt(name, rawArgs = {}) {
       `2. 调用 \`photo_init\` 扫描 \`${args.photosDir}\` 生成初始 \`photos.json\`，再调 \`check_photos\` 核对环绕/顶底/可开合机位完整性。`,
       buildMaskInstruction(args.backgroundMode, args.photosDir),
       '',
-      '### 阶段 1：尺度反解、模块拆解与隐藏支撑推理',
+      useChoices ? '### 阶段 1：按已确认的尺寸看图选择局部表面形状' : '### 阶段 1：尺度反解、模块拆解与隐藏支撑推理',
       '3. 调用 `photo_slice(bands: 7)` 获取分层宽高轮廓与对称度；局部看不清时用 `photo_crop(showGrid: true)` 放大数凸点与片高。',
-      '4. 在动手摆件前先规划模块拆分（底盘/核心骨架/外观壳/独立子组件/可开合部分）、内部必须预留的空腔位置，以及支撑大悬臂的错缝内部骨架（标 `status: "inferred"`）。',
+      ...planningLines,
       bomLine,
+      ...(obsLine ? [obsLine] : []),
+      ...obsVerifyLines,
       '',
       '### 阶段 2：看图选件与精准取色',
       '5. **禁止手猜件号与颜色**：特征零件用 `identify_part(includeImage: true)` 或 `catalog_search(includeImage: true)` 看 `3/4 + TOP` 双视角图版选型；用 `sample_color` 提取 CIELAB 主色。',

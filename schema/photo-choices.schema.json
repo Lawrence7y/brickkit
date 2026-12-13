@@ -1,0 +1,334 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://brickkit.local/schema/photo-choices.schema.json",
+  "title": "BrickKit 照片局部形状选择题与答案包",
+  "description": "题面只包含二维局部视图。V3 家族选择题的选项件号仅用于展示该家族的例子，作答时只选形状；mode:'feasible' 的可行替换题只有 A、B、? 三个选项，从不暴露三维区域、坐标、件号或哪一侧是基线。verifyPair 的双向复核仍用这一题面形状，只是两份题面的 A/B 内容对换、答题时多交一组 reverseAnswers，并在回包多一个 review。",
+  "oneOf": [
+    { "$ref": "#/$defs/choiceSet" },
+    { "$ref": "#/$defs/answerSet" }
+  ],
+  "$defs": {
+    "setId": {
+      "description": "引擎对标定尺寸、来源照片、机位、任务区域、视图和候选映射计算的 SHA-256 摘要。",
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "taskId": { "type": "string", "minLength": 1 },
+    "taskIdList": {
+      "description": "按题面顺序列出的 taskId，不重复。",
+      "type": "array", "maxItems": 12, "uniqueItems": true,
+      "items": { "$ref": "#/$defs/taskId" }
+    },
+    "choiceSet": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "题面。省略 mode（或 mode:'surface'）是 V3 家族选择题；mode:'feasible' 是可行替换题，选项固定为 A、B、?。MCP 首次出题时同时返回 ok、dims 和 warnings。",
+      "required": ["format", "version", "setId", "tasks"],
+      "dependentRequired": {
+        "ok": ["dims", "warnings"],
+        "dims": ["ok", "warnings"],
+        "warnings": ["ok", "dims"]
+      },
+      "properties": {
+        "ok": { "const": true },
+        "dims": { "type": "string", "pattern": "^[0-9]+[xX×][0-9]+[xX×][0-9]+$" },
+        "warnings": { "type": "array", "items": { "$ref": "#/$defs/warning" } },
+        "format": { "const": "brickkit-photo-choices" },
+        "version": { "const": "3.0" },
+        "setId": { "$ref": "#/$defs/setId" },
+        "tasks": { "type": "array", "maxItems": 12 }
+      },
+      "patternProperties": {
+        "^mode$": {
+          "description": "题面模式。'surface' 与省略等价，保持旧路径；'feasible' 只用于可行替换题。",
+          "enum": ["surface", "feasible"]
+        },
+        "^stats$": { "$ref": "#/$defs/feasibleStats" }
+      },
+      "allOf": [
+        {
+          "if": {
+            "required": ["mode"],
+            "properties": { "mode": { "const": "feasible" } }
+          },
+          "then": {
+            "required": ["stats"],
+            "properties": {
+              "tasks": { "type": "array", "maxItems": 12, "items": { "$ref": "#/$defs/feasibleTask" } }
+            }
+          },
+          "else": {
+            "description": "旧路径逐字不变：没有 stats，每题 4–5 个家族选项。",
+            "not": { "required": ["stats"] },
+            "properties": {
+              "tasks": { "type": "array", "maxItems": 12, "items": { "$ref": "#/$defs/task" } }
+            }
+          }
+        }
+      ]
+    },
+    "warning": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["code", "msg"],
+      "properties": {
+        "code": { "type": "string", "minLength": 1 },
+        "msg": { "type": "string", "minLength": 1 },
+        "photoId": { "type": "string", "minLength": 1 }
+      }
+    },
+    "task": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["taskId", "views", "options"],
+      "properties": {
+        "taskId": { "$ref": "#/$defs/taskId" },
+        "views": {
+          "type": "array", "minItems": 1, "maxItems": 3,
+          "items": { "$ref": "#/$defs/view" }
+        },
+        "options": {
+          "type": "array", "minItems": 4, "maxItems": 5,
+          "prefixItems": [
+            { "$ref": "#/$defs/option", "properties": { "id": { "const": "A" } } },
+            { "$ref": "#/$defs/option", "properties": { "id": { "const": "B" } } },
+            { "$ref": "#/$defs/option", "properties": { "id": { "const": "C" } } },
+            { "oneOf": [
+              { "$ref": "#/$defs/option", "properties": { "id": { "const": "D" } } },
+              { "$ref": "#/$defs/unknown" }
+            ] }
+          ],
+          "items": { "$ref": "#/$defs/unknown" },
+          "contains": { "$ref": "#/$defs/unknown" }, "minContains": 1, "maxContains": 1
+        }
+      }
+    },
+    "view": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["photoId", "rectNorm"],
+      "properties": {
+        "photoId": { "type": "string", "minLength": 1 },
+        "rectNorm": {
+          "description": "原照片未旋转画面中的归一化 [左, 上, 宽, 高]，以左上角为原点。",
+          "type": "array", "minItems": 4, "maxItems": 4,
+          "prefixItems": [
+            { "type": "number", "minimum": 0, "exclusiveMaximum": 1 },
+            { "type": "number", "minimum": 0, "exclusiveMaximum": 1 },
+            { "type": "number", "exclusiveMinimum": 0, "maximum": 1 },
+            { "type": "number", "exclusiveMinimum": 0, "maximum": 1 }
+          ]
+        }
+      }
+    },
+    "option": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "kind", "part", "label"],
+      "properties": {
+        "id": { "enum": ["A", "B", "C", "D"] },
+        "kind": { "enum": ["slope", "cslope", "round", "tile", "plate", "arch", "step", "box"] },
+        "part": { "type": "string", "minLength": 1 },
+        "label": { "type": "string", "minLength": 1 }
+      }
+    },
+    "unknown": { "const": { "id": "?", "kind": null, "part": null, "label": "不确定" } },
+    "feasibleStats": {
+      "description": "可行替换检测的公开统计：至少给出基线件数、已探查的替换数和最终合格题数。verifyPair 出题时再给 measurable 与 improving 两个计数。这里从不放单题评分、基线身份或可反推答案的字段。",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["baselineParts", "probed", "feasible"],
+      "properties": {
+        "baselineParts": { "type": "number", "minimum": 0 },
+        "probed": { "type": "number", "minimum": 0 },
+        "feasible": { "type": "number", "minimum": 0 },
+        "measurable": {
+          "description": "探测所得候选池里有可比较照片差异证据的候选数；只在 verifyPair 出题时给出，不是本次展示的题数，也不含单题评分。",
+          "type": "integer", "minimum": 0
+        },
+        "improving": {
+          "description": "同一候选池里替换在照片证据上有正向支持（supported）的候选数；只在 verifyPair 出题时给出，不是本次展示的题数。",
+          "type": "integer", "minimum": 0
+        }
+      }
+    },
+    "pairedReview": {
+      "description": "双向复核的逐题记录，按题面顺序，只在 verifyPair 答题后返回；普通 feasible 与旧路径都没有它。",
+      "type": "array", "maxItems": 12,
+      "items": { "$ref": "#/$defs/pairedReviewItem" }
+    },
+    "pairedReviewItem": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "一题的复核结论。分数只描述两张投影图像的可比较程度，不是还原精度。",
+      "required": ["taskId", "reason", "baselineScore", "alternativeScore", "gain", "views"],
+      "properties": {
+        "taskId": { "$ref": "#/$defs/taskId" },
+        "reason": {
+          "description": "replace 才产出 v2；keep 保留原件；uncertain 有一组未答、选 ? 或置信度不足；disagree 两份答案指向不同方案；no-visual-gain 两份都选替换但照片证据不支持。",
+          "enum": ["replace", "keep", "uncertain", "disagree", "no-visual-gain"]
+        },
+        "baselineScore": { "type": "number", "minimum": 0, "maximum": 1 },
+        "alternativeScore": { "type": "number", "minimum": 0, "maximum": 1 },
+        "gain": { "type": "number", "minimum": -1, "maximum": 1 },
+        "views": { "description": "参与比较的视图数。", "type": "integer", "minimum": 0 }
+      }
+    },
+    "feasibleTask": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "可行替换题：两个被照片支持的真实几何候选，第三个是不确定。不含区域、坐标、件号或基线标记。",
+      "required": ["taskId", "views", "options"],
+      "properties": {
+        "taskId": { "$ref": "#/$defs/taskId" },
+        "views": {
+          "type": "array", "minItems": 1, "maxItems": 3,
+          "items": { "$ref": "#/$defs/view" }
+        },
+        "options": {
+          "type": "array", "minItems": 3, "maxItems": 3,
+          "prefixItems": [
+            { "$ref": "#/$defs/feasibleOption", "properties": { "id": { "const": "A" } } },
+            { "$ref": "#/$defs/feasibleOption", "properties": { "id": { "const": "B" } } },
+            { "$ref": "#/$defs/feasibleUnknown" }
+          ],
+          "items": false
+        }
+      }
+    },
+    "feasibleOption": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "kind", "label"],
+      "properties": {
+        "id": { "enum": ["A", "B"] },
+        "kind": { "enum": ["box", "round", "plate", "tile"] },
+        "label": { "type": "string", "minLength": 1 }
+      }
+    },
+    "feasibleUnknown": { "const": { "id": "?", "kind": null, "label": "不确定" } },
+    "answerSet": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "答题包。旧路径是 {setId, answers}；可行替换题的作答结果是 {ok, mode:'feasible', setId, observations, skipped, kept}，其中 observations 只有选择替换才非空。",
+      "properties": {
+        "setId": { "$ref": "#/$defs/setId" },
+        "answers": {
+          "description": "允许部分作答。同一题最多回答一次，未答、选 ? 或置信度低于 0.5 的题均跳过。verifyPair 时是第一份题面的答案。",
+          "type": "array", "maxItems": 12, "uniqueItems": true,
+          "items": { "$ref": "#/$defs/answer" }
+        }
+      },
+      "patternProperties": {
+        "^ok$": { "const": true },
+        "^mode$": { "const": "feasible" },
+        "^observations$": { "$ref": "#/$defs/feasibleObservations" },
+        "^skipped$": { "$ref": "#/$defs/taskIdList" },
+        "^kept$": { "$ref": "#/$defs/taskIdList" },
+        "^reverseAnswers$": {
+          "description": "verifyPair 的第二次作答，字母按第二份题面选（A/B 内容已对换）。与 answers 同属一个配对答题包：两组覆盖同一批题号、各答一次，字母只有 A/B/?。",
+          "type": "array", "maxItems": 12, "uniqueItems": true,
+          "items": { "$ref": "#/$defs/pairedAnswer" }
+        },
+        "^review$": { "$ref": "#/$defs/pairedReview" },
+        "^file$": { "type": "string", "minLength": 1 }
+      },
+      "allOf": [
+        {
+          "if": {
+            "required": ["mode"],
+            "properties": { "mode": { "const": "feasible" } }
+          },
+          "then": {
+            "description": "可行替换题的作答结果：只回传结果字段，不得夹带 answers 或 reverseAnswers，也不含区域、坐标或件号。",
+            "required": ["ok", "setId", "observations", "skipped", "kept"],
+            "not": { "anyOf": [{ "required": ["answers"] }, { "required": ["reverseAnswers"] }] }
+          },
+          "else": {
+            "description": "旧路径逐字不变：只提交 setId 与 answers，没有 ok、review 或回包侧字段。配对的答案包在同一形状上多一个 reverseAnswers，由工具按 setId 判定它是否属于可复核的题集。",
+            "required": ["setId", "answers"],
+            "not": {
+              "anyOf": [
+                { "required": ["ok"] },
+                { "required": ["observations"] },
+                { "required": ["skipped"] },
+                { "required": ["kept"] },
+                { "required": ["review"] },
+                { "required": ["file"] }
+              ]
+            }
+          }
+        },
+        {
+          "description": "配对答题包（带 reverseAnswers）：正反两组只允许 A/B/?，且两组不能一组有答、另一组全空（同一道题可以两组都不答）。旧 surface 包没有 reverseAnswers，不受这条约束。",
+          "if": { "required": ["reverseAnswers"] },
+          "then": {
+            "allOf": [
+              {
+                "if": { "required": ["answers"], "properties": { "answers": { "minItems": 1 } } },
+                "then": { "properties": { "reverseAnswers": { "minItems": 1 } } }
+              },
+              {
+                "if": { "required": ["reverseAnswers"], "properties": { "reverseAnswers": { "minItems": 1 } } },
+                "then": { "required": ["answers"], "properties": { "answers": { "minItems": 1 } } }
+              },
+              {
+                "properties": {
+                  "answers": { "items": { "$ref": "#/$defs/pairedAnswer" } },
+                  "reverseAnswers": { "items": { "$ref": "#/$defs/pairedAnswer" } }
+                }
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "pairedAnswer": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "配对答题包里的答案：只接受 A、B 和 ?，没有 C/D，也没有回包侧字段。",
+      "required": ["taskId", "optionId"],
+      "properties": {
+        "taskId": { "$ref": "#/$defs/taskId" },
+        "optionId": { "enum": ["A", "B", "?"] },
+        "confidence": { "type": "number", "minimum": 0, "maximum": 1, "default": 0.7 }
+      }
+    },
+    "answer": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["taskId", "optionId"],
+      "properties": {
+        "taskId": { "$ref": "#/$defs/taskId" },
+        "optionId": { "enum": ["A", "B", "C", "D", "?"] },
+        "confidence": { "type": "number", "minimum": 0, "maximum": 1, "default": 0.7 }
+      }
+    },
+    "feasibleObservations": {
+      "description": "选择替换时编译出的局部表面 v2 清单（scope: local-surfaces），无替换时为 null。逐条 surfaces 由引擎的 validateObservationSet 校验。",
+      "oneOf": [
+        { "type": "null" },
+        {
+          "type": "object",
+          "required": ["format", "version", "scope", "photos", "surfaces"],
+          "properties": {
+            "format": { "const": "brickbuild-observations" },
+            "version": { "const": "2.0" },
+            "scope": { "const": "local-surfaces" },
+            "photos": {
+              "type": "array", "minItems": 1,
+              "items": {
+                "type": "object", "required": ["id"],
+                "properties": { "id": { "type": "string", "minLength": 1 } }
+              }
+            },
+            "surfaces": {
+              "type": "array", "minItems": 1,
+              "items": { "type": "object" }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

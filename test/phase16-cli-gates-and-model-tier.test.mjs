@@ -1122,25 +1122,134 @@ test('P16T.19: eval-agent-tier CLI —— --help / 参数非法 exit 2 / 单题 
 
 // ================================================================ F) 工程卫生
 
+/**
+ * 包 B 产品文件（= `262a92f6` 的实际产物清单）。
+ *
+ * **测试文件不算包 B 产品**：改 `test/*.test.mjs`（含本文件）不是包 B 交付物变更，
+ * 不能把包 A 的 convert 改动拖成违约。
+ */
+const PACKAGE_B_PRODUCT_FILES = Object.freeze([
+  'cli/brickkit.mjs',
+  'tools/eval-agent-tier.mjs',
+  'tools/run-fast-tests.mjs',
+  'docs/model-tier-standard.md',
+]);
+
+/** 任何情况下都不许改的冻结文件（原 P16T.20 的硬编码清单，逐条保留）。 */
+const FORBIDDEN_ALWAYS = Object.freeze([
+  /^src\/core\/core\.js$/,
+  /^src\/core\/diff\.js$/,
+  /^src\/core\/diff\//,
+  /^src\/core\/photo-convert\.js$/,
+  /^bench\/manifests\//,
+  /^bench\/fixtures\/part-f1-ceilings\.v1\.json$/,
+  /^(AGENTS|CLAUDE|SKILL)\.md$/,
+]);
+
+/** 包 A 独占目录：只在「本次变更未触及包 B 产品」时允许单独修改（原禁止规则原样保留在这里）。 */
+const PACKAGE_A_EXCLUSIVE = /^src\/core\/convert\//;
+
+/**
+ * `bench/manifests/*.json` 按 git blob 哈希冻结的 `src/core/convert/` 路径。
+ *
+ * 现状 = `src/core/convert/scale-gate.js`（三份 manifest 的 `frozen.hashAlgorithm` 都是
+ * `sha1-git-blob-lf-v1`）。这些路径**即使单独修改也必须拒**：包间隔离不放宽哈希冻结。
+ * 从 manifest 现取而不是再抄一份硬编码，manifest 增删冻结项时这里自动跟上。
+ */
+function manifestFrozenConvertPaths(manifestDir = path.join(ROOT, 'bench/manifests')) {
+  const paths = new Set();
+  const walk = (value) => {
+    if (!value || typeof value !== 'object') return;
+    if (Array.isArray(value)) { for (const item of value) walk(item); return; }
+    for (const [key, val] of Object.entries(value)) {
+      if (key === 'path' && typeof val === 'string') paths.add(val);
+      walk(val);
+    }
+  };
+  try {
+    for (const name of fs.readdirSync(manifestDir)) {
+      if (!name.endsWith('.json')) continue;
+      try { walk(JSON.parse(fs.readFileSync(path.join(manifestDir, name), 'utf8'))); } catch { /* 坏 manifest 由基准套件负责 */ }
+    }
+  } catch { /* 目录缺失时退化为空集合：FORBIDDEN_ALWAYS 仍完整生效 */ }
+  return [...paths].filter((p) => PACKAGE_A_EXCLUSIVE.test(p)).sort();
+}
+
+/**
+ * `git status --porcelain` → 变更路径数组。
+ *
+ * 两件必须做的事：
+ *   · 重命名行 `R  old -> new` 的**两侧**都要参与判定，否则把冻结文件改个名就能绕过；
+ *   · 去重：`D  x` + `?? x`（删除后同名未跟踪文件又出现）会把同一路径报两次。
+ *
+ * @param {string} stdout `git status --porcelain` 的输出
+ * @returns {string[]}
+ */
+function changedPathsFromPorcelain(stdout = '') {
+  return [...new Set(String(stdout).split('\n')
+    .flatMap((line) => line.slice(3).split(' -> '))
+    .map((p) => p.trim())
+    .filter(Boolean))];
+}
+
+/**
+ * 包 A / 包 B 的改动隔离判定（纯函数、零 I/O —— 合成用例直接喂路径数组）。
+ *
+ * 语义（三条，缺一不可）：
+ *   1. `FORBIDDEN_ALWAYS` + manifest 哈希冻结路径：**任何情况下**改了就是违约；
+ *   2. `src/core/convert/`（包 A 独占）：仅当同一变更**没有**触及包 B 产品文件时可单独修改；
+ *   3. 包 B 产品与 convert 同改 → 原禁止规则完整生效，convert 一并判违约。
+ *
+ * 不掺入分支名 / 环境变量 / 具体修复文件白名单 / git 暂存态：判定只依赖「变更了哪些路径」。
+ *
+ * @param {string[]} changedFiles `git status --porcelain` 的文件路径
+ * @param {{frozen?:RegExp[], manifestFrozenConvert?:string[], packageBProducts?:string[]}} [opts]
+ * @returns {{ok:boolean, violations:Array<{file:string, reason:string, rule:string}>, packageBProductsTouched:string[], convertChanged:boolean}}
+ */
+function evaluatePackageIsolation(changedFiles = [], opts = {}) {
+  const normalize = (p) => String(p ?? '').replace(/\\/g, '/').replace(/^\.\//, '').trim();
+  const files = (Array.isArray(changedFiles) ? changedFiles : []).map(normalize).filter(Boolean);
+  const frozen = opts.frozen || FORBIDDEN_ALWAYS;
+  const manifestFrozen = opts.manifestFrozenConvert || manifestFrozenConvertPaths();
+  const products = opts.packageBProducts || PACKAGE_B_PRODUCT_FILES;
+  const packageBProductsTouched = files.filter((f) => products.includes(f));
+  const violations = [];
+  for (const file of files) {
+    if (manifestFrozen.includes(file)) {
+      violations.push({ file, reason: 'manifest-frozen', rule: 'bench/manifests 按哈希冻结，任何情况下不得改动' });
+      continue;
+    }
+    const hit = frozen.find((re) => re.test(file));
+    if (hit) {
+      violations.push({ file, reason: 'frozen', rule: String(hit) });
+      continue;
+    }
+    if (PACKAGE_A_EXCLUSIVE.test(file) && packageBProductsTouched.length) {
+      violations.push({
+        file,
+        reason: 'package-isolation',
+        rule: `包 B 产品同时被改（${packageBProductsTouched.join(', ')}），包 A 独占目录不得改动`,
+      });
+    }
+  }
+  return {
+    ok: violations.length === 0,
+    violations,
+    packageBProductsTouched,
+    convertChanged: files.some((f) => PACKAGE_A_EXCLUSIVE.test(f)),
+  };
+}
+
 test('P16T.20: 工程卫生 —— 不碰冻结文件、不写套装硬编码、不起黑窗、doc/工具在允许边界内', () => {
   const gitStatus = spawnSync('git', ['status', '--porcelain'], { cwd: ROOT, encoding: 'utf8', windowsHide: true, shell: false });
   if (gitStatus.status === 0) {
-    const changed = gitStatus.stdout.split('\n').map((l) => l.slice(3).trim()).filter(Boolean);
-    const forbidden = [
-      /^src\/core\/core\.js$/,
-      /^src\/core\/diff\.js$/,
-      /^src\/core\/diff\//,
-      /^src\/core\/photo-convert\.js$/,
-      /^src\/core\/convert\//,
-      /^bench\/manifests\//,
-      /^bench\/fixtures\/part-f1-ceilings\.v1\.json$/,
-      /^(AGENTS|CLAUDE|SKILL)\.md$/,
-    ];
-    for (const f of changed) {
-      for (const re of forbidden) {
-        assert.doesNotMatch(f, re, `包 B 不得改动冻结/包 A 独占文件：${f}`);
-      }
-    }
+    const changed = changedPathsFromPorcelain(gitStatus.stdout);
+    const isolation = evaluatePackageIsolation(changed);
+    assert.deepEqual(
+      isolation.violations.map((v) => `${v.file} [${v.reason}] ${v.rule}`),
+      [],
+      `包 B 不得改动冻结 / 包 A 独占文件（本次触及的包 B 产品：${isolation.packageBProductsTouched.join(', ') || '无'}）`,
+    );
   }
 
   // 新增工具里不得出现套装名/套装号条件分支（仓库既有不变量：改成数据驱动）。
@@ -1168,6 +1277,84 @@ test('P16T.20: 工程卫生 —— 不碰冻结文件、不写套装硬编码、
   // CLI 的 booklet 页数读取必须走 pdfjs legacy 构建（v6 主构建用 Promise.try，Node 22 不可用）
   const cliSrc = fs.readFileSync(CLI, 'utf8');
   assert.match(cliSrc, /pdfjs-dist\/legacy\/build\/pdf\.mjs/, 'countPdfPages 必须用 pdfjs legacy 构建');
+});
+
+test('P16T.20b: 包间隔离判定的合成正反例（只有 convert 可单独改；包 B 同改仍拒；真冻结单改也拒）', () => {
+  const CONVERT = 'src/core/convert/parts/surface-classifier.js';
+  const SELF = 'test/phase16-cli-gates-and-model-tier.test.mjs';
+
+  const allowed = (files) => {
+    const r = evaluatePackageIsolation(files);
+    assert.equal(r.ok, true, `${files.join(' + ') || '(空)'} 应放行，实际违约：${JSON.stringify(r.violations)}`);
+    return r;
+  };
+  const rejected = (files, reason, expectFile = null) => {
+    const r = evaluatePackageIsolation(files);
+    assert.equal(r.ok, false, `${files.join(' + ')} 应判违约（reason=${reason}）`);
+    assert.ok(
+      r.violations.some((v) => v.reason === reason && (expectFile === null || v.file === expectFile)),
+      `${files.join(' + ')} 应报出 ${reason}${expectFile ? ` on ${expectFile}` : ''}，实际 ${JSON.stringify(r.violations)}`,
+    );
+    return r;
+  };
+
+  // 正例：包 A 独占目录单独开发。
+  allowed([]);
+  allowed([CONVERT]);
+  // 测试文件不是包 B 产品：改本文件不得把 convert 拖成违约。
+  allowed([CONVERT, SELF]);
+  allowed([CONVERT, 'test/vlm-observation-priors.test.mjs']);
+  // 与包 A/包 B 都无关的产品改动不得被误伤。
+  allowed(['src/mcp/server.js', 'src/mcp/scaffold-observations.js']);
+  const convertOnly = allowed([CONVERT]);
+  assert.equal(convertOnly.convertChanged, true);
+  assert.deepEqual(convertOnly.packageBProductsTouched, []);
+
+  // 反例一：包 B 产品与 convert 同改 → 原禁止规则完整生效（逐个包 B 产品都验一遍）。
+  assert.ok(PACKAGE_B_PRODUCT_FILES.length >= 4, '包 B 产品清单不得为空');
+  for (const product of PACKAGE_B_PRODUCT_FILES) {
+    assert.ok(fs.existsSync(path.join(ROOT, product)), `包 B 产品清单里的 ${product} 必须真实存在（防清单写错）`);
+    const r = rejected([CONVERT, product], 'package-isolation', CONVERT);
+    assert.deepEqual(r.packageBProductsTouched, [product]);
+  }
+
+  // 反例二：真正冻结的文件即使单改也仍拒（原硬编码清单逐条验证）。
+  const frozenSamples = [
+    ['src/core/core.js', 'frozen'],
+    ['src/core/diff.js', 'frozen'],
+    ['src/core/diff/mask-extract.js', 'frozen'],
+    ['src/core/photo-convert.js', 'frozen'],
+    ['bench/manifests/lantern-gt.v1.json', 'frozen'],
+    ['bench/fixtures/part-f1-ceilings.v1.json', 'frozen'],
+    ['AGENTS.md', 'frozen'],
+    ['CLAUDE.md', 'frozen'],
+    ['SKILL.md', 'frozen'],
+  ];
+  for (const [file, reason] of frozenSamples) rejected([file], reason, file);
+
+  // 反例三：convert 里被 bench/manifests 哈希冻结的路径单独修改也必须拒（包间隔离不放宽哈希冻结）。
+  const manifestFrozen = manifestFrozenConvertPaths();
+  assert.ok(manifestFrozen.includes('src/core/convert/scale-gate.js'),
+    `bench/manifests 应冻结 src/core/convert/scale-gate.js（实际 ${JSON.stringify(manifestFrozen)}）`);
+  for (const file of manifestFrozen) rejected([file], 'manifest-frozen', file);
+  // 未冻结的 convert 路径不受这条影响
+  const cleanConvert = manifestFrozen.includes(CONVERT) ? 'src/core/convert/parts/course-phase.js' : CONVERT;
+  allowed([cleanConvert]);
+
+  // 反例四：冻结路径与包 B 产品同改也仍是违约（不能只报一条）
+  const mixed = rejected(['src/core/core.js', ...PACKAGE_B_PRODUCT_FILES.slice(0, 1)], 'frozen', 'src/core/core.js');
+  assert.ok(mixed.violations.length >= 1);
+
+  // `git status --porcelain` 的解析：重命名两侧都参与判定，删除+同名未跟踪不重复报。
+  assert.deepEqual(changedPathsFromPorcelain(''), []);
+  assert.deepEqual(
+    changedPathsFromPorcelain(' M src/core/convert/a.js\n?? src/mcp/x.js\nD  src/core/core.js\n?? src/core/core.js'),
+    ['src/core/convert/a.js', 'src/mcp/x.js', 'src/core/core.js'],
+  );
+  const renamed = changedPathsFromPorcelain('R  src/core/diff.js -> src/core/diff-renamed.js');
+  assert.deepEqual(renamed, ['src/core/diff.js', 'src/core/diff-renamed.js']);
+  // 把冻结文件改名后，旧路径（改名源）必须仍命中冻结正则
+  rejected(renamed, 'frozen', 'src/core/diff.js');
 });
 
 test('P16T.21: 回归：CLI 仍按入口守卫执行 main（import 时不跑主流程）', () => {

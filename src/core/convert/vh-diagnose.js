@@ -4,12 +4,12 @@ import { fileURLToPath } from 'node:url';
 import { carveVisualHull, fitHullToParts, resolveViewPose, analyzeVisualHullViews, cleanMaskForHull, resolveAnchorBBox } from '../visual-hull.js';
 import { rotatePrepared, maskBBox, maskSymmetryAxes } from '../diff.js';
 import { projectModelBoxesOrtho, scorePreparedMasksCpu } from '../cpu-raster.js';
-import { validate } from '../core.js';
+import { boxesCollide, partBoxes, validate } from '../core.js';
 import { parseDimsOverride, evaluateScaleGate } from './scale-gate.js';
 import { computeModelSpan } from './layer-profile.js';
-import { fitPartsAccurate } from './parts/part-accurate-fitter.js';
+import { fitPartsAccurate, localSurfaceObservations } from './parts/part-accurate-fitter.js';
 import { rescueLowContrastMask } from './low-contrast-mask.js';
-import { compileObservationPriors } from './vlm/observation-priors.js';
+import { clipRegionToGrid, compileObservationPriors, normalizeObservationRegion } from './vlm/observation-priors.js';
 import {
   VH_VOTE_SEQUENCE,
   chooseVisualHullCandidate,
@@ -176,6 +176,307 @@ function protectObservedColumns(priors, columns) {
     }
   }
   return { ...priors, cavityBoxes: remainingCavities, warnings };
+}
+
+/** 比较最终零件多重集。重新分步、编号、枚举顺序都不构成改动。 */
+function checkLocalRefit(baseline, proposal, observations, catalog) {
+  const delta = new Map();
+  for (const [fit, sign] of [[baseline, -1], [proposal, 1]]) {
+    for (const p of fit.fitResult.parts) {
+      const key = JSON.stringify([p.part, p.color, p.at, p.rot ?? 0, p.up ?? '+y', p.snot ?? 0, p.pose ?? null]);
+      const count = (delta.get(key)?.count ?? 0) + sign;
+      if (count) delta.set(key, { p, count });
+      else delta.delete(key);
+    }
+  }
+  const stats = proposal.fitResult.stats.partAccurate.observationPriors;
+  const hits = stats.surfaceHintHits ?? {};
+  const surfaces = Array.isArray(observations.surfaces) ? observations.surfaces : [observations.surfaces];
+  const boxes = surfaces.map((s) => clipRegionToGrid(normalizeObservationRegion(s.region).box, baseline.grid)).filter(Boolean);
+  const touches = (p) => boxesCollide(partBoxes(p, catalog.parts[p.part]), boxes);
+  let warning;
+  if (!Object.values(hits).some((n) => n > 0)) {
+    warning = { code: 'obs-local-no-hit', msg: '没有命中局部表面格，保留原拟合' };
+  } else if (!delta.size) {
+    warning = { code: 'obs-local-unchanged', msg: '局部表面提示未改变最终选件，保留原拟合' };
+  } else if ([...delta.values()].some(({ p }) => !touches(p))) {
+    warning = { code: 'obs-local-outside-region', msg: '局部方案改动了提示区域外的零件，已回退到原拟合' };
+  } else if (proposal.validation.errors || proposal.validation.structuralTotal
+    || !proposal.fitResult.stats.partAccurate.hardGate.ok || (baseline.spanGate.ok && !proposal.spanGate.ok)) {
+    warning = { code: 'obs-local-unsafe', msg: '局部方案未通过结构或尺度检查，已回退到原拟合' };
+  }
+  // enabled 表示拟合器实际执行了提示通道。只有 applied 表示有零件改动且已采纳。
+  const result = warning ? baseline : proposal;
+  result.fitResult.stats.partAccurate.observationPriors = {
+    ...stats, scope: observations.scope, applied: !warning, attemptedSurfaceHintHits: hits,
+    surfaceHintHits: warning ? {} : hits,
+    warnings: warning ? [...stats.warnings, warning] : stats.warnings,
+  };
+  return result;
+}
+
+/**
+ * 成品复核与记账：逐区域局部试拼（17-C）与结构搜索（17-G）共用同一份口径。
+ *
+ * 记录之外不得有任何零件被改动：未涉及的件按 id 逐字段守恒，报告移除的 id 必须真的消失、
+ * 报告新增的 id 必须真的在成品里，件数也要对得上；随后重跑物理校验，复核单项结构与六个边界，
+ * 再按起始高度重算分层件数与家族直方图。任一条不符就抛错——宁可失败，也不把记录与成品不符的结果报成功。
+ */
+function acceptRefit(baseline, { model, removedIds, addedIds, partAccurate, catalog, symmetryViews, label }) {
+  const { fitResult, grid } = baseline;
+  const stats = { ...fitResult.stats, partAccurate };
+  // 重新量成品。雕刻、剥壳、修复前记录与输入表面分类仍属于无提示基线。
+  const { parts } = model;
+  const finalById = new Map(parts.map((p) => [p.id, p]));
+  if (finalById.size !== parts.length) throw new Error(`${label} 成品存在重复零件 id`);
+  const signature = (p) => JSON.stringify([p.part, p.color, p.at, p.rot ?? 0, p.up ?? '+y',
+    p.snot ?? 0, p.step ?? null, p.status ?? null]);
+  for (const part of fitResult.parts) {
+    if (removedIds.has(part.id)) {
+      if (finalById.has(part.id)) throw new Error(`${label} 报告移除了 ${part.id}，但成品仍含该件`);
+      continue;
+    }
+    const kept = finalById.get(part.id);
+    if (!kept || signature(kept) !== signature(part)) throw new Error(`${label} 改动了未涉及的零件 ${part.id}`);
+  }
+  for (const id of addedIds) if (!finalById.has(id)) throw new Error(`${label} 报告新增的 ${id} 不在成品中`);
+  if (parts.length !== fitResult.parts.length - removedIds.size + addedIds.size) {
+    throw new Error(`${label} 成品件数与记录不符`);
+  }
+  const report = validate(model, catalog, { seamAudit: true, motionAudit: true });
+  const structuralCodes = report.warnings.filter((w) => STRUCTURAL_CODES.has(w.code));
+  const { connectedComponents } = report.stats;
+  const span = computeModelSpan(model, catalog);
+  const spanGate = evaluateScaleGate({ label: 'built-vs-declared', reconstructed: span, expected: grid });
+  if (!parts.length || report.errors.length || structuralCodes.length || connectedComponents !== 1
+    || (partAccurate.hardGate.inputGrounded && span.minY > 0)
+    || ['minX', 'maxX', 'minY', 'maxY', 'minZ', 'maxZ'].some((k) => Math.abs(span[k] - baseline.span[k]) > 1e-8)) {
+    throw new Error(`${label} 最终模型未通过结构或跨度复核`);
+  }
+  partAccurate.audit = { errors: report.errors.length, structural: structuralCodes.length, structuralCodes, connectedComponents };
+  partAccurate.hardGate = { ...partAccurate.hardGate, ok: true, reasons: [] };
+  stats.spanInvariant = { ...stats.spanInvariant, built: spanGate.reconstructed, ok: spanGate.ok, reasons: spanGate.reasons };
+  stats.totalParts = parts.length;
+  stats.slopeCount = stats.plateCount = stats.brickCount = 0;
+  const familyHistogram = {};
+  // 同层拆合保留原分层及其掩膜证据，按零件起始高度重算每层实际件数。
+  // 落不进任何层的件（如超出最后一层的 snot 件）不静默丢弃，单独记账。
+  const courses = fitResult.courses.map((c) => ({ ...c, partCount: 0 }));
+  const courseAudit = { assigned: 0, unassignedIds: [] };
+  for (const p of parts) {
+    const { kind, h } = catalog.parts[p.part];
+    familyHistogram[kind] = (familyHistogram[kind] ?? 0) + 1;
+    if (kind === 'slope' || kind === 'cslope') stats.slopeCount++;
+    else if (h === 1) stats.plateCount++;
+    else stats.brickCount++;
+    const course = courses.find((c) => c.y <= p.at[1] && p.at[1] < c.y + c.h);
+    if (course) { course.partCount++; courseAudit.assigned++; } else courseAudit.unassignedIds.push(p.id);
+  }
+  partAccurate.familyHistogram = familyHistogram;
+  partAccurate.courseAudit = courseAudit;
+  return {
+    ...baseline, span, spanGate, spanError: spanScaleError(span, grid),
+    ...(baseline.builtSilhouettes ? { builtSilhouettes: auditBuiltSilhouettes(model, catalog, symmetryViews) } : {}),
+    validation: { errors: report.errors.length, structuralTotal: structuralCodes.length, connectedComponents },
+    fitResult: { ...fitResult, model, parts, stats, courses },
+  };
+}
+
+/** 只试拼胜出的无提示模型。各区域的命中从搜索记录汇总，不把尝试计作采纳。 */
+async function searchSelectedSurfaces(baseline, observations, catalog, symmetryViews, { expandToParts = false } = {}) {
+  const { searchLocalSurfaces } = await import('./choices/local-search.js');
+  const { fitResult, grid } = baseline;
+  // 扩展开关只在显式打开时下传：关闭时与 17-C 逐字一致（search 回包不多出任何字段）。
+  const { model, search } = searchLocalSurfaces({ model: fitResult.model, catalog, observations, grid,
+    ...(expandToParts === true ? { expandToParts: true } : {}) });
+  const attemptedSurfaceHintHits = {}, surfaceHintHits = {};
+  const warnings = [...fitResult.stats.partAccurate.observationPriors.warnings];
+  for (const { id, kind, hits, applied, reason } of search.regions) {
+    if (hits > 0) {
+      attemptedSurfaceHintHits[kind] = (attemptedSurfaceHintHits[kind] ?? 0) + hits;
+      if (applied) surfaceHintHits[kind] = (surfaceHintHits[kind] ?? 0) + hits;
+    }
+    if (!applied) warnings.push({ id, code: `obs-local-${reason}`, reason, msg: `局部表面 ${id} 未采纳（${reason}）` });
+  }
+  const partAccurate = {
+    ...fitResult.stats.partAccurate,
+    observationPriors: {
+      ...fitResult.stats.partAccurate.observationPriors,
+      enabled: true, scope: observations.scope, applied: search.accepted > 0,
+      surfaceHints: observations.surfaces.length, preferredFamilies: [],
+      attemptedSurfaceHintHits, surfaceHintHits, warnings, search,
+    },
+  };
+  const stats = { ...fitResult.stats, partAccurate };
+  if (!search.accepted) return { ...baseline, fitResult: { ...fitResult, stats } };
+  return acceptRefit(baseline, {
+    model,
+    removedIds: new Set(search.regions.flatMap((r) => r.removedIds ?? [])),
+    addedIds: new Set(search.regions.flatMap((r) => r.addedIds ?? [])),
+    partAccurate, catalog, symmetryViews, label: 'localSearch',
+  });
+}
+
+/**
+ * 17-G 结构搜索：只在无提示基线胜出之后被动态加载并调用**一次**。
+ *
+ * 未采纳时模型逐件不变（只挂统计）；采纳时按 A 的记录复用 `acceptRefit` 的成品复核与记账。
+ * A 不在、回包不合约或成品复核不过一律以 `structure-search-unavailable` 失败，绝不降级成「看起来跑了」。
+ * 原雕刻网格只作为照片证据只读，`observationPriors` 一个字段都不动。
+ */
+async function searchStructureWinner(baseline, catalog, symmetryViews) {
+  const { fitResult, grid } = baseline;
+  const unavailable = (error) => ({ failure: { code: 'structure-search-unavailable', error } });
+  if (!grid || !Array.isArray(fitResult?.parts) || !fitResult.parts.length) {
+    return unavailable('没有可用的无提示拟合基线（缺雕刻网格或零件），结构搜索无从开始');
+  }
+  let searchStructure;
+  try {
+    ({ searchStructure } = await import('./choices/structure-search.js'));
+  } catch (err) {
+    return unavailable(`结构搜索模块不可用：${String(err?.message || err)}`);
+  }
+  if (typeof searchStructure !== 'function') return unavailable('结构搜索模块没有导出 searchStructure');
+  let result;
+  try {
+    result = searchStructure({ model: fitResult.model, catalog, grid });
+  } catch (err) {
+    return unavailable(`结构搜索执行失败：${String(err?.message || err)}`);
+  }
+  const problem = structureSearchProblem(result?.search);
+  if (problem) return unavailable(`结构搜索回包不符合接口约定：${problem}`);
+  const search = result.search;
+  const partAccurate = { ...fitResult.stats.partAccurate, structureSearch: search };
+  if (!search.accepted) return { chosen: { ...baseline, fitResult: { ...fitResult, stats: { ...fitResult.stats, partAccurate } } } };
+  try {
+    return {
+      chosen: acceptRefit(baseline, {
+        model: result.model,
+        removedIds: new Set(search.regions.flatMap((r) => r.removedIds ?? [])),
+        addedIds: new Set(search.regions.flatMap((r) => r.addedIds ?? [])),
+        partAccurate, catalog, symmetryViews, label: 'structureSearch',
+      }),
+    };
+  } catch (err) {
+    return unavailable(`结构搜索成品未通过复核：${String(err?.message || err)}`);
+  }
+}
+
+/** A 的回包必须先自洽才允许进入成品复核：只采纳一条经 B 支持、有效正分的局部改动。 */
+function structureSearchProblem(search) {
+  if (!search || typeof search !== 'object' || Array.isArray(search)) return 'search 必须是对象';
+  for (const key of ['attempted', 'examined']) if (!Number.isSafeInteger(search[key]) || search[key] < 0) return `search.${key} 必须是非负整数`;
+  if (search.accepted !== 0 && search.accepted !== 1) return 'search.accepted 只能是 0 或 1';
+  if (!search.rejected || typeof search.rejected !== 'object' || Array.isArray(search.rejected)) return 'search.rejected 必须是按原因计数的对象';
+  if (!Array.isArray(search.regions)) return 'search.regions 必须是数组';
+  if (!search.accepted) return search.regions.length ? '未采纳时 regions 必须为空（不记录未落地的改动）' : null;
+  if (search.regions.length !== 1) return '采纳时必须恰好一条 regions 记录';
+  const [region] = search.regions;
+  if (region?.id !== 'structure-1' || region.applied !== true || region.reason !== 'accepted'
+    || !['split', 'merge', 'retile', 'grow', 'trim'].includes(region.kind)) return 'regions[0] 必须是 structure-1 的接受记录（kind 限 split/merge/retile/grow/trim）';
+  if (!Array.isArray(region.evidence) || !region.evidence.length || !region.evidence.every((id) => typeof id === 'string' && id)) {
+    return '采纳方案的 evidence 必须是非空照片 id 列表';
+  }
+  if (!Number.isFinite(region.score) || region.score <= 0) return '采纳方案的 score 必须是有效正分';
+  if (!Array.isArray(region.removedIds) || !region.removedIds.length || !Array.isArray(region.addedIds) || !region.addedIds.length) {
+    return '采纳方案必须同时记录被移除与新增的零件 id';
+  }
+  return null;
+}
+
+/** 17-H 多假设的具名失败码（与 MCP 门禁同一组字符串；改这里就是改契约）。 */
+const HYPOTHESIS_CODES = new Set(['hypothesis-invalid', 'hypothesis-mismatch', 'hypothesis-unavailable']);
+
+/**
+ * 多假设额外拟合允许的可选参数（**只有这三个**）：逐条按真实类型校验后才透传给 `fitHullToParts`。
+ * 未注明的键一律整份拒收（返回 null），绝不让拼错的参数静默生效。
+ */
+function refitFitOptions(options) {
+  if (!options || typeof options !== 'object' || Array.isArray(options)) return null;
+  const allowed = new Set(['shellThickness', 'thicknessMode', 'forcePlateLayers']);
+  if (Object.keys(options).some((key) => !allowed.has(key))) return null;
+  const out = {};
+  if (options.shellThickness !== undefined) {
+    if (![0, 1, 2].includes(options.shellThickness)) return null;
+    out.shellThickness = options.shellThickness;
+  }
+  if (options.thicknessMode !== undefined) {
+    if (options.thicknessMode !== 1) return null;
+    out.thicknessMode = 1;
+  }
+  if (options.forcePlateLayers !== undefined) {
+    if (!Array.isArray(options.forcePlateLayers) || !options.forcePlateLayers.every((v) => Number.isSafeInteger(v) && v >= 0)) return null;
+    out.forcePlateLayers = [...options.forcePlateLayers];
+  }
+  return Object.keys(out).length ? out : null;
+}
+
+/**
+ * 17-H 多假设：在无提示赢家之上，按全部可用照片视角独立比较几套完整骨架，再按绑定 id 选一套。
+ *
+ * 只在显式 `multiHypothesis:true` 时动态加载 A 并调用**一次**。A 不在、回包不合约、选中方案
+ * 不是本轮比较过的对象、或额外方案的物理校验不过，一律具名失败（`hypothesis-unavailable`）返回；
+ * 绑定的 id 没被选中是 `hypothesis-mismatch`。绝不把模板骨架或别的模型冒充成「按 id 选中的那套」。
+ *
+ * `refit` 是调用方的闭包（复用同一个 `fitAttempt`）：额外拟合按 A 的请求**追加**在原 `attempts`
+ * 之后，已有条目的模型逐件不变；没有开关时这条路径连 A 都不会被加载。
+ */
+async function chooseHypotheses({ baseline, attempts, catalog, dims, views, requestedId, refit }) {
+  const unavailable = (error) => ({ failure: { code: 'hypothesis-unavailable', error } });
+  if (!Array.isArray(attempts) || !attempts.includes(baseline) || !baseline?.grid
+    || !Array.isArray(views) || !views.length) {
+    return unavailable('没有可比较的无提示拟合基线或照片视角，多假设无从开始');
+  }
+  let chooseHullHypothesis;
+  try {
+    ({ chooseHullHypothesis } = await import('./hull-hypotheses.js'));
+  } catch (err) {
+    return unavailable(`多假设模块不可用：${String(err?.message || err)}`);
+  }
+  if (typeof chooseHullHypothesis !== 'function') return unavailable('多假设模块没有导出 chooseHullHypothesis');
+  // 额外拟合只作为候选参与比较：自己也要过物理复核（零 error、单连通）才有资格被选中。
+  // 这是有效性闸门，不是评分——选哪一套仍由 A 按 B 的照片证据决定。
+  const refitOnce = (grid, options) => {
+    let attempt = null;
+    try { attempt = refit(grid, options); } catch { attempt = null; }
+    if (!attempt || attempt === baseline) return null;
+    if (!Array.isArray(attempt.fitResult?.parts) || !attempt.fitResult.parts.length) return null;
+    if (attempt.validation?.errors !== 0 || (attempt.validation?.connectedComponents ?? 1) !== 1) return null;
+    return attempt;
+  };
+  let result;
+  try {
+    result = chooseHullHypothesis({ baseline, attempts, catalog, dims, views, requestedId, refit: refitOnce });
+  } catch (err) {
+    return unavailable(`多假设选择执行失败：${String(err?.message || err)}`);
+  }
+  if (!result || result.ok !== true) {
+    const named = HYPOTHESIS_CODES.has(result?.code) ? result.code : 'hypothesis-unavailable';
+    return { failure: { code: named, error: String(result?.error || '多假设模块没有给出可用结果') } };
+  }
+  // `chosen` 必须是原 attempt 或本轮 refit 的完整 attempt：靠对象同一性挡掉「自己造一套模型」。
+  if (!attempts.includes(result.chosen)) {
+    return unavailable('选中方案不是本轮比较过的任何骨架（chosen 不是原 attempt 也不是 refit 的产物）');
+  }
+  if (!Array.isArray(result.chosen.fitResult?.parts) || !result.chosen.fitResult.parts.length) {
+    return unavailable('选中方案没有零件（chosen.fitResult.parts 为空）');
+  }
+  if (result.chosen.validation?.errors !== 0 || (result.chosen.validation?.connectedComponents ?? 1) !== 1) {
+    return unavailable('选中方案未通过物理复核（validate 有 error 或零件不单连通）');
+  }
+  if (!result.summary || typeof result.summary !== 'object' || Array.isArray(result.summary)) {
+    return unavailable('多假设模块没有给出可序列化的 summary');
+  }
+  const summary = result.summary;
+  if (requestedId != null && (summary.selection !== 'explicit' || summary.selectedId !== requestedId)) {
+    return {
+      failure: {
+        code: 'hypothesis-mismatch',
+        error: `要求的方案 ${requestedId} 没有被选中（selection=${summary.selection}，selected=${summary.selectedId}）`,
+      },
+    };
+  }
+  return { chosen: result.chosen, hypothesis: { summary, preview: result.preview ?? null } };
 }
 
 /** A square grid's diagonal can attest to a mirror axis in a level photograph. */
@@ -436,8 +737,9 @@ export async function runVisualHullDiagnosis({
       // 绝不能退回整幅 `ndc`：它把网格铺满整张照片，实拍四周的背景留白会把
       // 边缘体素整段削掉（灯笼 GT4 实测 10×10×36 → 9×10×27 / 6×4×24）。
       const attempts = [];
-      // 带观察先验时直接调用拟合器，保留软先验的参数及审计。
-      const hasPriors = opts.partAccurate === true
+      // 局部题面保留基线的取色、连接器与对称策略。普通 v2 仍直接调用拟合器。
+      const localSurfaces = opts.partAccurate === true && localSurfaceObservations(opts);
+      const hasGlobalPriors = opts.partAccurate === true && !localSurfaces
         && ((opts.observations && typeof opts.observations === 'object')
           || (opts.observationPriors && typeof opts.observationPriors === 'object'));
       const useFidelity = opts.partAccurate === true && opts.carveFidelity !== 'legacy';
@@ -450,7 +752,9 @@ export async function runVisualHullDiagnosis({
           observedAxes: axes,
         };
       }) : [];
-      const fitAttempt = (vhGrid, voteRatio) => {
+      // `extraFit` 只由 17-H 多假设的额外拟合传入（默认 null）：透传给 `fitHullToParts` 的**可选参数**，
+      // 默认路径的调用签名与产物逐字不变；传入时这次拟合仍然按正常全量流程跑并追加到 `attempts`。
+      const fitAttempt = (vhGrid, voteRatio, baseline = null, extraFit = null) => {
         const voxelCount = vhGrid.count();
         if (voxelCount === 0) return null;
         // 占据体素的三轴 span（**拟合之前**）。与 `fitResult` 的产物 span 并排看，
@@ -466,12 +770,12 @@ export async function runVisualHullDiagnosis({
           const robustColumns = vhGrid.carveAudit?.restoredColumns;
           const compiledPriors = opts.observationPriors && typeof opts.observationPriors === 'object'
             ? opts.observationPriors : null;
-          const observationPriors = hasPriors && robustColumns?.length
+          const observationPriors = hasGlobalPriors && robustColumns?.length
             ? protectObservedColumns(compiledPriors ?? compileObservationPriors(opts.observations, {
               catalog, dims: vhDims,
             }), robustColumns)
             : compiledPriors;
-          const fitResult = hasPriors
+          const fitResult = hasGlobalPriors
             ? fitPartsAccurate(vhGrid, {
               catalog,
               name: model?.meta?.name || 'Visual Hull Model',
@@ -485,6 +789,7 @@ export async function runVisualHullDiagnosis({
             })
             : fitHullToParts(vhGrid, {
               catalog,
+              ...(baseline ? { observations: localSurfaces } : {}),
               name: model?.meta?.name || 'Visual Hull Model',
               useSlopes: opts.useSlopes !== false,
               ...(opts.bom ? { bom: opts.bom } : {}),
@@ -504,15 +809,16 @@ export async function runVisualHullDiagnosis({
                   elevation: r.it.adoptedPose.el,
                 })),
               } : {}),
+              ...(extraFit || {}),
             });
           const span = computeModelSpan(fitResult.model, catalog);
-          const report = validate(fitResult.model, catalog, { seamAudit: true, motionAudit: useFidelity });
+          const report = validate(fitResult.model, catalog, { seamAudit: true, motionAudit: useFidelity || baseline !== null });
           const auditEntries = useFidelity ? [...report.errors, ...report.warnings] : report.warnings;
           const structuralTotal = auditEntries.filter((w) => STRUCTURAL_CODES.has(w.code)).length;
           const sharp = vhGrid.carveAudit?.carveFidelity === 'sharp';
           const attempt = {
-            order: attempts.length,
-            ...(sharp ? { builtSilhouettes: auditBuiltSilhouettes(fitResult.model, catalog, symmetryViews) } : {}),
+            order: baseline?.order ?? attempts.length,
+            ...(sharp || baseline?.builtSilhouettes ? { builtSilhouettes: auditBuiltSilhouettes(fitResult.model, catalog, symmetryViews) } : {}),
             voteRatio: voteRatio ?? vhGrid.carveAudit?.minVoteRatio ?? null,
             voxelCount,
             span,
@@ -541,9 +847,11 @@ export async function runVisualHullDiagnosis({
             },
             audit: vhGrid.carveAudit,
           };
+          if (baseline) return checkLocalRefit(baseline, attempt, localSurfaces, catalog);
           attempts.push(attempt);
           return attempt;
         } catch (err) {
+          if (baseline) throw err;
           attempts.push({
             order: attempts.length,
             voteRatio: voteRatio ?? vhGrid.carveAudit?.minVoteRatio ?? null,
@@ -623,7 +931,7 @@ export async function runVisualHullDiagnosis({
                 const config = { ...perspective, sampleY: 0.6, symmetricEnds: true };
                 const symmetric = fitSharp(config);
                 const fallback = chooseSharperVisualHull(best, [symmetric], strictSilhouette, {
-                  allowPriorAsymmetry: hasPriors, bomReprojectionHeight,
+                  allowPriorAsymmetry: hasGlobalPriors, bomReprojectionHeight,
                 });
                 // Project the diagonal sampling footprint with a half-cell
                 // uncertainty in the horizontal span of the end plates.
@@ -652,7 +960,7 @@ export async function runVisualHullDiagnosis({
                 best.builtSilhouettes = auditBuiltSilhouettes(best.fitResult.model, catalog, symmetryViews);
               }
               chosen = chooseSharperVisualHull(best, symmetric, strictSilhouette, {
-                fitSymmetry: true, allowPriorAsymmetry: hasPriors, bomReprojectionHeight,
+                fitSymmetry: true, allowPriorAsymmetry: hasGlobalPriors, bomReprojectionHeight,
               });
             }
           } else {
@@ -660,12 +968,73 @@ export async function runVisualHullDiagnosis({
           }
         }
         if (!attempts.length) return { ...visualHull, degraded: true, reason: 'empty-voxel-hull' };
+        // 17-H 多假设：旧算法的无提示赢家就是 baseline，在 17-G 结构搜索之前用同一批视角独立
+        // 比较几套完整骨架。与局部试拼/结构搜索互斥（MCP 入口已具名拒绝组合）。
+        let hypothesisFailed = null;
+        let hypothesis = null;
+        if (opts.multiHypothesis === true && chosen && !localSurfaces) {
+          // A 的对称性闸门只比「成品的对称破坏计数」：任一侧缺 `builtSilhouettes` 就等于没有证据，
+          // 闸门会静默失效。旧选择流程只给 sharp 档算过这一项，这里用**同一批** `symmetryViews` 给
+          // 旧非 sharp 档、原始赢家与后续 refit 补齐——只添审计字段，不改任何模型、不改赢家。
+          for (const attempt of attempts) {
+            if (symmetryViews.length && attempt?.fitResult?.parts?.length && !attempt.builtSilhouettes) {
+              attempt.builtSilhouettes = auditBuiltSilhouettes(attempt.fitResult.model, catalog, symmetryViews);
+            }
+          }
+          const outcome = await chooseHypotheses({
+            baseline: chosen, attempts, catalog, dims: vhDims, views: viewMasks,
+            requestedId: opts.hypothesisId ?? null,
+            refit: (grid, options) => {
+              const extra = refitFitOptions(options);
+              if (!extra) return null;
+              const attempt = fitAttempt(grid, null, null, extra);
+              // refit 是模块内部才产生的候选，同样要带上同一批视角的成品对称审计。
+              if (symmetryViews.length && attempt?.fitResult?.parts?.length && !attempt.builtSilhouettes) {
+                attempt.builtSilhouettes = auditBuiltSilhouettes(attempt.fitResult.model, catalog, symmetryViews);
+              }
+              return attempt;
+            },
+          });
+          if (outcome.failure) hypothesisFailed = outcome.failure;
+          else {
+            hypothesis = outcome.hypothesis;
+            if (outcome.chosen !== chosen) {
+              chosen = outcome.chosen;
+              attempts[chosen.order] = chosen;
+            }
+          }
+        }
+        // 先按无提示策略选出唯一胜出的雕刻网格。逐区域搜索和旧的整批重拟合互斥。
+        if (localSurfaces && chosen) {
+          chosen = opts.localSearch === true
+            ? await searchSelectedSurfaces(chosen, localSurfaces, catalog, symmetryViews, { expandToParts: opts.expandToParts === true })
+            : fitAttempt(chosen.grid, chosen.voteRatio, chosen);
+          attempts[chosen.order] = chosen;
+        }
+        // 17-G：结构搜索同样只在胜出之后跑一次。与局部提示互斥（入口已具名拒绝组合）。
+        let structureSearchFailed = null;
+        if (opts.structureSearch === true && chosen && !localSurfaces) {
+          const outcome = await searchStructureWinner(chosen, catalog, symmetryViews);
+          if (outcome.failure) structureSearchFailed = outcome.failure;
+          else {
+            chosen = outcome.chosen;
+            attempts[chosen.order] = chosen;
+          }
+        }
         // 拟合结果必须整份带出去（parts/model/courses/grid），原因见上方循环内注释。
         // `fitFailed` 显式区分「拟合抛错」与「拟合成功但 parts 为空」，避免两者被混成同一句"没有 parts"。
         const fitResult = chosen?.fitResult ?? null;
         const fitError = chosen
           ? null
           : attempts.map((a) => a.error).filter(Boolean).join(' | ') || 'all-visual-hull-candidates-unusable';
+        // 多假设的记录只进 `fitStats.partAccurate.hypotheses`（公开 JSON，不含像素）；拿副本是为了
+        // 不改动各 attempt 自己的 stats。预览大图另挂不可枚举属性，绝不随 JSON 外泄。
+        const fitStats = hypothesis && fitResult?.stats
+          ? {
+            ...fitResult.stats,
+            partAccurate: { ...(fitResult.stats.partAccurate || {}), hypotheses: hypothesis.summary },
+          }
+          : (fitResult?.stats ?? null);
         // 没有可用候选时退回「最严格那一档」的网格，让 `grid` 仍有诊断价值（下游可继续读体素）。
         const fallbackGrid = attempts[0].grid;
         const chosenGrid = chosen?.grid ?? fallbackGrid;
@@ -682,7 +1051,7 @@ export async function runVisualHullDiagnosis({
           count: chosenVoxelCount,
           fillRatio: chosenGrid.fillRatio(),
           silhouette: chosen?.silhouette ?? null,
-          fitStats: fitResult?.stats ?? null,
+          fitStats: fitStats,
           // 拟合出的零件与成品模型（下游 scaffold 的 Visual Hull 分支据此生成非矩形骨架）。
           parts: fitResult?.parts ?? null,
           courses: fitResult?.courses ?? null,
@@ -734,8 +1103,18 @@ export async function runVisualHullDiagnosis({
             audit: a.audit,
           })),
           selectedAttempt: chosen ? chosen.order : null,
+          // 17-G：结构搜索不可用时具名失败，入口据此拒绝写盘（绝不降级成「看着跑了」）。
+          ...(structureSearchFailed ? { structureSearchFailed } : {}),
+          // 17-H：多假设比较不可用时同理，入口以 `hypothesis-unavailable`/`hypothesis-mismatch` 拒绝写盘。
+          ...(hypothesisFailed ? { hypothesisFailed } : {}),
           ...(lowContrastAudit ? { lowContrastRescue: lowContrastAudit } : {}),
         };
+        // 供 MCP 按需出图的原照片与逐候选掩膜：**不可枚举**，`JSON.stringify` / 回包永远看不到它。
+        if (hypothesis?.preview) {
+          Object.defineProperty(visualHull, 'hypothesisPreview', {
+            value: hypothesis.preview, enumerable: false, configurable: true, writable: true,
+          });
+        }
       }
     } catch (err) {
       visualHull = {

@@ -110,7 +110,7 @@ node cli/brickkit.mjs render   examples/cottage.brick.json -o out/explode.png --
 | `calibrate <model> --photos photos.json --photo <照片id> --dir 照片目录` | 机位标定：单张照片按 az 0..345 × el -10..45 × 滚转 0/90/180/270 低分辨率扫描，输出 best 与 top5 及与清单标注方位角的偏差 |
 | `booklet <model> -o out.pdf` | 生成拼装图纸 PDF |
 | `edit <model> <add\|move\|remove\|set> [...] [-o out.brick.json]` | 单步增量编辑（`--id`/`--part`/`--color`/`--at`/`--on`/`--stud`），输出变更前后局部校验 `errors`/`warnings` 差异 |
-| `mcp` | 启动标准 MCP JSON-RPC 2.0 stdio 服务端（暴露 39 个结构化建模/感知/机关/追问/校验/Part-F1 门禁工具、5 个标准工作流 Prompt 与 3 个只读资源，读写路径受限于工作区与系统临时目录，详见 [`docs/VLM-RECONSTRUCTION-PLAYBOOK.md`](docs/VLM-RECONSTRUCTION-PLAYBOOK.md)） |
+| `mcp` | 启动标准 MCP JSON-RPC 2.0 stdio 服务端，提供 40 个工具、4 个工作流 Prompt 和 4 个只读资源。读写路径限于工作区与系统临时目录。看图选形流程见[重建指南](docs/VLM-RECONSTRUCTION-PLAYBOOK.md) |
 | `sample-color <photo> --rect x,y,w,h [--wb-rect x,y,w,h]` | 白平衡色温校正与区域取色，输出 sRGB/Lab 与 Top-3 LDraw 色号匹配 |
 | `identify <cropImage> [--wb-rect ...] [--allow-remote]` | 离线优先单零件轮廓+颜色识别（Top-K 目录匹配，远程识别默认关闭，需显式 `--allow-remote`） |
 | `scaffold --photos ... --dir ... [--bom bom.json] [--edge-guided] [--l4] [--dims WxDxH] [--aspect-xy 宽/高] [--no-visual-hull]` | 照片 → 可运行脚手架。**`--dims` 是绝对尺寸声明**：同时驱动 Visual Hull 雕刻网格与脚手架计划，回包 `visualHull.dims/dimsSource` 可直接核对，产物尺寸按声明值验收（旧实现只改计划坐标，声明 10×10×30 却搭出 4×4×15）。纯照片模式默认先诊断一遍取实测 `targetXY`，基准比例不自洽时按 `--aspect-xy` 重建基准重跑（`baseline.repass` 记录原因）。`--no-visual-hull` 是显式降级（不雕刻，退回构型模板/色带骨架，`reason: disabled-by-flag`）。另支持 `--bom` 零件守恒、`--edge-guided` 砖缝梯度切分与 `--l4` 分层拆解序列重建 |
@@ -120,6 +120,41 @@ node cli/brickkit.mjs render   examples/cottage.brick.json -o out/explode.png --
 ---
 
 ## 接入 Harness（智能体工作流）
+
+### MCP 看图选形（可选）
+
+运行 `node cli/brickkit.mjs mcp` 后，可在 MCP 客户端调用 `reconstruct-from-photos`，传入 `{"photosDir":"bench/fixtures/cottage-photos","modelName":"cottage","choiceDims":"8x8x29"}`。`choiceDims` 按宽格、深格、高片填写，只用已确认的尺寸。未传时沿用原流程，同时提供 `observationsPath` 时优先用已有清单。
+
+先调 `photo_choices` 看局部照片和 3–4 个形状候选，再用原参数加 `setId`、`answers` 调同一工具。只选可见表面，不填三维坐标，不确定选 `?`。仅当返回的 `observations` 非空时，原样交给 `scaffold_generate`，沿用同一 `dims` 并设置 `partAccurate: true`。详见[重建指南第八节的调用示例](docs/VLM-RECONSTRUCTION-PLAYBOOK.md#八看图选形photo_choices)。
+
+只出**物理可行**的题时，再加 `mode: "feasible"`（不传或显式 `"surface"` 仍是上面的形状示意图题面，两者等价）：引擎先按真实无提示拟合出完整普通件，再跑 `searchLocalSurfaces` 预检，只把「当前原件」和「一种确实可执行的替换方案」配成 A/B，第三项固定 `?`，两项顺序确定性打散、不透露哪个是基线。题面只有 `taskId`、`views`（`photoId` 与原图未旋转画面的 `rectNorm`）和 `{id, kind, label}`，没有坐标、件号、来源身份。两次调用都要传同一 `mode`、`dims`、`maxTasks` 和同一照片集：
+
+```js
+const args = { photosPath, dir, dims: '8x8x29', mode: 'feasible', maxTasks: 2 };
+const { content, structuredContent: quiz } = await client.callTool({ name: 'photo_choices', arguments: args });
+if (!quiz.ok) throw new Error(`${quiz.code}: ${quiz.error}`); // choice-no-feasible-options 即本轮没有合格题
+
+// 先看 content 里的对照图，再把下面这个 '?' 改成 A 或 B；没把握就保留 ?
+const answers = [{ taskId: quiz.tasks[0].taskId, optionId: '?' }];
+const { structuredContent: result } = await client.callTool({
+  name: 'photo_choices', arguments: { ...args, setId: quiz.setId, answers, outPath: 'out/feasible.observations.json' },
+});
+if (!result.ok) throw new Error(`${result.code}: ${result.error}`); // 通过后才看 result.observations
+```
+
+`result.kept` 是明确保留原件的题，`result.skipped` 是未答、选 `?` 或置信度低于 0.5 的题；只有选了替换方案才生成 `scope: "local-surfaces"` v2，再以 `localSearch: true` + `partAccurate: true` 交给 `scaffold_generate` 并逐区核对 `reason`。`observations: null` 时既不写盘也不要传空清单。`stats` 的 `baselineParts` / `probed` / `feasible` 是实测计数，真实预检只说明该题的替换在物理上站得住，不保证结果更像；合格题有多少出多少，没有就返回 `code: "choice-no-feasible-options"`，不要改门槛或注入答案凑题。
+
+要复核「替换是否真的更像」，再加 `verifyPair: true`：同一组参数出两次题，第二次多传 `reverse: true`，两份 `setId` 与 `taskId` 相同、A/B 内容对换、对照图同步，`stats` 只多出 `measurable` / `improving` 两个按探测所得候选池计的计数（不是已展示的题数）。答题时沿用 `verifyPair: true`，同时交 `answers` 与 `reverseAnswers`（字母各按眼前题面选，两轮独立判断，不预设 A/B）。两份都有效且指向同一真实方案才算通过：保留原件进 `kept`，两份都选替换且照片证据有正增益才产出 v2（置信度取较小值），其余进 `skipped`；回包多一个逐题的 `review`。没有采纳时同样 `observations: null` 且不写盘，`reverse` 只在出题可用，详见[重建指南第八节](docs/VLM-RECONSTRUCTION-PLAYBOOK.md#八看图选形photo_choices)。
+
+需要逐区域小范围试拼时，再给 `scaffold_generate` 加 `localSearch: true`：沿用出题时的同一 `dims` 和同一照片集，`observations` 用上面 `photo_choices` 生成的非空 `scope: "local-surfaces"` v2 清单（保留每条 surface 的 `id` 与 `evidence`），必须同时 `partAccurate: true`，且不能和 `bom` / `bomPath`、`l4`、`noVisualHull` 一起传，否则直接返回 `ok: false` 与 `code: "obs-local-search-invalid"`。不开启时仍按原来的整批处理；开启后按区域独立尝试，最多验证 64 个候选组合，回包的 `partAccurate.observationPriors.search` 记录 `attempted`、`accepted`、`examined` 及逐区域 `regions`（`applied`、`hits`、`reason`）。适合外露的同层普通零件，复杂件与斜面仍需人工复核；用户锁定的零件不会被改动，照片看不准的题仍选 `?`，也不应据此声称还原精度一定提升。
+
+如果照片上的角标框只截到普通件的一部分，可再加 `expandToParts: true`（缺省 `false`）：与 `localSearch: true`、`partAccurate: true`、出题时的同一 `dims` 和同一份 `scope: "local-surfaces"` v2 清单一起用（清单不记录来源尺寸，同一性由调用方保证），只补齐被提示直接命中的原件、不向邻件扩张，每侧最多扩 1 格且额外总格数最多 4、不超过框内已覆盖格数。扩出的格只限同颜色、同形状家族、同层同高，原始 `region`、`evidence`、`hits` 不变；新接缝要由真实照片独立核对，无证据时该区域记 `insufficient-visual-evidence` 并保留基线。调用仍包在 `if (result.observations)` 里并先查 `scaffold.ok`，`expansion` 与 `examined` 的读法见[重建指南第八节](docs/VLM-RECONSTRUCTION-PLAYBOOK.md#八看图选形photo_choices)。
+
+不需要用户看图、也不需要手算坐标时，改用 `structureSearch: true`（缺省 `false`）：只要纯照片参数（`photosPath` / `dir`）、显式 `dims` 与 `partAccurate: true`，引擎就从**无提示 Visual Hull 成品**起步，自动比较同层同类普通件的局部拆分、合并、重新铺排与单件一格伸缩，只采纳**一处**最高分且物理校验通过的改动。参数回包的 `partAccurate.structureSearch`（与诊断里的 `visualHull.fitStats.partAccurate.structureSearch` 是同一份记录）给出 `attempted` / `examined` / `accepted` / `rejected` / `regions`：`attempted` 是生成并打过照片评分的候选数（≤256），`examined` 是真正跑过物理校验的候选数（≤64），`accepted` 只可能是 0 或 1，无采纳时 `regions` 为空数组。它不能和 `modelPath`、`bom` / `bomPath`、`observations` / `observationsPath`、`l4`、`noVisualHull`、`localSearch` / `expandToParts` 组合，缺 `partAccurate` 或缺显式 `dims` 也在写盘前返回 `code: "structure-search-invalid"`；没有可用的无提示拟合基线、或脚手架计划没有实际采用这份拟合模型时返回 `code: "structure-search-unavailable"`，两种情况都不会留下文件。边界与计数含义见[重建指南第八节](docs/VLM-RECONSTRUCTION-PLAYBOOK.md#八看图选形photo_choices)，它不承诺提高还原精度。
+
+想先看几套互不相同的完整骨架、再决定落盘哪一套，用 `multiHypothesis: true`（缺省 `false`）：同样只要纯照片参数、显式 `dims` 与 `partAccurate: true`，引擎会在无提示 Visual Hull 赢家之外再拟合最多两套完整骨架，按全部可用视角独立比较照片证据，证据不够就保留旧基线，每次仍然只写一份正常脚手架。回包 `partAccurate.hypotheses` 给出 `baselineId` / `selectedId` / `selection`（`baseline` 表示旧赢家仍在，`auto` 表示按证据换了另一套，`explicit` 表示按 id 指定）/ `tried` / `candidates`（`id` 是 64 位小写十六进制内容摘要，另有 `source`、`parts`、`score` 与逐视角 `views`）/ `rejected`，候选顺序即对照图的 A/B/C 顺序。想换另一套落盘，把该候选的 `id` 原样作为 `hypothesisId` 重发同参数（同参数两次运行结果完全相同）；id 只在本轮候选里有效，别处或过期的 id 返回 `code: "hypothesis-mismatch"` 且不覆盖任何文件，缺 `dims` / 缺 `partAccurate` / 与 `modelPath`、`bom`、`observations`、`l4`、`noVisualHull`、`localSearch`、`structureSearch` 等组合则返回 `code: "hypothesis-invalid"`，都在写盘之前拒绝。再加 `hypothesisImages: true`（缺省 `false`）且存在可见差异时回一张对照图：同一块裁剪、同一个缩放，第一格是原图局部，其余是各候选的中性灰轮廓与砖缝，字母与 `candidates` 一一对应，图上不标基线也不标件号。同一投影下内部结构本来就不可辨，这套开关也不承诺提高还原精度，读法与拒绝码见[重建指南第八节](docs/VLM-RECONSTRUCTION-PLAYBOOK.md#八看图选形photo_choices)。
+
+### 通用流程
 
 ```
 photo-plan ──► 用户按规范拍照 ──► check-photos（直到 complete: true）

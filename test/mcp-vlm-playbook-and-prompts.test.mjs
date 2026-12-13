@@ -68,7 +68,8 @@ class McpStdioClient {
 test('Playbook Section II covers 100% of registered MCP tools with zero misspelled/invented names', () => {
   const srv = createMcpServer({ rootDir: ROOT });
   const registeredNames = new Set(srv.tools.map((t) => t.name));
-  assert.equal(registeredNames.size, 39);
+  assert.equal(registeredNames.size, 40);
+  assert.ok(registeredNames.has('photo_choices'), 'missing MCP tool: photo_choices');
 
   const md = fs.readFileSync(PLAYBOOK_PATH, 'utf8');
   const sec2Start = md.indexOf('## 二、');

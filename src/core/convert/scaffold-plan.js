@@ -905,6 +905,12 @@ export function generateScaffoldCode(diagnosis, opts = {}) {
   const outRel = plan.outRel || ('out/' + name + '.brick.json');
   const hullParts = plan.visualHull?.parts ?? [];
   const hasMountedParts = hullParts.some((p) => p.mount || p.snap || (p.up && p.up !== '+y'));
+  // 局部拆合后顺序号已不能代表零件身份。沿用带挂载件的显式 id 分支以对齐搜索报告。
+  // 17-G 结构搜索采纳后同理：成品零件的 id 与搜索记录必须一致。
+  // 17-H 多假设选定某一套骨架时同理：生成脚本必须逐件重建被选中的那份成品（id 一并保留）。
+  const keepHullIds = (opts.localSearch === true && plan.visualHull?.stats?.partAccurate?.observationPriors?.search?.accepted > 0)
+    || (opts.structureSearch === true && plan.visualHull?.stats?.partAccurate?.structureSearch?.accepted > 0)
+    || (opts.multiHypothesis === true && Boolean(plan.visualHull?.stats?.partAccurate?.hypotheses?.selectedId));
   const L = [];
   const push = (...lines) => L.push(...lines);
 
@@ -1234,7 +1240,7 @@ const vhParts = orderedHullParts.map((p) => ({
       ...(p.up && p.up !== '+y' ? { up: p.up } : {}),
       ...((Number.isInteger(p.snot) && (p.snot !== 0 || (p.up && p.up !== '+y'))) ? { snot: p.snot } : {}),
       ...((hasMountedParts && p.allowFloat === true) || p.at.some((v) => !Number.isInteger(v)) ? { allowFloat: true } : {}),
-      ...(referencedIds.has(p.id) || p.mount || (p.up && p.up !== '+y') ? { id: p.id } : {}),
+      ...(keepHullIds || referencedIds.has(p.id) || p.mount || (p.up && p.up !== '+y') ? { id: p.id } : {}),
       ...(p.mount ? { mount: p.mount } : {}),
       ...(p.snap ? { snap: p.snap } : {}),
       ...(hasMountedParts && p.rootAt && (p.snap || p.rootAt.some((v, i) => v !== p.at[i])) ? { rootAt: p.rootAt } : {}),
@@ -1263,13 +1269,13 @@ if (useVisualHullBranch) {
   }
   push('');
   push('// 逐件按拟合结果搭建：at/rot/color 全部来自掩膜雕刻 + 色彩投票，不是模板坐标。');
-  if (hasMountedParts) {
+  if (hasMountedParts || keepHullIds) {
     push('const reservedIds = new Set(VISUAL_HULL_PARTS.map((p) => p.id));');
     push('let nextPartId = 0;');
   }
   push('for (const p of VISUAL_HULL_PARTS) {');
   push('  if (p.step > stepNo) stepNo = p.step;');
-  if (hasMountedParts) {
+  if (hasMountedParts || keepHullIds) {
     push('  let id = p.id;');
     push('  while (!id) {');
     push("    const candidate = 'p' + String(++nextPartId).padStart(3, '0');");

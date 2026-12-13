@@ -56,6 +56,11 @@ import { createRenderSession, createCpuRenderSession, getModelGeometries } from 
 import { prepareRender, rotatePrepared, pairWith } from '../core/diff/attribution.js';
 import { padMask } from '../core/diff/metrics.js';
 import { listMcpPrompts, getMcpPrompt } from './prompts.js';
+import { createPhotoChoicesTool } from './photo-choices.js';
+import {
+  gateScaffoldHypotheses, gateScaffoldObservations, gateScaffoldStructureSearch,
+  verifyScaffoldHypothesesApplied, verifyScaffoldPriorsApplied, verifyScaffoldStructureApplied,
+} from './scaffold-observations.js';
 import { evaluatePartF1Gate } from '../../tools/part-f1-gate.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -728,6 +733,7 @@ export function createMcpServer({ rootDir = DEFAULT_ROOT, allowedRoots = [] } = 
         return res;
       },
     },
+    createPhotoChoicesTool({ readJSON, resolveFile, assertSafePhotoSet, cat }),
     {
       name: 'scaffold_generate',
       description: '将照片诊断编译为可运行 ES Module 脚手架脚本。',
@@ -755,9 +761,17 @@ export function createMcpServer({ rootDir = DEFAULT_ROOT, allowedRoots = [] } = 
           edgeGuided: { type: 'boolean' },
           l4: { type: 'boolean' },
           partAccurate: { type: 'boolean', description: '零件级精确拟合与摘要，默认关闭' },
+          localSearch: { type: 'boolean', description: '逐区域试拼 photo_choices 返回的 local-surfaces v2。须同时传 partAccurate:true 和出题时的 dims，不支持 BOM、l4 或 noVisualHull。默认关闭' },
+          expandToParts: { type: 'boolean', description: 'localSearch 的可选扩展：提示框只盖住普通件一部分时，允许把该提示直接命中的整件纳入试拼（不沿邻接件连锁扩张）。只在 localSearch:true 时生效，默认关闭' },
+          structureSearch: { type: 'boolean', description: '在无提示拟合基线上自动搜索同层普通件的局部拆分/合并/重新铺排与一格轮廓修正，最多采纳一个经物理校验且照片证据支持的改动。须显式 partAccurate:true 与纯照片 dims，不支持 modelPath、BOM、l4、noVisualHull、observations、localSearch。默认关闭' },
+          multiHypothesis: { type: 'boolean', description: '在无提示拟合赢家之上再拟合几套完整骨架，按全部可用视角独立比较，证据不够就保留旧基线。须显式 partAccurate:true 与纯照片 dims，不支持 modelPath、BOM、l4、noVisualHull、observations、localSearch、structureSearch。默认关闭' },
+          hypothesisId: { type: 'string', description: 'multiHypothesis 的绑定 id：64 位小写十六进制内容摘要，只接受本轮保留的候选（不回传像素，也不得与先验/搜索组合）' },
+          hypothesisImages: { type: 'boolean', description: 'multiHypothesis 的可选子开关：有可见差异时回一张候选对照图（只在 MCP 图片内容里，不写进 JSON、不落盘）。只在 multiHypothesis:true 时生效，默认关闭' },
           archetype: { type: 'string', enum: ['auto', 'tower', 'fuselage-wing'] },
           dimsBase: { type: 'string', enum: ['auto', 'yPlates', 'xStuds', 'xz', 'bottom_xz'], description: 'auto（默认）= 先用正交图凸点周期定绝对尺度，失败则回退 yPlates 并记录原因' },
           whiteRescue: { type: 'boolean', description: '白底修复掩膜（白翼贴白底时用于掩膜与翼形证据）' },
+          observations: { type: 'object', description: 'observations v2 原始清单（与 observationsPath 二选一）。传入时必须显式 partAccurate:true，且 photos 里声明或 evidence 引用的照片 id 必须是本 photosPath 照片集里真实存在的照片' },
+          observationsPath: { type: 'string', description: 'observations v2 文件路径（与 observations 二选一）。路径解析沿用本服务的安全解析（越界即拒）' },
         },
       },
       handler: async (args) => {
@@ -765,13 +779,37 @@ export function createMcpServer({ rootDir = DEFAULT_ROOT, allowedRoots = [] } = 
         const dir = resolveFile(args.dir);
         assertSafePhotoSet(photoSet, dir);
         const bands = Number.isInteger(args.bands) ? args.bands : 5;
-        const bomObj = args.bom || (args.bomPath ? readJSON(args.bomPath) : null);
-        let dims = null;
+        // ── 17-G 结构搜索入口门禁 ────────────────────────────────────────────────
+        // 冲突项、模式项、缺 dims / 非法 dims / 缺 partAccurate 全部在**读取任何冲突路径、写盘之前**
+        // 以 `structure-search-invalid` 返回；未开启时只回 `{ ok:true, dims:null }`，下面逐字保持旧行为。
+        const structureGate = gateScaffoldStructureSearch(args);
+        if (!structureGate.ok) return structureGate;
+        // ── 17-H 多假设入口门禁 ──────────────────────────────────────────────────
+        // 冲突项、模式项、开关类型、绑定 id 语法、缺/坏 dims 全部在**读取任何冲突路径、写盘之前**
+        // 以 `hypothesis-invalid` 返回；未启用时只回 `{ ok:true, dims:null }`，下面逐字保持旧行为。
+        const hypothesisGate = gateScaffoldHypotheses(args);
+        if (!hypothesisGate.ok) return hypothesisGate;
+        const structureSearch = args.structureSearch === true;
+        const localSearch = args.localSearch === true;
+        const multiHypothesis = args.multiHypothesis === true;
+        const hypothesisId = hypothesisGate.hypothesisId;
+        // localSearch / structureSearch / multiHypothesis 的 BOM 组合由门禁具名拒绝，不能先尝试读取 bomPath。
+        const bomObj = localSearch || structureSearch || multiHypothesis ? null : args.bom || (args.bomPath ? readJSON(args.bomPath) : null);
+        let dims = structureGate.dims || hypothesisGate.dims || null;
         if (args.dims) {
           // 与 CLI 共用同一个解析器：格式容错、缺轴/小于 2 一律报错，不猜默认值。
           dims = parseDimsOverride(args.dims);
-          if (!dims) return { ok: false, error: `dims 格式非法：${args.dims}（应为 WxDxH，且每轴 ≥ 2）` };
+          if (!dims && !localSearch) return { ok: false, error: `dims 格式非法：${args.dims}（应为 WxDxH，且每轴 ≥ 2）` };
         }
+        // ── observations v2 接入门禁（Phase 17 首包）────────────────────────────────
+        // 无 observations / observationsPath 时这条通路完全不进入：diagOpts、scaffoldOpts、
+        // 生成脚本与回包逐字不变。给了其中任何一个，所有拒绝都在**写盘之前**返回
+        // `{ ok:false, code, error }`（含 l4 / noVisualHull 两种走不到拟合器的模式）。
+        const obsGate = gateScaffoldObservations(args, photoSet, {
+          catalog: cat, dims, resolvePath: resolveFile, readJson: readJSON,
+        });
+        if (!obsGate.ok) return obsGate;
+        const observations = obsGate.observations;
         if (args.l4) {
           const l4 = await reconstructFromL4Layers({
             photoSet,
@@ -806,6 +844,19 @@ export function createMcpServer({ rootDir = DEFAULT_ROOT, allowedRoots = [] } = 
           // `dims` 是绝对尺寸声明：必须进诊断（Visual Hull 雕刻靠它定网格）。
           ...(dims ? { dims } : {}),
           ...(args.noVisualHull === true ? { noVisualHull: true } : {}),
+          // observations v2 **原始清单**整份透传：先验由现有引擎（`vh-diagnose` → `partAccurate`
+          // 拟合器）按实际网格编译，本入口只做一次可用性预校验，不改任何阈值。
+          // 两条诊断入口（`diagnoseConversion` / `diagnosePhotoOnly`）共用这一份 diagOpts。
+          ...(observations ? { observations } : {}),
+          ...(localSearch ? { localSearch: true } : {}),
+          // 17-G：结构搜索与局部试拼互斥（入口已具名拒绝组合），只在显式开启时下传。
+          ...(structureSearch ? { structureSearch: true } : {}),
+          // 17-H：多假设同理，只在显式开启时下传（绑定 id 只接受本层已校验过的字符串）。
+          ...(multiHypothesis ? { multiHypothesis: true } : {}),
+          ...(hypothesisId ? { hypothesisId } : {}),
+          // 扩展只是 localSearch 的子开关（单独打开由 obsGate 在写盘前具名拒绝）；
+          // 关闭时整条通路逐字保持 17-C 行为与回包。
+          ...(localSearch && args.expandToParts === true ? { expandToParts: true } : {}),
         };
         let diag;
         if (args.modelPath) {
@@ -835,6 +886,9 @@ export function createMcpServer({ rootDir = DEFAULT_ROOT, allowedRoots = [] } = 
         const baseName = args.name || path.basename(outAbs).replace(/[.]mjs$/, '').replace(/^gen-/, '');
         const scaffoldOpts = {
           name: baseName, outRel: modelRel, dims, cap: !args.noCap,
+          ...(localSearch ? { localSearch: true } : {}),
+          ...(structureSearch ? { structureSearch: true } : {}),
+          ...(multiHypothesis ? { multiHypothesis: true } : {}),
           ...(args.symmetry ? { symmetry: args.symmetry } : {}),
           ...(args.archetype ? { archetype: String(args.archetype) } : {}),
           ...(args.noVisualHull === true ? { noVisualHull: true } : {}),
@@ -857,9 +911,49 @@ export function createMcpServer({ rootDir = DEFAULT_ROOT, allowedRoots = [] } = 
           ...scaffoldOpts,
           sources: { photos: args.photosPath, ...(args.modelPath ? { model: args.modelPath } : {}), script: outRel },
         });
+        // 脚手架计划在**写盘之前**算出来：用先验的请求必须先核对「这份计划真的用了拟合结果」，
+        // 否则不写任何文件就返回失败（模板/色带骨架冒充「已用先验」是本包最需要拦住的假成功）。
+        const planInfo = planScaffold(diag, scaffoldOpts);
+        let priorsStats = null;
+        if (observations) {
+          const applied = verifyScaffoldPriorsApplied({ diag, planInfo, localSearch });
+          if (!applied.ok) return applied;
+          priorsStats = applied.stats;
+        }
+        // 17-G：结构搜索启用时同一条写盘前的核对——没真的跑、没基线、降级或计划用了别的模型，
+        // 一律 `structure-search-unavailable` 并**不写盘**（不把模板骨架冒充成搜索结果）。
+        let structureStats = null;
+        if (structureSearch) {
+          const applied = verifyScaffoldStructureApplied({ diag, planInfo });
+          if (!applied.ok) return applied;
+          structureStats = applied.stats;
+        }
+        // 17-H：同一条写盘前核对——没真的比较、候选与成品不符、或计划用了别的模型，
+        // 一律 `hypothesis-unavailable` / `hypothesis-mismatch` 且**不写盘**（不把模板骨架冒充成被选中的那套）。
+        let hypothesisStats = null;
+        let hypothesisImages = null;
+        if (multiHypothesis) {
+          const applied = verifyScaffoldHypothesesApplied({ diag, planInfo, requestedId: hypothesisId });
+          if (!applied.ok) return applied;
+          hypothesisStats = applied.stats;
+          // 对照图只在显式开关打开且 A 真的给出有差异的预览时渲染，且渲染在**写盘之前**发生：
+          // 渲染失败就具名失败，绝不返回一张假图或悄悄省掉用户显式要求的图。无差异（preview=null）不回图。
+          const preview = diag.visualHull?.hypothesisPreview ?? null;
+          if (args.hypothesisImages === true && preview) {
+            try {
+              const { renderHypothesisSheet } = await import('./hypothesis-sheet.js');
+              const encoded = await renderHypothesisSheet(preview);
+              if (encoded) hypothesisImages = [encoded];
+            } catch (err) {
+              return {
+                ok: false, code: 'hypothesis-unavailable',
+                error: `候选对照图渲染失败：${String(err?.message || err)}`,
+              };
+            }
+          }
+        }
         fs.mkdirSync(path.dirname(outAbs), { recursive: true });
         fs.writeFileSync(outAbs, code, 'utf8');
-        const planInfo = planScaffold(diag, scaffoldOpts);
         const fw = planInfo.fuselage?.wings;
         return {
           ok: true, file: outAbs, modelOut: path.resolve(ROOT, modelRel), dimensions: planInfo.dims,
@@ -881,7 +975,9 @@ export function createMcpServer({ rootDir = DEFAULT_ROOT, allowedRoots = [] } = 
           ...(diag.autoScaleGate ? { autoScaleGate: diag.autoScaleGate } : {}),
           ...(args.modelPath ? {} : { baseline: diag.baseline }),
           ...(planInfo.archetype ? { archetype: planInfo.archetype, archetypeReason: planInfo.archetypeReason } : {}),
-          courses: planInfo.courses.length, bytes: code.length,
+          courses: (localSearch && priorsStats.applied) || structureStats?.accepted > 0
+            ? diag.visualHull.courses.length : planInfo.courses.length,
+          bytes: code.length,
           ...(args.partAccurate === true ? {
             partAccurate: {
               enabled: true,
@@ -892,8 +988,18 @@ export function createMcpServer({ rootDir = DEFAULT_ROOT, allowedRoots = [] } = 
               plateLayers: diag.visualHull?.fitStats?.partAccurate?.plateLayers ?? 0,
               bom: diag.visualHull?.fitStats?.partAccurate?.bom ?? null,
               audit: diag.visualHull?.fitStats?.partAccurate?.audit ?? null,
+              // 仅在真的传了 observations 时新增：拟合器记录的**实测**先验生效统计
+              // （enabled / surfaceHintHits / cavityVoxels / warnings …，没有就先验没进拟合器）。
+              ...(observations ? { observationPriors: priorsStats } : {}),
+              // 17-G：结构搜索的记录直接放在这里（未启用时不出现，也不伪装成 observationPriors）。
+              ...(structureStats ? { structureSearch: structureStats } : {}),
+              // 17-H：多假设的比较记录（未启用时不出现）。只含 id/来源/件数/分数与逐视角分项，
+              // 不含任何原始像素；对照图走 MCP 图片内容，不进这里。
+              ...(hypothesisStats ? { hypotheses: hypothesisStats } : {}),
             },
           } : {}),
+          // 仅在真的传了 observations 时新增：本入口实际接受的那份清单的来源、版本与门禁统计。
+          ...(observations ? { observations: obsGate.report } : {}),
           // 主翼摘要字段与 CLI 的 `wings` 逐字段一致（C 阶段要求三入口语义可对比）
           ...(fw ? {
             wings: {
@@ -911,6 +1017,8 @@ export function createMcpServer({ rootDir = DEFAULT_ROOT, allowedRoots = [] } = 
               photoIds: fw.source?.photoIds ?? [],
             },
           } : {}),
+          // 对照图只在用户显式要求且有可见差异时以 MCP 图片内容回传（JSON 里不出现）。
+          ...(hypothesisImages ? { _mcpImages: hypothesisImages } : {}),
         };
       },
     },
@@ -2001,7 +2109,7 @@ export function createMcpServer({ rootDir = DEFAULT_ROOT, allowedRoots = [] } = 
     {
       uri: 'brickkit://docs/vlm-playbook',
       name: 'BrickKit VLM 视觉大模型重建编排指南',
-      description: 'docs/VLM-RECONSTRUCTION-PLAYBOOK.md：39 个 MCP 工具分工、六阶段重建循环、提示词模板与排障速查。',
+      description: `docs/VLM-RECONSTRUCTION-PLAYBOOK.md：${TOOLS.length} 个 MCP 工具分工、六阶段重建循环、提示词模板与排障速查。`,
       mimeType: 'text/markdown',
       read: () => fs.readFileSync(path.join(ROOT, 'docs/VLM-RECONSTRUCTION-PLAYBOOK.md'), 'utf8'),
     },

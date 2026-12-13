@@ -41,6 +41,14 @@ function gridDims(grid) {
  *   · `observation-priors.surfaceHints` —— 已归一半开 `box` + 显式 `rot` / `facing`；
  *   · 直接手写的 `{kind, rot, region:{x:[a,b],...}}`（旧调用方）。
  * 两条路径都不改「hint 覆盖几何判据」的既有语义。
+ *
+ * **例外（无空间信息）**：`compileObservationPriors` 对「没给任何有界轴」的 surface 如实透传
+ * `region: null` + `bounded: false` + 全 `null` 端点的 `box`。它有两种含义，必须区分：
+ *   · `region` 属性缺失 / 为 `null` —— 模型只说了类别、**没说位置**，不得退化成全域覆盖
+ *     （否则整模型的外表面会被无端重分类）；这类提示在这里直接跳过，不命中、也不报越界。
+ *   · 显式 `region: {}` —— 明确指定全域，照常覆盖全部表面格。
+ * 两者的差别全在 `region` 本身（`null` vs 空对象）与 `bounded:false` 上，不靠启发式猜。
+ * 家族 / 件号偏好不受影响：那是编译器（`preferredFamilies` / `inventoryHints`）的职责。
  */
 function normalizeHint(h) {
   if (!h || typeof h !== 'object') return null;
@@ -51,6 +59,8 @@ function normalizeHint(h) {
     ? h.box
     : regionToBox(h.region);
   if (!box) return null;
+  // 编译出的「无空间信息」提示（region 缺省 + 没有任何有界轴）：不参与覆盖，直接跳过。
+  if (h.bounded === false && h.region == null && !hasBoundedAxis(box)) return null;
   return {
     kind: h.kind,
     rot,
@@ -58,6 +68,12 @@ function normalizeHint(h) {
     id: h.id ?? null,
     weight: Number.isFinite(Number(h.confidence)) ? Number(h.confidence) : 1,
   };
+}
+
+/** 盒里是否至少给了一个有界轴端点（`null` / `undefined` = 该轴不设限）。 */
+function hasBoundedAxis(box) {
+  if (!box || typeof box !== 'object') return false;
+  return ['x', 'y', 'z'].some((axis) => box[`${axis}0`] != null || box[`${axis}1`] != null);
 }
 
 /** region（整数或 `[min,max]`）→ 半开盒；全轴缺省返回 null（调用方跳过这条提示）。 */
@@ -275,7 +291,7 @@ export function findRoofCourses({ ridges, roofSlopeRuns }) {
 
 /**
  * 盒是否与网格有交集（供 `clipHintBoxToGrid` 与调用方复用）。
- * `undefined` / `null` 端点表示该轴不设限。
+ * `undefined` / `null` 端点表示该轴不设限（= 该轴全域）。
  */
 export function boxIntersectsGrid(box, dims) {
   if (!box || typeof box !== 'object') return false;
@@ -292,6 +308,15 @@ export function boxIntersectsGrid(box, dims) {
  *
  * 这是 `hints` 在被用于覆盖几何判据**之前**的网格交集门禁：无交集的 `surface` 整条跳过
  * 并记入 `hintWarnings`（具名 `obs-region-out-of-bounds`），不得静默生效。
+ *
+ * 缺省轴（`null` / `undefined` 端点，如 `observation-priors` 把 `region` 省略轴归一成的
+ * `null`）在这里落成**该轴的实际半开全域 `[0, n)`**，而不是原样保留 `null`：
+ * 下游 `inBox` 与本模块之外的消费者（`part-accurate-fitter.js:1303` 直接比较
+ * `box.x0 / box.x1 / box.z0 / box.z1 / box.y0 / box.y1`）都按**数值**比较端点，
+ * `null` 会被当成 `0` 参与比较（`x >= null` 恒真、`x < null` 恒假），
+ * 于是任何带缺省轴的提示静默命中 0 格且不带 warning。
+ *
+ * 返回值因此总是**六个具体端点**（或 `null`），两类消费者无需各自再处理缺省。
  */
 export function clipHintBoxToGrid(box, dims) {
   if (!box || typeof box !== 'object') return null;
@@ -300,7 +325,6 @@ export function clipHintBoxToGrid(box, dims) {
   for (const [axis, n] of [['x', X], ['y', Y], ['z', Z]]) {
     const lo = box[`${axis}0`];
     const hi = box[`${axis}1`];
-    if (lo == null && hi == null) continue;
     const a = lo == null ? 0 : Math.max(0, Math.min(n, Number(lo)));
     const b = hi == null ? n : Math.max(0, Math.min(n, Number(hi)));
     if (!(b > a)) return null;
