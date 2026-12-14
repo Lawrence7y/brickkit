@@ -1,0 +1,36 @@
+name: CI
+
+# 只跑 `test:fast`（约 1.5 分钟、无 Chromium 依赖），目的是让外部一眼看到
+# 「核心几何 / 校验 / 门禁 / 规范一致性」这些不变量是绿的。
+# 完整套件（`npm run test` + `npm run test:e2e`，约 31 分钟，需要 Playwright）
+# 仍然留在本地按需跑，避免把一个免费仓库的 CI 配额吃光。
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  fast-tests:
+    name: test:fast (Node ${{ matrix.node }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node: ['22']
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+
+      # sharp 是 optionalDependencies，`npm ci` 会正常装上；万一某个平台取不到
+      # 预编译包也不该拖垮纯 JSON 的用例，所以这里不让它成为硬失败。
+      - name: npm ci
+        run: npm ci --no-audit --no-fund
+
+      - name: run fast tests
+        run: npm run test:fast

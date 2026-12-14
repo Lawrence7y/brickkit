@@ -8,7 +8,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import sharp from 'sharp';
 import { PLATE, mergeCatalogParts, partBoxes } from './core.js';
 import { extractPhotoMask, maskBBox } from './diff.js';
 import { samplePhotoColor } from './sample-color.js';
@@ -439,6 +438,16 @@ export async function identifyPart({
   if (!workMask) {
     if (!rawBuf) throw new Error('identifyPart 需要 imagePath / imageBuffer / mask 之一');
     // 若 PNG 本身带有透明通道，优先使用 alpha 提取精确前景
+    // sharp 是 optionalDependencies：懒加载，未安装时给出可读报错而不是模块解析崩溃。
+    let sharp = null;
+    try {
+      sharp = (await import('sharp')).default;
+    } catch {
+      sharp = null;
+    }
+    if (!sharp) {
+      throw new Error('当前环境缺少可选依赖 sharp，无法解码图片；请先 `npm install sharp`，或改用 mask / rgba 入参');
+    }
     const decoded = await sharp(rawBuf).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
     imgW = decoded.info.width;
     imgH = decoded.info.height;

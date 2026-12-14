@@ -2,6 +2,8 @@
 
 **把自己拼的乐高实物模型（多角度照片）整理成可交互的 3D 拼装演示、爆炸图和乐高风格拼装图纸。**
 
+[![CI](https://github.com/Lawrence7y/brickkit/actions/workflows/ci.yml/badge.svg)](https://github.com/Lawrence7y/brickkit/actions/workflows/ci.yml)
+
 <details>
 <summary>开发阶段与验证记录（Phase 8–16 · 全量实测 · 点击展开）</summary>
 
