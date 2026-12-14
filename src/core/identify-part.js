@@ -12,6 +12,18 @@ import { PLATE, mergeCatalogParts, partBoxes } from './core.js';
 import { extractPhotoMask, maskBBox } from './diff.js';
 import { samplePhotoColor } from './sample-color.js';
 
+// sharp 是 optionalDependencies：顶层静态 import 会让纯 JSON 命令在未装 sharp
+// 的机器上直接 ERR_MODULE_NOT_FOUND 崩掉。memoize 一次 import。
+let sharpPromise = null;
+async function loadSharp() {
+  if (!sharpPromise) {
+    sharpPromise = import('sharp').then((m) => m.default).catch((e) => {
+      throw new Error(`零件识别需要可选依赖 sharp：npm i sharp（${e.message}）`);
+    });
+  }
+  return sharpPromise;
+}
+
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
@@ -438,16 +450,7 @@ export async function identifyPart({
   if (!workMask) {
     if (!rawBuf) throw new Error('identifyPart 需要 imagePath / imageBuffer / mask 之一');
     // 若 PNG 本身带有透明通道，优先使用 alpha 提取精确前景
-    // sharp 是 optionalDependencies：懒加载，未安装时给出可读报错而不是模块解析崩溃。
-    let sharp = null;
-    try {
-      sharp = (await import('sharp')).default;
-    } catch {
-      sharp = null;
-    }
-    if (!sharp) {
-      throw new Error('当前环境缺少可选依赖 sharp，无法解码图片；请先 `npm install sharp`，或改用 mask / rgba 入参');
-    }
+    const sharp = await loadSharp();
     const decoded = await sharp(rawBuf).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
     imgW = decoded.info.width;
     imgH = decoded.info.height;

@@ -11,6 +11,19 @@ import { fileURLToPath } from 'node:url';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
+// sharp 是 optionalDependencies：顶层静态 import 会让 `brickkit validate` 这类
+// 纯 JSON 命令在未装 sharp 的机器上直接 ERR_MODULE_NOT_FOUND 崩掉。
+// memoize 一次 import，避免每次取色重复解析。
+let sharpPromise = null;
+async function loadSharp() {
+  if (!sharpPromise) {
+    sharpPromise = import('sharp').then((m) => m.default).catch((e) => {
+      throw new Error(`取色需要可选依赖 sharp：npm i sharp（${e.message}）`);
+    });
+  }
+  return sharpPromise;
+}
+
 let DEFAULT_COLORS = null;
 function getDefaultColors() {
   if (!DEFAULT_COLORS) {
@@ -182,18 +195,7 @@ export async function samplePhotoColor({
   if (!buf) {
     const rawBuf = imageBuffer || (photoPath ? fs.readFileSync(photoPath) : null);
     if (!rawBuf) throw new Error('samplePhotoColor 需要 photoPath / imageBuffer / rgba 之一');
-    // sharp 是 optionalDependencies：只有真的要解码图片时才需要它。
-    // 顶层静态导入会让 `brickkit validate` 这类纯 JSON 命令在未装 sharp 的机器上
-    // 直接 ERR_MODULE_NOT_FOUND 崩掉，所以这里按需懒加载并给出可读报错。
-    let sharp = null;
-    try {
-      sharp = (await import('sharp')).default;
-    } catch {
-      sharp = null;
-    }
-    if (!sharp) {
-      throw new Error('当前环境缺少可选依赖 sharp，无法解码图片做取色；请先 `npm install sharp`，或改用 rgba 入参');
-    }
+    const sharp = await loadSharp();
     const decoded = await sharp(rawBuf).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
     buf = new Uint8Array(decoded.data);
     imgW = decoded.info.width;

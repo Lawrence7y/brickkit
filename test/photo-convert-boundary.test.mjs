@@ -24,6 +24,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { diagnoseConversion, analyzeModelLayers } from '../src/core/photo-convert.js';
+import { createRenderSession, createCpuRenderSession } from '../src/core/diff.js';
 import { mergeCatalogParts } from '../src/core/core.js';
 import {
   PHOTO_IO_CODES, normalizePhotoDir, resolveSafePhotoPath, readPhotoBufferSafe, readPhotoMask, isPhotoPathSafe,
@@ -169,11 +170,28 @@ test('P1-3: 越界照片不会从 calibratePoses / L4 这类自行读盘的子�
       ...LANTERN_PHOTOS.photos,
     ],
   };
-  const { value: diag, reads } = await withReadProbe(
-    () => diagnoseConversion(readJson('examples/lantern.reconstructed.v10.brick.json'), CATALOG, photoSet, LANTERN_DIR, {
-      bands: 5, geom: 'param', sweepAzRange: [0], sweepElRange: [0],
-    }),
-  );
+  // 这条断言必须真的跑到 calibratePoses 才算数，而它只在拿到渲染会话时才会跑。
+  // 无 Chromium 的环境里 createRenderSession 会抛错、diagnoseConversion 静默把 session
+  // 置 null，于是本用例看起来"通过"的东西其实是空数组——真实失败点会落到下面那条
+  // poseCalibration 断言上。所以这里显式准备会话：优先真浏览器，起不来就用仓库既有的
+  // CPU 近似会话（diff.js 同款回退），保证任何环境都按渲染口径验证。
+  const model = readJson('examples/lantern.reconstructed.v10.brick.json');
+  let renderSession = null;
+  try {
+    renderSession = await createRenderSession(model, null);
+  } catch {
+    renderSession = createCpuRenderSession(model, CATALOG);
+  }
+  let diag, reads;
+  try {
+    ({ value: diag, reads } = await withReadProbe(
+      () => diagnoseConversion(model, CATALOG, photoSet, LANTERN_DIR, {
+        bands: 5, geom: 'param', sweepAzRange: [0], sweepElRange: [0], renderSession,
+      }),
+    ));
+  } finally {
+    await renderSession.close().catch(() => {});
+  }
   assert.equal(diag.ok, true);
   assert.ok(diag.ioWarnings.some((w) => w.code === PHOTO_IO_CODES.outOfBounds && w.photoId === 'escape'));
   // 只盯**那个越界目标**（仓库根的 package.json）：playwright 等依赖自己也会读各自的 package.json。
