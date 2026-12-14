@@ -1,0 +1,22 @@
+[
+  {
+    "caseId": "P1-part-clear-of-handle",
+    "base": { "partId": "48336", "at": [0, 0, 0] },
+    "subject": { "partId": "3024", "at": [0, 0, 2] },
+    "expect": "no-overlap",
+    "evidenceRef": "catalog/assets-v1/fixtures-collision/48336.json#P1-part-clear-of-handle",
+    "recordedAt": "2026-11-13T12:00:00.000Z",
+    "recordedBy": "worker_m1_1/F04",
+    "note": "正例：3024 摆在 48336 把柄外侧间隙处，两件无碰撞重叠"
+  },
+  {
+    "caseId": "N1-part-into-handle",
+    "base": { "partId": "48336", "at": [0, 0, 0] },
+    "subject": { "partId": "3024", "at": [0.5, 0, 0.8] },
+    "expect": "overlap",
+    "evidenceRef": "catalog/assets-v1/fixtures-collision/48336.json#N1-part-into-handle",
+    "recordedAt": "2026-11-13T12:00:00.000Z",
+    "recordedBy": "worker_m1_1/F04",
+    "note": "反例：3024 侵入 48336 侧向把柄实体空间，必须报重叠"
+  }
+]

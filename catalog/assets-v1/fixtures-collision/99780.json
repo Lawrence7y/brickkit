@@ -1,0 +1,22 @@
+[
+  {
+    "caseId": "P1-recessed-tile",
+    "base": { "partId": "99780", "at": [0, 0, 0] },
+    "subject": { "partId": "3024", "at": [0, 0, 2] },
+    "expect": "no-overlap",
+    "evidenceRef": "catalog/assets-v1/fixtures-collision/99780.json#P1-recessed-tile",
+    "recordedAt": "2026-11-13T12:00:00.000Z",
+    "recordedBy": "worker_m1_1/F04",
+    "note": "正例：3024 摆在 99780 支架外侧，不与竖臂相交"
+  },
+  {
+    "caseId": "N1-stud-into-flange",
+    "base": { "partId": "99780", "at": [0, 0, 0] },
+    "subject": { "partId": "3024", "at": [0.5, 1, 0.6] },
+    "expect": "overlap",
+    "evidenceRef": "catalog/assets-v1/fixtures-collision/99780.json#N1-stud-into-flange",
+    "recordedAt": "2026-11-13T12:00:00.000Z",
+    "recordedBy": "worker_m1_1/F04",
+    "note": "反例：3024 穿透 99780 向上竖臂，必须报重叠"
+  }
+]

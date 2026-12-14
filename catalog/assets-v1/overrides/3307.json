@@ -1,0 +1,22 @@
+[
+  {
+    "spec": "brickkit-asset-override@2",
+    "partId": "3307",
+    "baseRevision": "r1-curated",
+    "recordedAt": "2026-11-13T12:00:00.000Z",
+    "recordedBy": "worker_m1_1/F04",
+    "reason": "Arch 1 x 6 x 2 多盒分解：左拱脚、右拱脚与顶部拱梁三盒分离，留空拱门中空内腔",
+    "fields": {
+      "collision": {
+        "units": "ldu",
+        "shape": "boxes",
+        "state": "measured",
+        "boxes": [
+          [0, 20, 0, 48, 0, 20],
+          [100, 120, 0, 48, 0, 20],
+          [20, 100, 32, 48, 0, 20]
+        ]
+      }
+    }
+  }
+]

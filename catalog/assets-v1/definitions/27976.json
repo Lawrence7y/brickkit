@@ -1,0 +1,408 @@
+{
+  "schemaVersion": "1.1.0",
+  "partId": "27976",
+  "revision": "r1-extracted",
+  "aliases": [],
+  "name": "Slide  4 x  6 x  6",
+  "nameZh": "",
+  "category": "other",
+  "source": {
+    "kind": "ldraw-dat",
+    "ref": "catalog/parts-ldraw.json",
+    "sha256": "e22aa3485e2ca3a3e1b852245fa4764604c6d7ef73714ce2bee7069baf8ef1c6",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://library.ldraw.org/license",
+    "extractor": "assets-v1/build-definition@1",
+    "note": "LDraw 官方几何自动提取（catalog/ldraw-full）"
+  },
+  "canonicalFrame": {
+    "units": "LDU",
+    "lduPerStud": 20,
+    "lduPerPlate": 8,
+    "lduPerBrick": 24,
+    "upAxis": "+y",
+    "frontAxis": "+z",
+    "origin": "bbox-bottom-center",
+    "sourceToCanonical": {
+      "matrix": [
+        [
+          -1,
+          0,
+          0
+        ],
+        [
+          0,
+          1,
+          0
+        ],
+        [
+          0,
+          0,
+          -1
+        ]
+      ],
+      "translationLdu": [
+        0,
+        0,
+        0
+      ],
+      "determinant": 1,
+      "note": "LDraw 正面朝 -z，BrickKit 正面朝 +z；绕 y 轴 180°。det=+1 为纯旋转（无镜像）。若要叠加 ldrawOrigin 平移，由调用方按 ldrawOrigin*20 LDU 另行应用，不并入本矩阵。"
+    }
+  },
+  "geometry": {
+    "kind": "parametric",
+    "sizeStud": [
+      4,
+      6
+    ],
+    "heightPlate": 15,
+    "bboxLdu": [
+      0,
+      80,
+      0,
+      116,
+      0,
+      120
+    ]
+  },
+  "collision": {
+    "shape": "boxes",
+    "state": "inferred",
+    "boxes": [
+      [
+        0,
+        80,
+        0,
+        26,
+        100,
+        120
+      ],
+      [
+        20,
+        60,
+        26,
+        28,
+        80,
+        120
+      ],
+      [
+        0,
+        20,
+        26,
+        38,
+        100,
+        120
+      ],
+      [
+        60,
+        80,
+        26,
+        38,
+        100,
+        120
+      ],
+      [
+        20,
+        60,
+        28,
+        32,
+        80,
+        100
+      ],
+      [
+        0,
+        80,
+        32,
+        38,
+        80,
+        100
+      ],
+      [
+        20,
+        60,
+        38,
+        40,
+        60,
+        100
+      ],
+      [
+        0,
+        20,
+        38,
+        50,
+        80,
+        120
+      ],
+      [
+        60,
+        80,
+        38,
+        50,
+        80,
+        120
+      ],
+      [
+        20,
+        60,
+        40,
+        44,
+        60,
+        80
+      ],
+      [
+        0,
+        80,
+        44,
+        50,
+        60,
+        80
+      ],
+      [
+        20,
+        60,
+        50,
+        52,
+        40,
+        80
+      ],
+      [
+        0,
+        20,
+        50,
+        56,
+        60,
+        120
+      ],
+      [
+        60,
+        80,
+        50,
+        54,
+        60,
+        120
+      ],
+      [
+        20,
+        60,
+        52,
+        56,
+        40,
+        60
+      ],
+      [
+        60,
+        80,
+        54,
+        62,
+        60,
+        100
+      ],
+      [
+        0,
+        80,
+        56,
+        62,
+        40,
+        60
+      ],
+      [
+        0,
+        20,
+        56,
+        62,
+        60,
+        100
+      ],
+      [
+        20,
+        60,
+        62,
+        64,
+        20,
+        60
+      ],
+      [
+        0,
+        20,
+        62,
+        68,
+        40,
+        100
+      ],
+      [
+        60,
+        80,
+        62,
+        66,
+        40,
+        100
+      ],
+      [
+        20,
+        60,
+        64,
+        68,
+        20,
+        40
+      ],
+      [
+        60,
+        80,
+        66,
+        76,
+        40,
+        80
+      ],
+      [
+        0,
+        80,
+        68,
+        72,
+        20,
+        40
+      ],
+      [
+        0,
+        20,
+        68,
+        76,
+        40,
+        80
+      ],
+      [
+        0,
+        80,
+        72,
+        76,
+        0,
+        40
+      ],
+      [
+        0,
+        80,
+        76,
+        88,
+        0,
+        20
+      ],
+      [
+        0,
+        20,
+        76,
+        80,
+        20,
+        80
+      ],
+      [
+        60,
+        80,
+        76,
+        78,
+        20,
+        80
+      ],
+      [
+        60,
+        80,
+        78,
+        88,
+        20,
+        60
+      ],
+      [
+        0,
+        20,
+        80,
+        88,
+        20,
+        60
+      ],
+      [
+        0,
+        20,
+        88,
+        92,
+        0,
+        60
+      ],
+      [
+        60,
+        80,
+        88,
+        90,
+        0,
+        60
+      ],
+      [
+        60,
+        80,
+        90,
+        102,
+        0,
+        40
+      ],
+      [
+        0,
+        20,
+        92,
+        104,
+        0,
+        40
+      ],
+      [
+        60,
+        80,
+        102,
+        114,
+        0,
+        20
+      ],
+      [
+        0,
+        20,
+        104,
+        116,
+        0,
+        20
+      ]
+    ],
+    "coverage": 0.82,
+    "evidence": {
+      "grade": "inferred",
+      "method": "目录 boxes 多盒分解（ldraw-heightmap）",
+      "recordedAt": "2026-11-21T09:50:44.637Z",
+      "recordedBy": "assets-v1/build-definition"
+    }
+  },
+  "connectorCount": 0,
+  "connectorGroups": [],
+  "capabilities": {
+    "render": {
+      "state": "inferred",
+      "geometryKind": "parametric",
+      "note": "无 .dat 镜像；只能按 kind/size/h 参数化近似，与真实外形有差异"
+    },
+    "collide": {
+      "state": "inferred",
+      "boxCount": 37,
+      "note": "多盒分解（boxesSource=ldraw-heightmap）；空腔留空由 validate 的 3D 盒检查负责"
+    },
+    "assemble": {
+      "state": "unsupported",
+      "connectorTypes": [],
+      "placeableConnectorTypes": [],
+      "verifiedConnectorTypes": [],
+      "note": "未生成任何连接器；该件不能参与装配求解"
+    }
+  },
+  "provenance": {
+    "grade": "inferred",
+    "method": "LDraw 官方 .dat 自动提取",
+    "evidenceRefs": [],
+    "recordedAt": "2026-11-21T09:50:44.637Z",
+    "recordedBy": "assets-v1/build-definition"
+  },
+  "_buildWarnings": [],
+  "contentHash": "ede25437b06eb2de1542fc7d78fb7b7334e1e1945ad3d3e9477164fc9cd1f09e"
+}

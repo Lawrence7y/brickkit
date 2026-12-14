@@ -1,0 +1,20 @@
+[
+  {
+    "interfaceId": "cpin#0",
+    "childPartId": "2444",
+    "mate": "positive",
+    "evidenceRef": "catalog/assets-v1/fixtures/2780.json#cpin#0:positive-2444",
+    "recordedAt": "2026-11-13T00:00:00.000Z",
+    "recordedBy": "special-connectors-hardening",
+    "note": "正例：2444（Plate 2 x 2 with Hole）销孔套上 2780 的插销（cpin#0），真实候选引擎必须出解（count>=1）"
+  },
+  {
+    "interfaceId": "cpin#0",
+    "childPartId": "3024",
+    "mate": "negative",
+    "evidenceRef": "catalog/assets-v1/fixtures/2780.json#cpin#0:negative-3024",
+    "recordedAt": "2026-11-13T00:00:00.000Z",
+    "recordedBy": "special-connectors-hardening",
+    "note": "反例：普通板 3024 底孔无法插进 2780 的机械销，真实候选引擎必须拒配（count=0，unsupported-connector pin/antistud）"
+  }
+]

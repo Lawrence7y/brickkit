@@ -1,0 +1,233 @@
+{
+  "schemaVersion": "1.1.0",
+  "partId": "47456",
+  "revision": "r1-curated",
+  "aliases": [],
+  "name": "Slope Brick Curved  2 x  3 x 0.667 with Fin and 2 Top Studs",
+  "nameZh": "弧形斜面砖 2×3×2/3（带鳍与 2 凸点）",
+  "category": "slope",
+  "source": {
+    "kind": "catalog-entry",
+    "ref": "catalog/parts.json",
+    "sha256": "9b2fb20f59921809d343f9d6fe0c5ca8078fcd74722b3f9802b5d0fec583ddf3",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://library.ldraw.org/license",
+    "extractor": "assets-v1/build-definition@1",
+    "note": ""
+  },
+  "canonicalFrame": {
+    "units": "LDU",
+    "lduPerStud": 20,
+    "lduPerPlate": 8,
+    "lduPerBrick": 24,
+    "upAxis": "+y",
+    "frontAxis": "+z",
+    "origin": "bbox-bottom-center",
+    "sourceToCanonical": {
+      "matrix": [
+        [
+          -1,
+          0,
+          0
+        ],
+        [
+          0,
+          1,
+          0
+        ],
+        [
+          0,
+          0,
+          -1
+        ]
+      ],
+      "translationLdu": [
+        0,
+        0,
+        0
+      ],
+      "determinant": 1,
+      "note": "LDraw 正面朝 -z，BrickKit 正面朝 +z；绕 y 轴 180°。det=+1 为纯旋转（无镜像）。若要叠加 ldrawOrigin 平移，由调用方按 ldrawOrigin*20 LDU 另行应用，不并入本矩阵。"
+    }
+  },
+  "geometry": {
+    "kind": "ldraw-mesh",
+    "sizeStud": [
+      2,
+      4
+    ],
+    "heightPlate": 2,
+    "assetRef": {
+      "datFile": "catalog/ldraw/parts/47456.dat",
+      "sha256": "7b2ca54647fe9bbb9a65aa591d7a29ee88c3a1cf651fdbe97345b21694f586f5",
+      "bytes": 2753
+    },
+    "bboxLdu": [
+      0,
+      40,
+      0,
+      16,
+      0,
+      80
+    ]
+  },
+  "collision": {
+    "shape": "boxes",
+    "state": "inferred",
+    "boxes": [
+      [
+        0,
+        40,
+        0,
+        8,
+        0,
+        60
+      ],
+      [
+        0,
+        40,
+        8,
+        12,
+        0,
+        80
+      ],
+      [
+        0,
+        40,
+        12,
+        16,
+        0,
+        40
+      ],
+      [
+        0,
+        40,
+        12,
+        16,
+        60,
+        80
+      ]
+    ],
+    "evidence": {
+      "grade": "inferred",
+      "method": "目录 boxes 多盒分解（ldraw-heightmap）",
+      "recordedAt": "2026-11-21T09:50:44.637Z",
+      "recordedBy": "assets-v1/build-definition"
+    }
+  },
+  "connectorCount": 8,
+  "connectorGroups": [
+    {
+      "t": "antistud",
+      "r": "female",
+      "o": 0,
+      "k": "antistud",
+      "d": "+y",
+      "mp": "stud-antistud-v1",
+      "items": [
+        [
+          10,
+          0,
+          10,
+          1,
+          0
+        ],
+        [
+          10,
+          0,
+          30,
+          1,
+          1
+        ],
+        [
+          10,
+          0,
+          50,
+          1,
+          2
+        ],
+        [
+          30,
+          0,
+          10,
+          1,
+          3
+        ],
+        [
+          30,
+          0,
+          30,
+          1,
+          4
+        ],
+        [
+          30,
+          0,
+          50,
+          1,
+          5
+        ]
+      ]
+    },
+    {
+      "t": "stud",
+      "r": "male",
+      "o": 0,
+      "k": "top",
+      "d": "+y",
+      "mp": "stud-antistud-v1",
+      "items": [
+        [
+          10,
+          16,
+          10,
+          0,
+          0
+        ],
+        [
+          30,
+          16,
+          10,
+          0,
+          1
+        ]
+      ]
+    }
+  ],
+  "capabilities": {
+    "render": {
+      "state": "measured",
+      "geometryKind": "ldraw-mesh",
+      "note": "catalog/ldraw 中存在对应 .dat，渲染可走官方几何"
+    },
+    "collide": {
+      "state": "inferred",
+      "boxCount": 4,
+      "note": "多盒分解（boxesSource=ldraw-heightmap）；空腔留空由 validate 的 3D 盒检查负责"
+    },
+    "assemble": {
+      "state": "measured",
+      "connectorTypes": [
+        "stud",
+        "antistud"
+      ],
+      "placeableConnectorTypes": [
+        "stud",
+        "antistud"
+      ],
+      "verifiedConnectorTypes": [],
+      "note": "连接器由 .dat/目录实测生成，尚未跑配对夹具，除已列入 fixture 的类型外不得宣称 verified"
+    }
+  },
+  "provenance": {
+    "grade": "measured",
+    "method": "精选目录（人工核对 + 官方 .dat 验证）",
+    "evidenceRefs": [
+      "catalog/ldraw/parts/47456.dat"
+    ],
+    "recordedAt": "2026-11-21T09:50:44.637Z",
+    "recordedBy": "assets-v1/build-definition"
+  },
+  "_buildWarnings": [],
+  "contentHash": "ab0c947ee0d4cdbb7b14ce9120dd71121947c298e077ac8f2dbf1026a93e595c"
+}

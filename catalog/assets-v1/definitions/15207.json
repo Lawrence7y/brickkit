@@ -1,0 +1,177 @@
+{
+  "schemaVersion": "1.1.0",
+  "partId": "15207",
+  "revision": "r1-curated",
+  "aliases": [],
+  "name": "Panel  1 x  4 x  1 with Rounded Corners, Thin Wall",
+  "nameZh": "薄壁护板 1×4×1",
+  "category": "building",
+  "source": {
+    "kind": "catalog-entry",
+    "ref": "catalog/parts.json",
+    "sha256": "9b2fb20f59921809d343f9d6fe0c5ca8078fcd74722b3f9802b5d0fec583ddf3",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://library.ldraw.org/license",
+    "extractor": "assets-v1/build-definition@1",
+    "note": ""
+  },
+  "canonicalFrame": {
+    "units": "LDU",
+    "lduPerStud": 20,
+    "lduPerPlate": 8,
+    "lduPerBrick": 24,
+    "upAxis": "+y",
+    "frontAxis": "+z",
+    "origin": "bbox-bottom-center",
+    "sourceToCanonical": {
+      "matrix": [
+        [
+          -1,
+          0,
+          0
+        ],
+        [
+          0,
+          1,
+          0
+        ],
+        [
+          0,
+          0,
+          -1
+        ]
+      ],
+      "translationLdu": [
+        0,
+        0,
+        0
+      ],
+      "determinant": 1,
+      "note": "LDraw 正面朝 -z，BrickKit 正面朝 +z；绕 y 轴 180°。det=+1 为纯旋转（无镜像）。若要叠加 ldrawOrigin 平移，由调用方按 ldrawOrigin*20 LDU 另行应用，不并入本矩阵。"
+    }
+  },
+  "geometry": {
+    "kind": "ldraw-mesh",
+    "sizeStud": [
+      4,
+      1
+    ],
+    "heightPlate": 3,
+    "assetRef": {
+      "datFile": "catalog/ldraw/parts/15207.dat",
+      "sha256": "f6b616618abbe121811680930f500f30d48a008e97eaeb051c183552193d7919",
+      "bytes": 1788
+    },
+    "bboxLdu": [
+      0,
+      80,
+      0,
+      24,
+      0,
+      20
+    ]
+  },
+  "collision": {
+    "shape": "boxes",
+    "state": "inferred",
+    "boxes": [
+      [
+        0,
+        80,
+        0,
+        8,
+        0,
+        20
+      ],
+      [
+        0,
+        80,
+        8,
+        24,
+        0,
+        3
+      ]
+    ],
+    "evidence": {
+      "grade": "inferred",
+      "method": "目录 boxes 多盒分解（ldraw-boxes）",
+      "recordedAt": "2026-11-21T09:50:44.637Z",
+      "recordedBy": "assets-v1/build-definition"
+    }
+  },
+  "connectorCount": 4,
+  "connectorGroups": [
+    {
+      "t": "antistud",
+      "r": "female",
+      "o": 0,
+      "k": "antistud",
+      "d": "+y",
+      "mp": "stud-antistud-v1",
+      "items": [
+        [
+          10,
+          0,
+          10,
+          1,
+          0
+        ],
+        [
+          30,
+          0,
+          10,
+          1,
+          1
+        ],
+        [
+          50,
+          0,
+          10,
+          1,
+          2
+        ],
+        [
+          70,
+          0,
+          10,
+          1,
+          3
+        ]
+      ]
+    }
+  ],
+  "capabilities": {
+    "render": {
+      "state": "measured",
+      "geometryKind": "ldraw-mesh",
+      "note": "catalog/ldraw 中存在对应 .dat，渲染可走官方几何"
+    },
+    "collide": {
+      "state": "inferred",
+      "boxCount": 2,
+      "note": "多盒分解（boxesSource=ldraw-boxes）；空腔留空由 validate 的 3D 盒检查负责"
+    },
+    "assemble": {
+      "state": "measured",
+      "connectorTypes": [
+        "antistud"
+      ],
+      "placeableConnectorTypes": [
+        "antistud"
+      ],
+      "verifiedConnectorTypes": [],
+      "note": "连接器由 .dat/目录实测生成，尚未跑配对夹具，除已列入 fixture 的类型外不得宣称 verified"
+    }
+  },
+  "provenance": {
+    "grade": "measured",
+    "method": "精选目录（人工核对 + 官方 .dat 验证）",
+    "evidenceRefs": [
+      "catalog/ldraw/parts/15207.dat"
+    ],
+    "recordedAt": "2026-11-21T09:50:44.637Z",
+    "recordedBy": "assets-v1/build-definition"
+  },
+  "_buildWarnings": [],
+  "contentHash": "2e0fae9fe2ccf5fa290cd2b1ccb6c6854e63468b469398b5e30c088f0855a8c5"
+}

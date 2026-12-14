@@ -1,0 +1,432 @@
+{
+  "schemaVersion": "1.1.0",
+  "partId": "71958",
+  "revision": "r1-extracted",
+  "aliases": [],
+  "name": "Boat Hull Unitary 22 x  8 x  2.333 Base",
+  "nameZh": "",
+  "category": "other",
+  "source": {
+    "kind": "ldraw-dat",
+    "ref": "catalog/parts-ldraw.json",
+    "sha256": "e22aa3485e2ca3a3e1b852245fa4764604c6d7ef73714ce2bee7069baf8ef1c6",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://library.ldraw.org/license",
+    "extractor": "assets-v1/build-definition@1",
+    "note": "LDraw 官方几何自动提取（catalog/ldraw-full）"
+  },
+  "canonicalFrame": {
+    "units": "LDU",
+    "lduPerStud": 20,
+    "lduPerPlate": 8,
+    "lduPerBrick": 24,
+    "upAxis": "+y",
+    "frontAxis": "+z",
+    "origin": "bbox-bottom-center",
+    "sourceToCanonical": {
+      "matrix": [
+        [
+          -1,
+          0,
+          0
+        ],
+        [
+          0,
+          1,
+          0
+        ],
+        [
+          0,
+          0,
+          -1
+        ]
+      ],
+      "translationLdu": [
+        0,
+        0,
+        0
+      ],
+      "determinant": 1,
+      "note": "LDraw 正面朝 -z，BrickKit 正面朝 +z；绕 y 轴 180°。det=+1 为纯旋转（无镜像）。若要叠加 ldrawOrigin 平移，由调用方按 ldrawOrigin*20 LDU 另行应用，不并入本矩阵。"
+    }
+  },
+  "geometry": {
+    "kind": "parametric",
+    "sizeStud": [
+      8,
+      22
+    ],
+    "heightPlate": 7,
+    "bboxLdu": [
+      0,
+      160,
+      0,
+      54,
+      0,
+      440
+    ]
+  },
+  "collision": {
+    "shape": "boxes",
+    "state": "inferred",
+    "boxes": [
+      [
+        0,
+        160,
+        0,
+        10,
+        0,
+        280
+      ],
+      [
+        0,
+        140,
+        0,
+        10,
+        280,
+        320
+      ],
+      [
+        20,
+        140,
+        0,
+        14,
+        320,
+        340
+      ],
+      [
+        40,
+        120,
+        0,
+        6,
+        340,
+        360
+      ],
+      [
+        40,
+        100,
+        0,
+        6,
+        360,
+        380
+      ],
+      [
+        20,
+        120,
+        6,
+        14,
+        340,
+        360
+      ],
+      [
+        40,
+        120,
+        6,
+        20,
+        360,
+        380
+      ],
+      [
+        0,
+        160,
+        10,
+        20,
+        0,
+        300
+      ],
+      [
+        0,
+        140,
+        10,
+        16,
+        300,
+        320
+      ],
+      [
+        20,
+        140,
+        14,
+        16,
+        320,
+        360
+      ],
+      [
+        40,
+        100,
+        14,
+        20,
+        380,
+        400
+      ],
+      [
+        0,
+        140,
+        16,
+        20,
+        300,
+        340
+      ],
+      [
+        20,
+        140,
+        16,
+        20,
+        340,
+        360
+      ],
+      [
+        0,
+        160,
+        20,
+        54,
+        0,
+        60
+      ],
+      [
+        0,
+        40,
+        20,
+        30,
+        60,
+        340
+      ],
+      [
+        120,
+        160,
+        20,
+        24,
+        60,
+        300
+      ],
+      [
+        40,
+        120,
+        20,
+        22,
+        280,
+        400
+      ],
+      [
+        120,
+        140,
+        20,
+        22,
+        300,
+        360
+      ],
+      [
+        20,
+        40,
+        20,
+        30,
+        340,
+        380
+      ],
+      [
+        40,
+        140,
+        22,
+        24,
+        300,
+        360
+      ],
+      [
+        40,
+        120,
+        22,
+        24,
+        360,
+        400
+      ],
+      [
+        120,
+        160,
+        24,
+        54,
+        60,
+        320
+      ],
+      [
+        40,
+        120,
+        24,
+        32,
+        300,
+        400
+      ],
+      [
+        120,
+        140,
+        24,
+        30,
+        320,
+        360
+      ],
+      [
+        0,
+        40,
+        30,
+        54,
+        60,
+        360
+      ],
+      [
+        120,
+        140,
+        30,
+        32,
+        320,
+        380
+      ],
+      [
+        20,
+        40,
+        30,
+        36,
+        360,
+        380
+      ],
+      [
+        40,
+        100,
+        30,
+        36,
+        400,
+        420
+      ],
+      [
+        40,
+        140,
+        32,
+        40,
+        320,
+        380
+      ],
+      [
+        40,
+        120,
+        32,
+        36,
+        380,
+        400
+      ],
+      [
+        20,
+        40,
+        36,
+        48,
+        360,
+        400
+      ],
+      [
+        40,
+        120,
+        36,
+        40,
+        380,
+        420
+      ],
+      [
+        100,
+        140,
+        40,
+        52,
+        320,
+        380
+      ],
+      [
+        40,
+        100,
+        40,
+        44,
+        340,
+        420
+      ],
+      [
+        100,
+        120,
+        40,
+        52,
+        380,
+        420
+      ],
+      [
+        40,
+        100,
+        44,
+        48,
+        340,
+        440
+      ],
+      [
+        20,
+        100,
+        48,
+        54,
+        360,
+        400
+      ],
+      [
+        40,
+        100,
+        48,
+        54,
+        400,
+        440
+      ],
+      [
+        120,
+        140,
+        52,
+        54,
+        320,
+        380
+      ],
+      [
+        100,
+        120,
+        52,
+        54,
+        340,
+        420
+      ]
+    ],
+    "coverage": 0.99,
+    "evidence": {
+      "grade": "inferred",
+      "method": "目录 boxes 多盒分解（ldraw-heightmap）",
+      "recordedAt": "2026-11-21T09:50:44.637Z",
+      "recordedBy": "assets-v1/build-definition"
+    }
+  },
+  "connectorCount": 0,
+  "connectorGroups": [],
+  "capabilities": {
+    "render": {
+      "state": "inferred",
+      "geometryKind": "parametric",
+      "note": "无 .dat 镜像；只能按 kind/size/h 参数化近似，与真实外形有差异"
+    },
+    "collide": {
+      "state": "inferred",
+      "boxCount": 40,
+      "note": "多盒分解（boxesSource=ldraw-heightmap）；空腔留空由 validate 的 3D 盒检查负责"
+    },
+    "assemble": {
+      "state": "unsupported",
+      "connectorTypes": [],
+      "placeableConnectorTypes": [],
+      "verifiedConnectorTypes": [],
+      "note": "未生成任何连接器；该件不能参与装配求解"
+    }
+  },
+  "provenance": {
+    "grade": "inferred",
+    "method": "LDraw 官方 .dat 自动提取",
+    "evidenceRefs": [],
+    "recordedAt": "2026-11-21T09:50:44.637Z",
+    "recordedBy": "assets-v1/build-definition"
+  },
+  "_buildWarnings": [],
+  "contentHash": "62a2e77bd61dad8526b8f1f1325ec3ec2f6f50e029cdbdf0ade6400d2c949147"
+}
