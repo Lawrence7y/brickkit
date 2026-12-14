@@ -1,9 +1,13 @@
 name: CI
 
-# 只跑 `test:fast`（约 1.5 分钟、无 Chromium 依赖），目的是让外部一眼看到
-# 「核心几何 / 校验 / 门禁 / 规范一致性」这些不变量是绿的。
-# 完整套件（`npm run test` + `npm run test:e2e`，约 31 分钟，需要 Playwright）
-# 仍然留在本地按需跑，避免把一个免费仓库的 CI 配额吃光。
+# 跑 `test:fast`（20 个文件，本地约 87 s）作为日常回归门禁。
+# 完整套件（`npm run test` + `npm run test:e2e`，约 31 分钟）仍留在本地按需跑，
+# 避免把一个免费仓库的 CI 配额吃光。
+#
+# 注：test/photo-convert-boundary.test.mjs 里有一条用例需要真实渲染会话
+# （diagnoseConversion 只有在 session 可用时才会跑 calibratePoses），
+# 所以这里装了 Playwright 的 Chromium。不装的话它不是报错而是静默降级成空数组，
+# 表现为一条无关的断言失败——排查成本比装浏览器高得多。
 
 on:
   push:
@@ -31,6 +35,15 @@ jobs:
       # 预编译包也不该拖垮纯 JSON 的用例，所以这里不让它成为硬失败。
       - name: npm ci
         run: npm ci --no-audit --no-fund
+
+      - name: cache playwright browsers
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+
+      - name: install playwright chromium
+        run: npx playwright install --with-deps chromium
 
       - name: run fast tests
         run: npm run test:fast
