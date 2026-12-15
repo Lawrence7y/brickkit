@@ -11,6 +11,37 @@ import { writeTriptych } from './attribution.js';
 import { buildPrescriptions } from './prescriptions.js';
 import { resolvePhotoFovDeg } from './exif.js';
 import { padMask } from './metrics.js';
+import { classifyPhotoScope } from './photo-scope.js';
+import { homeJointValue } from '../mechanism-pose.js';
+
+/**
+ * 机关态照片的渲染姿态（纯函数）。
+ *
+ * 取值语义（与查看器/校验同一口径，见 core/mechanism-pose）：
+ *   · 闭合基准 = 模型声明的初始姿态（default > restAngle > range 下界）；
+ *     restAngle 就是静态几何校验角，删掉 default 的旧模型仍应渲染在该角度，
+ *     旧实现回退 range 下界会让「open/half」相对一个错的闭合角取样。
+ *   · 扫掠端点 open = 离闭合基准**更远**的那个行程端点（两个端点等距时取 hi，与旧行为一致）；
+ *   · half = 闭合基准与 open 的中点。
+ *   · 照片显式写明的 mechValue / angle 永远优先（显式指定就渲染那个角，不再推导）。
+ *   · state 为 closed（或无 state）的照片不经过本函数：不传 mech 覆盖，由查看器按模型默认姿态渲染。
+ *
+ * @param {object} mechDef 模型里的 mechanisms[] 条目
+ * @param {object} p 照片清单条目（只读 p.mechValue / p.angle / p.state）
+ * @returns {{closedVal:number, openVal:number, value:number}}
+ */
+export function mechanismShotPose(mechDef, p = {}) {
+  if (!mechDef || typeof mechDef !== 'object') return { closedVal: 0, openVal: 0, value: 0 };
+  const rangeArr = mechDef.type === 'removable'
+    ? [0, 1]
+    : (Array.isArray(mechDef.range) && mechDef.range.length === 2 ? mechDef.range : [0, 90]);
+  const closedVal = homeJointValue(mechDef);
+  const openVal = Math.abs(rangeArr[1] - closedVal) >= Math.abs(rangeArr[0] - closedVal) ? rangeArr[1] : rangeArr[0];
+  const value = Number.isFinite(p.mechValue)
+    ? p.mechValue
+    : (Number.isFinite(p.angle) ? p.angle : (p.state === 'open' ? openVal : closedVal + (openVal - closedVal) * 0.5));
+  return { closedVal, openVal, value };
+}
 
 /** 解析单条 photos.json 条目：过滤 kind/状态、读取文件并提取前景掩膜、解析 EXIF FOV 与子模型。 */
 export async function prepareDiffPhotoItem(p, {
@@ -23,12 +54,30 @@ export async function prepareDiffPhotoItem(p, {
   includeModules = false,
   manualEls = [],
 }) {
-  const isBaseKind = p.kind === 'exterior' || p.kind === 'top' || p.kind === 'bottom' || p.kind === 'detail' || p.kind === 'manual';
+  const scopeDecision = classifyPhotoScope(p, {
+    explicitIds: Array.isArray(opts.explicitPhotoIds) ? opts.explicitPhotoIds : null,
+    allowPartialViews: Boolean(opts.includePartialViews),
+  });
   const mechDef = p.mechanism ? (model?.mechanisms || []).find((m) => m && m.id === p.mechanism) : null;
   const isMechKind = includeMechanismStates && (p.kind === 'mechanism' || (p.kind === 'interior' && Boolean(mechDef)));
   const hasModuleFilter = Boolean(p.module || (Array.isArray(p.parts) && p.parts.length));
   const isModuleKind = includeModules && (p.kind === 'module' || p.kind === 'interior') && hasModuleFilter;
-  if (!isBaseKind && !isMechKind && !isModuleKind) return { action: 'ignore' };
+  // 默认只评整机视角（exterior/top/bottom/manual）：局部拆解/特写（detail/interior/module/layer/exploded）
+  // 与整机轮廓不是同一主体，并入均值等于用特写掩膜量整机（既捏造总分又掩盖真正失配的整机视角）。
+  // 机关态与模块子模型是既有的显式放行通道，优先级高于范围判定（它们本来就要求调用方显式开启）。
+  if (!isMechKind && !isModuleKind) {
+    if (!scopeDecision.accepted) {
+      // 不是对账认可的 kind：与旧行为一致地忽略（`photoScope.ignoredKinds` 里逐条留痕）
+      if (scopeDecision.code === 'unknown-kind') return { action: 'ignore' };
+      // trace.outcome 取 provenance 文档列出的 'skipped'（细分原因走 skipped[].code 与 reason，
+      // 两者信息量不同：outcome 是给溯源聚合用的，code 是给人/机检查用的）
+      return {
+        action: 'skip',
+        trace: { entry: p, outcome: 'skipped', reason: scopeDecision.reason },
+        skipped: { id: p.id, file: p.file || '', reason: scopeDecision.reason, code: scopeDecision.code },
+      };
+    }
+  }
 
   const trace = { entry: p, outcome: 'pending' }; // 溯源：被 kind/--photo 过滤掉的条目不记为参与
   let mechParam = null;
@@ -41,14 +90,7 @@ export async function prepareDiffPhotoItem(p, {
       trace.reason = reason;
       return { action: 'skip', trace, skipped: { id: p.id, file: p.file || '', reason } };
     }
-    const rangeArr = mechDef.type === 'removable'
-      ? [0, 1]
-      : (Array.isArray(mechDef.range) && mechDef.range.length === 2 ? mechDef.range : [0, 90]);
-    const closedVal = Number.isFinite(mechDef.default) ? mechDef.default : rangeArr[0];
-    const openVal = Math.abs(rangeArr[1] - closedVal) >= Math.abs(rangeArr[0] - closedVal) ? rangeArr[1] : rangeArr[0];
-    const val = Number.isFinite(p.mechValue)
-      ? p.mechValue
-      : (Number.isFinite(p.angle) ? p.angle : (p.state === 'open' ? openVal : closedVal + (openVal - closedVal) * 0.5));
+    const { value: val } = mechanismShotPose(mechDef, p);
     mechParam = { [mechDef.id]: val };
     if (p.kind === 'interior' && mechDef.type === 'removable' && p.state === 'open') omitRemoved = true;
   }
@@ -57,6 +99,13 @@ export async function prepareDiffPhotoItem(p, {
     ? (Array.isArray(p.parts) && p.parts.length ? { parts: p.parts } : { module: p.module })
     : null;
   const row = { id: p.id, file: p.file, kind: p.kind, azimuth: p.azimuth ?? 0, elevation: p.elevation ?? (p.kind === 'top' ? 88 : p.kind === 'bottom' ? -88 : 0) };
+  // 对账范围：整机视角才是整机验收的判据；被显式放行的局部视角带 scopeExplicit 标记，
+  // structuralGate 不会拿它当整机结论（详见 diff/photo-scope.js）。
+  row.scope = isMechKind ? 'mechanism' : isModuleKind ? 'module' : scopeDecision.scope;
+  if (scopeDecision.scope === 'partial' && scopeDecision.accepted) {
+    row.scopeExplicit = true;
+    row.scopeReason = scopeDecision.reason;
+  }
   if (p.kind === 'manual') row.source = 'manual'; // 报告标注：说明书页来源（白底渲染图，非实拍）
   else if (isModuleKind) {
     row.source = p.kind;
@@ -129,7 +178,7 @@ export async function prepareDiffPhotoItem(p, {
     action: 'ready',
     trace,
     fingerprint,
-    prepared: { p, row, A, els, trace, shotModel, shotOpts, isModuleKind },
+    prepared: { p, row, A, els, trace, shotModel, shotOpts, isModuleKind, scope: row.scope },
   };
 }
 

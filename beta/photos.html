@@ -1,0 +1,605 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta name="theme-color" content="#f7f6f1">
+<meta name="referrer" content="no-referrer">
+<title>整理六面照片 · BrickKit Beta</title>
+<meta name="description" content="在本机整理乐高模型的正面、右侧、背面、左侧、顶面、底面六张原图：逐张校验真实文件头与像素尺寸，检查重名与重复，生成可直接用于 brickkit check-photos 的 brickbuild-photos 清单。照片不离开本机。">
+<link rel="stylesheet" href="./style.css">
+<link rel="stylesheet" href="./photos.css">
+</head>
+<body class="bk-page" id="top">
+<a class="bk-skip" href="#bk-main">跳到主要内容</a>
+
+<header class="bk-header">
+  <div class="bk-header__inner">
+    <a class="bk-brand" href="./index.html">
+      <svg class="bk-brand__mark" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+        <path d="M3 8.2 12 3.6l9 4.6-9 4.6-9-4.6Z" />
+        <path d="M3 8.2v6.4l9 4.6 9-4.6V8.2" />
+        <path d="M12 12.8v6.4" />
+        <ellipse cx="7.5" cy="8.2" rx="1.25" ry=".7" />
+        <ellipse cx="12" cy="5.9" rx="1.25" ry=".7" />
+        <ellipse cx="12" cy="10.5" rx="1.25" ry=".7" />
+        <ellipse class="bk-brand__mark-accent" cx="16.5" cy="8.2" rx="1.25" ry=".7" />
+      </svg>
+      <span class="bk-brand__name">BrickKit</span>
+      <span class="bk-brand__beta">Beta</span>
+    </a>
+    <nav class="bk-nav" aria-label="主导航">
+      <a class="bk-nav__link" href="./index.html">首页</a>
+      <a class="bk-nav__link" href="./index.html#gallery">示例</a>
+      <a class="bk-nav__link" href="./photos.html" aria-current="page">拍摄引导</a>
+    </nav>
+  </div>
+</header>
+
+<main class="bk-main" id="bk-main" data-page="photos">
+
+  <!-- ── 头图：短标题 + 两级入口 ───────────────────────────── -->
+  <section class="bk-hero" aria-labelledby="bk-hero-title">
+    <p class="bk-eyebrow"><span class="bk-eyebrow__mark" aria-hidden="true"></span>拍摄引导</p>
+    <h1 class="bk-hero__title" id="bk-hero-title">整理六面照片</h1>
+    <p class="bk-hero__lead">
+      正、右、背、左、顶、底各一张原图。本页逐张检查真实文件头、解码与像素尺寸，拍完生成能直接给项目 CLI 用的
+      <code>.photos.json</code>。
+    </p>
+    <div class="bk-hero__actions">
+      <a class="bk-btn bk-btn--primary bk-btn--lg" href="#bk-slots">
+        去选六个机位<span class="bk-btn__tail" aria-hidden="true">↓</span>
+      </a>
+      <a class="bk-hero__jump" href="#bk-summary">进度 <strong id="bk-hero-count">0 / 6</strong><span aria-hidden="true"> →</span></a>
+    </div>
+    <p class="bk-hero__note">照片只在浏览器内处理：不联网、不写本地存储，刷新即清空；六张齐全才能下载清单。</p>
+    <noscript>
+      <p class="bk-noscript">
+        选图、校验与生成清单需要 JavaScript。当前浏览器禁用了脚本：下面的拍摄要求仍可阅读，
+        清单需要按页尾的字段说明手写。
+      </p>
+    </noscript>
+  </section>
+
+  <!-- ── 六个机位：页面主体 ─────────────────────────────── -->
+  <section class="bk-slots" id="bk-slots" aria-labelledby="bk-slots-title">
+    <div class="bk-section-head">
+      <div class="bk-section-head__row">
+        <h2 class="bk-section-title" id="bk-slots-title">六个机位</h2>
+        <a class="bk-jump" href="#bk-summary">回到进度</a>
+      </div>
+      <p class="bk-section-desc">
+        一个机位一张，方位允许 ±20°；六张必须是不同文件的独立原图，同一张换成别的角度复用，比对时会判成同一个视角。
+      </p>
+    </div>
+    <div class="bk-slot-grid">
+
+      <!-- 正面 -->
+      <article class="bk-slot" data-slot="front" aria-labelledby="bk-slot-front-title">
+        <div class="bk-slot__head">
+          <span class="bk-slot__icon">
+            <svg viewBox="0 0 48 48" aria-hidden="true" focusable="false">
+              <rect x="13" y="13" width="22" height="22" rx="4" stroke-dasharray="4 3" />
+              <path d="M13 35h22" class="bk-slot__icon-accent" />
+              <path d="M24 45V33" />
+              <path d="m19.5 37.5 4.5-4.5 4.5 4.5" />
+            </svg>
+          </span>
+          <div class="bk-slot__heading">
+            <h3 class="bk-slot__title" id="bk-slot-front-title">正面</h3>
+            <p class="bk-slot__angle">方位 0° · 俯角 0° · 平视</p>
+          </div>
+          <span class="bk-chip" data-role="chip" data-state="empty">未选</span>
+        </div>
+        <p class="bk-slot__hint">相机正对贴了彩色胶带的那一面，镜头与模型中部同高，不要俯拍或仰拍。</p>
+        <div class="bk-slot__drop" data-role="drop">
+          <button class="bk-slot__pick" type="button" data-role="pick">
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+              <path d="M3 8.75A1.75 1.75 0 0 1 4.75 7h2.1l1.3-1.9c.24-.35.63-.56 1.05-.56h5.6c.42 0 .81.21 1.05.56L17.15 7h2.1A1.75 1.75 0 0 1 21 8.75v8.5A1.75 1.75 0 0 1 19.25 19H4.75A1.75 1.75 0 0 1 3 17.25Z" />
+              <circle cx="12" cy="12.75" r="3.25" />
+            </svg>
+            <span>选择照片</span>
+          </button>
+          <p class="bk-slot__drop-hint">或把 JPG / PNG 拖到这里</p>
+          <input class="bk-slot__input" data-role="input" type="file" accept="image/jpeg,image/png,.jpg,.jpeg,.png" hidden>
+        </div>
+        <div class="bk-slot__file" data-role="file" hidden>
+          <img class="bk-slot__thumb" data-role="thumb" alt="" decoding="async">
+          <div class="bk-slot__meta">
+            <p class="bk-slot__name" data-role="name"></p>
+            <p class="bk-slot__dims" data-role="dims"></p>
+            <p class="bk-slot__sha" data-role="sha"></p>
+          </div>
+          <div class="bk-slot__actions">
+            <button class="bk-btn bk-btn--ghost bk-btn--small" type="button" data-role="replace">替换</button>
+            <button class="bk-btn bk-btn--danger bk-btn--small" type="button" data-role="remove">删除</button>
+          </div>
+        </div>
+        <p class="bk-slot__status" data-role="status"></p>
+        <p class="bk-slot__error" data-role="error" role="alert" hidden></p>
+      </article>
+
+      <!-- 右侧 -->
+      <article class="bk-slot" data-slot="right" aria-labelledby="bk-slot-right-title">
+        <div class="bk-slot__head">
+          <span class="bk-slot__icon">
+            <svg viewBox="0 0 48 48" aria-hidden="true" focusable="false">
+              <rect x="13" y="13" width="22" height="22" rx="4" stroke-dasharray="4 3" />
+              <path d="M35 13v22" class="bk-slot__icon-accent" />
+              <path d="M45 24H33" />
+              <path d="m37.5 19.5-4.5 4.5 4.5 4.5" />
+            </svg>
+          </span>
+          <div class="bk-slot__heading">
+            <h3 class="bk-slot__title" id="bk-slot-right-title">右侧</h3>
+            <p class="bk-slot__angle">方位 90° · 俯角 0° · 平视</p>
+          </div>
+          <span class="bk-chip" data-role="chip" data-state="empty">未选</span>
+        </div>
+        <p class="bk-slot__hint">站在正面时的右手边拍，或把模型逆时针转 90°；高度、距离都不变，别走近。</p>
+        <div class="bk-slot__drop" data-role="drop">
+          <button class="bk-slot__pick" type="button" data-role="pick">
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+              <path d="M3 8.75A1.75 1.75 0 0 1 4.75 7h2.1l1.3-1.9c.24-.35.63-.56 1.05-.56h5.6c.42 0 .81.21 1.05.56L17.15 7h2.1A1.75 1.75 0 0 1 21 8.75v8.5A1.75 1.75 0 0 1 19.25 19H4.75A1.75 1.75 0 0 1 3 17.25Z" />
+              <circle cx="12" cy="12.75" r="3.25" />
+            </svg>
+            <span>选择照片</span>
+          </button>
+          <p class="bk-slot__drop-hint">或把 JPG / PNG 拖到这里</p>
+          <input class="bk-slot__input" data-role="input" type="file" accept="image/jpeg,image/png,.jpg,.jpeg,.png" hidden>
+        </div>
+        <div class="bk-slot__file" data-role="file" hidden>
+          <img class="bk-slot__thumb" data-role="thumb" alt="" decoding="async">
+          <div class="bk-slot__meta">
+            <p class="bk-slot__name" data-role="name"></p>
+            <p class="bk-slot__dims" data-role="dims"></p>
+            <p class="bk-slot__sha" data-role="sha"></p>
+          </div>
+          <div class="bk-slot__actions">
+            <button class="bk-btn bk-btn--ghost bk-btn--small" type="button" data-role="replace">替换</button>
+            <button class="bk-btn bk-btn--danger bk-btn--small" type="button" data-role="remove">删除</button>
+          </div>
+        </div>
+        <p class="bk-slot__status" data-role="status"></p>
+        <p class="bk-slot__error" data-role="error" role="alert" hidden></p>
+      </article>
+
+      <!-- 背面 -->
+      <article class="bk-slot" data-slot="back" aria-labelledby="bk-slot-back-title">
+        <div class="bk-slot__head">
+          <span class="bk-slot__icon">
+            <svg viewBox="0 0 48 48" aria-hidden="true" focusable="false">
+              <rect x="13" y="13" width="22" height="22" rx="4" stroke-dasharray="4 3" />
+              <path d="M13 13h22" class="bk-slot__icon-accent" />
+              <path d="M24 3v12" />
+              <path d="m19.5 10.5 4.5 4.5 4.5-4.5" />
+            </svg>
+          </span>
+          <div class="bk-slot__heading">
+            <h3 class="bk-slot__title" id="bk-slot-back-title">背面</h3>
+            <p class="bk-slot__angle">方位 180° · 俯角 0° · 平视</p>
+          </div>
+          <span class="bk-chip" data-role="chip" data-state="empty">未选</span>
+        </div>
+        <p class="bk-slot__hint">完全转到相反方向（180°），仍然平视。这一步最容易漏，不能用斜 45° 顶替。</p>
+        <div class="bk-slot__drop" data-role="drop">
+          <button class="bk-slot__pick" type="button" data-role="pick">
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+              <path d="M3 8.75A1.75 1.75 0 0 1 4.75 7h2.1l1.3-1.9c.24-.35.63-.56 1.05-.56h5.6c.42 0 .81.21 1.05.56L17.15 7h2.1A1.75 1.75 0 0 1 21 8.75v8.5A1.75 1.75 0 0 1 19.25 19H4.75A1.75 1.75 0 0 1 3 17.25Z" />
+              <circle cx="12" cy="12.75" r="3.25" />
+            </svg>
+            <span>选择照片</span>
+          </button>
+          <p class="bk-slot__drop-hint">或把 JPG / PNG 拖到这里</p>
+          <input class="bk-slot__input" data-role="input" type="file" accept="image/jpeg,image/png,.jpg,.jpeg,.png" hidden>
+        </div>
+        <div class="bk-slot__file" data-role="file" hidden>
+          <img class="bk-slot__thumb" data-role="thumb" alt="" decoding="async">
+          <div class="bk-slot__meta">
+            <p class="bk-slot__name" data-role="name"></p>
+            <p class="bk-slot__dims" data-role="dims"></p>
+            <p class="bk-slot__sha" data-role="sha"></p>
+          </div>
+          <div class="bk-slot__actions">
+            <button class="bk-btn bk-btn--ghost bk-btn--small" type="button" data-role="replace">替换</button>
+            <button class="bk-btn bk-btn--danger bk-btn--small" type="button" data-role="remove">删除</button>
+          </div>
+        </div>
+        <p class="bk-slot__status" data-role="status"></p>
+        <p class="bk-slot__error" data-role="error" role="alert" hidden></p>
+      </article>
+
+      <!-- 左侧 -->
+      <article class="bk-slot" data-slot="left" aria-labelledby="bk-slot-left-title">
+        <div class="bk-slot__head">
+          <span class="bk-slot__icon">
+            <svg viewBox="0 0 48 48" aria-hidden="true" focusable="false">
+              <rect x="13" y="13" width="22" height="22" rx="4" stroke-dasharray="4 3" />
+              <path d="M13 13v22" class="bk-slot__icon-accent" />
+              <path d="M3 24h12" />
+              <path d="m10.5 19.5 4.5 4.5-4.5 4.5" />
+            </svg>
+          </span>
+          <div class="bk-slot__heading">
+            <h3 class="bk-slot__title" id="bk-slot-left-title">左侧</h3>
+            <p class="bk-slot__angle">方位 270° · 俯角 0° · 平视</p>
+          </div>
+          <span class="bk-chip" data-role="chip" data-state="empty">未选</span>
+        </div>
+        <p class="bk-slot__hint">站在正面时的左手边，或继续同方向再转 90°；与前三张保持同一高度和距离。</p>
+        <div class="bk-slot__drop" data-role="drop">
+          <button class="bk-slot__pick" type="button" data-role="pick">
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+              <path d="M3 8.75A1.75 1.75 0 0 1 4.75 7h2.1l1.3-1.9c.24-.35.63-.56 1.05-.56h5.6c.42 0 .81.21 1.05.56L17.15 7h2.1A1.75 1.75 0 0 1 21 8.75v8.5A1.75 1.75 0 0 1 19.25 19H4.75A1.75 1.75 0 0 1 3 17.25Z" />
+              <circle cx="12" cy="12.75" r="3.25" />
+            </svg>
+            <span>选择照片</span>
+          </button>
+          <p class="bk-slot__drop-hint">或把 JPG / PNG 拖到这里</p>
+          <input class="bk-slot__input" data-role="input" type="file" accept="image/jpeg,image/png,.jpg,.jpeg,.png" hidden>
+        </div>
+        <div class="bk-slot__file" data-role="file" hidden>
+          <img class="bk-slot__thumb" data-role="thumb" alt="" decoding="async">
+          <div class="bk-slot__meta">
+            <p class="bk-slot__name" data-role="name"></p>
+            <p class="bk-slot__dims" data-role="dims"></p>
+            <p class="bk-slot__sha" data-role="sha"></p>
+          </div>
+          <div class="bk-slot__actions">
+            <button class="bk-btn bk-btn--ghost bk-btn--small" type="button" data-role="replace">替换</button>
+            <button class="bk-btn bk-btn--danger bk-btn--small" type="button" data-role="remove">删除</button>
+          </div>
+        </div>
+        <p class="bk-slot__status" data-role="status"></p>
+        <p class="bk-slot__error" data-role="error" role="alert" hidden></p>
+      </article>
+
+      <!-- 顶面 -->
+      <article class="bk-slot" data-slot="top" aria-labelledby="bk-slot-top-title">
+        <div class="bk-slot__head">
+          <span class="bk-slot__icon">
+            <svg viewBox="0 0 48 48" aria-hidden="true" focusable="false">
+              <rect x="15" y="4" width="18" height="8" rx="2.5" />
+              <path d="M24 14v11" class="bk-slot__icon-accent" />
+              <path d="m19.5 20.5 4.5 4.5 4.5-4.5" />
+              <ellipse cx="24" cy="34" rx="13" ry="5" />
+            </svg>
+          </span>
+          <div class="bk-slot__heading">
+            <h3 class="bk-slot__title" id="bk-slot-top-title">顶面</h3>
+            <p class="bk-slot__angle">俯角 90° · 正上方垂直向下</p>
+          </div>
+          <span class="bk-chip" data-role="chip" data-state="empty">未选</span>
+        </div>
+        <p class="bk-slot__hint">手机正对模型正上方垂直向下，画面四边与模型边平行；可以垫书把手机架平，别带斜角。</p>
+        <div class="bk-slot__drop" data-role="drop">
+          <button class="bk-slot__pick" type="button" data-role="pick">
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+              <path d="M3 8.75A1.75 1.75 0 0 1 4.75 7h2.1l1.3-1.9c.24-.35.63-.56 1.05-.56h5.6c.42 0 .81.21 1.05.56L17.15 7h2.1A1.75 1.75 0 0 1 21 8.75v8.5A1.75 1.75 0 0 1 19.25 19H4.75A1.75 1.75 0 0 1 3 17.25Z" />
+              <circle cx="12" cy="12.75" r="3.25" />
+            </svg>
+            <span>选择照片</span>
+          </button>
+          <p class="bk-slot__drop-hint">或把 JPG / PNG 拖到这里</p>
+          <input class="bk-slot__input" data-role="input" type="file" accept="image/jpeg,image/png,.jpg,.jpeg,.png" hidden>
+        </div>
+        <div class="bk-slot__file" data-role="file" hidden>
+          <img class="bk-slot__thumb" data-role="thumb" alt="" decoding="async">
+          <div class="bk-slot__meta">
+            <p class="bk-slot__name" data-role="name"></p>
+            <p class="bk-slot__dims" data-role="dims"></p>
+            <p class="bk-slot__sha" data-role="sha"></p>
+          </div>
+          <div class="bk-slot__actions">
+            <button class="bk-btn bk-btn--ghost bk-btn--small" type="button" data-role="replace">替换</button>
+            <button class="bk-btn bk-btn--danger bk-btn--small" type="button" data-role="remove">删除</button>
+          </div>
+        </div>
+        <p class="bk-slot__status" data-role="status"></p>
+        <p class="bk-slot__error" data-role="error" role="alert" hidden></p>
+      </article>
+
+      <!-- 底面 -->
+      <article class="bk-slot" data-slot="bottom" aria-labelledby="bk-slot-bottom-title">
+        <div class="bk-slot__head">
+          <span class="bk-slot__icon">
+            <svg viewBox="0 0 48 48" aria-hidden="true" focusable="false">
+              <ellipse cx="24" cy="14" rx="13" ry="5" />
+              <path d="M24 34V23" class="bk-slot__icon-accent" />
+              <path d="m19.5 27.5 4.5-4.5 4.5 4.5" />
+              <rect x="15" y="36" width="18" height="8" rx="2.5" />
+            </svg>
+          </span>
+          <div class="bk-slot__heading">
+            <h3 class="bk-slot__title" id="bk-slot-bottom-title">底面</h3>
+            <p class="bk-slot__angle">俯角 −90° · 正下方垂直向上</p>
+          </div>
+          <span class="bk-chip" data-role="chip" data-state="empty">未选</span>
+        </div>
+        <p class="bk-slot__hint">把模型倒扣在干净软布上，垂直向下拍底面。它决定底板与底部凸点的判断，尽量别跳过。</p>
+        <div class="bk-slot__drop" data-role="drop">
+          <button class="bk-slot__pick" type="button" data-role="pick">
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+              <path d="M3 8.75A1.75 1.75 0 0 1 4.75 7h2.1l1.3-1.9c.24-.35.63-.56 1.05-.56h5.6c.42 0 .81.21 1.05.56L17.15 7h2.1A1.75 1.75 0 0 1 21 8.75v8.5A1.75 1.75 0 0 1 19.25 19H4.75A1.75 1.75 0 0 1 3 17.25Z" />
+              <circle cx="12" cy="12.75" r="3.25" />
+            </svg>
+            <span>选择照片</span>
+          </button>
+          <p class="bk-slot__drop-hint">或把 JPG / PNG 拖到这里</p>
+          <input class="bk-slot__input" data-role="input" type="file" accept="image/jpeg,image/png,.jpg,.jpeg,.png" hidden>
+        </div>
+        <div class="bk-slot__file" data-role="file" hidden>
+          <img class="bk-slot__thumb" data-role="thumb" alt="" decoding="async">
+          <div class="bk-slot__meta">
+            <p class="bk-slot__name" data-role="name"></p>
+            <p class="bk-slot__dims" data-role="dims"></p>
+            <p class="bk-slot__sha" data-role="sha"></p>
+          </div>
+          <div class="bk-slot__actions">
+            <button class="bk-btn bk-btn--ghost bk-btn--small" type="button" data-role="replace">替换</button>
+            <button class="bk-btn bk-btn--danger bk-btn--small" type="button" data-role="remove">删除</button>
+          </div>
+        </div>
+        <p class="bk-slot__status" data-role="status"></p>
+        <p class="bk-slot__error" data-role="error" role="alert" hidden></p>
+      </article>
+    </div>
+  </section>
+
+  <!-- ── 进度与导出 ─────────────────────────────────────── -->
+  <section class="bk-summary" id="bk-summary" aria-labelledby="bk-summary-title">
+    <div class="bk-summary__progress">
+      <h2 class="bk-summary__title" id="bk-summary-title">清单进度</h2>
+      <div class="bk-progress" id="bk-progress" role="progressbar" aria-valuemin="0" aria-valuemax="6" aria-valuenow="0" aria-label="六个机位的完成进度">
+        <span class="bk-progress__fill" id="bk-progress-fill"></span>
+      </div>
+      <p class="bk-summary__text">
+        <span id="bk-progress-text">已完成 0 / 6</span>
+        <span class="bk-summary__dot" aria-hidden="true">·</span>
+        <span id="bk-progress-note">六张全部通过后才能下载清单</span>
+      </p>
+    </div>
+    <div class="bk-summary__actions">
+      <button class="bk-btn bk-btn--primary" type="button" id="bk-download" disabled>生成并下载 .photos.json</button>
+      <button class="bk-btn bk-btn--ghost" type="button" id="bk-copy">复制清单文本</button>
+      <button class="bk-btn bk-btn--ghost" type="button" id="bk-reset">清空全部</button>
+    </div>
+  </section>
+  <p class="bk-announce" id="bk-announce" role="status" aria-live="polite"></p>
+
+  <!-- ── 必须知道的限制（常显，不折叠） ─────────────────── -->
+  <section class="bk-notes" id="bk-help" aria-labelledby="bk-help-title">
+    <h2 class="bk-section-title" id="bk-help-title">下载前必须知道的三件事</h2>
+    <ol class="bk-notes__list">
+      <li>
+        <strong>清单和原图放同一个文件夹。</strong>
+        清单里只写文件名、不写路径；照片一旦改名或挪走，<code>check-photos</code> 就会报找不到文件。
+      </li>
+      <li>
+        <strong>照片里没有真实尺寸，需要你自己估。</strong>
+        模型的宽 × 深 × 高是多少格，靠方格纸数出来（1 个凸点 = 8&nbsp;mm）；<code>scaffold --dims</code> 与
+        <code>convert-diagnose</code> 都靠这个数字。
+      </li>
+      <li>
+        <strong>底面确实拍不了时。</strong>
+        可以在清单里写 <code>skipped</code> 并说明原因，或用 <code>--preset ortho-minimal</code> 只查五向；
+        本页仍然要求六张齐全才给下载。
+      </li>
+    </ol>
+    <p class="bk-notes__tail">
+      本页只做拍摄引导与清单整理：不会把照片变成 3D 模型，也不会把照片发到任何服务器；重建要在项目目录里用 CLI 跑。
+    </p>
+  </section>
+
+  <!-- ── 拍摄条件（可选，折叠） ─────────────────────────── -->
+  <details class="bk-fold" id="bk-capture">
+    <summary class="bk-fold__summary">
+      <span class="bk-fold__title">拍摄条件</span>
+      <span class="bk-fold__hint">可选 · 会写进清单的 capture 字段</span>
+    </summary>
+    <div class="bk-fold__body">
+      <p class="bk-fold__desc">
+        这些说明告诉后面做事的人（和程序）背景、比例尺与正面标记。拿不准就保留默认值，不要留空。
+      </p>
+      <div class="bk-field-grid">
+        <label class="bk-field" for="capture-reference">
+          <span class="bk-field__label">尺寸参照 <span class="bk-required">必填</span></span>
+          <input class="bk-input" type="text" id="capture-reference" autocomplete="off" spellcheck="false"
+                 value="模型下垫 8mm 方格纸（1 格 = 1 个凸点）">
+          <span class="bk-field__hint">没有参照物，像素就无法换算成凸点格数。</span>
+        </label>
+        <label class="bk-field" for="capture-front-marker">
+          <span class="bk-field__label">正面标记</span>
+          <input class="bk-input" type="text" id="capture-front-marker" autocomplete="off" spellcheck="false"
+                 value="方格纸正面一侧贴了红色胶带，胶带一侧为 0°">
+          <span class="bk-field__hint">所有照片都以这一侧为 0°，别中途换方向。</span>
+        </label>
+        <label class="bk-field" for="capture-device">
+          <span class="bk-field__label">拍摄设备</span>
+          <input class="bk-input" type="text" id="capture-device" autocomplete="off" spellcheck="false"
+                 value="手机主摄 1×">
+          <span class="bk-field__hint">写清镜头与是否用了变焦，便于判断透视。</span>
+        </label>
+        <label class="bk-field" for="capture-background">
+          <span class="bk-field__label">背景</span>
+          <input class="bk-input" type="text" id="capture-background" autocomplete="off" spellcheck="false"
+                 value="浅灰哑光卡纸">
+          <span class="bk-field__hint">纯色、哑光、与模型反差大；白色模型用深灰。</span>
+        </label>
+        <label class="bk-field" for="capture-lighting">
+          <span class="bk-field__label">光线</span>
+          <input class="bk-input" type="text" id="capture-lighting" autocomplete="off" spellcheck="false"
+                 value="窗边散射自然光 + 白纸补光，未开闪光">
+          <span class="bk-field__hint">避免闪光与硬阴影，透明件会反光。</span>
+        </label>
+        <label class="bk-field" for="capture-model">
+          <span class="bk-field__label">模型文件名</span>
+          <input class="bk-input" type="text" id="capture-model" autocomplete="off" spellcheck="false"
+                 value="model.brick.json">
+          <span class="bk-field__hint">写进清单的 <code>model</code> 字段，只写文件名，不写路径。</span>
+        </label>
+      </div>
+      <label class="bk-check" for="capture-turntable">
+        <input type="checkbox" id="capture-turntable" checked>
+        <span>用转盘或转动方格纸（相机位置固定，只转模型）</span>
+      </label>
+    </div>
+  </details>
+
+  <!-- ── 清单预览（折叠） ───────────────────────────────── -->
+  <details class="bk-fold" id="bk-preview">
+    <summary class="bk-fold__summary">
+      <span class="bk-fold__title">清单预览与字段说明</span>
+      <span class="bk-fold__hint">只读 · 随选择实时更新</span>
+    </summary>
+    <div class="bk-fold__body bk-fold__body--flush">
+      <pre class="bk-code bk-code--light" id="bk-manifest-pre"></pre>
+      <dl class="bk-fields">
+        <div class="bk-fields__row">
+          <dt><code>file</code></dt>
+          <dd>原图文件名（只有 basename，不含路径），清单与照片必须放在同一目录。</dd>
+        </div>
+        <div class="bk-fields__row">
+          <dt><code>id</code></dt>
+          <dd>机位编号，例如 <code>ext_a090_e00</code>（方位 90°、俯角 0°）。</dd>
+        </div>
+        <div class="bk-fields__row">
+          <dt><code>azimuth</code> / <code>elevation</code></dt>
+          <dd>方位角与俯角（度）。0° = 正面，90° = 正面时的右手边，180° = 背面，270° = 左侧；90° = 正上方，−90° = 正下方。</dd>
+        </div>
+        <div class="bk-fields__row">
+          <dt><code>width</code> / <code>height</code></dt>
+          <dd>浏览器实际解码出的像素尺寸，不是文件名里写着的数字。</dd>
+        </div>
+        <div class="bk-fields__row">
+          <dt><code>sha256</code></dt>
+          <dd>原图字节的内容指纹，用来确认清单没有配错图；浏览器不支持时会自动省略这一项。</dd>
+        </div>
+      </dl>
+    </div>
+  </details>
+
+  <!-- ── 拍摄要点（折叠） ───────────────────────────────── -->
+  <details class="bk-fold" id="bk-steps">
+    <summary class="bk-fold__summary">
+      <span class="bk-fold__title">拍摄要点</span>
+      <span class="bk-fold__hint">参照、构图、光线</span>
+    </summary>
+    <div class="bk-fold__body">
+      <ol class="bk-steps__list">
+        <li class="bk-step">
+          <p class="bk-step__n">01</p>
+          <h3 class="bk-step__title">先摆好参照</h3>
+          <p class="bk-step__text">
+            模型下垫 8&nbsp;mm 方格纸或乐高底板（1 格 = 1 个凸点），在正面一侧贴一条彩色胶带当 0°。
+            这个参照是后面把像素换算成格数的唯一依据。
+          </p>
+        </li>
+        <li class="bk-step">
+          <p class="bk-step__n">02</p>
+          <h3 class="bk-step__title">绕一圈拍六面</h3>
+          <p class="bk-step__text">
+            主体占画面 60–80%，完整入画不裁切；用主摄 1×，关掉广角、人像与美颜；锁住对焦曝光，
+            一次只转模型，相机高度与距离都不动。
+          </p>
+        </li>
+        <li class="bk-step">
+          <p class="bk-step__n">03</p>
+          <h3 class="bk-step__title">在这里出清单</h3>
+          <p class="bk-step__text">
+            六张依次选进来，页面会读取真实像素尺寸、算内容指纹、指出重名或复用，最后下载
+            <code>.photos.json</code>。建模不在这里做，要回项目里用 CLI。
+          </p>
+        </li>
+      </ol>
+      <ul class="bk-tips">
+        <li>背景纯色、哑光、与模型反差大；白色模型用深灰背景。</li>
+        <li>光线柔散、不开闪光，透明件容易反光。</li>
+        <li>可开合机关、内部、细节特写不在本页范围，按仓库里的 <code>docs/拍摄规范.md</code> 另拍。</li>
+      </ul>
+    </div>
+  </details>
+
+  <!-- ── CLI（折叠） ────────────────────────────────────── -->
+  <details class="bk-fold" id="bk-cli">
+    <summary class="bk-fold__summary">
+      <span class="bk-fold__title">拿到清单后，用项目 CLI 检查</span>
+      <span class="bk-fold__hint">4 条命令</span>
+    </summary>
+    <div class="bk-fold__body">
+      <p class="bk-fold__desc">
+        在项目根目录打开终端，把 <code>model.photos.json</code> 换成你刚下载的文件名；<code>--dir .</code>
+        表示清单与照片在同一个目录。
+      </p>
+
+      <div class="bk-cli__block">
+        <div class="bk-cli__bar">
+          <span class="bk-cli__label">1 · 检查六面是否齐全、每张分辨率是否达标</span>
+          <button class="bk-btn bk-btn--tiny" type="button" data-copy="node cli/brickkit.mjs check-photos model.photos.json --dir . --preset ortho-minimal --pretty">复制</button>
+        </div>
+        <pre class="bk-code"><code>node cli/brickkit.mjs check-photos model.photos.json --dir . --preset ortho-minimal --pretty</code></pre>
+        <p class="bk-cli__note">
+          加上 <code>--preset ortho-minimal</code> 时，四张平视 + 一张顶视就算齐全，本页多拍的底视正好补上底部证据。
+          不加预设时，CLI 默认按 14 机位环拍检查，会列出缺少的 8 个斜视槽位（45° 一圈）——本页的六张正好覆盖四个平视面、
+          顶视与底视。<code>complete: true</code> 且退出码为 0 才算通过。
+        </p>
+      </div>
+
+      <div class="bk-cli__block">
+        <div class="bk-cli__bar">
+          <span class="bk-cli__label">2 · 估好尺寸，让 CLI 生成搭建脚本脚手架</span>
+          <button class="bk-btn bk-btn--tiny" type="button" data-copy="node cli/brickkit.mjs scaffold --photos model.photos.json --dir . --dims 10x10x30 -o scripts/gen-model.mjs">复制</button>
+        </div>
+        <pre class="bk-code"><code>node cli/brickkit.mjs scaffold --photos model.photos.json --dir . --dims 10x10x30 -o scripts/gen-model.mjs</code></pre>
+        <p class="bk-cli__note">
+          把 <code>10x10x30</code> 换成你数出来的 宽 × 深 × 高（单位是凸点格）。尺寸估错，后面所有比例都会跟着错。
+        </p>
+      </div>
+
+      <div class="bk-cli__block">
+        <div class="bk-cli__bar">
+          <span class="bk-cli__label">3 · 建好模型后与这六张照片对账</span>
+          <button class="bk-btn bk-btn--tiny" type="button" data-copy="node cli/brickkit.mjs diff out/model.brick.json --photos model.photos.json --dir . --out-dir out/diff --pretty">复制</button>
+        </div>
+        <pre class="bk-code"><code>node cli/brickkit.mjs diff out/model.brick.json --photos model.photos.json --dir . --out-dir out/diff --pretty</code></pre>
+      </div>
+
+      <div class="bk-cli__block">
+        <div class="bk-cli__bar">
+          <span class="bk-cli__label">备选 · 让 CLI 自己扫目录生成清单</span>
+          <button class="bk-btn bk-btn--tiny" type="button" data-copy="node cli/brickkit.mjs photo-init 照片目录 -o model.photos.json">复制</button>
+        </div>
+        <pre class="bk-code"><code>node cli/brickkit.mjs photo-init 照片目录 -o model.photos.json</code></pre>
+        <p class="bk-cli__note">
+          它会重新读取 SHA-256 与分辨率，并按文件名猜机位；猜得不一定准，可以用
+          <code>--reference model.photos.json</code> 把本页生成的清单当参考，继承机位标注。
+        </p>
+      </div>
+    </div>
+  </details>
+
+</main>
+
+<a class="bk-float" id="bk-float" href="#bk-summary" data-show="0" tabindex="-1" aria-hidden="true" aria-label="回到进度">
+  <span class="bk-float__label">进度</span>
+  <span class="bk-float__count" id="bk-float-count">0 / 6</span>
+  <span class="bk-float__bar" aria-hidden="true"><span class="bk-float__fill" id="bk-float-fill"></span></span>
+</a>
+
+<footer class="bk-footer">
+  <div class="bk-footer__inner">
+    <p>BrickKit Beta · 本页是纯静态文件，可离线打开，也可放在任意子路径下托管。</p>
+    <p>
+      <a href="./index.html">回首页</a>
+      <span aria-hidden="true">·</span>
+      <a href="./index.html#gallery">看示例模型</a>
+      <span aria-hidden="true">·</span>
+      <a href="#top">回到顶部</a>
+    </p>
+  </div>
+</footer>
+
+<script src="./photos.js" defer></script>
+</body>
+</html>

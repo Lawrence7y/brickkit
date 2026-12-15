@@ -15,6 +15,8 @@
 //
 // 这是近似交互：屏幕映射的灵敏度按「屏幕像素对应多少格/度」线性换算，不追求与实物手感的对应。
 
+import { homeJointValue } from '../core/mechanism-pose.js';
+
 const AXIS_VEC = { x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1] };
 
 const r6 = (v) => Math.round(v * 1e6) / 1e6 || 0;
@@ -82,8 +84,7 @@ export function createJointDrag({
   function currentValue(mech, displayValue) {
     if (Number.isFinite(displayValue)) return displayValue;
     if (Number.isFinite(mech.pose)) return mech.pose;
-    if (Number.isFinite(mech.default)) return mech.default;
-    return Array.isArray(mech.range) ? mech.range[0] : 0;
+    return homeJointValue(mech);
   }
 
   /**

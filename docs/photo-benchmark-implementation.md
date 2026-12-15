@@ -26,10 +26,11 @@
 
 | 路径 | 职责 |
 |---|---|
-| `bench/manifests/lantern-gt.v1.json` | 基准定义：27 个 `{path, blob}` 绑定、`config.jointW`/`gateProbes`、`expectation`、4 条负样本与其 `flags`、`expectationDigest`、`frozen` |
+| `bench/manifests/lantern-gt.v1.json` | 基准定义：43 个 `{path, blob}` 绑定（27 条 `code.*`，含本轮 8 个评分子模块）、`config.jointW`/`gateProbes`、`expectation`、4 条负样本与其 `flags`、`expectationDigest`、`frozen` |
 | `bench/run-photo-benchmark.mjs` | 唯一入口。verify / freeze / record 三模式 + 阶段编排 + 判定 + 报告落盘 |
 | `bench/lib/blob-hash.mjs` | 跨平台一致的 blob 指纹（`sha1-git-blob-lf-v1`）。manifest 的 `hashAlgorithm` 指向它 |
 | `test/photo-benchmark.test.mjs` | 纯函数与机制回归（哈希口径、绑定收集/篡改检出、freeze 不改期望、防真空、阈值探针、真实 manifest 自检）。**不跑慢 diff** |
+| `test/astra-benchmark-bindings.test.mjs` | 评分子模块指纹回归：8 条独立绑定表的路径/blob 逐份核对三份真实基准，并覆盖整组删除、整组破损、单条删除、路径替换、内容漂移五种反例 |
 | `out/bench-runs/<runId>/` | 运行产物（`out/` 已 gitignore）：`summary.json`、逐阶段 JSON、`diff/report.json`、可选 `recorded.json` |
 
 为什么运行产物落 `out/bench-runs/` 而不是方案里写的 `bench/runs/`：`.gitignore` 已有 `out/`，本切片不允许改 `.gitignore`（获派范围只有 `bench/**`、`src/core/diff.js` 可选参数、本测试与本文件）。`--runs-dir` 可覆盖；若后续要给 `bench/runs/` 加 ignore 条目，改默认值即可，不影响任何判定。
@@ -40,7 +41,7 @@
 
 `exit 0` 需同时满足：
 
-1. **绑定全匹配**：27 个 blob 全部等于 manifest 登记值，`expectationDigest` 与 manifest 记录一致，`config.jointW` 逐字段等于 `src/core/diff.js:1613` 的 `JOINT_W`，Node 版本 ≥ `config.nodeMin`。
+1. **绑定全匹配**：43 个 blob（lantern-gt；cottage / mecha 各 37 个）全部等于 manifest 登记值，`expectationDigest` 与 manifest 记录一致，`config.jointW` 逐字段等于 `src/core/diff/metrics.js` 的 `JOINT_W`（由 `src/core/diff.js` 再导出），Node 版本 ≥ `config.nodeMin`；`bindings.scoringComplete` 另核对 8 条评分子模块绑定是否齐全且路径未被替换。
 2. **阈值探针全符**：`config.gateProbes` 每条 `below → passed:false`、`above → passed:true`。
 3. **preflight**：合并目录 4,609 件、`3001` 的精选规范名 `Brick 2 x 4`（双空格陷阱）、LDraw roots 存在且不含 `ldraw-full`、照片目录存在；烘焙结果 `parts=18 / noDat=0 / triangles=9320`，且**再用 `buildModelGeometries` 直接烘焙一次比对几何摘要**（证明吃的是声明 roots，不是缓存里别的口径）。
 4. **正样本**：validate 0E/0W（88 件）；diagnose no-render 与渲染口径断言；diff `score ≥ 0.90`、`gate.passed === true`、`failedViews` 为空、`minPhotoScore ≥ 0.85`、**非降级照片 ≥ 4 且 degraded ≤ 0**、每条打分行都有 `positionSim`。
@@ -95,7 +96,7 @@ node -e "逐条比对 catalog/ldraw/manifest.json 的 files[*].sha256 与磁盘"
 | 模式 | 命令 | 能改 manifest 吗 | 能改判定标准吗 | 失败时 |
 |---|---|---|---|---|
 | verify（默认） | `--manifest M` | **不能**（只读） | — | 断言失败 exit 1；绑定/配置/期望漂移 exit 2 |
-| freeze | `--manifest M --freeze --reason "…"` | **只改** `{path,blob,bytes}` 绑定 + `frozen{at,reason}` | **不能**（结构上做不到，见下） | 缺 `--reason` / 文件不存在 / 期望被手改 / **曾冻结过却缺 `expectationDigest`** / **绑定槽位缺失** → exit 2，**不写盘** |
+| freeze | `--manifest M --freeze --reason "…"` | **只改** `{path,blob,bytes}` 绑定 + `frozen{at,reason}` | **不能**（结构上做不到，见下） | 缺 `--reason` / 文件不存在 / 期望被手改 / **曾冻结过却缺 `expectationDigest`** / **绑定槽位缺失** / **评分子模块条目破损或路径被替换** → exit 2，**不写盘** |
 | record | `--manifest M --record` | **不能**（前后各算一次 manifest blob 并断言相等） | **不能**（record 不参与判定） | 任何断言失败 → 拒绝执行并 exit 1 |
 
 **freeze 为什么不可能顺手降门槛**：`collectBindings()` 只认 `{path: string, blob: string}` 形状的对象，而 `expectation`、`config.gateProbes`、`negatives[].expect`、`config.jointW` 里没有任何这种形状 —— freeze 的回写范围由结构决定，不是靠代码自觉。额外的第二道锁：freeze 先算 `expectationDigest`，若与 manifest 里已有值不同，**默认拒绝**，必须显式 `--accept-expectation-change`；这条是为了防"用 refresh 绑定顺手改阈值"。
@@ -103,7 +104,8 @@ node -e "逐条比对 catalog/ldraw/manifest.json 的 files[*].sha256 与磁盘"
 第三道锁（2026-11-09 补，修审查 F4/F5）：
 
 - **缺 `expectationDigest` 不再等于「未冻结」**。manifest 只要有 `frozen{at}` 记录却缺 digest，`--freeze` 默认拒绝（删字段 + 改门槛的绕过路径被堵住）；`--only hash` 的 `expectationDigest` 断言同样要求字段非空且与复算值一致，`--only hash` 会 exit 2。
-- **绑定槽位必须齐全**。`checkBindingSlots()`（`bench/run-photo-benchmark.mjs:123`）核对 19 个固定槽位 + `photos.files[]` + `negatives[].model`（真实 manifest 共 27 个）：整条删掉 `code.diff` 会让 `bindings.slotsComplete=false` 并 exit 2，freeze 也直接拒绝而不是报「无漂移」。`photos.files` / `negatives` 被整体清空时用 `expectation.diff.requiredPhotoIds.length`（下限 1）兜住「0 == 0」漏检。
+- **绑定槽位必须齐全**。`checkBindingSlots()` 核对 31 个固定槽位（`REQUIRED_BINDING_TRAILS.fixed` 22 条 + 条件槽位 `code.scaleGate` + 本轮 8 条评分子模块）+ `photos.files[]` + `negatives[].model`（lantern-gt 应有 39 个槽位 / 实际 43 个绑定；cottage 与 mecha 各 37 / 37）：整条删掉 `code.diff` 会让 `bindings.slotsComplete=false` 并 exit 2，freeze 也直接拒绝而不是报「无漂移」。`photos.files` / `negatives` 被整体清空时用 `expectation.diff.requiredPhotoIds.length`（下限 1）兜住「0 == 0」漏检。
+- **评分子模块走独立绑定表（本轮新增）**。`SCORING_BINDING_PATHS` 把 8 个 `code.*` 槽位（`diffPhotoScope` / `diffRollEvidence` / `diffMaskEvidence` / `diffPoseRecord` / `diffCalibrate` / `diffReport` / `diffExt` / `mechanismPose`）钉到唯一源码路径；manifest 只要声明了任意一条（包括只剩 `path`、`blob` 字段被抽掉的残件），**或本身就是仓库正式基准**，8 条就全部必填。正式基准判别（`officialBenchmarkSignals()`）不看 manifest id / 模型名，只看两类可审计事实：① `code.runner` / `code.test` / `code.implementationDoc` 指向仓库真实文件；② `expectation.scale` + `requiredPhotoIds ≥ 4` 的正式配置特征（受 `expectationDigest` + 外部锚保护，不能静默摘掉）。两条信号互相冗余：把 8 条整组删除、或抽掉它们的 `blob` 字段，都不能把正式清单降级成「未启用评分模块表」的历史夹具形态。条目破损（`path` / `blob` 字段被删或类型错误）报 `corrupt-entry`，路径被替换报 `path-mismatch`，二者都会让 `bindings.slotsComplete` / `bindings.scoringComplete` 失败并让 freeze 拒绝写盘；内容漂移仍由 `verifyBindings` 的 blob 比对逐条点名。历史合成夹具（指向 `bench/runner.mjs` / `m.json` 等占位文件、无 `expectation.scale`）不受影响。
 
 第四道锁（2026-11-09 补，修独立复核 B8：**自洽篡改**）：
 
@@ -319,9 +321,9 @@ node --test test/photo-benchmark.test.mjs
 
 ## 11. 剩余风险与已知边界
 
-1. **`test/photo-benchmark.test.mjs` 里有一条"真实 manifest 零漂移"断言**：一旦有人改了任何一个被绑定的文件（包括正在迭代的 `src/core/diff.js`、`catalog/*.json`、`dist/viewer.html`），该测试会红，除非显式 `--freeze --reason`。这是刻意的（仓库已有 `test/known-defects.mjs` / `test/defect-gates.test.mjs` 的冻结门禁先例），但意味着**跨切片的并发改动需要有人负责重冻**。失败信息会直接给 `--freeze` 命令。
+1. **`test/photo-benchmark.test.mjs` 里有一条"真实 manifest 零漂移"断言**：一旦有人改了任何一个被绑定的文件（包括正在迭代的 `src/core/diff.js`、`src/core/diff/render-session.js`、`catalog/*.json`），该测试会红，除非显式 `--freeze --reason`。这是刻意的（仓库已有 `test/known-defects.mjs` / `test/defect-gates.test.mjs` 的冻结门禁先例），但意味着**跨切片的并发改动需要有人负责重冻**。失败信息会直接给 `--freeze` 命令。
 2. **`catalog/ldraw/manifest.json` 在工作树是 M 状态**，与索引 blob 不同；基准绑工作树。若有人 `git checkout -- catalog/ldraw/manifest.json`，基准会 exit 2（这正是想要的行为）。
-3. **`dist/viewer.html` 也是绑定项**：`node build.mjs` 重建后必须重冻。方案原稿已经写了这条（"任何一项变化（含 node build.mjs）都必须重新记录"）。
+3. **无头渲染契约源码 `src/core/diff/render-session.js` 是绑定项**：C-13 之后 `code.viewerHtml` 不再直接钉 `dist/viewer.html`，改 headless 注入/会话契约必须重冻，纯界面 CSS/模板/样例改动不触发基准失败。方案原稿当时写的是 `dist/viewer.html`（"任何一项变化（含 node build.mjs）都必须重新记录"）；该绑定已按 C-13 解耦到渲染会话源码。
 4. **`out/` 是 gitignore 的**，所以 `bench/run-photo-benchmark.mjs` 的运行报告不入库；需要长期留档时把 `--runs-dir` 指到别处（但请确认那不在跟踪范围内）。
 5. **GT 4 张不是盲测**（同批拍摄参与过 v9→v10 迭代），本基准只能证明"不退化"，不能证明"泛化"。
 6. **`evaluateStructuralGate` 的 `hasPos` 分支本身仍是隐患**：只要调用方漏传 `positionSim`，三道检查就静默消失。基准用断言挡住自己，但 `cli/brickkit.mjs diff` 的调用链目前靠 `runDiff` 自己写入 `positionSim` 才成立；这是 diff.js 层的既有设计，不在本切片改动范围内。

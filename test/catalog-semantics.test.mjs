@@ -127,14 +127,29 @@ test('[N4] 语义-行为对齐：48336 作父件 + cbar#2 过滤 + 子件固定 
   assert.equal(unfiltered.count, 16, `无过滤对照 count 应为 16（实测校准），实际 ${unfiltered.count}`);
 });
 
-test('[N5] 声明豁免降档（A1）：2494 collide=assumed+collisionDeclared（非 verified）；引擎 partBoxes 仍为空集', () => {
+test('[N5] 声明豁免降档（A1）：2494 collide=assumed+collisionDeclared（非 verified）；运行时为实测薄片覆盖', () => {
   const d = builtPlain().definitions.get('2494');
   assert.equal(d.capabilities.collide.state, 'assumed', 'occupies:false 是声明性豁免，不得给 verified');
   assert.equal(d.capabilities.collide.collisionDeclared, true);
   assert.equal(d.capabilities.collide.boxCount, 0);
-  // 引擎口径不变：partBoxes 对该类件返回空集（core.js 既有行为）
+  // 资产层记录仍是声明豁免（boxCount=0），但运行时官方 2494 已有实测薄片覆盖（phase26）。
   const probe = { id: '_p', part: '2494', color: 0, at: [0, 0, 0], rot: 0, up: '+y', snot: 0 };
-  assert.deepEqual(partBoxes(probe, cat.parts['2494']), []);
+  const boxes = partBoxes(probe, cat.parts['2494']);
+  assert.ok(boxes.length > 0, '官方 2494 运行时必须有实测碰撞盒，不再是空盒');
+  assert.ok(boxes.every((b) => [b.x0, b.x1, b.y0, b.y1, b.z0, b.z1].every(Number.isFinite)),
+    '2494 实测盒坐标必须有限');
+  assert.ok(boxes.every((b) => b.x1 > b.x0 && b.y1 > b.y0 && b.z1 > b.z0),
+    '2494 实测盒必须有体积（非退化）');
+  const ext = boxes.reduce((acc, b) => ({
+    x0: Math.min(acc.x0, b.x0), x1: Math.max(acc.x1, b.x1),
+    y0: Math.min(acc.y0, b.y0), y1: Math.max(acc.y1, b.y1),
+    z0: Math.min(acc.z0, b.z0), z1: Math.max(acc.z1, b.z1),
+  }), { x0: Infinity, x1: -Infinity, y0: Infinity, y1: -Infinity, z0: Infinity, z1: -Infinity });
+  assert.ok(ext.z1 - ext.z0 <= 0.4, `2494 窗玻璃应为薄片覆盖（z 向厚度 ≤0.4 格），实测 ${(ext.z1 - ext.z0).toFixed(3)}`);
+  // 显式自定义 occupies:false 的无实体件仍保留空盒断言（项目语义未被推翻）。
+  const customNone = { name: 'custom non-entity', kind: 'panel', size: [1, 1], h: 1, occupies: false };
+  assert.deepEqual(partBoxes({ id: '_c', part: 'custom-none', at: [0, 0, 0], rot: 0, up: '+y' }, customNone), [],
+    '显式自定义 occupies:false 非实体件仍应返回空盒');
 });
 
 test('[N6] 回归钉（C/P5）：带去重后缀的契约 ID 显式 unknown-connector（带诊断点名）；短名仍解析', () => {

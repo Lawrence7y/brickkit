@@ -114,17 +114,55 @@ test('IL-07 声明不能替代几何：相交的两件照样报 overlap', () => 
 });
 
 test('IL-08 occupies:false（无实体盒）的一对不能声明非法连接', () => {
-  // 【2026-11-01 换件】原来用 60623（门）。这一轮把门从 occupies:false 改成有实体薄门盒了，
-  // 于是它不再是「无实体盒」的样本。改用扩展目录里仍为 occupies:false 的 2494（玻璃窗片）。
+  // 2494 已获得官方实测薄片碰撞盒（phase26），不再是「无实体盒」样本。
+  // 用局部自定义目录里的显式非实体件替代：只扩 parts 的浅拷贝，不改共享目录。
+  const shared = cat();
+  const local = {
+    ...shared,
+    parts: {
+      ...shared.parts,
+      'custom-none': { name: 'custom non-entity', kind: 'panel', size: [1, 1], h: 1, occupies: false },
+    },
+  };
   const m = {
     format: 'brickbuild', version: '0.2', meta: { name: 'nobox', front: '+z' },
     parts: [
       { id: 'b1', part: '3001', at: [0, 0, 0], rot: 0, up: '+y', step: 1, color: 0 },
-      { id: 'd1', part: '2494', at: [0, 0, 0], rot: 0, up: '+y', step: 2, color: 0 },
+      { id: 'd1', part: 'custom-none', at: [0, 0, 0], rot: 0, up: '+y', step: 2, color: 0 },
     ],
     illegalLinks: [{ a: 'd1', b: 'b1', kind: 'cavity-friction' }],
   };
-  const res = validate(m, cat());
-  assert.ok(res.errors.map((e) => e.code).includes('illegal-links'),
-    '没有实体盒就没有物理基础，必须报错，实得 ' + JSON.stringify(res.errors.map((e) => e.code)));
+  const res = validate(m, local);
+  const err = res.errors.find((e) => e.code === 'illegal-links');
+  assert.ok(err,
+    '没有实体盒就没有物理基础，必须报 illegal-links，实得 ' + JSON.stringify(res.errors.map((e) => e.code)));
+  assert.match(err.msg, /occupies:false（无实体盒），声明非法连接没有物理基础/,
+    '拒绝原因必须精确指向 occupies:false 无实体盒，实得：' + err.msg);
+  // 正例对照：同位置换成有实体盒的普通件，不再因「无实体盒」被拒（此时相交只应报 overlap）。
+  const entityModel = {
+    ...m,
+    parts: [
+      { id: 'b1', part: '3001', at: [0, 0, 0], rot: 0, up: '+y', step: 1, color: 0 },
+      { id: 'd1', part: '3001', at: [0, 0, 0], rot: 0, up: '+y', step: 2, color: 0 },
+    ],
+  };
+  const entityRes = validate(entityModel, local);
+  assert.ok(!entityRes.errors.some((e) => e.code === 'illegal-links'),
+    '实体件不应再被以「无实体盒」拒绝，实得 ' + JSON.stringify(entityRes.errors.map((e) => e.code)));
+  assert.ok(entityRes.errors.some((e) => e.code === 'overlap'),
+    '实体件相交应继续报 overlap（测试强度不变），实得 ' + JSON.stringify(entityRes.errors.map((e) => e.code)));
+  // 正例：实体件贴在侧壁（不重叠）时，非法连接声明应正常生效（仅 warning，无 illegal-links error）。
+  const legalEntity = {
+    ...m,
+    parts: [
+      { id: 'b1', part: '3001', at: [0, 0, 0], rot: 0, up: '+y', step: 1, color: 0 },
+      { id: 'p1', part: '3024', at: [4, 2, 0], rot: 0, up: '+y', step: 2, color: 0 },
+    ],
+    illegalLinks: [{ a: 'p1', b: 'b1', kind: 'illegal-clutch' }],
+  };
+  const legalRes = validate(legalEntity, local);
+  assert.ok(!legalRes.errors.some((e) => e.code === 'illegal-links'),
+    '实体件贴面声明非法连接不应报 illegal-links，实得 ' + JSON.stringify(legalRes.errors.map((e) => e.code)));
+  assert.ok((legalRes.warnings || []).some((w) => w.code === 'illegal-link'),
+    '实体件贴面声明非法连接应留下 illegal-link warning（正反例对照）');
 });

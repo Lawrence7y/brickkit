@@ -19,13 +19,19 @@ import fs from 'fs';
 import path from 'path';
 import { buildDiffProvenance, attachProvenance } from './diff-provenance.js';
 import { rollConsensus, resolvePhotoRoll } from './roll-consensus.js';
-import { scoreCpuProjection, preFilterPosesCpu } from './cpu-raster.js';
-import { range, extractPhotoMask, YAW_COHERENT_MAX, MASK_HEIGHT } from './diff/mask-extract.js';
+import { scoreCpuProjection } from './cpu-raster.js';
+import { range, YAW_COHERENT_MAX, MASK_HEIGHT } from './diff/mask-extract.js';
 import { MANUAL_EL_FROM, MANUAL_EL_TO, MANUAL_EL_STEP } from './diff/manual-mask.js';
 import { normalizeLdrawRoots, getModelGeometries, createCpuRenderSession, createRenderSession } from './diff/render-session.js';
 import { prepareRender, pairWith, rotatePrepared, computeAttribution, evaluateStructuralGate, rotateIdMap, computeMaskDigest, maskExtremes, computeIdAnchors } from './diff/attribution.js';
 import { prepareDiffPhotoItem, finalizeDiffRowArtifacts } from './diff/diff-ext.js';
 import { isTopDown, circularDispersion, weightedCircularMedian, weightedCircularMode, rollDisagreement, frameClipped, JOINT_W } from './diff/metrics.js';
+import { WHOLE_MODEL_KINDS, PARTIAL_VIEW_EXCLUSION_CODE, classifyPhotoScope, summarizePhotoScope } from './diff/photo-scope.js';
+import { decideRoll } from './diff/roll-evidence.js';
+import { classifyMaskEvidence, summarizeMaskEvidence, DEGRADED_MEAN_WEIGHT } from './diff/mask-evidence.js';
+import { buildRollDecision } from './diff/pose-record.js';
+import { buildDiffReportBody } from './diff/report.js';
+import { calibratePhoto as calibratePhotoImpl } from './diff/calibrate.js';
 /** 把 --roll 规范化成 0/90/180/270；null/undefined 表示不锁（沿用原四向/共识逻辑）。
  *  锁滚转是「同一模型只换角度」实验的必要条件：不锁时每次打分都会在 4 个滚转角里挑最高分，
  *  两个"不同角度"的格子会各自挑到同一个最优角，于是看起来"角度没有影响"（第九轮的实测缺陷）。 */
@@ -36,6 +42,21 @@ export function normalizeLockedRoll(raw) {
   const k = Math.round(n / 90);
   if (Math.abs(n - k * 90) > 1e-9) throw new Error(`opts.roll 必须是 90 的整数倍，收到 ${n}`);
   return (((k % 4) + 4) % 4) * 90;
+}
+
+/** 把角度规整到 0/90/180/270（四舍五入到最近的 90°）。用于清单里的 photos[].roll：
+ *  它不是实验锁定值（--roll 走 normalizeLockedRoll 并会对非法值抛错），
+ *  而是拍摄者写下的机位，容忍 89.6 这类测量值，就近取整即可。 */
+function quarterOf(deg) {
+  const n = Number(deg);
+  if (!Number.isFinite(n)) return 0;
+  return ((((Math.round(n / 90) % 4) + 4) % 4) * 90);
+}
+
+/** 清单是否显式标注了滚转（容忍 "90" 这类字符串，photos.json 由人手写）。 */
+function hasExplicitRoll(entry) {
+  const raw = entry?.roll;
+  return raw !== undefined && raw !== null && Number.isFinite(Number(raw));
 }
 
 export { rgbaToLab, floodFillBackground, extractPhotoMask, extractRenderMask } from './diff/mask-extract.js';
@@ -75,6 +96,8 @@ export async function runDiff(model, cat, photosSet, dir, opts = {}) {
   if (geom === 'ldraw' && !baked.parts && !noBrowser) throw new Error(`LDraw 镜像中找不到任何零件 .dat，无法用真实几何对账（可用 --geom param 退回参数化）：${noDat.slice(0, 5).join(', ')}`);
   let session = null;   // 先校验/准备图像输入，坏绑定和未审查掩膜必须在启动浏览器前失败。
   const rows = [], skipped = [], prepared = [];
+  // 对账范围台账：逐条目记下「整机视角 / 局部拆解被排除 / kind 不认识」，报告据此自证“这份分数由哪些视角算出”
+  const scopeDecisions = [];
   // 溯源（只收集，不参与打分）：本轮真正进入对账的清单条目与**确实读取过**的照片字节指纹
   const traced = [], photoBytes = new Map();
   let yaw = 0;   // joint：全组共享的全局 yaw 偏移 Δ
@@ -83,14 +106,20 @@ export async function runDiff(model, cat, photosSet, dir, opts = {}) {
   let rollDiagnostics = null;   // joint：全局 roll 的共识判定明细（候选/票数/被排除的退化票），仅诊断
   let yawInfo = null;
   const targetPhotos = opts.photo ? String(opts.photo).split(',').map((s) => s.trim()).filter(Boolean) : null;
+  // --photo 点名的照片是**单图诊断**，必须能看局部拆解/特写（否则“明确单图诊断”被默认范围策略误伤）。
+  const includePartialViews = Boolean(opts.includePartialViews);
   // 锁滚转（M10）：非 null 时**跳过四向择优**，每个候选只按该滚转角评分一次；
   // 实际角度在交接处断言等于请求角度（见下方 handoff.buildMaskDigest）。
   const lockedRoll = normalizeLockedRoll(opts.roll);
   try {
     for (const p of photosSet.photos || []) {
       if (targetPhotos && targetPhotos.length && !targetPhotos.includes(p.id)) continue;
+      // 范围判定在**读取照片字节之前**：被排除的局部拆解图不抽掩膜、不渲染（也省掉一遍重解码）
+      scopeDecisions.push({ id: p.id, kind: p.kind, classification: classifyPhotoScope(p, { explicitIds: targetPhotos, allowPartialViews: includePartialViews }) });
       const entryRes = await prepareDiffPhotoItem(p, {
-        model, cat, dir, opts, ortho, includeMechanismStates, includeModules, manualEls,
+        model, cat, dir,
+        opts: { ...opts, explicitPhotoIds: targetPhotos, includePartialViews },
+        ortho, includeMechanismStates, includeModules, manualEls,
       });
       if (entryRes.action === 'ignore') continue;
       traced.push(entryRes.trace);
@@ -114,24 +143,37 @@ export async function runDiff(model, cat, photosSet, dir, opts = {}) {
     // 指定 (az, el) 渲染一张并尝试 4 向滚转，按 pick 指定的分数择优（sweep/fixed 与 joint 粗扫共用）
     // 返回值里的 `prepared` 是**真正交给 pairWith 的那份旋转后掩膜**——M10 的交接留证
     // （实际角度 / 掩膜哈希 / 首尾锚点）必须绑定它，而不是事后重算的近似。
-    const renderOnce = async (A, az, el, w, h, pick, fixedRoll = null, fast = false, shotOpts = {}, trialSink = null) => {
+    const renderOnce = async (A, az, el, w, h, pick, fixedRoll = null, fast = false, shotOpts = {}, trialSink = null, rollOrigin = 'locked') => {
       const buf = await session.shot({ az, el, w, h, ortho: true, ...shotOpts });
       // 解码一次，四个滚转角都在内存里旋转（旧实现每个角度都重新解码 PNG，白解 4 遍）
       const base = await prepareRender(buf);
-      if (fixedRoll !== null && fixedRoll !== undefined) {
-        const prepared = rotatePrepared(base, fixedRoll);
-        const m = await pairWith(A, null, { prepared, fast });
+      const fixedPrepared = fixedRoll !== null && fixedRoll !== undefined ? rotatePrepared(base, fixedRoll) : null;
+      if (fixedPrepared) {
+        const m = await pairWith(A, null, { prepared: fixedPrepared, fast });
         if (trialSink) trialSink.push({ az, el, roll: fixedRoll, pick: pick(m) });
-        return { m, roll: fixedRoll, az, el, prepared };
+        return {
+          m, roll: fixedRoll, az, el, prepared: fixedPrepared,
+          rollDecision: rollOrigin === 'explicit'
+            ? decideRoll({ explicitRoll: fixedRoll, trials: null })
+            : decideRoll({ lockedRoll: fixedRoll, trials: null }),
+        };
       }
-      let best = null, roll = 0, bestPrepared = null;
+      const trials = [];
       for (let k = 0; k < 4; k++) {
         const prepared = rotatePrepared(base, k * 90);
         const m = await pairWith(A, null, { prepared, fast });
         if (trialSink) trialSink.push({ az, el, roll: k * 90, pick: pick(m) });
-        if (!best || pick(m) > pick(best)) { best = m; roll = k * 90; bestPrepared = prepared; }
+        trials.push({
+          roll: k * 90, prepared, m, pick: pick(m),
+          bboxAspectSim: m.bboxAspectSim, silhouetteIoU: m.silhouetteIoU, chiralMismatch: m.chiralMismatch,
+        });
       }
-      return { m: best, roll, az, el, prepared: bestPrepared };
+      // 滚转必须带证据才能采纳（实拍噪声抖动实测 ≤ 0.004，四向最优往往只是择优噪声）。
+      // 没证据就交 roll=0 那份给下一步，而不是拿抖上去的最高分当机位。详见 diff/roll-evidence.js。
+      const degraded = !!(trials[0]?.m?.A?.degraded || trials[0]?.m?.B?.degraded);
+      const decision = decideRoll({ trials, degraded });
+      const chosen = trials.find((t) => t.roll === decision.roll) ?? trials[0];
+      return { m: chosen.m, roll: chosen.roll, az, el, prepared: chosen.prepared, rollDecision: decision, rollTrials: trials };
     };
     // joint 第 a/b 步：320px 粗扫每照片最优姿态（manual 含 elevation 扫描）→ 分数加权圆周中位数得全局 yaw 偏移
     if (mode === 'joint') {
@@ -141,7 +183,9 @@ export async function runDiff(model, cat, photosSet, dir, opts = {}) {
         // 顶视/底视（|el| >= 70°）：[-45..45] 配合内存 4 向 90° 滚转即覆盖完整 360° 圆周（仅需 7 次渲染）；
         // 侧视默认覆盖 ±45°，若粗扫 IoU < 0.72（如对称模型在转台上旋转了 90°/180° 或呈 45° 斜向平放），自动追加象限共轭角校准
         const azOffsets = [-45, -30, -15, 0, 15, 30, 45];
-        const explicitRoll = lockedRoll ?? (topDown ? null : (it.p?.roll !== undefined ? it.p.roll : null));
+        const explicitRoll = lockedRoll ?? (topDown ? null : (hasExplicitRoll(it.p) ? Number(it.p.roll) : null));
+        // 只影响留档口径：显式标注（photos[].roll）与锁定角要能分开，否则报告会把“拍摄者标注”写成“实验锁定”
+        const rollOrigin = lockedRoll != null ? 'locked' : 'explicit';
         let offsetsToRender = azOffsets;
         let remainingOffsets = [];
         if (azOffsets.length >= 5 && cat && it.A && ortho) {
@@ -169,7 +213,7 @@ export async function runDiff(model, cat, photosSet, dir, opts = {}) {
         for (const d of offsetsToRender) {
           const az = (it.row.azimuth + d + 360) % 360;
           for (const el of it.els) {
-            const r = await renderOnce(it.A, az, el, 320, 320, (m) => m.jointScore, explicitRoll, true, it.shotOpts);
+            const r = await renderOnce(it.A, az, el, 320, 320, (m) => m.jointScore, explicitRoll, true, it.shotOpts, null, rollOrigin);
             if (!best || r.m.jointScore > best.m.jointScore) best = r;
           }
         }
@@ -177,7 +221,7 @@ export async function runDiff(model, cat, photosSet, dir, opts = {}) {
           for (const d of remainingOffsets) {
             const az = (it.row.azimuth + d + 360) % 360;
             for (const el of it.els) {
-              const r = await renderOnce(it.A, az, el, 320, 320, (m) => m.jointScore, explicitRoll, true, it.shotOpts);
+              const r = await renderOnce(it.A, az, el, 320, 320, (m) => m.jointScore, explicitRoll, true, it.shotOpts, null, rollOrigin);
               if (!best || r.m.jointScore > best.m.jointScore) best = r;
             }
           }
@@ -187,7 +231,7 @@ export async function runDiff(model, cat, photosSet, dir, opts = {}) {
           for (const d of [90, 135, 180, 225, 270, 315]) {
             const az = (it.row.azimuth + d + 360) % 360;
             for (const el of it.els) {
-              const r = await renderOnce(it.A, az, el, 320, 320, (m) => m.jointScore, explicitRoll, true, it.shotOpts);
+              const r = await renderOnce(it.A, az, el, 320, 320, (m) => m.jointScore, explicitRoll, true, it.shotOpts, null, rollOrigin);
               if (r.m.jointScore > best.m.jointScore) best = r;
             }
           }
@@ -256,9 +300,12 @@ export async function runDiff(model, cat, photosSet, dir, opts = {}) {
         // 逐张滚转的唯一解析口（core/roll-consensus.js）：显式 roll 标注永远逐张优先，
         // 与全局共识是否被采纳无关；没标注才跟随 roll（无共识时已归 0）。
         // lockedRoll（--roll）优先级最高：实验要求"每格只评指定 roll"时不得被共识覆盖。
-        shotRoll = lockedRoll ?? resolvePhotoRoll({
+        // 显式标注先于一切推断：顶/底视的 coarseRoll 也压不过拍摄者写下的 photos[].roll
+        // （resolvePhotoRoll 的顶底分支是 coarseRoll 优先，这里在调用前把显式角短路，避免
+        // 「清单写着 roll=90、报告却按粗扫的 0 打分」——那是把显式机位当成了建议值）。
+        shotRoll = lockedRoll ?? (hasExplicitRoll(it.p) ? quarterOf(it.p.roll) : resolvePhotoRoll({
           explicitRoll: it.p?.roll, globalRoll: roll, topDown, coarseRoll: it.coarse?.roll ?? null,
-        });
+        }));
         const el = it.coarse ? it.coarse.el : row.elevation;   // manual：用粗扫选出的 elevation
         const buf = await session.shot({ az: poseAz, el, w: width, h: height, ortho: true, ...it.shotOpts });
         handoffPrepared = rotatePrepared(await prepareRender(buf), shotRoll);
@@ -270,11 +317,15 @@ export async function runDiff(model, cat, photosSet, dir, opts = {}) {
         const offsets = mode === 'sweep'
           ? (Math.abs(row.elevation ?? 0) >= 70 ? [0, -45, -30, -20, -15, -10, 10, 15, 20, 30, 45] : [0, -20, -10, 10, 20])
           : [0];
+        // 滚转角优先级：--roll 锁定 > 清单显式 photos[].roll > 四向择优（后者须过证据门槛）。
+        // 旧实现只把 lockedRoll 传下去，清单里写好的 roll 在 sweep/fixed 被静默丢弃。
+        const shotFixedRoll = lockedRoll != null ? lockedRoll : (hasExplicitRoll(it.p) ? quarterOf(it.p.roll) : null);
+        const shotFixedOrigin = lockedRoll != null ? 'locked' : 'explicit';
         for (const d of offsets) {
           const az = (row.azimuth + d + 360) % 360;
           for (const el of els) {
-            // lockedRoll 非 null ⇒ 每个候选只按该滚转评一次（跳过四向择优）
-            const r = await renderOnce(A, az, el, width, height, pick, lockedRoll, false, it.shotOpts, it.poseTrials);
+            // shotFixedRoll 非 null ⇒ 每个候选只按该滚转评一次（跳过四向择优）
+            const r = await renderOnce(A, az, el, width, height, pick, shotFixedRoll, false, it.shotOpts, it.poseTrials, shotFixedOrigin);
             if (!bestShot || pick(r.m) > pick(bestShot.m)) { bestShot = r; poseAz = r.az; shotRoll = r.roll; row.poseEl = r.el; handoffPrepared = r.prepared || null; }
           }
         }
@@ -307,6 +358,17 @@ export async function runDiff(model, cat, photosSet, dir, opts = {}) {
       // joint 的机位不在正式打分阶段产生，而是由 320px 粗扫 + 全局 yaw/roll 共识决定；
       // 必须把这个来源也写清楚，否则"单候选"会让人误以为没做姿态搜索。
       const coarse = it.coarse ?? null;
+      // 滚转证据留档（详见 diff/roll-evidence.js 与 diff/pose-record.js）：
+      // 粗扫想用的角 vs 正式打分实际用的角，两者不同时写明否决者。
+      const rollDecisionForRow = buildRollDecision({
+        mode,
+        lockedRoll,
+        rollDecisionSource: coarse?.rollDecision ?? bestShot?.rollDecision ?? null,
+        shotRoll,
+        explicitRoll: hasExplicitRoll(it.p),
+        topDown: isTopDown(it.row, coarse),
+        globalRoll: roll,
+      });
       const poseDecision = {
         mode,
         // 锁定的滚转角（null = 未锁，沿用四向择优/共识逻辑）
@@ -326,6 +388,10 @@ export async function runDiff(model, cat, photosSet, dir, opts = {}) {
         coarseDiffersFromRendered: coarse
           ? { az: coarse.az !== renderedAz, el: (coarse.el ?? null) !== renderedEl, roll: (coarse.roll ?? null) !== renderedRoll }
           : null,
+        // 滚转证据留档：4 向实得分、候选角、增益、长宽比与拒绝理由。
+        // 没有这一项时，「报告写 roll=180」到底是相机真的转了 180°，
+        // 还是四向择优把 0.0035 的数值抖动当成了机位，事后无法区分（A/B 对照的顶视就是这样被转掉的）。
+        rollDecision: rollDecisionForRow,
       };
       const poseReason = mode === 'joint'
         ? `joint: 粗扫(az=${poseDecision.coarseAz}, el=${poseDecision.coarseEl}, roll=${poseDecision.coarseRoll})`
@@ -388,6 +454,14 @@ export async function runDiff(model, cat, photosSet, dir, opts = {}) {
       // 掩膜摘要（第七轮）：实现版本 + 选项 + 内容哈希。让报告能自证「这份分数由哪份掩膜算出」，
       // 不必再从分数反推原因（第六轮 0.914/0.477 两个数字就是缺少这一项才被误判成模型差异）。
       if (bestShot.m.A.maskDigest) row.maskDigest = bestShot.m.A.maskDigest;
+      // 掩膜质量证据（详见 diff/mask-evidence.js）：把「degraded 降权 0.3」从静默的数字
+      // 变成可复核的三件事——退化到哪条路径、为什么退化（含边界吸收率/背景占比等实测值）、怎么补。
+      // `scoreUsable=false` 的行仍会打一个降权分数（口径未改），但报告明确写清它不是真实轮廓匹配，
+      // 不允许被当成「模型通过」的证据；`meanWeight` 让 overall 的加权可复算。
+      const maskEvidence = classifyMaskEvidence(bestShot.m.A, { kind: row.kind, frameClipped: clip, degraded: row.degraded });
+      row.maskEvidence = maskEvidence;
+      row.scoreUsable = maskEvidence.usable;
+      row.meanWeight = maskEvidence.meanWeight;
       // 说明书页掩膜诊断：背景基准色、边框一致度。没有这三个字段就无法复核“这页掩膜为什么长这样”，
       // 也无法区分 uniform-bg-flood 与 photo-sweep-fallback（二者旧口径都带 whiteFallback，不可区分）。
       if (row.kind === 'manual') {
@@ -433,47 +507,40 @@ export async function runDiff(model, cat, photosSet, dir, opts = {}) {
   // 「模型极差」，而真实原因可能是照片全缺、全是张开状态、或几何全部渲染失败。
   // 这里显式抛错，让调用方看到原因，而不是拿着 0 分去乱改模型。
   if (!scored.length) {
+    // 范围排除与「机关态/FOV 等别的原因被跳过」混在同一条 skipped 里时，必须点明是范围策略：
+    // 否则读报告的人会以为模型/机位有问题，实际只是清单里只有局部拆解图。
+    const partialSkipped = skipped.filter((s) => s.code === PARTIAL_VIEW_EXCLUSION_CODE);
+    const scopeHint = partialSkipped.length
+      ? `（其中 ${partialSkipped.length} 张是局部拆解/特写图：默认整机 diff 只评整机视角 ${WHOLE_MODEL_KINDS.join('/')}，`
+        + '这些图默认不参与整机 diff 均值；要用它们单图诊断请加 `--photo <id>`，或在清单该条写 `"includeInDiff": true`）'
+      : '';
     const why = skipped.length
-      ? `全部照片被跳过：${skipped.map((s) => `${s.id}(${s.reason})`).join('；')}`
+      ? `全部照片被跳过：${skipped.map((s) => `${s.id}(${s.reason})`).join('；')}${scopeHint}`
       : rows.length
         ? `全部照片打分失败：${rows.map((r) => `${r.id}(${r.error || '未知'})`).join('；')}`
-        : 'photos.json 里没有可对账的照片（kind 需为 exterior / bottom / detail / manual）';
+        : 'photos.json 里没有可对账的整机视角照片（kind 需为 exterior / top / bottom / manual；detail/interior/module 等局部拆解图默认不参与，需 --photo <id> 或该条写 includeInDiff:true）';
     throw new Error(`diff 没有得到任何有效分数 —— ${why}`);
   }
-  // degraded 照片（椭圆保底掩膜）在总分均值中降权 0.3：其 IoU 由保底掩膜产生，不代表真实轮廓匹配
-  const wOf = (r) => (r.degraded ? 0.3 : 1);
-  const wmean = (list, get) => { let s = 0, ws = 0; for (const r of list) { const w = wOf(r); s += get(r) * w; ws += w; } return ws ? s / ws : 0; };
-  /** 同 wmean，但跳过 get(r) == null 的项；全部为 null 时返回 null（而不是伪装成 0 分）。
-   *  用于纯诊断旁挂指标：fast 粗扫不计算时有值缺失，0 与「未计算」必须区分开。 */
-  const meanOrNull = (list, get) => {
-    let s = 0, ws = 0;
-    for (const r of list) { const v = get(r); if (v == null) continue; const w = wOf(r); s += v * w; ws += w; }
-    return ws ? s / ws : null;
-  };
-  const degradedPhotos = scored.filter((r) => r.degraded).map((r) => r.id);
   const structuralGate = evaluateStructuralGate(scored);
-  // 报告主体逐字保持原样；provenance 只是挂在顶层的输入身份快照（不参与任何评分/门禁/权重）
+  // 对账范围台账：默认只评整机视角，被排除的局部拆解图必须逐条写清理由
+  // （只写 `skipped[].reason` 不够——报告要能一眼答出「overall 由哪些视角算出、哪些没算、为什么没算」）。
+  const photoScope = summarizePhotoScope(scopeDecisions, { allowPartialViews: includePartialViews, photoFilter: targetPhotos });
+  // 掩膜质量汇总：把「降权」变成逐条记账（哪些视角的分数不可用、为什么、怎么补）
+  const maskQuality = summarizeMaskEvidence(scored);
+  // 报告主体逐字保持原样（组装逻辑见 diff/report.js）；provenance 只是挂在顶层的输入身份快照
+  // （不参与任何评分/门禁/权重）。
   const report = attachProvenance({
-    generatedAt: new Date().toISOString(), mode,
-    ...(lockedRoll != null ? { lockedRoll } : {}),
-    ...(renderMethod === 'cpu-approx' ? { render: { method: 'cpu-approx', ...(renderFallbackReason ? { fallbackReason: renderFallbackReason } : {}) } } : {}),
-    ...(mode === 'joint' ? { yawDelta: yaw, ...(yawInfo ? { yawDiagnostics: yawInfo } : {}), rollDelta: roll, ...(rollDiagnostics ? { rollDiagnostics } : {}), ...(rollSpread && rollSpread.disagree ? { rollDisagreement: rollSpread } : {}) } : {}),
-    structuralGate,
-    photos: rows,
-    skipped,
-    overall: {
-      meanIoU: wmean(scored, (r) => r.silhouetteIoU),
-      meanPositionSim: wmean(scored, (r) => r.positionSim ?? r.silhouetteIoU),
-      meanPeripheralIoU: wmean(scored, (r) => r.peripheralIoU ?? r.silhouetteIoU),
-      meanColorSim: wmean(scored, (r) => r.colorSim),
-      meanStructureSim: wmean(scored, (r) => r.structureSim), score: wmean(scored, (r) => r.score),
-      // 砖缝/纹理梯度相似度均值：纯诊断旁挂指标（不参与 score / structuralGate，
-      // 也不影响退出码判定）。null 表示全部视角都未计算（例如只有 fast 粗扫）。
-      meanInternalEdgeSim: meanOrNull(scored, (r) => r.internalEdgeSim),
-      minPhotoScore: structuralGate.minPhotoScore,
-      structuralGatePassed: structuralGate.passed,
-      ...(degradedPhotos.length ? { degradedPhotos, note: 'degraded 照片（椭圆保底掩膜）均值降权 0.3' } : {}),
-    },
+    generatedAt: new Date().toISOString(),
+    ...buildDiffReportBody({
+      mode,
+      lockedRoll,
+      renderMethod,
+      renderFallbackReason,
+      yaw, yawInfo, roll, rollDiagnostics, rollSpread,
+      structuralGate, photoScope, maskQuality,
+      rows, scored, skipped,
+      degradedWeight: DEGRADED_MEAN_WEIGHT,
+    }),
   }, buildDiffProvenance({
     model, catalog: cat, baked: baked && baked.parts ? baked : null, photosSet, traced, photoBytes, dir,
     // maskHeight / manualEls / ldrawRoots 都是本次真正传下去的值，不在这里复制默认值
@@ -490,71 +557,5 @@ export async function runDiff(model, cat, photosSet, dir, opts = {}) {
 }
 
 
-/** 单张照片的机位标定：先用纯 CPU 正交扫描全部 480 组 (24 az × 5 el × 4 roll) 按 jointScore 排序，
- *  再挑选 Top-K 候选机位进入 Playwright 320px 精细复核（若指定 noBrowser 或浏览器启动失败则回退 cpu-approx）。 */
-export async function calibratePhoto(model, cat, photoFile, opts = {}) {
-  const { width = 320, height = 320, noBrowser = false, strictBrowser = false, topK = 8 } = opts;
-  const photoBuf = fs.readFileSync(photoFile);
-  if (opts.kind === 'manual' && opts.foregroundMask != null) throw new Error('说明书页不能混用外部实拍掩膜');
-  const A = await extractPhotoMask(photoBuf, { subject: opts.subject ?? null, foregroundMask: opts.foregroundMask ?? null, dir: opts.dir ?? path.dirname(photoFile) });
-
-  const cpu = preFilterPosesCpu(A, model, cat, { topK: Math.max(topK * 4, 16) });
-  const cpuTop = cpu.candidates;
-  const formatCpuResult = (fallbackReason = null) => ({
-    best: cpuTop[0] ? { az: cpuTop[0].az, el: cpuTop[0].el, roll: cpuTop[0].roll, iou: cpuTop[0].silhouetteIoU, jointScore: cpuTop[0].jointScore } : null,
-    top: cpuTop.slice(0, 5).map((c) => ({ az: c.az, el: c.el, roll: c.roll, iou: c.silhouetteIoU, jointScore: c.jointScore })),
-    render: {
-      method: 'cpu-approx',
-      ...(fallbackReason ? { fallbackReason } : {}),
-      candidatesEvaluated: cpuTop.length,
-      durationMs: cpu.durationMs,
-    },
-  });
-
-  if (noBrowser) return formatCpuResult();
-
-  let session = null;
-  let baked = null;
-  try {
-    baked = await getModelGeometries(model, cat);
-    session = await createRenderSession(model, baked.parts ? baked : null);
-  } catch (err) {
-    if (strictBrowser) throw err;
-    return formatCpuResult(err.message);
-  }
-
-  // 从 CPU 480 组结果中抽取前 K 个不重复 (az, el) 姿态送入 Playwright 精修
-  const uniquePoses = [];
-  const seenPose = new Set();
-  for (const c of cpuTop) {
-    const key = `${c.az}|${c.el}`;
-    if (seenPose.has(key)) continue;
-    seenPose.add(key);
-    uniquePoses.push({ az: c.az, el: c.el });
-    if (uniquePoses.length >= topK) break;
-  }
-
-  const all = [];
-  try {
-    for (const { az, el } of uniquePoses) {
-      const buf = await session.shot({ az, el, w: width, h: height, ortho: true });
-      const base = await prepareRender(buf);
-      for (let k = 0; k < 4; k++) {
-        const m = await pairWith(A, null, { prepared: rotatePrepared(base, k * 90), fast: true });
-        all.push({ az, el, roll: k * 90, iou: m.silhouetteIoU, jointScore: m.jointScore });
-      }
-    }
-  } finally {
-    await session.close();
-  }
-  all.sort((a, b) => (b.jointScore - a.jointScore) || (b.iou - a.iou));
-  return {
-    best: all[0] ?? null,
-    top: all.slice(0, 5),
-    render: {
-      method: 'playwright',
-      cpuCandidatesEvaluated: cpuTop.length,
-      playwrightPosesEvaluated: uniquePoses.length,
-    },
-  };
-}
+/** 单张照片的机位标定（实现在 diff/calibrate.js；门面保持导出符号不变）。 */
+export const calibratePhoto = calibratePhotoImpl;

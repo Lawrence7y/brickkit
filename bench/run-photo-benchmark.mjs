@@ -111,6 +111,8 @@ export function verifyBindings(manifest, root = ROOT) {
  *   · C-13 解耦口径：`code.viewerHtml` 槽位保留以兼容既有锚点/夹具测试，但真实 manifest 应将其绑定到
  *     headless 渲染注模契约源码（`src/core/diff/render-session.js`）及核心 diff/pose 模块，而不直接钉死
  *     包含大量 UI CSS/模板/样例数据的构建产物 `dist/viewer.html`，避免纯界面改版触发基准假失败。
+ *   · 本轮新增的评分子模块走**独立绑定表** `SCORING_BINDING_PATHS`（见下），不并进 `fixed`：
+ *     历史夹具不 import 这些模块，合并会逼它们造无关文件；启用条件由 manifest 自身的声明决定。
  */
 export const REQUIRED_BINDING_TRAILS = Object.freeze({
   fixed: [
@@ -133,11 +135,136 @@ export const REQUIRED_BINDING_TRAILS = Object.freeze({
   indexed: ['photos.files', 'negatives'],
 });
 
-/** 某个 manifest 真正必填的固定槽位（含条件槽位）。verify 与 freeze 共用这一份推导。 */
+/**
+ * 本轮新增评分链路的**独立绑定表**（photo-scope / roll-evidence / mask-evidence / pose-record /
+ * calibrate / report / diff-ext / mechanism-pose）：trail → 唯一合法路径。
+ *
+ * 为什么不并进 `REQUIRED_BINDING_TRAILS.fixed`：`test/photo-benchmark.test.mjs` 与
+ * `test/photo-benchmark-anchor.test.mjs` 的历史夹具只测「绑定/锚/freeze 机制」，它们既不 import
+ * 也不运行这些评分子模块；把 8 条槽位塞进 `fixed` 会把那些夹具全变成「槽位不完整」，
+ * 等于用新需求改写既有测试契约（任务明确禁止）。
+ *
+ * 启用条件（`scoringBindingTrails`）：只要满足任一「已声明」事实就要求 8 条全部必填——
+ *   · manifest **声明了任意一条**评分模块绑定（含只剩 `path`、`blob` 字段被破坏的残件）；
+ *   · 或它是**仓库正式基准**（`isOfficialBenchmarkManifest`，见下）。
+ * 为什么不能只靠第一条：把 8 条整组删掉（或把每条的 `blob` 字段抽掉）会让
+ * `collectBindings` 一条都看不见，旧实现就把它当「历史夹具」放行——这正是本轮要堵的退路。
+ * 最小夹具两条都不满足，因此不受影响。
+ * 三份真实基准的完整覆盖由 `test/astra-benchmark-bindings.test.mjs` 逐份断言
+ * （删任意一条 / 整组删除 / 整组破损 / 换路径 / 内容漂移都会红）。
+ *
+ * 这里只做结构校验（存在 + 路径固定）：内容漂移由 `verifyBindings` 的 blob 比对检出；
+ * 如果这里也比 blob，freeze 就永远无法为重绑而通过槽位检查。
+ * 模块要是真的换路径，必须先改这张表（以及 `test/astra-benchmark-bindings.test.mjs` 里的
+ * `EXPECTED_SCORING`），不能靠 `--freeze` 静默把绑定挪到另一个文件上。
+ */
+export const SCORING_BINDING_PATHS = Object.freeze({
+  'code.diffPhotoScope': 'src/core/diff/photo-scope.js',
+  'code.diffRollEvidence': 'src/core/diff/roll-evidence.js',
+  'code.diffMaskEvidence': 'src/core/diff/mask-evidence.js',
+  'code.diffPoseRecord': 'src/core/diff/pose-record.js',
+  'code.diffCalibrate': 'src/core/diff/calibrate.js',
+  'code.diffReport': 'src/core/diff/report.js',
+  'code.diffExt': 'src/core/diff/diff-ext.js',
+  'code.mechanismPose': 'src/core/mechanism-pose.js',
+});
+
+/**
+ * 仓库正式基准的**可审计身份证**：不看 manifest id / 模型名，只看两类结构性事实。
+ *
+ *   ① 仓库代码绑定：`code.runner / code.test / code.implementationDoc` 指向仓库自己的基准实现、
+ *      测试与说明文档。历史合成夹具一律指向夹具内的占位文件（`bench/runner.mjs`、
+ *      `test/code.test.mjs`、`docs/code.md`、`m.json`），所以这条不会把夹具误判成正式清单。
+ *   ② 正式配置特征：`expectation.scale`（带期望尺寸）+ `requiredPhotoIds` ≥ 4（多视角整机对账）。
+ *      这两个字段在 `expectation` 里，受 `expectationDigest` + 外部锚双重保护：删改它必须
+ *      `--freeze --accept-expectation-change` 并留痕，因此不能靠「删评分绑定」静默摘掉身份证。
+ *
+ * 两条信号互相冗余：拆掉 8 条评分绑定（甚至抽掉它们的 `blob` 字段）或替换上述固定槽位的
+ * 路径，都不能让正式清单降级成「未启用评分模块表」的历史夹具形态。
+ */
+export const OFFICIAL_BENCHMARK_CODE_PATHS = Object.freeze({
+  runner: 'bench/run-photo-benchmark.mjs',
+  test: 'test/photo-benchmark.test.mjs',
+  implementationDoc: 'docs/photo-benchmark-implementation.md',
+});
+
+/** 正式基准判别信号清单（供 verify 报告与测试审计；空数组 = 不是正式基准）。 */
+export function officialBenchmarkSignals(manifest) {
+  const signals = [];
+  if (!manifest || typeof manifest !== 'object' || manifest.kind !== 'brickkit-photo-benchmark') return signals;
+  for (const [key, expected] of Object.entries(OFFICIAL_BENCHMARK_CODE_PATHS)) {
+    const p = manifest.code?.[key]?.path;
+    if (typeof p === 'string' && rel(p) === expected) signals.push(`code.${key}=${expected}`);
+  }
+  const scale = manifest.expectation?.scale?.expected;
+  const ids = manifest.expectation?.diff?.requiredPhotoIds;
+  if (scale && typeof scale === 'object' && Array.isArray(ids) && ids.length >= 4) {
+    signals.push(`multi-view-scale:requiredPhotoIds=${ids.length}`);
+  }
+  return signals;
+}
+
+export function isOfficialBenchmarkManifest(manifest) {
+  return officialBenchmarkSignals(manifest).length > 0;
+}
+
+/** `code.*` 下属于评分模块表的键（不含 `code.` 前缀）。 */
+const SCORING_BINDING_KEYS = Object.freeze(Object.keys(SCORING_BINDING_PATHS).map((t) => t.replace(/^code\./, '')));
+
+/** manifest 里**看起来在声明**评分模块的痕迹：`code.<key>` 这个键存在就算（值哪怕是 `null`、
+ *  字符串或缺 `blob` 的残件也算）——`collectBindings` 只认 `{path,blob}` 双字符串，这些形态它看不见，
+ *  整组破损才不会被当成「一条都没绑」。 */
+function declaredScoringEntries(manifest) {
+  const code = manifest?.code;
+  if (!code || typeof code !== 'object' || Array.isArray(code)) return [];
+  return SCORING_BINDING_KEYS.filter((key) => code[key] !== undefined);
+}
+
+/** manifest 声明的评分模块槽位：没有任何声明痕迹且不是正式基准 → 不启用（历史夹具）；
+ *  否则 8 条全部必填，防止「只锁一半」与「整组删除/破坏后退化成夹具」。 */
+export function scoringBindingTrails(manifest) {
+  const declaredByBinding = collectBindings(manifest)
+    .some((b) => Object.prototype.hasOwnProperty.call(SCORING_BINDING_PATHS, b.trail));
+  const declared = declaredByBinding || declaredScoringEntries(manifest).length > 0 || isOfficialBenchmarkManifest(manifest);
+  return declared ? Object.keys(SCORING_BINDING_PATHS) : [];
+}
+
+/** 评分模块绑定的结构校验：缺槽位 / 路径被替换 / 条目破损（内容漂移交给 verifyBindings）。
+ *  这里按 `code.<key>` **直接核对对象**，不走 `collectBindings`：后者只认 `{path,blob}` 双字符串，
+ *  `blob` 字段被抽掉时整条会「消失」，正是整组破损被误判成未启用的原因。
+ *  `enforced:false` 表示这份 manifest 未绑定评分模块（最小夹具），此时不强制。 */
+export function checkScoringBindings(manifest) {
+  const trails = scoringBindingTrails(manifest);
+  if (!trails.length) return { ok: true, enforced: false, checked: 0, problems: [] };
+  const code = manifest?.code && typeof manifest.code === 'object' && !Array.isArray(manifest.code) ? manifest.code : {};
+  const problems = [];
+  for (const trail of trails) {
+    const expected = SCORING_BINDING_PATHS[trail];
+    const holder = code[trail.replace(/^code\./, '')];
+    if (holder === undefined) { problems.push({ trail, reason: 'missing-slot', expected }); continue; }
+    if (holder === null || typeof holder !== 'object' || Array.isArray(holder)) {
+      problems.push({ trail, reason: 'corrupt-entry', expected, actual: holder === null ? null : typeof holder });
+      continue;
+    }
+    if (typeof holder.path !== 'string') {
+      problems.push({ trail, reason: 'corrupt-entry', expected, actual: holder.path === undefined ? '(path 缺失)' : holder.path });
+      continue;
+    }
+    const actual = rel(holder.path);
+    if (actual !== expected) { problems.push({ trail, reason: 'path-mismatch', expected, actual }); continue; }
+    if (typeof holder.blob !== 'string') {
+      problems.push({ trail, reason: 'corrupt-entry', expected, actual: holder.blob === undefined ? '(blob 缺失)' : typeof holder.blob });
+    }
+  }
+  return { ok: problems.length === 0, enforced: true, checked: trails.length, problems };
+}
+
+/** 某个 manifest 真正必填的固定槽位（含条件槽位与评分模块表）。verify 与 freeze 共用这一份推导。 */
 export function requiredFixedTrails(manifest) {
-  const conditional = manifest?.expectation?.scale
-    ? REQUIRED_BINDING_TRAILS.whenScaleExpected
-    : [];
+  const conditional = [
+    ...(manifest?.expectation?.scale ? REQUIRED_BINDING_TRAILS.whenScaleExpected : []),
+    ...scoringBindingTrails(manifest),
+  ];
   return [...REQUIRED_BINDING_TRAILS.fixed, ...conditional];
 }
 
@@ -168,6 +295,10 @@ export function checkBindingSlots(manifest) {
       trail: 'negatives[].model', reason: 'slot-count-mismatch',
       expected: Math.max(expectNegatives, 1), actual: negativeModels.length,
     });
+  }
+  // 评分模块表：缺槽位已由上面的 required 清单报出，这里只补「路径被替换 / 条目破损」。
+  for (const p of checkScoringBindings(manifest).problems) {
+    if (p.reason !== 'missing-slot') problems.push(p);
   }
   return {
     ok: problems.length === 0,
@@ -922,6 +1053,20 @@ async function main(argv) {
     const slots = checkBindingSlots(manifest);
     s.metrics.bindingSlots = slots;
     push(s, 'bindings.slotsComplete', slots.ok, `应有 ${slots.expected} 个槽位`, slots.actual, { problems: slots.problems });
+
+    // 本轮新增评分子模块的独立绑定表（photo-scope / roll-evidence / mask-evidence / pose-record /
+    // calibrate / report / diff-ext / mechanism-pose）：声明了就必须 8 条齐全、路径逐条固定。
+    // 内容漂移仍由上面 verifyBindings 的 blob 比对逐条点名。
+    const scoring = checkScoringBindings(manifest);
+    s.metrics.scoringBindings = {
+      enforced: scoring.enforced, checked: scoring.checked, problems: scoring.problems,
+      official: isOfficialBenchmarkManifest(manifest), officialSignals: officialBenchmarkSignals(manifest),
+    };
+    if (scoring.enforced) {
+      push(s, 'bindings.scoringComplete', scoring.ok,
+        `${scoring.checked} 条评分模块绑定（路径逐条固定）`, scoring.checked - scoring.problems.length,
+        { problems: scoring.problems });
+    }
 
     // 缺 expectationDigest 必须判漂移：否则删掉 digest + 改门槛可以静默生效（审查 F4）。
     const digestNow = expectationDigest(manifest);

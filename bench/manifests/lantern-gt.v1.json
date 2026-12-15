@@ -87,15 +87,63 @@
   "code": {
     "diff": {
       "path": "src/core/diff.js",
-      "blob": "cf7e98da4e245cb6a52ac8514732b9cab5bc87a9",
+      "blob": "907c202baba75c686fa55ec7b8a3267fe7a91b76",
       "note": "runDiff / evaluateStructuralGate / JOINT_W / 几何缓存",
-      "bytes": 36850
+      "bytes": 39134
     },
     "diffProvenance": {
       "path": "src/core/diff-provenance.js",
       "blob": "509be7c01ead9249551f71d78d5e8644aaf5fc15",
       "note": "报告输入指纹与实际内存目录/烘焙几何绑定",
       "bytes": 17213
+    },
+    "diffPhotoScope": {
+      "path": "src/core/diff/photo-scope.js",
+      "blob": "4d44e7ea301b57558a3bb369b4f97d57da42203c",
+      "note": "整机/局部视角范围分类：特写与拆解照不参与整机结构否决",
+      "bytes": 8634
+    },
+    "diffRollEvidence": {
+      "path": "src/core/diff/roll-evidence.js",
+      "blob": "0eeb9d0de4dae7fe7dc248fca95868818641cab7",
+      "note": "自动滚转的证据门槛：增益不足回退 0，不拿择优噪声当机位",
+      "bytes": 8099
+    },
+    "diffMaskEvidence": {
+      "path": "src/core/diff/mask-evidence.js",
+      "blob": "5da1b703793d33064e59f17e8675ef36aca7cdbf",
+      "note": "照片前景掩膜的质量证据与 degraded 降权记账",
+      "bytes": 11220
+    },
+    "diffPoseRecord": {
+      "path": "src/core/diff/pose-record.js",
+      "blob": "2a4a98451c002af3de9de7a3e52b88fcc56b4c3c",
+      "note": "滚转决策的证据留档（photos[].poseDecision）构造",
+      "bytes": 3100
+    },
+    "diffCalibrate": {
+      "path": "src/core/diff/calibrate.js",
+      "blob": "0b9fc6c2e5403e964a0bb67eb2666ce17f3537bd",
+      "note": "单张照片机位标定（calibrate / MCP calibrate_pose）",
+      "bytes": 5049
+    },
+    "diffReport": {
+      "path": "src/core/diff/report.js",
+      "blob": "db1e7b98effb3be9057c9232987ca67b19ba728f",
+      "note": "diff 报告主体（总分/范围台账/掩膜记账/结构门禁）组装",
+      "bytes": 5358
+    },
+    "diffExt": {
+      "path": "src/core/diff/diff-ext.js",
+      "blob": "2f7b145da9b33965986f8bf7bb6d0584fdb1d30c",
+      "note": "runDiff 的扩展子流程：EXIF 透视、机关与模块拆解产物收尾",
+      "bytes": 12000
+    },
+    "mechanismPose": {
+      "path": "src/core/mechanism-pose.js",
+      "blob": "90c34c10b6d0a3184c5d28c9e8e79850671a317f",
+      "note": "机关初始/闭合姿态的唯一口径（查看器、编辑器、CPU 渲染共用）",
+      "bytes": 3571
     },
     "rollConsensus": {
       "path": "src/core/roll-consensus.js",
@@ -147,15 +195,15 @@
     },
     "viewerHtml": {
       "path": "src/core/diff/render-session.js",
-      "blob": "655b743f72cf5bbc5c3f63271c6dbab78d82e3ad",
+      "blob": "ee1c389298668d613f63642f649b8afcca491e36",
       "note": "headless ?shot=1 渲染注模与会话契约（解耦 dist/viewer.html 的 UI CSS/模板/样例漂移）",
-      "bytes": 30907
+      "bytes": 33172
     },
     "diffAttribution": {
       "path": "src/core/diff/attribution.js",
-      "blob": "9262738af7b75c10e769239ffa4975a59a16c3fe",
+      "blob": "4d59276852cccdc35cc9f54d40572015a0b58d5c",
       "note": "diff 评分/结构门禁/归因逻辑（连续 structureSim 与位置门禁）",
-      "bytes": 65213
+      "bytes": 67527
     },
     "diffMetrics": {
       "path": "src/core/diff/metrics.js",
@@ -165,9 +213,9 @@
     },
     "diffMaskExtract": {
       "path": "src/core/diff/mask-extract.js",
-      "blob": "b882a2a866ae254b2438acd8771038bfd16f68cd",
+      "blob": "d6689688e5630508ef0636eface2d8c04553a770",
       "note": "实拍/渲染前景掩膜提取与色调泛洪边界",
-      "bytes": 69962
+      "bytes": 72930
     },
     "poseGeometry": {
       "path": "src/viewer/pose-geometry.js",
@@ -182,8 +230,8 @@
     },
     "runner": {
       "path": "bench/run-photo-benchmark.mjs",
-      "blob": "384bf7f208f5d508a6b800c1e5ac4e1784cbce33",
-      "bytes": 79793
+      "blob": "561897d793a78883a7a0bccb9fd697ed20362bfc",
+      "bytes": 88954
     },
     "test": {
       "path": "test/photo-benchmark.test.mjs",
@@ -192,8 +240,8 @@
     },
     "implementationDoc": {
       "path": "docs/photo-benchmark-implementation.md",
-      "blob": "817e82018c1498eb23aeb864e52bad0f71e193f7",
-      "bytes": 28907
+      "blob": "065e2f3cd0020afd28a42753ddd9826f3e9691c5",
+      "bytes": 31177
     }
   },
   "config": {
@@ -571,8 +619,8 @@
   ],
   "expectationDigest": "15732065c7f855abacd03710d339f50ae4791b59",
   "frozen": {
-    "at": "2026-12-08T01:58:13.638Z",
-    "reason": "Phase 6 Pkg B: scale-gate.js additive per-axis depth truncation diagnostics",
+    "at": "2026-12-14T07:01:26.334Z",
+    "reason": "补齐评分子模块绑定的正式清单判别：整组删除/整组破损不得降级为未启用；同步 runner 与实现说明文档的代码指纹，判定标准、输入与基准预期未变",
     "hashAlgorithm": "sha1-git-blob-lf-v1"
   }
 }

@@ -12,6 +12,7 @@ import {
   validate, bom, stepPlan, partModule, moduleChain, PLATE,
 } from '../core/core.js';
 import { buildPartToRestMap } from '../core/geom/angled-subassembly.js';
+import { initialJointValue } from '../core/mechanism-pose.js';
 import { cat, colorOf, luminance, partGeometry, baseMatrix, mechMatrix, mechRange } from '../viewer/geom.js';
 import { orderJointsTopDown } from './motion-check.js';
 import { ldrawLocalGeometry } from '../viewer/ldraw-geom.js';
@@ -303,7 +304,9 @@ export function createModelScene({ scene, root, ldrawGeom = null, geomOn = false
       // 载入时把 pose 夹到 range：模型是不可信输入，越界 pose（例如 range ±90 却写了 1000）
       // 若原样显示，会和「拒绝后显示的夹值」永久分叉——屏幕停在 90，导出文件仍写 1000，
       // 而这个关节之后任何请求都会从 1000 出发去查路径，必然立刻撞（子代理 A 实测）。
-      const raw = Number.isFinite(m.pose) ? m.pose : (m.default ?? lo);
+      // 取值口径统一走 core/mechanism-pose：pose > default > restAngle > range 下界，
+      // 只有 restAngle 的铰链必须显示在静态校验角上（细节见该模块文件头）。
+      const raw = initialJointValue(m);
       const v = Math.min(hi, Math.max(lo, Number.isFinite(raw) ? raw : lo));
       // keepCur：保留「提交前的显示姿态」作为动画起点。只有渲染该用旧 cur，
       // target 仍是新值，于是 frameUpdate 会把旧姿态平滑推到新姿态。

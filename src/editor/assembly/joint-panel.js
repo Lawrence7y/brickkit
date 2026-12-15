@@ -12,6 +12,7 @@ import { el, clear, setHidden } from './dom.js';
 import { jointTypeZh } from './inspector.js';
 import { discoverMechanisms } from '../../core/module-mech-edit.js';
 import { cat as defaultViewerCat } from '../../viewer/geom.js';
+import { homeJointValue } from '../../core/mechanism-pose.js';
 
 export const JOINT_APPROX_NOTE = '几何近似检查，未代替实物验证';
 
@@ -219,7 +220,7 @@ export function renderJointPanelModel({ engine = null, model = {}, jointState = 
     const range = Array.isArray(motion?.range) ? motion.range : (Array.isArray(mech.range) ? mech.range : null);
     const rawCurrent = Number.isFinite(jointState?.[mech.id])
       ? jointState[mech.id]
-      : (Number.isFinite(motion?.current) ? motion.current : (mech.default ?? (range ? range[0] : 0)));
+      : (Number.isFinite(motion?.current) ? motion.current : homeJointValue(mech));
     const current = clamp(rawCurrent, range);
     const side = supported ? sideAnalysis({ engine, model, mech, mainIds }) : { ok: false, reason: '', fixed: [], moving: [], follow: [] };
     return {
@@ -616,7 +617,7 @@ export function createJointPanel({
   function resetAll() {
     const m = snapshotModel();
     for (const mech of m.mechanisms || []) {
-      const init = Number.isFinite(mech.default) ? mech.default : (mech.range ? mech.range[0] : 0);
+      const init = homeJointValue(mech);
       // 恢复初始姿态同样过运动检查（从当前姿态回到初始姿态的路径必须无碰撞）
       const res = setJointState?.(mech.id, init, { commit: false });
       revertTo(mech.id, res && res.ok === false ? Number(res.lastOk ?? init) : init);

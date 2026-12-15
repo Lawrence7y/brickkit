@@ -338,13 +338,24 @@ body.shot #app{display:block;height:auto;min-height:0}
 }
 @media (prefers-reduced-motion:reduce){#toast,.seg button,.chev{transition:none}}
 @page{size:A4 landscape;margin:0}
+/* 打印分页：一个 `.page` 必须**恰好**占**一张** A4。
+ *
+ * 实测故障（out/astra-ab：DOM 20 个 `.page` → PDF 22 页，前两页全白）：
+ * v3 的 `#scroll-track{height:200vh}` 只是屏幕上的滚动行程（见 style-v3.css「滚动轨道」），
+ * 打印时 vh 按纸张高度解析 = 2 整页空白先占掉两页，后面的每个 `.page` 都整体后移。
+ * 所以：任何「屏幕专用的文档流占位/最小高度」都必须在打印态清零，否则页数对不上。
+ * `.page` 侧再补 `break-inside:avoid`：它是固定 210mm 的单个容器，绝不允许被页缝切开。 */
 @media print{
-  html,body{height:auto;background:#fff}
-  #appbar,#view3d,#book-bar,#toast{display:none!important}
+  html,body{height:auto;background:#fff!important}   /* v3 的奶油纸张底 #F5F0E6 会在页缝露出 1px 发丝线 */
+  #appbar,#view3d,#book-bar,#toast,#footer{display:none!important}
+  #scroll-track,body[data-ui=v3] #scroll-track{display:none!important}   /* 200vh 滚动行程，不是内容 */
   #app{display:block;height:auto;min-height:0}
-  #book{display:block!important;overflow:visible;background:#fff}
+  #book{display:block!important;overflow:visible;background:#fff!important;min-height:0!important}   /* book-direct 的 100vh 在这里是 1 个纸高；背景也必须压白（v3 的暖米色会在页缝露出 1px 发丝线） */
   #pages{display:block;padding:0;max-width:none}
-  .page{width:297mm;height:210mm;aspect-ratio:auto;border-radius:0;box-shadow:none;break-after:page;page-break-after:always;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .page{width:297mm;height:210mm;aspect-ratio:auto;border-radius:0;box-shadow:none;break-after:page;page-break-after:always;break-inside:avoid;page-break-inside:avoid;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  /* `.mech` 是工作台侧栏「可开合」列表项的样式（上方 style.css 的 `.mech{border-top:1px solid var(--hair)}`）；
+   * 图纸的可开合页也用了 `class="page mech"`，那 1px 米色边框会印在纸顶边成一道发丝线。 */
+  .page.mech{border-top:0}
   .page:last-child{break-after:auto;page-break-after:auto}
 }
 

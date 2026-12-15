@@ -2,9 +2,11 @@
  * @fileoverview 零件连接器生成与扣合配对规则（partConnectors / connectorPairMatches / partsConnected / snapPart）。
  */
 import { normalizePose, poseForPart, posePartConnectors, STANDING_POSE } from '../part-pose.js';
+import { connectorFamilyCompatibility, isKnownHingePart, setConnectorOwner, getConnectorOwner, shaftProfileOf } from './compatibility.js';
 import {
   PLATE,
   DIR_TO_VECTOR,
+  UPS,
   r6,
   rotatedSize,
   partCenter,
@@ -14,6 +16,168 @@ import {
   studLevels,
   localCells,
 } from '../geom/transforms.js';
+
+// ───────────────────────── 科技轴向接口（销/轴 ↔ 销孔/轴孔）的物理口径 ─────────────────────────
+//
+// **通行性是双向不对称的**（官方 .dat 实测，几何依据见 docs/phase27-technic-pairs.md §2）：
+//   · 圆销孔（peghole，内孔半径 6 LDU）↔ 十字轴（axlehol8，外接半径 6 LDU）：**能穿过**，
+//     但只有「绕轴转动 + 沿轴滑动」2 个自由度，不锁死、不传扭——真实装配里这是合法配合；
+//   · 十字轴孔（axlehole / axl5hol8 的 ± 形轮廓：臂侧壁 2 LDU、内接圆半径≈3.54 LDU）↔ 圆销（半径 6 LDU）：
+//     **插不进去**，只有十字截面能通过（这才是扭矩链接）。
+//
+// 修复前的口径：`pin` 是万能男头，只要「轴线相同 + 世界坐标点重合」就算扣合。三个实测后果：
+//   ① 4265a 轴衬这类只有一个孔口记录的件，孔腔退化成一个点，轴衬就不能沿轴停到别的位置
+//      （真实装配里半轴衬可以停在这根轴的任意位置）→ 误拒；
+//   ② 销/轴穿过孔之后的**真实插深**完全不参与判定，销尖只贴住孔口平面也算扣合 → 假扣合；
+//   ③ 圆销端（3673/4459）能插进十字轴孔（4265a 的 axleHoles）→ 假扣合（± 形孔的内接半径只有≈3.54 LDU）。
+//
+// 现在的判据（都由零件自身几何与官方 .dat 证据推出）：
+//   (a) 男头与女孔同轴（沿用旧规则）；
+//   (b) 垂直于轴的横向偏移仍限 0.08 格 / 0.20 片（沿用旧规则，**未放大**）；
+//   (c) 轴向真实啮合：同轴孔口记录聚合成孔腔区间 [lo, hi]（3700/3702 的前后两孔口、32017 第 5 孔
+//       都是这种），然后
+//         · 区间有长度 → 销/轴参考点落在孔腔内，或轴杆完整覆盖孔腔（含 0.06 舍入容差）；
+//         · 单孔口记录（区间退化成一个点）→ 轴杆必须到达参考点，且在**孔腔朝的那一侧**
+//           （零件本体那一侧，由 partCenter 判定）再覆盖 ≥ 0.25 格；参考点若在零件中面上则两侧都要。
+//           这样「销尖只贴住孔口平面」（零插入）不算连上，「轴衬夹在轴端面」这类真实装配仍然通过。
+//       轴杆半长取「该件沿轴的自身长度」：裸销/裸轴按整件长度（3705 4L→±2 格、3706 6L→±3 格、
+//       3673/4459 2L→±1 格），复合件（砖/梁上长出来的销）按 ≤1 格保守取。单孔口只能证明孔口在哪、
+//       不能证明孔深，宁可少放行。
+//   (d) 截面族**只对十字轴孔**设闸：已核实的标准圆销端（compatibility.js 的 ROUND_PROFILE_PINS）
+//       不得插 axle 轴孔；未核实的件（unknown）保持修复前行为，不统一当圆销、也不新增拒绝面。
+//       圆销孔不做截面闸（半径 6 的圆孔对圆销与十字轴都通行）。
+//       up/rot 显式给出时不被静默改写（见 snapPart 的姿态求解）；只给裸销/裸轴求解，复合件不替你转。
+const BORE_AXIAL_SPAN = Symbol.for('brickkit.boreAxialSpan');       // { axis, lo, hi }（格，沿轴世界坐标）
+const SHAFT_HALF_LENGTH = Symbol.for('brickkit.shaftHalfLength');   // 格
+const AXIAL_STUD_KINDS = new Set(['pin']);
+const AXIAL_BORE_KINDS = new Set(['hole', 'axle']);
+const MIN_SHAFT_COVER = 0.25;   // 单孔口参考点两侧各需覆盖的轴杆长度（格）；0.5 格 = 最小的科技件半厚度
+const AXIAL_REF_TOL = 0.06;     // 孔腔/参考点的舍入容差（格）
+
+/** 世界坐标点沿指定轴的坐标，统一换算成「格」（y 分量存的是片） */
+function axialCoordStuds(pos, axis) {
+  if (axis === 'y') return r6(pos[1] * PLATE);
+  return pos[axis === 'x' ? 0 : 2];
+}
+
+/** 零件沿世界轴的半长（格）：size/h 经 rot/up 的带符号置换映射，不读碰撞盒 */
+function halfExtentAlongWorldAxis(def, rot, up, axis) {
+  const a = AXIS_COMPONENT[axis];
+  if (a === undefined) return null;
+  const local = [def?.size?.[0], (def?.h || 0) * PLATE, def?.size?.[1]];
+  const unit = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
+  for (let i = 0; i < 3; i++) {
+    const v = rotateLocalVec(unit[i][0], unit[i][1], unit[i][2], rot, up);
+    if (Math.abs(v[a]) > 0.99) return typeof local[i] === 'number' ? local[i] / 2 : null;
+  }
+  return null;
+}
+
+/** 垂直于轴的横向偏移（格，含 y 片→格换算）；横向容差与旧实现逐位一致 */
+function perpendicularOffsetStuds(a, b, axis) {
+  const ax = AXIS_COMPONENT[axis];
+  if (ax === undefined) return Infinity;
+  let worst = 0;
+  for (const j of [0, 1, 2]) {
+    if (j === ax) continue;
+    const delta = a[j] - b[j];
+    worst = Math.max(worst, Math.abs(j === 1 ? delta * PLATE : delta));
+  }
+  return worst;
+}
+
+/** 是否「裸销/裸轴」：这件除了销/轴自身没有别的男头（复合件的销长不能按整件长度算） */
+function isBareShaft(studs) {
+  return studs.length > 0 && studs.length <= 2 && studs.every((s) => s.kind === 'pin');
+}
+
+/**
+ * 轴杆半长（格）：裸销/裸轴按整件沿轴长度取半（真实轴长，不截断——3706 是 6L，半长必须是 3），
+ * 复合件（砖/梁上长出来的销，记录点在零件表面/外端）按 ≤1 格保守取，绝不把整件长度当销长。
+ */
+function shaftHalfLengthFor(p, def, shaft, bare) {
+  const half = halfExtentAlongWorldAxis(def, p.rot || 0, p.up || '+y', shaft.axis);
+  if (!(typeof half === 'number' && half > 0)) return 1.0;
+  if (bare) return Math.max(0.5, half);
+  return Math.min(1, half);
+}
+
+/** 同轴同径：kind 与 axis 相同，且垂直于轴的两个分量都在横向容差内 */
+function boreCoaxial(a, b) {
+  return a.kind === b.kind && a.axis && a.axis === b.axis && perpendicularOffsetStuds(a.pos, b.pos, a.axis) <= 0.08 + 1e-9;
+}
+
+/**
+ * 给连接器挂上轴向啮合所需的几何属性。**全部用非枚举 Symbol**：
+ * JSON / deepEqual / 序列化 / 旧调用方逐字节不变（与 CONNECTOR_OWNER_PART 同一手法）。
+ *
+ * 孔腔区间 `{ axis, lo, hi, side }`：
+ *   · lo/hi 是同轴同径孔口记录聚合出的轴向区间（格）；
+ *   · side 只在单孔口（区间退化成点）时有意义：-1/+1 = 零件本体在参考点的那一侧（孔腔朝那一侧伸长），
+ *     0 = 参考点就在零件轴向中面上（两侧都有孔腔）。它来自零件自身占地（partCenter），不是猜的。
+ *   为什么要 side：4265a 轴衬只记录一个孔口（= 它的一个端面），孔腔从端面向零件内部伸；
+ *   只有这个方向能区分「轴衬夹在轴端面」（真）与「销尖只贴住孔口平面」（零插入，假）。
+ */
+function annotateAxialGeometry(studs, receptors, p, def) {
+  const bores = receptors.filter((c) => AXIAL_BORE_KINDS.has(c.kind) && c.axis);
+  const groups = [];
+  for (const c of bores) {
+    let group = groups.find((g) => g.some((m) => boreCoaxial(m, c)));
+    if (!group) { group = []; groups.push(group); }
+    group.push(c);
+  }
+  for (const group of groups) {
+    const axis = group[0].axis;
+    let lo = Infinity, hi = -Infinity;
+    for (const c of group) {
+      const v = axialCoordStuds(c.pos, axis);
+      if (v < lo) lo = v;
+      if (v > hi) hi = v;
+    }
+    // 单孔口参考点在零件轴向中面上 → 两侧都有孔腔；否则孔腔朝向零件本体那一侧。
+    // 注意：partCenter 在 up='+y' 时给的是**底面中心**，不是几何中面；这里取零件的几何中心
+    // （本地参考点 + 半高），否则 32017 这类「孔心正好在零件中面」的件会被误判成单侧孔腔。
+    const geoCenter = localToWorld(p, def, 0, ((def.h || 0) * PLATE) / 2, 0);
+    const center = axialCoordStuds(geoCenter, axis);
+    const side = Math.abs(center - lo) < 0.15 ? 0 : (center > lo ? 1 : -1);
+    const span = { axis, lo: r6(lo), hi: r6(hi), side };
+    for (const c of group) {
+      Object.defineProperty(c, BORE_AXIAL_SPAN, { value: span, configurable: true, enumerable: false });
+    }
+  }
+  const bare = isBareShaft(studs);
+  for (const s of studs) {
+    if (!AXIAL_STUD_KINDS.has(s.kind) || !s.axis) continue;
+    Object.defineProperty(s, SHAFT_HALF_LENGTH, { value: r6(shaftHalfLengthFor(p, def, s, bare)), configurable: true, enumerable: false });
+  }
+}
+
+/**
+ * 轴向啮合（格单位）：孔腔区间 vs 轴杆区间。
+ *   · 区间有长度（贯通孔两个孔口都有记录）→ 参考点落在孔腔内，或轴杆完整覆盖孔腔（含 AXIAL_REF_TOL 舍入容差）；
+ *   · 单孔口（区间退化成一个点）→ 轴杆必须达到参考点，且在**孔腔朝的那一侧**（span.side）
+ *     再覆盖 ≥ MIN_SHAFT_COVER；side=0（参考点在零件中面上）则两侧都要。
+ *     这样「销尖只贴住孔口平面」（零插入）不算连上，而「轴衬夹在轴端面」这类真实装配仍然通过。
+ */
+function axialEngagementMatches(shaft, bore, axis) {
+  const span = bore[BORE_AXIAL_SPAN];
+  const half = typeof shaft[SHAFT_HALF_LENGTH] === 'number' ? shaft[SHAFT_HALF_LENGTH] : 1.0;
+  const c = axialCoordStuds(shaft.pos, axis);
+  const lo = span ? span.lo : axialCoordStuds(bore.pos, axis);
+  const hi = span ? span.hi : axialCoordStuds(bore.pos, axis);
+  const s0 = c - half, s1 = c + half;
+  if (hi - lo <= 1e-6) {
+    if (s0 > lo + AXIAL_REF_TOL || s1 < hi - AXIAL_REF_TOL) return false; // 轴杆根本没到孔口
+    const plusOk = s1 >= hi + MIN_SHAFT_COVER - 1e-9;
+    const minusOk = s0 <= lo - MIN_SHAFT_COVER + 1e-9;
+    const side = span ? span.side : 0;
+    if (side > 0) return plusOk;
+    if (side < 0) return minusOk;
+    return plusOk && minusOk;
+  }
+  if (c >= lo - AXIAL_REF_TOL && c <= hi + AXIAL_REF_TOL) return true;
+  return s0 <= lo + AXIAL_REF_TOL && s1 >= hi - AXIAL_REF_TOL;
+}
 
 /**
  * 计算零件在世界空间中的全部连接点：
@@ -344,10 +508,18 @@ export function partConnectors(p, def) {
         entry.dir = localDirToWorld(rd.localDir[0], rd.localDir[1], rd.localDir[2], rot, up);
         entry.axis = entry.dir.endsWith('y') ? 'y' : entry.dir.endsWith('z') ? 'z' : 'x';
       }
+      for (const c of [...posed.studs, ...posed.receptors]) setConnectorOwner(c, p.part);
+      // 姿态后的连接器已整体变换到世界位，孔腔/轴杆长度按同一份几何重算
+      annotateAxialGeometry(posed.studs, posed.receptors, p, def);
       return { studs: posed.studs, receptors: posed.receptors };
     }
   }
 
+  // 孔腔区间 / 轴杆半长（轴向啮合判据用；非枚举 Symbol，公开记录形状不变）
+  annotateAxialGeometry(studs, receptors, p, def);
+
+  // Keep owner identity outside the public connector record shape.
+  for (const c of [...studs, ...receptors]) setConnectorOwner(c, p.part);
   return { studs, receptors };
 }
 
@@ -362,7 +534,10 @@ export function partConnectors(p, def) {
  * 判据要点：
  *   - 类型必须配对（bar↔clip、pin↔hole、pin↔axle、top↔antistud…），不是「都属于轴类」就算；
  *   - 轴类连接还要求轴**同向**（`sameAxis`：任何一侧没有轴信息时视为不冲突）；
- *   - 位置容差：水平 0.08 格、竖直 0.20 片。
+ *   - 位置容差：水平 0.08 格、竖直 0.20 片（= 0.08 格）。轴向（插入方向）**不再**要求点重合：
+ *     孔腔区间与轴杆区间的真实啮合由 `axialEngagementMatches` 判（见文件头的三条判据）；
+ *   - 十字轴（`shaftProfileOf === 'cross'`，官方 .dat 核实的 3705/3706）只能插轴孔（axle），
+ *     插不进圆销孔（hole）；圆销两种孔都能插（摩擦配合），这是真实的科技接口差异。
  */
 /**
  * 把柄↔夹口：夹口可以夹在**杆段上任意位置**，所以沿杆轴方向不是「点对点重合」而是「落在跨度内」。
@@ -403,14 +578,30 @@ export function connectorPairMatches(s, r) {
   const close = (p1, p2) => Math.abs(p1[0] - p2[0]) <= 0.08 && Math.abs(p1[1] - p2[1]) <= 0.20 && Math.abs(p1[2] - p2[2]) <= 0.08;
   const mechSameAxis = (a, b) => Boolean(a.axis && b.axis && a.axis === b.axis);
   if (s.kind === 'ball' && r.kind === 'socket') return close(s.pos, r.pos);
-  if (s.kind === 'bar' && r.kind === 'clip') return barClipMatches(s, r);
+  if (s.kind === 'bar' && r.kind === 'clip') {
+    const family = connectorFamilyCompatibility({ partNo: getConnectorOwner(s) || s.partNo }, { partNo: getConnectorOwner(r) || r.partNo });
+    if (family.state === 'incompatible') return false;
+    // A known locking interface must not be counted as a completed join to an unclassified jaw.
+    // The caller's strict hinge audit can then retain the unresolved pair as a warning.
+    if (family.state === 'unknown' && (isKnownHingePart(getConnectorOwner(s) || s.partNo) || isKnownHingePart(getConnectorOwner(r) || r.partNo))) return false;
+    return barClipMatches(s, r);
+  }
 
-  // F03: 销深入深度 vs 腔体容纳深度校验
+  // F03: 销深入深度 vs 腔体容纳深度校验（现用于「轴向真实啮合」，不是点重合）
   if (s.kind === 'pin' && (r.kind === 'hole' || r.kind === 'axle')) {
-    if (!mechSameAxis(s, r) || !close(s.pos, r.pos)) return false;
-    const pinLen = typeof s.len === 'number' ? s.len : 1.0;
-    const holeDepth = typeof r.depth === 'number' ? r.depth : 1.0;
-    if (pinLen > holeDepth + 0.05) {
+    if (!mechSameAxis(s, r)) return false;
+    // 截面族闸门**只对十字轴孔（axle）**：已核实的标准圆销端（3673/4459 等，销杆半径 6 LDU）
+    // 让不过 ± 形十字孔（内接圆半径≈3.54 LDU、臂侧壁 2 LDU）。圆销孔（hole）不做闸门：半径 6 的圆孔对
+    // 圆销与十字轴都通行（十字轴穿过时只有转动+滑动，不传扭，但仍是合法装配）。
+    // 未核实的件（unknown）不统一当圆销——保持修复前行为，见 compatibility.js 的说明。
+    if (r.kind === 'axle' && shaftProfileOf(getConnectorOwner(s) || s.partNo) === 'round') return false;
+    // 横向错位：与旧口径逐位一致（水平 0.08 格 / 竖直 0.20 片 = 0.08 格），未放大
+    if (perpendicularOffsetStuds(s.pos, r.pos, s.axis) > 0.08 + 1e-9) return false;
+    // 轴向啮合：孔腔区间 vs 轴杆区间（单点孔口、贯通孔腔两种口径）
+    if (!axialEngagementMatches(s, r, s.axis)) return false;
+    // 显式声明了销长与孔深时仍守「销长不得穿出盲孔底」；两个字段都显式给才生效，
+    // 避免旧实现的默认值 1.0 把长轴/长销误判
+    if (typeof s.len === 'number' && typeof r.depth === 'number' && s.len > r.depth + 0.05) {
       return false; // 销过长，穿透实心孔底
     }
     return true;
@@ -556,15 +747,63 @@ export function snapPart(parentPart, parentDef, studIndex, childPart, childDef, 
     throw new Error(under ? `父零件 ${parentPart.id} 不存在底孔 #${studIndex}` : `父零件 ${parentPart.id} 不存在凸点 #${studIndex}`);
   }
   const isBallOrSocket = pAnchor.kind === 'ball' || pAnchor.kind === 'socket';
-  const up = childPart.up || (isBallOrSocket ? '+y' : pAnchor.dir);
-  const rot = childPart.rot || 0;
+  const requestedUp = childPart.up || (isBallOrSocket ? '+y' : pAnchor.dir);
+  const requestedRot = childPart.rot || 0;
   // 实例级姿态（pose）必须从**求解第一步**就参与：探针连接器若按站姿算，
   // 「求解用站姿、落位后按坐姿」会得到两套几何。当前唯一登记的 pose（73200 seated-v1）
   // 不改连接器位置（髋榫在不动的胯件上），所以今天结果逐位相同；但管线正确性不能依赖
   // 「恰好没改」。pose 缺省时该字段不写入，探针与旧实现逐字节一致。
-  const probe = { id: '_probe', part: childPart.part, at: [0, 0, 0], rot, up, snot: 0, ...(childPart.pose !== undefined ? { pose: childPart.pose } : {}) };
-  const cConn = partConnectors(probe, childDef);
-  const cAnchor = under ? cConn.studs[receptorIndex] : cConn.receptors[receptorIndex];
+  const probeFor = (up, rot) => ({ id: '_probe', part: childPart.part, at: [0, 0, 0], rot, up, snot: 0, ...(childPart.pose !== undefined ? { pose: childPart.pose } : {}) });
+  const orientationAt = (up, rot) => {
+    const conn = partConnectors(probeFor(up, rot), childDef);
+    return { up, rot, cConn: conn, cAnchor: under ? conn.studs[receptorIndex] : conn.receptors[receptorIndex] };
+  };
+  let orient = orientationAt(requestedUp, requestedRot);
+  // 轴向接口（销/轴 ↔ 销孔/轴孔）的朝向必须自己解出来：
+  //   旧实现直接 `up = 父件接口朝向`，而孔/轴孔的 dir 是**孔口外法线**（3700 的孔 dir=+z），
+  //   拿它当子件 up 会把 2L 销转成竖向，轴线 x≠z → 明明能插的销报「方向不匹配」。
+  //   这里只在「双方都是轴向接口且当前姿态对不上」时枚举 (up, rot)，且**只认轴线与截面族**：
+  //   探针连接器在 at=0 上算，垂直/轴向的真实啮合由后面落位后的 partsConnected 复核。
+  //   调用方显式给出的 (rot, up) 若能直接连上，逐位保持不变。
+  const shaftKindOf = (c) => (under ? c?.kind : pAnchor.kind);
+  const boreKindOf = (c) => (under ? pAnchor.kind : c?.kind);
+  const shaftsOf = (c) => (under ? c : pAnchor);
+  const boresOf = (c) => (under ? pAnchor : c);
+  // 姿态求解只看「轴线同向 + 接口类型配对」；截面族不在这里判——否则圆销插十字轴孔会在
+  // 求解阶段就找不到姿态，最终报成「轴线不匹配」，掩盖真正的原因（截面族）。截面族由
+  // connectorPairMatches 把关，落位后的 partsConnected 会把准确病因带出来。
+  const axialOrientationOk = (c) => {
+    const shaft = shaftsOf(c), bore = boresOf(c);
+    if (!shaft || !bore) return false;
+    if (!AXIAL_STUD_KINDS.has(shaft.kind) || !AXIAL_BORE_KINDS.has(bore.kind)) return false;
+    return Boolean(shaft.axis && bore.axis && shaft.axis === bore.axis);
+  };
+  // 显式 intent 不被静默改写：`up` 给了就锁定；`rot` 只在非 0 时视为显式
+  // （CLI `snap` 的 --rot 默认值就是 0，无法与「没给」区分；销/轴转 90° 是同一根对称轴杆，不影响物理）。
+  const explicitUp = childPart.up !== undefined;
+  const explicitRot = typeof childPart.rot === 'number' && childPart.rot !== 0;
+  const isAxialPair = AXIAL_STUD_KINDS.has(shaftKindOf(orient.cAnchor)) && AXIAL_BORE_KINDS.has(boreKindOf(orient.cAnchor));
+  // 只给「裸销/裸轴」求解姿态：复合件（砖上长出来的销）的 up/rot 决定零件本体朝向，不能替你转。
+  const maleStuds = under ? orient.cConn.studs : pConn.studs;
+  const maleIsBareShaft = isBareShaft(maleStuds);
+  if (isAxialPair && !axialOrientationOk(orient.cAnchor) && maleIsBareShaft) {
+    const ups = explicitUp ? [requestedUp] : [requestedUp, ...UPS.filter((u) => u !== requestedUp)];
+    const rots = explicitRot ? [requestedRot] : [0, 90, 180, 270];
+    let found = null;
+    for (const up of ups) {
+      for (const rot of rots) {
+        if (up === requestedUp && rot === requestedRot) continue;
+        const cand = orientationAt(up, rot);
+        if (cand.cAnchor && axialOrientationOk(cand.cAnchor)) { found = cand; break; }
+      }
+      if (found) break;
+    }
+    if (found) orient = found;
+  }
+  const up = orient.up;
+  const rot = orient.rot;
+  const cConn = orient.cConn;
+  const cAnchor = orient.cAnchor;
   if (!cAnchor) {
     const n = under ? cConn.studs.length : cConn.receptors.length;
     throw new Error(
@@ -607,13 +846,21 @@ export function snapPart(parentPart, parentDef, studIndex, childPart, childDef, 
       || (stud.kind === 'minifig' && rec.kind === 'minifig')
       || (stud.kind === 'top' && rec.kind === 'minifig')
       || (stud.kind !== 'bar' && stud.kind !== 'pin' && stud.kind !== 'minifig' && stud.kind !== 'ball' && rec.kind === 'antistud');
-    const reason = !kindMatched
+    const axialPair = (stud.kind === 'pin' && (rec.kind === 'hole' || rec.kind === 'axle'));
+    const roundIntoAxleHole = axialPair && rec.kind === 'axle' && shaftProfileOf(getConnectorOwner(stud) || stud.partNo) === 'round';
+    const reason = roundIntoAxleHole
+      ? `接口类型不匹配：${getConnectorOwner(stud) || stud.partNo || '该件'} 是标准圆销端（销杆半径 6 LDU），十字轴孔（axle）的内接圆半径只有约 3.54 LDU（臂侧壁 2 LDU），圆销让不过去；只有十字轴（3705/3706 的 axlehol8 截面）能进十字轴孔`
+      : !kindMatched
       ? `连接类型不匹配：${stud.label || stud.kind}（${stud.kind}）无法扣进 ${rec.kind}（球头只能对球窝，把柄只能扣夹子，凸点只能扣底孔，销只能插销孔/轴孔，轮毂只能对轮胎，人仔插柱只能插人仔插孔）`
-      : `方向不匹配：凸点朝向 ${stud.dir} 与底孔朝向 ${rec.dir} 不一致`;
+      : axialPair && stud.axis && rec.axis && stud.axis !== rec.axis
+        ? `轴线不匹配：销/轴轴线 ${stud.axis} 与孔轴线 ${rec.axis} 不同（插入方向是孔轴，孔口朝向不参与判定）；需要让子件转到轴线与孔同向`
+        : `方向不匹配：凸点朝向 ${stud.dir} 与底孔朝向 ${rec.dir} 不一致`;
     throw new Error(
       `snap 结果不成立：父零件 ${parentPart.id}（零件 ${parentPart.part}）的${under ? '底孔' : '凸点'} #${studIndex}（朝向 ${pAnchor.dir}）` +
       `与子零件 ${childId}（零件 ${childPart.part}）的${under ? '凸点' : '底孔'} #${receptorIndex}（朝向 ${cAnchor.dir}）${reason}，不构成物理扣合；` +
-      `请让子件 up 与凸点朝向一致，或改经 SNOT 侧凸点砖 / 倒顺支架 / 外挑托板转接`
+      (axialPair
+        ? `科技轴向接口要求轴线同向且真实啮合：请换到与孔轴同向的受体/姿态，或用 requireReceptorKinds 点名受体类型`
+        : `请让子件 up 与凸点朝向一致，或改经 SNOT 侧凸点砖 / 倒顺支架 / 外挑托板转接`)
     );
   }
   return snapped;

@@ -24,34 +24,32 @@
 // 手性件由「显式 mirrorPart → 目录 chiralPair → 内置互换表」三级解析；镜像本身不含手性，
 // 只有换上对侧零件编号，实物才是左右手而非「同一件的反光」。
 
-import fs from 'node:fs';
-import path from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { partCenter, r6 } from '../geom/transforms.js';
+import { PLATE, partCenter, r6 } from '../geom/transforms.js';
 import { partConnectors, connectorPairMatches } from '../connectors/matching.js';
+import { MECH_AXIS_TOL, AXIS_VEC, mechCandidates, matchMechAxis, _metric3 } from '../collision/sweep.js';
+import { loadRepoCatalog } from './catalog-source.js';
+
+// 目录来源归一（默认目录 + 传入目录）统一在 catalog-source.js 里实现，这里只做 Builder 侧的入口别名。
+export { normalizeBuilderCatalog, catalogSourceKind, repoSources, loadRepoCatalog } from './catalog-source.js';
+
+/**
+ * 枢轴实测定标的两个上限（单位：格）。
+ * · `MECH_AXIS_TOL`（=15 格，在 sweep.js）是“已经落在实测轴线上”的判定容差，定标前后都不动它；
+ * · `PIVOT_CALIBRATION_MAX` 只给 `calibratePivot:'force'` 的宽范围模式用。
+ */
+const PIVOT_CALIBRATION_MAX = 1;
 
 /**
  * 加载并合并完整零件目录（catalog/parts-ldraw.json + catalog/parts.json + catalog/colors.json）。
- * 精选目录 catalog/parts.json 的手工定义优先覆盖扩充目录中的同号件。
+ *
+ * 必须与 CLI 的 `cat` 逐字段同源：**按字段**合并（精选目录决定「这件是什么」，扩展目录补实测
+ * 连接器坐标），而不是早先的条目级 `{...ext, ...curated}`——后者会让精选目录定义过的件
+ * （2540 / 63868 / 11476 / 3700 …）整条吞掉官方 .dat 实测出来的 bars/clips/holes，
+ * 连接器退回按 kind 猜的位置，于是 Builder 与 CLI 对同一颗凸点算出两套坐标。
+ * 实现与判定规则见 src/core/builder/catalog-source.js 文件头。
  */
 export function loadFullCatalog(rootDir) {
-  const root = rootDir
-    ? path.resolve(rootDir)
-    : path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
-  const curatedPath = path.join(root, 'catalog', 'parts.json');
-  const ldrawPath = path.join(root, 'catalog', 'parts-ldraw.json');
-  const colorsPath = path.join(root, 'catalog', 'colors.json');
-  if (!fs.existsSync(curatedPath)) {
-    throw new Error(`loadFullCatalog 找不到目录文件：${curatedPath}`);
-  }
-  const curated = JSON.parse(fs.readFileSync(curatedPath, 'utf8'));
-  const ldraw = fs.existsSync(ldrawPath) ? JSON.parse(fs.readFileSync(ldrawPath, 'utf8')) : { parts: {} };
-  const colors = fs.existsSync(colorsPath) ? JSON.parse(fs.readFileSync(colorsPath, 'utf8')) : { colors: {} };
-  return {
-    ...curated,
-    parts: { ...(ldraw.parts || {}), ...(curated.parts || {}) },
-    colors: colors.colors || {},
-  };
+  return loadRepoCatalog(rootDir);
 }
 
 /**
@@ -522,6 +520,149 @@ export function addSymmetricWingsTo(builder, catalog, layers, opts = {}) {
 }
 
 /**
+ * 铰链枢轴的**实测定标**（默认只做「旧目录兼容迁移」）。
+ *
+ * 为什么需要它：`mechanisms[].pivot` 历来是调用方手算的。精选件的连接器曾经是「按 kind 猜位置」
+ * 的合成值（例：48336 的侧把柄被猜成两根杆 [0.5,0.5,1.22] / [1.5,0.5,1.22]，取中点 [1,0.5,1.22]
+ * 当枢轴）。目录改成按字段合并、继承官方 .dat 实测坐标后（真把柄是 1 根杆在 [1,1,1.5]、span 0.7），
+ * 同一份手算 pivot 就比真实转轴偏 0.34 格，`validate --motion-audit` 于是报 `mech-axis`——
+ * 几何是对的，过期的是那个手算数字。
+ *
+ * 但「任意 1 格内的近轴修正」会掩盖真实建模错误（轴装错一个零件、枢轴写到别的铰链上），
+ * 所以默认（mode='legacy'）只做**可证明的旧目录迁移**，需同时满足三条：
+ *   ① 当前目录里与声明轴平行的候选轴线只有**一条**（多条可选 = 歧义，不猜）；
+ *   ② 声明 pivot **正好落在合并前精选目录的同一把柄/销轴线上**（≤ MECH_AXIS_TOL）——
+ *      即这个数字确实来自旧合成连接器，而不是随手写歪的；
+ *   ③ 迁移只在垂直方向平移（沿轴位置保留），迁移后落在实测轴线上。
+ * 任一不满足就原样返回，把超差交给 validate 报 `mech-axis`。
+ * `calibratePivot: 'force'` 才放宽成「任何 ≤ PIVOT_CALIBRATION_MAX 格的近轴修正」（调试/批量归档用），
+ * `calibratePivot: false` 完全关闭。任何模式下 `MECH_AXIS_TOL` 都不动。
+ *
+ * @param {object} builder createBuilder 实例（用 getPart / parts 读取已落位的零件）
+ * @param {object} catalog 归一后的 catalog（与 validate 用的同一份，含合并前的 curated 来源）
+ * @param {object} mech  即将写入 mechanisms[] 的条目（读 type / pivot / axis / parts）
+ * @param {{mode?:'legacy'|'force'|'off'}} [opts]
+ * @returns {{pivot:number[], calibrated:boolean, mode:string, from?:number[], to?:number[],
+ *            dist?:number, via?:string, reason?:string, evidence?:object}}
+ */
+export function calibrateHingePivot(builder, catalog, mech, opts = {}) {
+  const mode = opts.mode === undefined ? 'legacy' : opts.mode;
+  const p0 = mech && mech.pivot;
+  const pass = (extra = {}) => ({ pivot: Array.isArray(p0) ? [...p0] : p0, calibrated: false, mode, ...extra });
+  if (mode === 'off' || !mech || mech.type !== 'hinge') return pass();
+  if (!Array.isArray(p0) || p0.length !== 3 || !p0.every(Number.isFinite)) return pass();
+  const ax = normalizeVecAxis(mech.axis, [0, 0, 0]);
+  const u = unitVec(metricOf(ax));
+  if (!u) return pass({ reason: 'zero-axis' });              // axis 是零向量：交给审计报错
+  const movingIds = new Set(Array.isArray(mech.parts) ? mech.parts : []);
+  if (!movingIds.size || !builder || typeof builder.getPart !== 'function') return pass({ reason: 'no-parts' });
+  const movingParts = [...movingIds].map((id) => builder.getPart(id)).filter(Boolean);
+  const allParts = typeof builder.parts === 'function' ? builder.parts() : movingParts;
+  const fixedParts = allParts.filter((p) => !movingIds.has(p.id));
+  const byId = new Map([...movingParts, ...fixedParts].map((p) => [p.id, p]));
+  const defOf = (p) => catalog.parts[p.part];
+  // 连接器按零件只算一次：mechCandidates 内部是 moving × fixed 全配对，大模型上重复算两次是白花 O(n²)
+  const connCache = new Map();
+  const connOf = (id) => {
+    if (connCache.has(id)) return connCache.get(id);
+    const partObj = byId.get(id);
+    let conn = null;
+    if (partObj) {
+      try {
+        conn = partConnectors(partObj, defOf(partObj));
+      } catch {
+        conn = null;                      // 目录缺件/几何异常：当「没有连接器」，不把定标变成抛错
+      }
+    }
+    connCache.set(id, conn);
+    return conn;
+  };
+  const near = [];
+  for (const cand of mechCandidates(movingParts, fixedParts, defOf, connOf)) {
+    if (cand.source !== 'connector' || !cand.axis || cand.spherical) continue;   // 球铰没有轴线
+    const e = matchMechAxis(p0, ax, cand);
+    if (!e.parallel || !Number.isFinite(e.dist)) continue;
+    if (e.dist <= MECH_AXIS_TOL) return pass({ dist: e.dist, reason: 'already-on-axis' });
+    near.push({ cand, dist: e.dist });
+  }
+  if (!near.length) return pass({ reason: 'no-target' });    // 模型里没有可迁移的轴类接口
+  // 同一根轴上的多个候选合成一条线；剩下多条不同轴线 = 歧义，不猜
+  const lines = [];
+  for (const { cand, dist } of near) {
+    const same = lines.find((l) => l.axis === cand.axis && matchMechAxis(l.pivot, AXIS_VEC[l.axis], cand).dist <= MECH_AXIS_TOL);
+    if (same) { same.dist = Math.min(same.dist, dist); continue; }
+    lines.push({ pivot: cand.pivot, axis: cand.axis, dist, cand });
+  }
+  if (lines.length > 1) return pass({ reason: 'ambiguous-axis', candidateLines: lines.length });
+  const target = lines[0];
+  let evidence = null;
+  if (mode === 'force') {
+    if (target.dist > PIVOT_CALIBRATION_MAX) return pass({ dist: target.dist, reason: 'too-far' });
+  } else {
+    evidence = legacyHandleEvidence(catalog, byId, target, p0, ax);
+    if (!evidence) return pass({ dist: target.dist, reason: 'not-legacy-axis' });
+  }
+  const pv = metricOf(p0);
+  const delta = subVec(metricOf(target.pivot), pv);
+  const along = dotVec(delta, u);
+  const perp = subVec(delta, [u[0] * along, u[1] * along, u[2] * along]);
+  const to = [r6(pv[0] + perp[0]), r6((pv[1] + perp[1]) / PLATE), r6(pv[2] + perp[2])];
+  return {
+    pivot: to, calibrated: true, mode, from: [...p0], to, dist: target.dist,
+    via: target.cand.kinds, ...(evidence ? { evidence } : {}),
+  };
+}
+
+/**
+ * 「这个 pivot 来自合并前精选目录的同一根把柄/销轴」的证据。
+ *
+ * 做法：用**合并前的精选目录条目**（`catalog.curated`，由 catalog-source 归一模块附带）在本条机构
+ * 涉及的每个零件上重算连接器，取与新候选同 kind、带 `axis` 的轴类接口（旧目录把把柄合成成两根杆、
+ * 把夹口合成成中心点，但轴线是真的），再检查声明 pivot 是否正好落在其中一条轴线上（≤ MECH_AXIS_TOL）。
+ * 命中即证明手算数字来自旧合成位置。旧目录没有 `axis` 的接口、或 pivot 与旧轴不共线时一律不迁移。
+ *
+ * @returns {{source:string, part:string, kind:string, oldAxis:object, newAxis:object}|null}
+ */
+function legacyHandleEvidence(catalog, byId, target, p0, ax) {
+  const oldParts = catalog && catalog.curated;
+  if (!oldParts || typeof oldParts !== 'object') return null;
+  const wantKinds = new Set(String(target.cand.kinds || '').split('↔').filter(Boolean));
+  if (!wantKinds.size) return null;
+  for (const partObj of byId.values()) {
+    const oldDef = oldParts[partObj.part];
+    if (!oldDef) continue;
+    let conn = null;
+    try {
+      conn = partConnectors(partObj, oldDef);
+    } catch {
+      continue;
+    }
+    for (const anchor of [...conn.studs, ...conn.receptors]) {
+      if (!anchor.axis || !wantKinds.has(anchor.kind)) continue;
+      const e = matchMechAxis(p0, ax, { pivot: anchor.pos, axis: anchor.axis });
+      if (!e.parallel || e.dist > MECH_AXIS_TOL) continue;
+      return {
+        source: 'curated-legacy-connector',
+        part: partObj.part,
+        kind: anchor.kind,
+        oldAxis: { pivot: [...anchor.pos], axis: anchor.axis },
+        newAxis: { pivot: [...target.pivot], axis: target.axis },
+      };
+    }
+  }
+  return null;
+}
+
+/** 世界坐标 [x 格, y 片, z 格] → 米制格向量（y 乘 PLATE），与 sweep.js 的核对口径一致 */
+const metricOf = (pt) => _metric3(pt);
+const subVec = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+const dotVec = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const unitVec = (v) => {
+  const n = Math.hypot(v[0], v[1], v[2]);
+  return n > 1e-12 ? [v[0] / n, v[1] / n, v[2] / n] : null;
+};
+
+/**
  * 铰链/滑轨/可拆卸子组件语义原语：一次性注册 module + 放置全部零件 + 注册 mechanism。
  */
 export function addHingedAssemblyTo(builder, catalog, spec = {}) {
@@ -586,11 +727,19 @@ export function addHingedAssemblyTo(builder, catalog, spec = {}) {
     ...(Array.isArray(evidence) && evidence.length ? { evidence: [...evidence] } : {}),
   };
   const mechs = Array.isArray(prevSnapshot.mechanisms) ? [...prevSnapshot.mechanisms] : [];
+  // 枢轴实测定标：默认只做「已证实来自旧合成连接器的同一根把柄轴」的迁移（细节见 calibrateHingePivot 注释）。
+  // 这是就地纠正「目录改成实测连接器后手算数字过期」的差异，而不是放宽 mech-axis 的 0.15 格门槛。
+  // calibratePivot: false 关闭；'force' 才放宽成 ≤1 格的任意近轴修正（调试用）。
+  const pivotMode = !spec || spec.calibratePivot === undefined || spec.calibratePivot === true
+    ? 'legacy'
+    : (spec.calibratePivot === 'force' ? 'force' : 'off');
+  const pivotCalibration = pivotMode === 'off' ? null : calibrateHingePivot(builder, catalog, mechEntry, { mode: pivotMode });
+  if (pivotCalibration && pivotCalibration.calibrated) mechEntry.pivot = [...pivotCalibration.pivot];
   const idx = mechs.findIndex((m) => m && m.id === id);
   if (idx >= 0) mechs[idx] = mechEntry;
   else mechs.push(mechEntry);
   builder.setMechanisms(mechs);
-  return { module: mod, mechanism: mechEntry, parts: placed };
+  return { module: mod, mechanism: mechEntry, parts: placed, pivotCalibration };
 }
 
 /**

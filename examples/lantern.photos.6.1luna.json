@@ -1,0 +1,80 @@
+{
+  "format": "brickbuild-photos",
+  "version": "0.2",
+  "model": "lantern.reconstructed.6.1luna.brick.json",
+  "capture": {
+    "device": "Unknown",
+    "background": "Unknown",
+    "reference": "未见可靠尺度参照；绝对尺寸按照片中可辨砖点与板层数估算"
+  },
+  "photos": [
+    {
+      "id": "lantern_gt_base_ortho",
+      "file": "lantern_gt_base_ortho.jpg",
+      "kind": "bottom",
+      "azimuth": 45,
+      "elevation": -90,
+      "width": 1024,
+      "height": 768,
+      "sha256": "d29906d10b1bef5f5cde4130980259e43155dc0764967fc5fa49970ecacf9048",
+      "subject": [
+        0.29,
+        0.24,
+        0.58,
+        0.65
+      ]
+    },
+    {
+      "id": "lantern_gt_side_flat_1",
+      "file": "lantern_gt_side_flat_1.jpg",
+      "kind": "exterior",
+      "azimuth": 300,
+      "elevation": 15,
+      "width": 1024,
+      "height": 768,
+      "sha256": "5a44dc34ba76fab0ad921cadbab60098ed40506f6d8d107c4ed31a10d3c8425a",
+      "subject": [
+        0.14,
+        0.18,
+        0.72,
+        0.64
+      ],
+      "roll": 90,
+      "note": "侧卧外观；本轮针对独立重建模型校准得到的候选机位 az=300°、el=15°、roll=90°，非原始相机记录。"
+    },
+    {
+      "id": "lantern_gt_side_flat_2",
+      "file": "lantern_gt_side_flat_2.jpg",
+      "kind": "exterior",
+      "azimuth": 240,
+      "elevation": -10,
+      "width": 1024,
+      "height": 768,
+      "sha256": "3169dd2788fc4efcf2b1ecf5899c1cc220997e881721f09a594752308b1feb4b",
+      "subject": [
+        0.1,
+        0.2,
+        0.76,
+        0.56
+      ],
+      "roll": 90,
+      "note": "侧卧外观；本轮针对独立重建模型校准得到的候选机位 az=240°、el=-10°、roll=90°，非原始相机记录。"
+    },
+    {
+      "id": "lantern_gt_top_ortho",
+      "file": "lantern_gt_top_ortho.jpg",
+      "kind": "top",
+      "azimuth": 45,
+      "elevation": 90,
+      "width": 768,
+      "height": 1024,
+      "sha256": "4fc17d6a650d20440ba554f3497ad13e341970a470291e6206928f64ec2503d2",
+      "subject": [
+        0.13,
+        0.3,
+        0.7,
+        0.46
+      ]
+    }
+  ]
+}

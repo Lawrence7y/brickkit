@@ -6,6 +6,7 @@ import { LineSegmentsGeometry } from 'three/examples/jsm/lines/LineSegmentsGeome
 import { LineMaterial } from 'three/examples/jsm/lines/LineMaterial.js';
 import { cat, colorOf, luminance, partGeometry, baseMatrix, mechMatrix, mechRange, esc } from './geom.js';
 import { buildPartToRestMap } from '../core/geom/angled-subassembly.js';
+import { homeJointValue } from '../core/mechanism-pose.js';
 import { PLATE, validate } from '../core/core.js';
 import { poseGeometryKey } from '../core/part-pose.js';
 import { providerDistinguishesPose } from './pose-geometry.js';
@@ -174,6 +175,86 @@ export function bookletNoticePages(report) {
   return pages;
 }
 
+// ---------------------------------------------------------------- 打印分页对账（A4 横版）
+//
+// 图纸是「一个 `.page` = 一张 A4」的排版模型，但 `page.pdf()` 并不按 `.page` 分页：
+// 它按 CSS `@page` 连续分页，文档流里任何多余的空白或位移都会把 20 个 `.page` 印成 22 页。
+// 实测真身（out/astra-ab/kit/model.booklet.pdf）：v3 的 `#scroll-track{height:200vh}` 在打印态
+// 按纸高解析 = 2 整页空白，于是前两页全白、内容整体后移两页；而 `.page{overflow:hidden}`
+// 又会把「纸面装不下的内容」静默裁掉——页数对得上也不代表没有被截断。
+//
+// 这里把三条判据抽成纯函数，浏览器用例直接断言，不靠肉眼看 PDF：
+//   ① PDF 页数 == DOM `.page` 数（多了是空白页/半页，少了是页面被合并）；
+//   ② 第 i 个 `.page` 的打印排版 top == i × 纸高（否则它被印在页缝上 → 跨页）；
+//   ③ `.page` 的 scrollHeight ≤ clientHeight（否则内容被 `overflow:hidden` 裁掉）。
+
+/** A4 横版纸面尺寸（mm），与 `@page{size:A4 landscape}` 逐字对应。 */
+export const A4_LANDSCAPE_MM = { w: 297, h: 210 };
+/** CSS 像素与毫米的换算（96 dpi，CSS 规范定义）。 */
+export const pxPerMm = (mm) => (Number(mm) * 96) / 25.4;
+
+/** 打印排版里的 top 偏移属于第几张纸（1 起）。纸高非正数时返回 null。 */
+export function pdfPageOfTop(topPx, pageHeightPx) {
+  if (!Number.isFinite(Number(topPx)) || !Number.isFinite(Number(pageHeightPx)) || !(Number(pageHeightPx) > 0)) return null;
+  return Math.round(Number(topPx) / Number(pageHeightPx)) + 1;
+}
+
+/**
+ * 打印分页对账（纯函数）：把「DOM 排版单元」与「真实 PDF 页」逐页对齐。
+ *
+ * @param {object} arg
+ * @param {number} arg.domPages            DOM 里 `.page` 的个数（排版单元）
+ * @param {number} arg.pdfPages            真实 PDF 页数（pdfjs 实测，不是 DOM 计数）
+ * @param {Array<{topPx:number,heightPx:number,overflowPx?:number}>} [arg.pages]
+ *        打印媒体下逐页实测：top（相对文档）、高、内部溢出量
+ * @param {number} [arg.pageHeightPx]      实测纸高（一张 A4 横版的 CSS px 高）
+ * @param {number[]} [arg.blankPdfPages]   PDF 里没有任何文字/图形的页号（1 起）
+ * @param {number} [arg.tolerancePx]       亚像素容差，默认 1px
+ * @returns {{ok:boolean,problems:Array<{code:string,page:number|null,detail:string}>}}
+ */
+export function auditPrintPagination(arg = {}) {
+  const { domPages, pdfPages, pages = [], pageHeightPx = null, blankPdfPages = [], tolerancePx = 1 } = arg || {};
+  const problems = [];
+  const add = (code, detail, page = null) => problems.push({ code, page, detail });
+  const dom = Number(domPages), pdf = Number(pdfPages), tol = Math.max(0, Number(tolerancePx) || 0);
+  if (!Number.isInteger(dom) || dom < 1) add('dom-pages-invalid', `DOM .page 数无效：${domPages}`);
+  if (!Number.isInteger(pdf) || pdf < 1) add('pdf-pages-invalid', `PDF 页数无效：${pdfPages}`);
+  if (Number.isInteger(dom) && Number.isInteger(pdf) && pdf !== dom) {
+    add('page-count-mismatch', pdf > dom
+      ? `PDF ${pdf} 页 > DOM ${dom} 个 .page：文档流里有多余空白（或某个 .page 被切开）`
+      : `PDF ${pdf} 页 < DOM ${dom} 个 .page：有页面被合并或丢失`);
+  }
+  const h = Number(pageHeightPx);
+  if (!Number.isFinite(h) || !(h > 0)) add('page-height-missing', '缺少实测纸高（pageHeightPx），无法判断分页对齐');
+  else {
+    const expect = pxPerMm(A4_LANDSCAPE_MM.h);
+    if (Math.abs(h - expect) > tol) {
+      add('paper-height-mismatch', `实测纸高 ${h.toFixed(2)}px ≠ A4 横版 ${A4_LANDSCAPE_MM.h}mm（${expect.toFixed(2)}px）`);
+    }
+    for (const [i, p] of (Array.isArray(pages) ? pages : []).entries()) {
+      const top = Number(p?.topPx), ph = Number(p?.heightPx), over = Number(p?.overflowPx ?? 0);
+      if (Number.isFinite(ph) && Math.abs(ph - h) > tol) {
+        add('page-height-mismatch', `第 ${i + 1} 个 .page 高 ${ph.toFixed(2)}px ≠ 纸高 ${h.toFixed(2)}px：单个容器没有占满/超出纸面`, i + 1);
+      }
+      if (Number.isFinite(top)) {
+        const at = pdfPageOfTop(top, h);
+        if (at !== i + 1) {
+          add('page-not-aligned', `第 ${i + 1} 个 .page 从 ${top.toFixed(2)}px 开始（第 ${at} 张纸），应为 ${(i * h).toFixed(2)}px：会被印在页缝上`, i + 1);
+        }
+      } else {
+        add('page-not-aligned', `第 ${i + 1} 个 .page 缺少打印排版 top`, i + 1);
+      }
+      if (Number.isFinite(over) && over > tol) {
+        add('content-truncated', `第 ${i + 1} 个 .page 内容超出纸面 ${over.toFixed(2)}px（overflow:hidden 会把它裁掉）`, i + 1);
+      }
+    }
+  }
+  for (const n of (Array.isArray(blankPdfPages) ? blankPdfPages : [])) {
+    add('blank-pdf-page', `PDF 第 ${n} 页没有任何可提取内容（空白页）`, Number(n));
+  }
+  return { ok: problems.length === 0, problems };
+}
+
 export class Booklet {
   init() {
     if (this.r) return;
@@ -283,7 +364,10 @@ export class Booklet {
     for (const o of this.objs) {
       const vis = !!show(o); o.group.visible = vis; if (!vis) continue;
       M.copy(o.base);
-      for (const mm of o.mechs) M.premultiply(mechMatrix(mm.m, mech[mm.m.id] ?? mm.lo, T));
+      // 显式指定的姿态（如可开合页的 mm.hi）优先；未指定时用模型声明的初始姿态
+      // （default > restAngle > range 下界，唯一口径见 core/mechanism-pose），与查看器/静态校验一致。
+      // 旧实现退回 mm.lo（range 下界），只有 restAngle 的铰链会在步骤页/封面/整机图上显示在行程端点。
+      for (const mm of o.mechs) M.premultiply(mechMatrix(mm.m, mech[mm.m.id] ?? homeJointValue(mm.m), T));
       M.premultiply(T.makeTranslation(0, (staged(o) ? -this.subMin.get(o.sub) * PLATE : 0) + lift(o), 0));
       o.group.matrix.copy(M); o.group.matrixWorldNeedsUpdate = true;
       const m = this.mat(o.p.color, !!fade(o)); o.mesh.material = m.solid; if (o.lines) o.lines.material = m.line;

@@ -1,0 +1,151 @@
+{
+  "schemaVersion": 2,
+  "generatedBy": "scripts/replay-astra-mecha.mjs --print-expected",
+  "raw": "test/fixtures/astra-mecha/raw/model.brick.json",
+  "rawSha256": "6341d5097d680b7451ad34c9d5bc5faf16198cd4d7f10ceadfae2ff30e4e6a91",
+  "structuralDigest": "sha256(JSON.stringify({ meta{name,front}, parts[id,part,color,at,rot,up,step,allowFloat], mechanisms[...], subassemblies[...] }))",
+  "validate": "validate(model, catalog, { seamAudit: true, motionAudit: true, photos: null })",
+  "expectationSemantics": {
+    "success": "errors 必须为 0、ok 为 true；同时件数/步数/机关/连通块/warning 分类/结构指纹逐项相等",
+    "failure": "errors 必须 > 0 且失败签名（errorCodes + 每条 code 的零件集合）与登记的完全一致；失败原因不对、零件不同、连通块数不同或误变回正样本都算不符"
+  },
+  "history": {
+    "connectorSemantics": "pre-T2：clip/bar 抽象同轴即计为连接（4081b ↔ 44302 被当作同点同轴的配对）",
+    "c": {
+      "errors": 0,
+      "warnings": 8,
+      "warningCodes": [
+        "vertical-through-seam"
+      ],
+      "connectedComponents": 1,
+      "ok": true
+    },
+    "note": "通用 T2（2026-12-14）把该配对降级为「未证实」后，C 变成预期失败的负样本；历史数字仅留档，不参与断言。"
+  },
+  "provenance": {
+    "origin": "out/astra-ab/raw/model.brick.json（A 组独立裸还原稿，96 件 / 19 步，本地 out/ 被 .gitignore 忽略）",
+    "scope": "仅原稿本体与结构指纹；不含照片、掩膜、diff 报告、viewer、booklet、个人信息与本机路径。",
+    "visualRecheck": "视觉复测（diff 六面 / 结构门禁）需要原始实拍，照片不入库，见 docs/astra-replay.md。",
+    "negativeSample": "C 是预期失败的负样本：通用 T2 后 4081b + 44302 不再计作真实铰接；它不参与“严格成功”断言，但失败原因/零件/连通块被逐项锁定。",
+    "registration": "登记基准：通用 T2 收紧连接器家族口径后的正常状态（2026-12-14 15:27 的 t2-integration.log 与同刻现场复算）。若共享 src 再次回归（例如「连接器所有者信息在姿态变换时丢失」），复现入口按本文件报红，不迁就回归结果；修复后可用 --print-expected 重新登记。"
+  },
+  "models": {
+    "c": {
+      "expectation": "failure",
+      "label": "C（30383 → 4081b 灯环板，通用 T2 后为负样本）",
+      "file": "c/model.brick.json",
+      "parts": 96,
+      "steps": 19,
+      "mechanisms": 4,
+      "connectedComponents": 5,
+      "largestComponentRatio": 0.916667,
+      "errors": 5,
+      "errorCodes": [
+        "floating",
+        "mech-axis"
+      ],
+      "errorSignature": [
+        {
+          "code": "floating",
+          "parts": [
+            "r89",
+            "r90",
+            "r91",
+            "r92",
+            "r93",
+            "r94",
+            "r95",
+            "r96"
+          ]
+        },
+        {
+          "code": "mech-axis",
+          "parts": [
+            "r89",
+            "r90"
+          ]
+        },
+        {
+          "code": "mech-axis",
+          "parts": [
+            "r91",
+            "r92"
+          ]
+        },
+        {
+          "code": "mech-axis",
+          "parts": [
+            "r93",
+            "r94"
+          ]
+        },
+        {
+          "code": "mech-axis",
+          "parts": [
+            "r95",
+            "r96"
+          ]
+        }
+      ],
+      "warnings": 9,
+      "warningCodes": [
+        "scattered-parts",
+        "vertical-through-seam"
+      ],
+      "digest": "2ddda0a1207bfe5b2dbdd6a02cdde20829c937f7be8c4cb3d3212e3fde8a98ae",
+      "why": "4081b（灯环板）与 44302（双铰指）在通用 T2 的保守连接器家族口径下不再是真实铰接（bar↔clip 抽象同轴不算已证实配对），四翼 r89–r96 因此悬空、机构轴无真实铰接支撑"
+    },
+    "c2": {
+      "expectation": "success",
+      "label": "C2 基准（44301 + 44302 真合页族，96 件）",
+      "file": "c2/model.brick.json",
+      "parts": 96,
+      "steps": 19,
+      "mechanisms": 4,
+      "connectedComponents": 1,
+      "largestComponentRatio": 1,
+      "errors": 0,
+      "errorCodes": [],
+      "errorSignature": [],
+      "warnings": 8,
+      "warningCodes": [
+        "vertical-through-seam"
+      ],
+      "digest": "c4f4cfdd9c5becc75b4997cf9149eafad01fd337fd5f3060405ce15754f410e9"
+    },
+    "c2Split": {
+      "expectation": "success",
+      "label": "C2 split（真合页 + 拆隐藏芯架，113 件）",
+      "file": "c2/model.split.brick.json",
+      "parts": 113,
+      "steps": 19,
+      "mechanisms": 4,
+      "connectedComponents": 1,
+      "largestComponentRatio": 1,
+      "errors": 0,
+      "errorCodes": [],
+      "errorSignature": [],
+      "warnings": 4,
+      "warningCodes": [
+        "vertical-through-seam"
+      ],
+      "digest": "0c249c80ae3e0d9b51645709056ac4ca9a47f08189d5f775ac7d559b2757a1f7"
+    },
+    "c3": {
+      "expectation": "success",
+      "label": "C3（外缝逐段消除，98 件）",
+      "file": "c3/model.brick.json",
+      "parts": 98,
+      "steps": 19,
+      "mechanisms": 4,
+      "connectedComponents": 1,
+      "largestComponentRatio": 1,
+      "errors": 0,
+      "errorCodes": [],
+      "errorSignature": [],
+      "warnings": 0,
+      "warningCodes": [],
+      "digest": "c1897f55cbbeafec823dd18afd0ffb60491e1d214354492feb971e4b0641aa14"
+    }
+  }
+}

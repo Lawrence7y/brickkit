@@ -70,6 +70,9 @@ BrickKit 定义了一套数据格式（`brickbuild` `0.3`，100% 向后兼容 `0
 
 需要 Node.js 22.13+（当前锁定的 PDF 依赖要求；本轮验证使用 22.22.2）。
 
+> 通用修复工具 T1–T6（通缝 / 合页 / 多步规划 / 可见性 / 前景分割 / 零件级视觉）与 C3 专用重放的导航、复现命令和真实边界，
+> 见 [docs/general-repair-closeout.md](docs/general-repair-closeout.md)：默认不改输入、不覆盖源文件，只做局部求解，不宣称自动还原。
+
 ```bash
 npm ci                           # 按 package-lock.json 安装依赖
 node build.mjs                   # 打包 dist/viewer.html

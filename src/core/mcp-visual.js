@@ -18,6 +18,7 @@ import {
   getModelGeometries,
 } from './diff/render-session.js';
 import { loadSharp } from './diff/mask-extract.js';
+import { homeJointValue } from './mechanism-pose.js';
 
 const DEFAULT_MAX_MCP_BYTES = 1500 * 1024;
 const VALID_PRESETS = new Set(['single', 'four-view', 'six-view', 'custom']);
@@ -842,6 +843,31 @@ export async function renderCatalogContactSheet(items, cat, opts = {}) {
 }
 
 /**
+ * 机关预览的闭合/打开姿态角（与查看器/校验同一口径，见 core/mechanism-pose）：
+ *   · 闭合 = 模型声明的初始姿态（default > restAngle > range 下界）。
+ *     MCP 的 manageMechanism 写入的 default 仍然优先（显式指定闭合角的行为不变）；
+ *     旧实现只认 default，restAngle-only 的铰链会从“未旋转”起算，预览的两张图都错位。
+ *   · 打开 = 离闭合更远的行程端点（removable 固定 1，无 range 时仍为 60°，与旧行为一致）。
+ *
+ * @param {object} mechEntry 模型里的 mechanisms[] 条目
+ * @returns {{closedVal:number, openVal:number}}
+ */
+export function mechanismPreviewAngles(mechEntry) {
+  if (!mechEntry || typeof mechEntry !== 'object') return { closedVal: 0, openVal: 0 };
+  const closedVal = homeJointValue(mechEntry);
+  let openVal;
+  if (mechEntry.type === 'removable') {
+    openVal = 1;
+  } else if (Array.isArray(mechEntry.range) && mechEntry.range.length === 2) {
+    const [lo, hi] = mechEntry.range;
+    openVal = Math.abs(hi - closedVal) >= Math.abs(lo - closedVal) ? hi : lo;
+  } else {
+    openVal = 60;
+  }
+  return { closedVal, openVal };
+}
+
+/**
  * Renders a 2-panel side-by-side [Closed | Open] preview PNG for a declared mechanism.
  *
  * @param {object} model
@@ -854,16 +880,7 @@ export async function renderMechanismPreview(model, cat, mechEntry, opts = {}) {
   if (!mechEntry || !mechEntry.id) {
     throw new Error('renderMechanismPreview：缺少有效的 mechanism 条目');
   }
-  const closedVal = Number.isFinite(mechEntry.default) ? mechEntry.default : 0;
-  let openVal;
-  if (mechEntry.type === 'removable') {
-    openVal = 1;
-  } else if (Array.isArray(mechEntry.range) && mechEntry.range.length === 2) {
-    const [lo, hi] = mechEntry.range;
-    openVal = Math.abs(hi - closedVal) >= Math.abs(lo - closedVal) ? hi : lo;
-  } else {
-    openVal = 60;
-  }
+  const { closedVal, openVal } = mechanismPreviewAngles(mechEntry);
 
   const az = Number.isFinite(Number(opts.az)) ? Number(opts.az) : 35;
   const el = Number.isFinite(Number(opts.el)) ? Number(opts.el) : 25;

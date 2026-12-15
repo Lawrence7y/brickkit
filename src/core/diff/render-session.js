@@ -6,6 +6,7 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import { partBoxes, PLATE, rotateAboutPivot } from '../core.js';
+import { initialJointValue } from '../mechanism-pose.js';
 import { hexToRgb, projectModelBoxesOrtho } from '../cpu-raster.js';
 import { ROOT, loadSharp } from './mask-extract.js';
 
@@ -599,6 +600,40 @@ export async function createRenderSession(model, baked) {
 
 // ------------------------------------------------------------------ 掩膜提取
 // 等比缩放到目标高度后解出 RGBA
+
+/**
+ * CPU 渲染的机关姿态表：显式 mech 优先，其余机关补上模型声明的初始姿态。
+ *
+ * 为什么需要补：查看器加载模型时会把每个机关摆到初始姿态（pose > default > restAngle >
+ * range 下界，唯一口径见 core/mechanism-pose）；CPU 路径没有查看器，只把显式传入的 mech
+ * 施加到零件上。于是「不传 mech」会把所有机关画在装配态（0°），「只传一部分」会让其余
+ * 机关留在 0°，两者都与浏览器渲染（以及实拍/图纸）不一致。
+ *
+ * 为什么只在 CPU 侧补、不改进 resolveShotSubModel：浏览器子模型（partsFilter）会把
+ * resolveShotSubModel 的结果注入查看器，查看器自己还会按初始姿态摆一次；在那里预烘焙
+ * 默认角就是二次旋转。CPU 没有这一步，所以必须在这里补齐。
+ *
+ * 显式值（包括显式 0）原样保留，不被默认角覆盖；不修改输入 model / mech。
+ */
+function cpuMechWithInitialPoses(model, mech) {
+  const mechanisms = Array.isArray(model?.mechanisms) ? model.mechanisms : [];
+  if (!mechanisms.length) return mech;   // 没有机关：保持原参数（可能是字符串形式）
+  const explicit = parseMechMap(mech);
+  const out = Object.create(null);
+  let count = 0;
+  for (const [id, v] of explicit) { out[id] = v; count++; }
+  for (const m of mechanisms) {
+    if (!m || !m.id || !Array.isArray(m.parts) || m.parts.length === 0) continue;
+    // 用 hasOwnProperty 而不是真值判断：显式 0 是合法值，不能被默认角覆盖
+    if (Object.prototype.hasOwnProperty.call(out, m.id)) continue;
+    const init = initialJointValue(m);
+    if (Math.abs(init) <= 1e-9) continue;   // 0° 就是装配态，无需入表（也保留无机关/零姿态的旧快路径）
+    out[m.id] = init;
+    count++;
+  }
+  return count > 0 ? out : mech;
+}
+
 export function createCpuRenderSession(model, cat) {
   const counters = { shot: 0, idShot: 0 };
   return {
@@ -609,8 +644,11 @@ export function createCpuRenderSession(model, cat) {
     async shot(params = {}) {
       const { az = 0, el = 5, w = 640, h = 640, ortho = true, fov = 38, mech = null, partsFilter = null, omitRemoved = false } = params;
       counters.shot++;
-      const targetModel = (mech || partsFilter)
-        ? resolveShotSubModel(model, cat, { partsFilter, mech, omitRemoved })
+      // 未显式指定的机关补上模型声明的初始姿态（与查看器默认姿态同一口径）；
+      // 显式 0 已在表内，不会被覆盖。resolveShotSubModel 不修改输入，每处机关只施加一次。
+      const effectiveMech = cpuMechWithInitialPoses(model, mech);
+      const targetModel = (effectiveMech || partsFilter)
+        ? resolveShotSubModel(model, cat, { partsFilter, mech: effectiveMech, omitRemoved })
         : model;
       const proj = ortho === false
         ? projectModelBoxesPerspective(targetModel, cat, { az, el, roll: 0, w, h, fov: fov ?? 38 })

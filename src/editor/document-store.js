@@ -13,6 +13,7 @@ import {
 } from './contracts.js';
 import { normalizePart, maxInstanceSeq, setInstanceSeq, jointPoseOf } from './engine-adapter.js';
 import { buildMotionContext, admitJointRequest, inspectJoint, jointRange, poseValues } from './motion-check.js';
+import { homeJointValue } from '../core/mechanism-pose.js';
 
 const clone = (v) => (typeof structuredClone === 'function' ? structuredClone(v) : JSON.parse(JSON.stringify(v)));
 
@@ -338,7 +339,9 @@ export function createDocument({ cat, events, model = null, jointState = () => (
       // 不能在当前姿态上「原地请求同一个值」来验证——admitJointRequest 对 base===value 会短路成
       // unchanged（那是给「滑到同一格」用的优化），于是路径根本不会被采样。
       // 结算要看的是「这个姿态在最终几何上**站不站得住**」，所以从合法的基准点走到它。
-      const origin = Number.isFinite(mech.default) ? mech.default : lo;
+      // 从「模型声明的初始姿态」作为基准点：default > restAngle > range 下界（core/mechanism-pose）。
+      // 不用当前 pose：本事务要判的就是 pose 本身站不站得住。
+      const origin = homeJointValue(mech);
       const from = Math.abs(origin - mech.pose) < 1e-9 ? lo : origin;
       const gate = admitJointRequest(ctx, mech.id, mech.pose, { base: from, clamp: false });
       if (!gate.ok) {
@@ -389,7 +392,9 @@ export function createDocument({ cat, events, model = null, jointState = () => (
       // 「卡死」的判据不是「所有方向都走不动」（那太严：贴着挡板还能再挪半度），
       // 而是**回不到这个关节的初始姿态**。用户真正需要的逃生路径是「回到出厂的默认值」，
       // 因为那是模型声明的合法基准；连它都回不去，就等于这个关节已经废了。
-      const home = jointRange(mech)[0] === lo && Number.isFinite(mech.default) ? mech.default : lo;
+      // 初始姿态同样走唯一口径（default > restAngle > range 下界）：只写 default 的旧模型
+      // 仍是旧行为，只有 restAngle 的铰链则回到几何校验角，而不是 range 端点。
+      const home = Math.min(hi, Math.max(lo, homeJointValue(mech)));
       if (Math.abs(at - home) < 1e-9) continue;                 // 本来就在初始姿态，无需逃生
       const gate = admitJointRequest(ctx, mech.id, home, { base: at, clamp: false });
       if (!gate.ok) {

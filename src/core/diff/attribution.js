@@ -1423,10 +1423,38 @@ export function computeAttribution(pair, idInfo, shotRoll = 0) {
  *   - 单图总分 score < 0.48，或
  *   - 内部色块结构与颜色同时失配（structureSim < 0.22 且 colorSim < 0.25）
  * 则判定存在“主干拓扑/端面结构失配”，passed = false，并输出具体原因。
+ *
+ * 范围（range）规则：门禁只对**整机视角**下结论。`rows[].scope` 为 `partial`（被显式放行的
+ * 局部拆解/特写，见 diff/photo-scope.js）/ `module` / `mechanism` 的行**不参与**整机否决——
+ * 特写的轮廓不是整机轮廓，拿它判「整机结构错」与拿它判「整机结构对」一样荒谬。
+ * 反过来，**一个整机视角都没有**时不能算通过：那说明这一份根本量不到整机
+ * （旧行为下 `diff --photo <detail>` 只出一张特写，也能在 score≥0.6 时退出 0 = 降级假绿）。
+ * `scope` 缺省（手工构造的行）按整机视角处理，保持既有调用方与单测不变。
  */
 export function evaluateStructuralGate(scoredRows) {
-  const valid = (scoredRows || []).filter((r) => r && r.score != null && !r.degraded);
+  const isWholeModelRow = (r) => r.scope === undefined || r.scope === null || r.scope === 'whole-model';
+  const scoredRowsAll = (scoredRows || []).filter((r) => r && r.score != null);
+  if (!scoredRowsAll.length) return { passed: true, minPhotoScore: null, failedViews: [] };
+  // 先判范围、再判降级：否则「唯一的整机视角恰好降级」会先落到下面的降级豁免，
+  // 让一份根本没有整机视角的报告（例如 `diff --photo <detail>`）拿到 passed:true。
+  if (!scoredRowsAll.some(isWholeModelRow)) {
+    // 只有局部视角：分数仍然算出来（单图诊断），但**不能**给它整机通过的结论
+    return {
+      passed: false,
+      minPhotoScore: +Math.min(...scoredRowsAll.map((r) => r.score)).toFixed(4),
+      failedViews: [],
+      noWholeModelView: true,
+      excludedScopes: [...new Set(scoredRowsAll.map((r) => String(r.scope ?? r.kind ?? '(未标注)')))],
+      reason: '本次参与打分的视角里没有整机视角（exterior / top / bottom / manual），'
+        + `只有 ${scoredRowsAll.map((r) => `${r.id}(${r.scope ?? r.kind})`).join('、')}：局部拆解/特写/子模块不能作为整机通过结论；`
+        + '补拍整机外观照后重跑，或明确只把它当单图诊断',
+    };
+  }
+  // 整机视角全部降级时保持既有豁免（降权证据另有 maskQuality / --strict-degraded 记账），口径不变
+  const valid = scoredRowsAll.filter((r) => !r.degraded && isWholeModelRow(r));
   if (!valid.length) return { passed: true, minPhotoScore: null, failedViews: [] };
+  // 既有场景（全部是整机视角）下与旧实现逐位相同；显式放行的局部视角不进 minPhotoScore，
+  // 否则一个 0.2 的特写会把「整机视角全过」的报告写成 minPhotoScore=0.2。
   const minPhotoScore = Math.min(...valid.map((r) => r.score));
   const failedViews = [];
   for (const r of valid) {

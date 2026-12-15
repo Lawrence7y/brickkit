@@ -17,6 +17,7 @@ import {
   ORIENTATIONS, getOrientation, orientationIdOf, mateOrientation, applyOrientation,
 } from '../core/actions-v1/pose.js';
 import { buildMotionContext, inspectJoint } from './motion-check.js';
+import { homeJointValue } from '../core/mechanism-pose.js';
 
 const ROTS = [0, 90, 180, 270];
 const r6 = (v) => Math.round(v * 1e6) / 1e6 || 0;
@@ -1405,7 +1406,7 @@ export function createEngine({ cat, getModel, getJointState }) {
     const range = mech.type === 'removable' ? [0, 1] : declared;
     const current = Number.isFinite(mech.pose) ? mech.pose
       : Number.isFinite(jointState[jointId]) ? jointState[jointId]
-        : (mech.default ?? (range ? range[0] : 0));
+        : homeJointValue(mech);
     const base = {
       id: mech.id, label: mech.label || mech.id, type: mech.type,
       axis: mech.axis || null, pivot: mech.pivot || null,
@@ -1711,12 +1712,13 @@ export function maxInstanceSeq(model) {
   return max;
 }
 
-/** 关节姿态集合（与视角、待选一起进草稿，但不进模型 parts）。模型上的 pose 优先于外部会话状态。 */
+/** 关节姿态集合（与视角、待选一起进草稿，但不进模型 parts）。模型上的 pose 优先于外部会话状态；
+ * 没有 pose 时走 core/mechanism-pose 的 homeJointValue（default > restAngle > range 下界）。 */
 export function jointPoseOf(model, jointState) {
   const out = {};
   for (const mech of model?.mechanisms || []) {
     const v = Number.isFinite(mech.pose) ? mech.pose : jointState?.[mech.id];
-    out[mech.id] = Number.isFinite(v) ? v : (mech.default ?? (mech.range?.[0] ?? 0));
+    out[mech.id] = Number.isFinite(v) ? v : homeJointValue(mech);
   }
   return out;
 }

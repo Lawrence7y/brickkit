@@ -42,7 +42,7 @@ footer{display:flex;justify-content:center;gap:12px;padding:0 20px 48px}
   html,body{height:auto;background:#fff}
   header,#status,footer{display:none!important}
   #pages{display:block;padding:0;max-width:none}
-  .p-page{width:297mm;height:210mm;aspect-ratio:auto;border-radius:0;box-shadow:none;break-after:page;page-break-after:always;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .p-page{width:297mm;height:210mm;aspect-ratio:auto;border-radius:0;box-shadow:none;break-after:page;page-break-after:always;break-inside:avoid;page-break-inside:avoid;-webkit-print-color-adjust:exact;print-color-adjust:exact}
   .p-page:last-child{break-after:auto;page-break-after:auto}
 }
 `;

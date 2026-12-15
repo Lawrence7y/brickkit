@@ -178,9 +178,14 @@ export async function extractPhotoMask(photoBuf, {
       maskMainRatio: rescued.components.main,
       maskConfidence: baseRes.maskConfidenceSource === 'major-sum' ? rescued.components.major : baseRes.maskConfidence,
       degraded: rescued.fragmentation.main < SUBJECT_MIN_MAIN,
+      // 救援成功后原路径的降级原因失效：不降级就不留旧理由（避免报告里“已救援”却仍写着椭圆保底）
+      degradeReason: rescued.fragmentation.main < SUBJECT_MIN_MAIN
+        ? { code: 'white-bg-rescue-marginal', mainRatio: rescued.fragmentation.main, minMain: SUBJECT_MIN_MAIN }
+        : undefined,
       rescueStats: rescued.rescueStats,
     };
   };
+  let subjectIgnored = null;   // 清单给了 subject 却用不上时，如实记账（旧实现静默退回四边通道）
   if (subject) {
     const m = subjectMask(lab, w, h, subject, trace, elevation);
     if (m) {
@@ -191,8 +196,17 @@ export async function extractPhotoMask(photoBuf, {
         fragmentation: m.fragmentation,
         maskConfidenceSource: m.maskConfidenceSource,
         maskMainRatio: m.maskMainRatio,
+        // 降级原因（纯诊断）：主体框通道为什么只是边缘结果，报告与 mask-evidence 都要能解释
+        ...(m.accepted ? {} : {
+          degradeReason: {
+            code: 'subject-marginal', mainRatio: m.maskMainRatio ?? m.components?.main ?? null,
+            major: m.components?.major ?? null, minMain: SUBJECT_MIN_MAIN, minMajor: SUBJECT_MIN_MAJOR, minFill: SUBJECT_MIN_FILL,
+            fill: m.fill ?? null, tol: m.tol, rect: [m.rect.x0, m.rect.y0, m.rect.x1, m.rect.y1],
+          },
+        }),
       }, m.rect));
     }
+    subjectIgnored = subjectIgnoredReason(subject, w, h);
   }
   const { accepted, best } = sweepTolerances(lab, w, h);
   const use = accepted ?? best;
@@ -218,6 +232,12 @@ export async function extractPhotoMask(photoBuf, {
     });
   }
   const hopeless = best.border < BORDER_FLOOR || best.bgRatio > BG_MAX;
+  // 四边通道的降级证据：边界吸收率、背景占比与各自门槛（“为什么退化成椭圆”必须有数可查）
+  const borderEvidence = {
+    border: best.border, bgRatio: best.bgRatio, tol: use.tol,
+    borderOk: BORDER_OK, borderFloor: BORDER_FLOOR, bgMax: BG_MAX,
+    ...(subjectIgnored ? { subjectIgnored } : {}),
+  };
   if (hopeless) {
     if (whiteRescue && best.border >= BORDER_FLOOR) {
       const baseMask = asMask(use.bg);
@@ -251,6 +271,7 @@ export async function extractPhotoMask(photoBuf, {
       fragmentation: classifyFragmentation(comps),
       maskConfidenceSource: 'border-ratio',
       maskMainRatio: comps.main,
+      degradeReason: { code: 'ellipse-fallback', ...borderEvidence },
     };
   }
   // 单基准的"边缘结果"：边界吸收没到 BORDER_OK，掩膜边界处混着没剥干净的背景。
@@ -262,7 +283,29 @@ export async function extractPhotoMask(photoBuf, {
     fragmentation: classifyFragmentation(marginalComps),
     maskConfidenceSource: 'border-ratio',
     maskMainRatio: marginalComps.main,
+    degradeReason: { code: 'border-marginal', ...borderEvidence },
   });
+}
+
+/** 清单的 `subject` 主体框用不上时给出原因（用于报告，不改变任何掩膜行为）。
+ *  两种历史上静默发生的情形：框非法/太小、框等于整幅（框外没有环带可采背景基准）。 */
+function subjectIgnoredReason(subject, w, h) {
+  const [rx, ry, rw, rh] = Array.isArray(subject) ? subject : [];
+  if (![rx, ry, rw, rh].every(Number.isFinite) || rw <= 0 || rh <= 0) {
+    return { code: 'invalid-rect', reason: `subject 主体框不是合法的归一化 [x,y,w,h]（收到 ${JSON.stringify(subject)}）` };
+  }
+  const x0 = Math.max(0, Math.round(rx * w)), y0 = Math.max(0, Math.round(ry * h));
+  const x1 = Math.min(w - 1, Math.round((rx + rw) * w)), y1 = Math.min(h - 1, Math.round((ry + rh) * h));
+  if (x1 - x0 < 8 || y1 - y0 < 8) {
+    return { code: 'rect-too-small', reason: `subject 主体框换算到工作分辨率只有 ${Math.max(0, x1 - x0)}×${Math.max(0, y1 - y0)} px（下限 8×8）` };
+  }
+  if (x0 === 0 && y0 === 0 && x1 === w - 1 && y1 === h - 1) {
+    return { code: 'full-frame', reason: 'subject 主体框等于整幅（[0,0,1,1]），框外没有环带可采背景基准；等于没给主体框' };
+  }
+  return {
+    code: 'no-background-ring',
+    reason: 'subject 主体框通道不成立：框外环带取不到背景基准（框贴满画面/环带全是前景），或框内没有足够的非背景像素',
+  };
 }
 
 /** 定义“背景基准”的聚类：给定像素下标集合，按 Lab 量化桶聚合，取前 K 个高频桶的中心。
@@ -736,14 +779,14 @@ function subjectMask(lab, w, h, subject, trace = null, elevation = null) {
     if (comps.major >= SUBJECT_MIN_MAJOR && fill >= SUBJECT_MIN_FILL) {
       if (trace) { trace.iterations = traceIter; trace.acceptedTol = tol; trace.rect = rect; trace.srcSize = [w, h]; }
       return { bg: filled.map((v) => (v ? 0 : 1)), tol, bgRatio: cand.bgRatio, border: comps.major,
-        accepted: true, refs: refs.length, rect, components: comps,
+        accepted: true, refs: refs.length, rect, components: comps, fill,
         fragmentation: classifyFragmentation(comps), maskConfidenceSource: 'major-sum', maskMainRatio: comps.main };
     }
   }
   if (!best || !best.fgCount) return null;
   if (trace) { trace.iterations = traceIter; trace.acceptedTol = null; trace.rect = rect; trace.srcSize = [w, h]; }
   return { bg: best.filled.map((v) => (v ? 0 : 1)), tol: best.tol, bgRatio: best.bgRatio,
-    border: best.comps.major, accepted: false, refs: refs.length, rect, components: best.comps,
+    border: best.comps.major, accepted: false, refs: refs.length, rect, components: best.comps, fill: best.fill,
     fragmentation: classifyFragmentation(best.comps), maskConfidenceSource: 'major-sum', maskMainRatio: best.comps.main };
 }
 

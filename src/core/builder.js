@@ -50,12 +50,12 @@ import path from 'node:path';
 import { FORMAT, VERSION, snapPart, partBoxes, partsCollide, validate, partConnectors, partCenter, partsConnected, rotXZ, transformAssembly3D, findMounts, recompute, rotatedSize, connectorPairMatches, studIntrusionFindings, PLATE, UPS, loadCatalogOverrides, convertLduBoxesToCoreGrid } from './core.js';
 import { normalizeKindFilter, STUD_KIND_SET, REC_KIND_SET, normalizeMinEngaged, countConnectionPairs, r6, planAutoSteps } from './builder/step-planner.js';
 import { laddersFor, tileRect, nextInterlockGroup, decomposeExact, crossArmBoxes, coverCells } from './builder/bond-patterns.js';
-import { installBuilderGuards, guardUnhandled, saveGateArgs, loadFullCatalog } from './builder/mirror-pair.js';
+import { installBuilderGuards, guardUnhandled, saveGateArgs, loadFullCatalog, normalizeBuilderCatalog } from './builder/mirror-pair.js';
 
 export { VALID_STUD_KINDS, VALID_REC_KINDS, normalizeKindFilter, normalizeMinEngaged, countConnectionPairs, symmetryFamily, extractTopCaps, planAutoSteps } from './builder/step-planner.js';
 
-export function createBuilder({ catalog, meta, allowCollision: allowCollisionOpt, modules, mechanisms, steps } = {}) {
-  if (!catalog) catalog = loadFullCatalog();
+export function createBuilder({ catalog, meta, allowCollision: allowCollisionOpt, modules, mechanisms, steps, catalogRoot, mergeExt } = {}) {
+  catalog = normalizeBuilderCatalog(catalog, { rootDir: catalogRoot, mergeExt });   // 与 CLI 同一份目录（按字段合并，实测连接器不丢）
   if (!catalog || !catalog.parts) {
     throw new Error('createBuilder 需要传入 catalog（含 parts 零件表），例如：JSON.parse(fs.readFileSync("catalog/parts.json", "utf8"))');
   }

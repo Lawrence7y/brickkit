@@ -52,7 +52,8 @@ import { partDisplayName, shapeStatus, shapeBadgeHtml } from '../editor/identity
 import { createSceneAdapter } from '../editor/scene-adapter.js';
 import { createModelScene, mats, edgeMats } from '../editor/model-scene.js';
 import { createJointDrag } from '../editor/joint-drag.js';
-import { buildMotionContext, admitJointRequest, inspectJoint, jointRange } from '../editor/motion-check.js';
+import { buildMotionContext, admitJointRequest, inspectJoint } from '../editor/motion-check.js';
+import { initialJointValue } from '../core/mechanism-pose.js';
 import { createScrollTransition } from '../editor/scroll-transition.js';
 import { createMouseDrag, createInPlaceBar } from '../editor/mouse-drag.js';
 import { createTriGrid, GRID_PRESETS, GRID_UNITS_NOTE } from '../editor/tri-grid.js';
@@ -1745,9 +1746,11 @@ function requestJointValue(jointId, value, { commit = false } = {}) {
   return out;
 }
 
-/** 模型里**已保存**的关节姿态（pose > default > range[0]）；不会被未提交预览影响。 */
+/** 模型里**已保存**的关节姿态（pose > default > restAngle > range[0]；口径见 core/mechanism-pose.js）；
+ *  不会被未提交预览影响。restAngle 必须参与：validate 就是按该角度做静态几何校验的，
+ *  少了它，只有 restAngle 的铰链会显示在 range 端点，屏幕与校验/图纸/渲染差一个角度。 */
 function savedPoseOf(mech) {
-  return Number.isFinite(mech.pose) ? mech.pose : (Number.isFinite(mech.default) ? mech.default : jointRange(mech)[0]);
+  return initialJointValue(mech);
 }
 
 /**

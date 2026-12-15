@@ -3,6 +3,7 @@
  */
 import { normalizePose, poseForPart, posePartBoxes, POSES, STANDING_POSE } from '../part-pose.js';
 import { PLATE, localToWorld } from '../geom/transforms.js';
+import { PHASE26_COLLISION_BOXES } from './phase26-geometry-data.js';
 
 /**
  * 多高度凸点 / 非整数层扣合：顶凸点 ly 可以不是整数（半片内腔凸点，如 28324 座舱槽 ly=0.5），
@@ -68,12 +69,32 @@ function pushSlopeStepBoxes(out, { sz, h, hx, hz, H }) {
 const EXACT_BOX_KINDS = new Set(['bracket', 'arch', 'slope', 'islope', 'cslope', 'corner', 'wedge']);
 export function needsExactBoxCheck(def) {
   if (!def) return false;
+  // occupies:false remains empty unless this part has an explicit measured collision cover.
+  // Still route it through the exact path so a registered cover cannot be hidden by occ.
+  if (def.occupies === false) return true;
+  if (Array.isArray(def.collisionBoxes) && def.collisionBoxes.length > 0) return true;
   if (def.needsExactBoxCheck === true) return true;
   if (Array.isArray(def.boxes) && def.boxes.length > 0) return true;
   if (def.hollow === true) return true;
   if (EXACT_BOX_KINDS.has(def.kind)) return true;
   if (def.kind === 'snot' && def.recessed) return true;
   return false;
+}
+
+function isPhase26CatalogDefinition(partId, def) {
+  const expected = PHASE26_COLLISION_BOXES[String(partId)]?.definition;
+  if (!expected || !def || typeof def !== 'object') return false;
+  return def.name === expected.name
+    && def.kind === expected.kind
+    && def.category === expected.category
+    && def.h === expected.h
+    && def.auto === expected.auto
+    && def.source === expected.source
+    && def.occupies === expected.occupies
+    && Array.isArray(def.size) && def.size.length === expected.size.length
+    && def.size.every((value, index) => value === expected.size[index])
+    && Array.isArray(def.ldrawOrigin) && def.ldrawOrigin.length === expected.ldrawOrigin.length
+    && def.ldrawOrigin.every((value, index) => value === expected.ldrawOrigin[index]);
 }
 
 /**
@@ -87,7 +108,16 @@ export function needsExactBoxCheck(def) {
 const _partBoxesCache = new WeakMap();
 
 export function partBoxes(p, def) {
-  if (def.occupies === false) return [];
+  // Explicit per-definition geometry wins. The generated cover is only for the
+  // matching official catalog record, never for a user's custom same-number def.
+  const collisionBoxes = Array.isArray(def.collisionBoxes) && def.collisionBoxes.length
+    ? def.collisionBoxes
+    : null;
+  const catalogBoxes = Array.isArray(def.boxes) && def.boxes.length ? def.boxes : null;
+  const generatedCover = collisionBoxes || catalogBoxes ? null
+    : (isPhase26CatalogDefinition(p?.part, def) ? PHASE26_COLLISION_BOXES[String(p.part)].boxes : null);
+  const measuredCover = collisionBoxes || catalogBoxes || generatedCover;
+  if (def.occupies === false && !measuredCover) return [];
   if (p && typeof p === 'object') {
     const cached = _partBoxesCache.get(p);
     const pAt = p.at || [0, 0, 0];
@@ -121,15 +151,20 @@ export function partBoxes(p, def) {
       def = { ...def, boxes: measured };
     } else {
       const expectedRoles = Array.isArray(def.boxRoles) ? def.boxRoles : spec.boxRoles;
-      if (!Array.isArray(def.boxes) || def.boxes.length !== expectedRoles.length) {
-        throw new Error(`零件 ${p.part} 声明 pose="${poseId}" 但目录缺少 ${expectedRoles.length} 个 boxes（实际 ${Array.isArray(def.boxes) ? def.boxes.length : 0}）；姿势盒必须由真实目录多盒变换得到，不能凭空生成，拒绝为该件按站姿计算碰撞盒`);
+      const poseBaseBoxes = collisionBoxes || catalogBoxes || generatedCover;
+      if (!Array.isArray(poseBaseBoxes) || poseBaseBoxes.length !== expectedRoles.length) {
+        throw new Error(`零件 ${p.part} 声明 pose="${poseId}" 但目录缺少 ${expectedRoles.length} 个 boxes（实际 ${Array.isArray(poseBaseBoxes) ? poseBaseBoxes.length : 0}）；姿势盒必须由真实目录多盒变换得到，不能凭空生成，拒绝为该件按站姿计算碰撞盒`);
       }
-      def = { ...def, boxes: posePartBoxes(def.boxes, poseId, p.part, def.ldrawOrigin[1], def.boxRoles) };
+      def = { ...def, boxes: posePartBoxes(poseBaseBoxes, poseId, p.part, def.ldrawOrigin[1], def.boxRoles) };
     }
   }
   const [sx, sz] = def.size, hx = sx / 2, hz = sz / 2, H = def.h * PLATE;
   const localBoxes = [];
-  let custom = Array.isArray(def.boxes) && def.boxes.length ? def.boxes : null;
+  // Pose handling above replaces def.boxes with the poseBoxes/posePartBoxes result.
+  // Do not reuse the pre-pose source cover here, or collision reverts to standing geometry.
+  let custom = poseId === STANDING_POSE
+    ? measuredCover
+    : (Array.isArray(def.boxes) && def.boxes.length ? def.boxes : null);
   // Pose-specific covers are already in the posed local frame. They overlap
   // existing material without extending its union; append AFTER articulation.
   // Keep original boxes first so legacy collision witness ordering is preserved.

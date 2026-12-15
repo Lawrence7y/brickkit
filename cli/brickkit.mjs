@@ -76,7 +76,7 @@ const catForModel = (m) => {
 const BOOL_FLAGS = new Set([
   'pretty', 'force', 'strict', 'strict-assembly', 'submodel',
   'seam-audit', 'motion-audit', 'assembly-audit', 'wheel-ground-audit',
-  'all', 'has-clips', 'has-bars', 'has-side-studs', 'has-pins', 'has-holes', 'has-balls', 'has-sockets',
+  'all', 'has-connectors', 'has-clips', 'has-bars', 'has-side-studs', 'has-pins', 'has-holes', 'has-balls', 'has-sockets',
   'strict-auto', 'no-render', 'under', 'status', 'show-studs', 'no-browser',
   'no-subject', 'render', 'no-cap', 'full', 'expand', 'ortho',
   'no-visual-hull',
@@ -199,8 +199,8 @@ const HELP = `brickkit <命令> [参数]
   check-plan <plan.json> [--bom <bom.json>] [--model <model.brick.json>]
                                                          零件守恒守门员：∑steps.parts == ∑submodels.bom，可选与官方 BOM、模型实际 BOM 逐 (件号,颜色) 对账；
                                                          退出码 0=ok / 1=有 error（错误码见 docs/数据格式.md）
-  catalog [关键词或尺寸 2x4/1x2x5p/h=3] [--all] [--has-clips] [--has-bars] [--has-side-studs] [--has-pins] [--has-holes] [--has-balls] [--has-sockets]
-                                                         查零件目录（支持多维尺寸 2x4/h=3 与连接器能力过滤；默认 198 种精选；--all 含扩充目录）
+  catalog [关键词或尺寸 2x4/1x2x5p/h=3] [--all] [--has-connectors] [--has-clips] [--has-bars] [--has-side-studs] [--has-pins] [--has-holes] [--has-balls] [--has-sockets]
+                                                         查零件目录（支持多维尺寸与连接器过滤；默认精选，--all 含扩充目录；--has-connectors 只表示引擎当前能生成接口记录，不代表某次扣合已通过，仍须 snap/validate）
   catalog-fetch [--dir catalog/ldraw] [--mirror 整库解压目录] [--force] [--full]
                                                          从 LDraw 官方零件库下载素材（CC BY 2.0）。默认只装目录引用的 198 种零件及其闭包；
                                                          --full 从 --mirror（complete.zip 解压目录）整库安装约 2.5 万种零件到 catalog/ldraw-full（建议 .gitignore）
@@ -531,6 +531,7 @@ async function main() {
     }
     case 'catalog': {
       const all = flag('all');
+      const hasConnectors = Boolean(flag('has-connectors'));
       const hasClips = Boolean(flag('has-clips'));
       const hasBars = Boolean(flag('has-bars'));
       const hasSideStuds = Boolean(flag('has-side-studs'));
@@ -540,7 +541,7 @@ async function main() {
       const hasSockets = Boolean(flag('has-sockets'));
       const q = args.filter((a) => !a.startsWith('--')).join(' ').trim();
       const source = all ? cat.parts : cat.curated;
-      const list = searchByDimensions(source, q, {
+      let list = searchByDimensions(source, q, {
         hasClips,
         hasBars,
         hasSideStuds,
@@ -549,7 +550,32 @@ async function main() {
         hasBalls,
         hasSockets,
       });
-      out({ ok: true, count: list.length, parts: list, source: all ? 'curated+ldraw-auto' : 'curated' }); break;
+      if (hasConnectors) {
+        list = list.filter((row) => {
+          const def = cat.parts[row.partId];
+          if (!def) return false;
+          try {
+            const connectors = partConnectors({
+              id: `_catalog_${row.partId}`,
+              part: row.partId,
+              at: [0, 0, 0],
+              rot: 0,
+              up: '+y',
+              snot: 0,
+            }, def);
+            return connectors.studs.length + connectors.receptors.length > 0;
+          } catch {
+            return false;
+          }
+        });
+      }
+      out({
+        ok: true,
+        count: list.length,
+        parts: list,
+        source: all ? 'curated+ldraw-auto' : 'curated',
+        ...(hasConnectors ? { filters: { hasConnectors: true, semantics: 'engine-modeled-connectors' } } : {}),
+      }); break;
     }
     case 'catalog-fetch': {
       const full = !!flag('full'); const force = !!flag('force');

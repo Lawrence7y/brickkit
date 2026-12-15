@@ -21,6 +21,7 @@ import {
   partBoxes, boxesCollide, wheelCylinder, wheelBoxesCollide, rotateAboutPivot, partConnectors,
   connectorPairMatches, mechCandidates, matchMechAxis, PLATE,
 } from '../core/core.js';
+import { initialJointValue } from '../core/mechanism-pose.js';
 
 /** 采样容差：分离余量（格）。与 core.MECH_MOTION_TOL 同量级，避免贴合面浮点误报。 */
 export const MOTION_TOL = 0.06;
@@ -219,14 +220,12 @@ function buildMotionContextUncached(model, cat) {
 
 if (typeof window !== 'undefined') window.__wbMotionStats = motionStats;
 
-/** 当前保存的姿态值：模型 mechanisms[].pose 优先，其次 default / range[0]。 */
+/** 当前保存的姿态值：模型 mechanisms[].pose 优先，其次 default / restAngle / range[0]（唯一口径见 core/mechanism-pose.js）。 */
 export function poseValues(model) {
   const out = {};
   for (const mech of model.mechanisms || []) {
     if (!mech || !mech.id) continue;
-    const [lo] = jointRange(mech);
-    const v = Number.isFinite(mech.pose) ? mech.pose : (Number.isFinite(mech.default) ? mech.default : lo);
-    out[mech.id] = v;
+    out[mech.id] = initialJointValue(mech);
   }
   return out;
 }

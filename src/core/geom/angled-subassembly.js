@@ -3,6 +3,7 @@
  * 提供统一的 3×3 旋转矩阵、世界坐标变换、OBB 包围盒变换、连接器位姿变换与 LDraw 矩阵导出变换。
  */
 import { PLATE, r6 } from './transforms.js';
+import { copyConnectorOwner } from '../connectors/compatibility.js';
 
 const dot3 = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const sub3 = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
@@ -169,8 +170,8 @@ export function transformConnectors(conn, spec) {
   if (!conn || !isAngledRestSpec(spec)) return conn;
   const pos = (pt) => rotatePointAboutPivot(spec.pivot, spec.axis, spec.restAngle, pt);
   return {
-    studs: (conn.studs || []).map((s) => ({ ...s, pos: pos(s.pos) })),
-    receptors: (conn.receptors || []).map((r) => ({ ...r, pos: pos(r.pos) })),
+    studs: (conn.studs || []).map((s) => copyConnectorOwner(s, { ...s, pos: pos(s.pos) })),
+    receptors: (conn.receptors || []).map((r) => copyConnectorOwner(r, { ...r, pos: pos(r.pos) })),
   };
 }
 

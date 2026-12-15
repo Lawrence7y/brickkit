@@ -12,12 +12,20 @@
 // 表现为「看图能装、实装不上」。这类错误此前没有任何测试能发现。
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import {
   mergeCatalogParts, catalogInterfaceConflicts, partConnectors,
   MEASURED_CONNECTOR_FIELDS, INHERITED_FIELDS,
 } from '../src/core/core.js';
+import { createBuilder } from '../src/core/builder.js';
+import { createCatalogIndex } from '../src/editor/catalog-index.js';
+import { buildCatalogIndex, suggestCandidates } from '../src/core/convert/parts/part-catalog-index.js';
 
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const CLI = path.join(ROOT, 'cli', 'brickkit.mjs');
 const ex = JSON.parse(fs.readFileSync('catalog/parts-ldraw.json', 'utf8')).parts;
 const cu = JSON.parse(fs.readFileSync('catalog/parts.json', 'utf8')).parts;
 const merged = mergeCatalogParts(ex, cu);
@@ -167,4 +175,64 @@ test('assets-v1 索引编译器 readRawCatalog 与 mergeCatalogParts 连接器�
       assert.deepEqual(a[f], b[f], `assets-v1 readRawCatalog 中 ${id}.${f} 必须与 mergeCatalogParts 一致`);
     }
   }
+});
+
+test('目录全量、重建候选、编辑器选件与拼装连接分层：无接口件不被误报为可拼', () => {
+  const cliCatalog = (...args) => JSON.parse(execFileSync(process.execPath, [CLI, 'catalog', ...args], {
+    cwd: ROOT, encoding: 'utf8', maxBuffer: 8 * 1024 * 1024,
+  }));
+
+  // ① 全目录与 CLI 可搜索是不同口径：默认精选目录不包含扩展砖 2356；--all 可搜到。
+  assert.equal(cliCatalog('2356').count, 0);
+  const allExtension = cliCatalog('2356', '--all');
+  assert.equal(allExtension.count, 1);
+  assert.equal(allExtension.parts[0].partId, '2356');
+  assert.equal(allExtension.source, 'curated+ldraw-auto');
+
+  // ② 通用接口筛选读取 partConnectors 的当前结果，不按 kind/名称猜。
+  const withoutFilter = cliCatalog('103671-f1', '--all');
+  assert.equal(withoutFilter.count, 1, '无接口软管仍然属于全目录，可以明确检索');
+  const withFilter = cliCatalog('103671-f1', '--all', '--has-connectors');
+  assert.equal(withFilter.count, 0, '当前连接器模型没有该软管的扣合接口，不得把它列作有接口候选');
+  assert.deepEqual(withFilter.filters, { hasConnectors: true, semantics: 'engine-modeled-connectors' });
+  assert.equal(cliCatalog('2356', '--all', '--has-connectors').count, 1, '扩展标准砖应通过实际接口筛选');
+  assert.equal(cliCatalog('3001', '--has-connectors').count, 1, '精选标准砖仍应通过相同筛选');
+  assert.equal(cliCatalog('2540', '--has-connectors', '--has-bars').count, 1, '精选侧把柄可按实测杆接口检索');
+
+  // ③ 4609 是索引总量，不是单个照片形状的候选量；精确形状候选仍包含扩展变体。
+  const photoIndex = buildCatalogIndex({ parts: merged }, { preferred: Object.keys(cu) });
+  assert.equal(photoIndex.size, Object.keys(merged).length);
+  const exactShape = photoIndex.lookup({ kind: 'brick', h: 3, w: 4, d: 2 });
+  const fitted = suggestCandidates(photoIndex, { kind: 'brick', h: 3, w: 4, d: 2 });
+  assert.ok(exactShape.includes('3001'), '2×4 砖形状桶应包含精选规范件');
+  assert.ok(exactShape.some((id) => !cu[id]), '同一形状桶应保留扩展目录里的变体');
+  assert.deepEqual(new Set(fitted), new Set(exactShape), '无 BOM 的单形状查询返回该桶的全部候选，而非全目录截断到固定 28 件');
+
+  // ④ 编辑器默认展示可添加件，仍能通过「显示全部」检查无接口的装饰件。
+  const geom = JSON.parse(fs.readFileSync(path.join(ROOT, 'catalog/geom/index.json'), 'utf8')).parts;
+  const editable = JSON.parse(fs.readFileSync(path.join(ROOT, 'catalog/editable-parts.json'), 'utf8'));
+  const editor = createCatalogIndex({
+    cat: { parts: merged },
+    editableParts: editable,
+    hasGeometry: (id) => Object.hasOwn(geom, String(id)),
+  });
+  const extensionRow = editor.filter({ q: '2356' }).items.find((row) => row.partId === '2356');
+  assert.ok(extensionRow?.addable, '有几何和接口的扩展件应能在编辑器中搜索并取件');
+  assert.ok(editor.getDetail('2356').connectorCount > 0);
+  assert.equal(editor.filter({ q: '103671-f1' }).total, 0, '无接口件默认不进入可添加列表');
+  editor.setShowAll(true);
+  assert.equal(editor.filter({ q: '103671-f1' }).total, 1, '显示全部开关仍保留目录检查入口');
+  assert.equal(editor.getDetail('103671-f1').connectorCount, 0, '详情明确显示当前连接器模型为零');
+
+  // ⑤ 真的拼装仍走 snapPart + validate：扩展砖可扣到精选砖；无接口软管不能借此绕过门禁。
+  const builder = createBuilder({ catalog: { parts: cu }, meta: { name: 'catalog-usability-regression' } });
+  const base = builder.add('3001', 0, { at: [0, 0, 0], step: 1, id: 'curated-base' });
+  const placed = builder.add('2356', 0, { on: base.id, stud: 0, receptor: 0, step: 2, id: 'extension-brick' });
+  assert.deepEqual(placed.at, [0, 3, 0]);
+  assert.equal(builder.validate().ok, true, '真实扩展件与精选件的接口连接应由原物理校验通过');
+  assert.throws(
+    () => builder.add('103671-f1', 0, { on: base.id, stud: 0, step: 2, id: 'no-interface-hose' }),
+    /没有第 0 号底孔/,
+    '无接口目录项必须被 builder 的 snap 门禁拒绝',
+  );
 });

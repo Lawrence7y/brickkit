@@ -22,7 +22,7 @@ import {
   LOOP_STATES, STAGE_ORDER, STRUCTURAL_CODES, createLoopContext, runStage, summarizeSession,
 } from '../tools/photo-loop.mjs';
 import { evaluateExportGate } from '../tools/photo-loop/gates.mjs';
-import { readRunPartF1 } from '../tools/photo-loop/protocol.mjs';
+import { expectedPartF1Binding, readRunPartF1 } from '../tools/photo-loop/protocol.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const quietLog = { log() {}, warn() {}, error() {} };
@@ -186,7 +186,13 @@ test('diagnose：有真值 + 上界夹具时写出 { partOnlyF1, partColorF1, co
   assert.equal(partF1.gate.code, null);
   // 上界与门槛必须可审计（不是只有一个布尔）
   assert.equal(partF1.gate.required.partOnlyMin, 0.4);
-  assert.equal(partF1.binding.truth, layout.truthFile.split(path.sep).join('/'));
+  // binding.truth 的记录口径是「相对 repoRoot 的 posix 字符串」；跨盘时 Node 的
+  // path.relative 返回绝对路径，这是平台语义，不是绑定契约变更。用 path.resolve
+  // 重新核对实际文件身份，避免只靠当前机器是否跨盘来决定断言。
+  const expectedTruth = path.relative(ROOT, layout.truthFile).split(path.sep).join('/');
+  assert.equal(partF1.binding.truth, expectedTruth);
+  assert.equal(partF1.binding.truth.includes('\\'), false, 'binding.truth 必须用正斜线');
+  assert.equal(path.resolve(ROOT, partF1.binding.truth), layout.truthFile, '归一化路径必须指回同一真值文件');
 
   const status = summarizeSession(ctx, { stage: 'diagnose' });
   assert.equal(status.partF1.gate.ok, true);
@@ -196,6 +202,35 @@ test('diagnose：有真值 + 上界夹具时写出 { partOnlyF1, partColorF1, co
   // 旧 run.json 兼容：没有 partF1 字段的 diagnose run 读作 null
   assert.equal(readRunPartF1({ summary: { diagnose: { generatedAt: 'x' } } }), null);
   assert.equal(readRunPartF1({}), null);
+  fs.rmSync(root, { recursive: true, force: true });
+});
+
+// ---------------------------------------------------------------- 2.5) 同根同盘绑定回归（不靠本机偶然跨盘）
+
+test('expectedPartF1Binding：同根同盘的真值路径归一为相对 posix 且可解析回同一文件', () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'bk-pf1-paths-'));
+  const repoRoot = path.join(root, 'repo');
+  fs.mkdirSync(repoRoot, { recursive: true });
+  const outside = path.join(root, 'outside.truth.json');
+  const inside = path.join(repoRoot, 'inside.truth.json');
+  fs.writeFileSync(outside, '{}', 'utf8');
+  fs.writeFileSync(inside, '{}', 'utf8');
+
+  const absBinding = expectedPartF1Binding({ repoRoot, opts: { truth: outside } });
+  const expectedAbs = path.relative(repoRoot, outside).split(path.sep).join('/');
+  assert.equal(absBinding.truth, expectedAbs);
+  assert.equal(path.isAbsolute(absBinding.truth), false, '同根同盘应记录相对路径');
+  assert.equal(absBinding.truth.includes('\\'), false, '必须使用正斜线');
+  assert.equal(path.resolve(repoRoot, absBinding.truth), outside);
+  assert.equal(absBinding.truthFile, outside, '真实读取路径仍是绝对路径');
+
+  const relInput = path.relative(repoRoot, inside);
+  const relBinding = expectedPartF1Binding({ repoRoot, opts: { truth: relInput } });
+  const expectedRel = path.relative(repoRoot, inside).split(path.sep).join('/');
+  assert.equal(relBinding.truth, expectedRel);
+  assert.equal(relBinding.truth.includes('\\'), false);
+  assert.equal(path.resolve(repoRoot, relBinding.truth), inside);
+  assert.equal(relBinding.truthFile, inside);
   fs.rmSync(root, { recursive: true, force: true });
 });
 
