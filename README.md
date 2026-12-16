@@ -1,37 +1,46 @@
 # BrickKit
 
-**把自己拼的乐高实物模型（多角度照片）整理成可交互的 3D 拼装演示、爆炸图和乐高风格拼装图纸。**
+把积木模型的多角度照片整理成可检查的三维模型，逐层拆开看结构，再生成分步拼装图纸。
 
-[![CI](https://github.com/Lawrence7y/brickkit/actions/workflows/ci.yml/badge.svg)](https://github.com/Lawrence7y/brickkit/actions/workflows/ci.yml)
+**直接在浏览器里体验**　[林间小屋](https://lawrence7y.github.io/brickkit/) · [拼装图纸](https://lawrence7y.github.io/brickkit/#view=book) · [实拍机甲案例](https://lawrence7y.github.io/brickkit/mecha.html) · [60239 警车](https://lawrence7y.github.io/brickkit/60239.html)
 
-<details>
-<summary>开发阶段与验证记录（Phase 8–16 · 全量实测 · 点击展开）</summary>
-
-> **交付状态（2026-12-11 Phase 16 + 爆炸图物理连通修复 + Phase 15 + Phase 14–8 + 3D 展示阶段动画 + 收口止损全量实测，数字真源见 [TEST_READY.md](TEST_READY.md)）**：已完成 `brickbuild 0.3` + M1–M18 确定性工具链、**39 工具** / 5 个工作流 Prompt / 3 资源的标准 MCP 服务（含工作区路径边界守卫）、UI v3 单文件工作台（[dist/viewer.html](dist/viewer.html)，10,030 KB / baked parts 120，新增**阶段性 3D 展示演出、子弹时间与纯乐高积木 VFX 系统**，已修复 `multidirExplodeOffsets` 显式 `at` 模型按零件展开粘连重叠缺陷，并将 `src/viewer/main.js` 瘦身至 5,648 行）与 4,714 件多盒正交轮廓识别索引（Phase 16 原始交付为 4,609 件；Phase 33 现行口径见 [docs/phase33-catalog.md](docs/phase33-catalog.md)）；全库 `catalog-verify` 4,714/4,714 核对通过（`hardErrors: []`），`31062-bird`（107 件）、`60239`（91 件）与 `lantern v10`（88 件）均达成完整结构/机构审计 0 error / 0 warning。Track B + Phase 4–15 + **Phase 16（`193f1dea` 物理连通爆炸图 + `e4a66277` / `1a6eaaed` P16-A 真实桌面白纸 `subject-ring` 掩膜救援与结构化零件形态处方 + `262a92f6` P16-B `diff --strict-degraded` 防假绿、`eval-gt --ceilings` 门禁、`booklet` 真实 PDF 页数、以及 AI 模型能力分级标准 [docs/model-tier-standard.md](docs/model-tier-standard.md) 与评测工具 `tools/eval-agent-tier.mjs`）** 全部合入 `main`：默认路径 **`lantern.plain`（`0.6216 / 0.2838 / 0.2022`）与 `cottage.plain`（`0.5333 / 0.4533 / 0.1242`）均已通过全部 Part-F1 门禁**，其余默认路径与冻结上界零退化。**全量实测（`main@1a6eaaed`，2026-12-11）**：`npm run test:all` 单条命令全绿（31m45s）——`npm test` **2,532 / 2,532 PASS（11 suites，0 fail / 0 skip，1,755.4s）** + `npm run test:e2e` **142 / 142 PASS（147.5s）**，合计 **2,674 / 2,674 PASS**；日常快速回归 `npm run test:fast` **227 / 227 PASS（20 文件，0 fail / 0 skip）**；`--check-fixture` 严格模式 exit 0（4/4 全复算匹配），三份冻结照片基准 `--only hash` 全 `bench-passed`，`eval-holdout.mjs` 仍诚实 **exit 4（`holdout-not-collected`，0 字节 ledger）**。**仍未完成**任意新实拍照片的自动精确复原验收与多模型同卷正式定级：SNOT `2b`/`2c`、屋顶阶梯保护、窄翼板层识别、白底白件掩膜增强与色度补偿均保持显式开启；`mecha` / `60239` 无 BOM 门禁与 BOM `conn-low` 仍有提升空间；`60239` 仍待真实实拍；缺清晰凸点/物理标定垫时 `absoluteScaleVerified` 恒为 `false`；多模型同卷分级表（待 Phase 16 合入后补齐双题盲测）、多档位线上 VLM（`pending-live-llm-api`）、严格隔离 `holdout` 留出集与第三方盲拼物理签收仍待采集。完整实测与回归口径统一见 [TEST_READY.md](TEST_READY.md)。
-
-</details>
-
-> **在线交互演示（GitHub Pages，`gh-pages` 已同步最新版本）**：
-> - **示例 1 · 林间小屋**：[3D 交互展示](https://lawrence7y.github.io/brickkit/) ｜ [乐高风格拼装图纸（`#view=book`）](https://lawrence7y.github.io/brickkit/#view=book)
-> - **示例 2 · 四翼重装侦察机甲塔（实物照片重建）**：[3D 交互展示](https://lawrence7y.github.io/brickkit/mecha.html) ｜ [乐高风格拼装图纸（`#view=book`）](https://lawrence7y.github.io/brickkit/mecha.html#view=book)
-> - **示例 3 · 60239 警车（270° 漂移 + 子弹时间 + 乐高胎烟 VFX + 人仔打招呼）**：[3D 交互展示](https://lawrence7y.github.io/brickkit/60239.html) ｜ [乐高风格拼装图纸（`#view=book`）](https://lawrence7y.github.io/brickkit/60239.html#view=book)
+在线演示使用已准备好的模型。处理自己的照片需要本地工具和人工核对，尤其是被遮挡的零件和内部连接。
 
 | 3D 交互演示（林间小屋） | 分层爆炸图 |
 |---|---|
 | ![3D 交互演示](docs/images/3d.png) | ![分层爆炸图](docs/images/explode-layer.png) |
 
-## 快速开始
+## 如何判断还原效果
 
-需要 Node.js 22.13+。下面是最短命令，完整命令、测试与依赖说明见 [快速开始（完整说明）](#快速开始完整说明)。
+两个模型的轮廓可能几乎一样，内部却用了不同的零件。BrickKit 分别检查零件型号、颜色、位置和连接关系，并标出碰撞与悬空问题。
+
+以灯笼实拍开发样本为例，在不提供零件清单的条件下，改进立柱拼接策略后得到以下结果。F1 越接近 1，预测与参考模型越一致。
+
+| 评测项 | 改进前 | 改进后 |
+| --- | ---: | ---: |
+| 零件型号 F1（忽略颜色） | 0.4595 | 0.6216 |
+| 连接关系 F1 | 0.0909 | 0.2022 |
+
+这个样本中，识别出正确零件比还原连接关系更容易。结果只适用于这次开发实验，尚未验证任意新照片的自动还原能力。[查看实验记录与限制](TEST_READY.md) · [留出集评测方案](docs/holdout-run-protocol.md)
+
+## 本地体验
+
+安装 Node.js 22.13 或更高版本，在仓库根目录执行以下命令。
 
 ```bash
-npm ci            # 安装依赖
-node build.mjs    # 打包 dist/viewer.html
-open dist/viewer.html   # 默认打开 60239；可从「更多」选择林间小屋
+npm ci
+node build.mjs
 ```
 
+用浏览器打开 `dist/viewer.html`，从「更多」切换示例。需要处理自己的照片时，请参阅[完整步骤](#快速开始完整说明)和 [Agent 工作流](#接入-harness智能体工作流)。
 
-BrickKit 定义了一套数据格式（`brickbuild` `0.3`，100% 向后兼容 `0.2`）、照片拍摄规范、校验工具、标准 MCP Server 与单文件网页查看器（含 0.3 审核向导），并提供输出 JSON 的命令行，方便 AI 智能体（Harness）接入：智能体负责“看照片 → 调工具/写数据”，BrickKit 负责“校验 → 渲染对比 → 审核确认 → 展示 → 出图纸”。
+<details>
+<summary>更多示例与拼装图纸</summary>
+
+> **在线交互演示（GitHub Pages，`gh-pages` 已同步最新版本）**：
+> - **示例 1 · 林间小屋**：[3D 交互展示](https://lawrence7y.github.io/brickkit/) ｜ [乐高风格拼装图纸（`#view=book`）](https://lawrence7y.github.io/brickkit/#view=book)
+> - **示例 2 · 四翼重装侦察机甲塔（实物照片重建）**：[3D 交互展示](https://lawrence7y.github.io/brickkit/mecha.html) ｜ [乐高风格拼装图纸（`#view=book`）](https://lawrence7y.github.io/brickkit/mecha.html#view=book)
+> - **示例 3 · 60239 警车（270° 漂移 + 子弹时间 + 乐高胎烟 VFX + 人仔打招呼）**：[3D 交互展示](https://lawrence7y.github.io/brickkit/60239.html) ｜ [乐高风格拼装图纸（`#view=book`）](https://lawrence7y.github.io/brickkit/60239.html#view=book)
 
 | 爆炸图 · 按层级 | 爆炸图 · 按模块 |
 |---|---|
@@ -43,28 +52,10 @@ BrickKit 定义了一套数据格式（`brickbuild` `0.3`，100% 向后兼容 `0
 
 ![拼装图纸 PDF](docs/images/booklet-pages.png)
 
----
+</details>
 
-## 功能
-
-**3D 展示与 UI v3 工作台**（全屏舞台 + 奶油纸张编辑风）
-- 顶部中央三态切换（`搭建编辑 | 3D 展示 | 图纸预览`）：集成虚拟网格零件库、待选托盘、自动扣合吸附、涂色刷与 **X-Ray 力学与接缝透视** 模式。
-- **阶段性 3D 展示演出与纯乐高积木 VFX**（设计规格见 [`docs/superpowers/specs/2026-12-08-showcase-fx-design.md`](docs/superpowers/specs/2026-12-08-showcase-fx-design.md)）：进入 3D 展示态自动按模型几何/零件能力（或 `.brick.json` 可选 `showcase` 字段）编排特色入场与 12 秒闲置彩蛋——**车辆** 270° 正向过弯漂移 + 乐高圆板胎烟 + 子弹时间 + 随机撞倒路障锥 + 车顶微掀人仔掀帽打招呼、**飞机**高空 55° 倾斜通场 + 喷气尾焰/双翼尖划痕 + 子弹时间 + 低空降落、**火箭**垂直反推着陆 + 乐高火焰柱/地面白烟圈 + 子弹时间 + 升空返场，以及机甲/生物/建筑自动展姿；支持右上角「演示 / 自动·静音」切换、任意交互 `0.28s` 平滑让权、`prefers-reduced-motion` 及无头 `SHOT` 渲染零干扰隔离。
-- 逐步播放拼装过程（←/→ 切换，空格播放），新零件从上方落下；子组件单独在旁边拼好，装配步整体落到主体上。
-- 爆炸图两种模式：**按层级**（按高度分层拉开）/ **按模块**（按 `modules[].explode` 整体移开，支持父子模块叠加）。
-- 模块列表点击高亮；可开合设计（合页 / 滑动 / 可取下）用滑块开合并支持连接器转轴自动发现与刚性锁死诊断。
-- 零件清单、存疑零件 `0.3` 审核向导（含 Grill-Me `user-confirmed` 真值锁）、“数据与校验”面板；可拖入任意 `.brick.json` 打开。
-
-**拼装图纸**（乐高说明书风格）
-- 封面 → 每步一页（大步骤号、本步零件 callout “n×”）→ 子组件步骤放进“子组件”框 → 装配页（子组件缩略图 + 装配箭头）→ 可开合设计页 → 零件清单。
-- 可选“淡化已拼好的部分”；A4 横版，浏览器直接打印 / 存为 PDF，或用命令行 `booklet` 生成。
-- 运行 `npm run booklet` 生成示例 PDF `out/cottage.booklet.pdf`（不随仓库提交）。
-
-**数据与校验**
-- 零件 / 颜色用 LDraw 编号；校验重叠、悬空、步骤顺序（每一步零件都要有支撑）、模块、子组件、可开合设计、证据照片。
-- 导出 LDraw；有子组件时导出 MPD，可在 Studio / LeoCAD / LPub3D 打开。
-
----
+<details>
+<summary>快速开始（完整说明）</summary>
 
 ## 快速开始（完整说明）
 
@@ -105,6 +96,32 @@ node cli/brickkit.mjs render   examples/cottage.brick.json -o out/explode.png --
 
 ---
 
+</details>
+
+<details>
+<summary>功能、数据格式与命令行参考</summary>
+
+BrickKit 定义了一套数据格式（`brickbuild` `0.3`，100% 向后兼容 `0.2`）、照片拍摄规范、校验工具、标准 MCP Server 与单文件网页查看器（含 0.3 审核向导），并提供输出 JSON 的命令行，方便 AI 智能体（Harness）接入：智能体负责“看照片 → 调工具/写数据”，BrickKit 负责“校验 → 渲染对比 → 审核确认 → 展示 → 出图纸”。
+
+## 功能
+
+**3D 展示与 UI v3 工作台**（全屏舞台 + 奶油纸张编辑风）
+- 顶部中央三态切换（`搭建编辑 | 3D 展示 | 图纸预览`）：集成虚拟网格零件库、待选托盘、自动扣合吸附、涂色刷与 **X-Ray 力学与接缝透视** 模式。
+- **阶段性 3D 展示演出与纯乐高积木 VFX**（设计规格见 [`docs/superpowers/specs/2026-12-08-showcase-fx-design.md`](docs/superpowers/specs/2026-12-08-showcase-fx-design.md)）：进入 3D 展示态自动按模型几何/零件能力（或 `.brick.json` 可选 `showcase` 字段）编排特色入场与 12 秒闲置彩蛋——**车辆** 270° 正向过弯漂移 + 乐高圆板胎烟 + 子弹时间 + 随机撞倒路障锥 + 车顶微掀人仔掀帽打招呼、**飞机**高空 55° 倾斜通场 + 喷气尾焰/双翼尖划痕 + 子弹时间 + 低空降落、**火箭**垂直反推着陆 + 乐高火焰柱/地面白烟圈 + 子弹时间 + 升空返场，以及机甲/生物/建筑自动展姿；支持右上角「演示 / 自动·静音」切换、任意交互 `0.28s` 平滑让权、`prefers-reduced-motion` 及无头 `SHOT` 渲染零干扰隔离。
+- 逐步播放拼装过程（←/→ 切换，空格播放），新零件从上方落下；子组件单独在旁边拼好，装配步整体落到主体上。
+- 爆炸图两种模式：**按层级**（按高度分层拉开）/ **按模块**（按 `modules[].explode` 整体移开，支持父子模块叠加）。
+- 模块列表点击高亮；可开合设计（合页 / 滑动 / 可取下）用滑块开合并支持连接器转轴自动发现与刚性锁死诊断。
+- 零件清单、存疑零件 `0.3` 审核向导（含 Grill-Me `user-confirmed` 真值锁）、“数据与校验”面板；可拖入任意 `.brick.json` 打开。
+
+**拼装图纸**（乐高说明书风格）
+- 封面 → 每步一页（大步骤号、本步零件 callout “n×”）→ 子组件步骤放进“子组件”框 → 装配页（子组件缩略图 + 装配箭头）→ 可开合设计页 → 零件清单。
+- 可选“淡化已拼好的部分”；A4 横版，浏览器直接打印 / 存为 PDF，或用命令行 `booklet` 生成。
+- 运行 `npm run booklet` 生成示例 PDF `out/cottage.booklet.pdf`（不随仓库提交）。
+
+**数据与校验**
+- 零件 / 颜色用 LDraw 编号；校验重叠、悬空、步骤顺序（每一步零件都要有支撑）、模块、子组件、可开合设计、证据照片。
+- 导出 LDraw；有子组件时导出 MPD，可在 Studio / LeoCAD / LPub3D 打开。
+
 ## 命令行
 
 所有命令输出 JSON（加 `--pretty` 美化）；退出码 `0` 通过、`1` 有问题、`2` 参数错误。
@@ -141,6 +158,11 @@ node cli/brickkit.mjs render   examples/cottage.brick.json -o out/explode.png --
 | `part-reach-ceiling --truth <gt.brick.json> --occupancy <产物.brick.json> --tier B1a\|B1b\|B1c\|B2 [--model 键] [--out 夹具]` | **可达上界标定**：真值件的实体 AABB 在产物体素里被完全覆盖的比例 → Part-only / Part+Color / 连接 F1 的理论天花板（`2R/(1+R)`）。夹具 [`bench/fixtures/part-f1-ceilings.v1.json`](bench/fixtures/part-f1-ceilings.v1.json) 是 Part 门禁与 `--ceilings` 的唯一真源 |
 
 ---
+
+</details>
+
+<details>
+<summary>MCP 接入、智能体工作流与模型选择</summary>
 
 ## 接入 Harness（智能体工作流）
 
@@ -232,6 +254,11 @@ node cli/brickkit.mjs booklet out/planned.brick.json -o out/planned.booklet.pdf
 
 ---
 
+</details>
+
+<details>
+<summary>目录结构与开发阶段记录</summary>
+
 ## 目录结构
 
 ```
@@ -258,6 +285,13 @@ tools/                  诊断与对账工具（convert-diagnose、structure-ban
 严格验收时可使用 `validate --strict --wheel-ground-audit --fail-on-warning`，将结构或机构等审计警告纳入失败条件。
 
 仅复核历史 Phase 16 分包交付范围时，设置环境变量 `BRICKKIT_VERIFY_PHASE16_SCOPE=1` 可额外检查当前 Git 工作区是否只包含该阶段允许的改动。
+
+> **交付状态（2026-12-11 Phase 16 + 爆炸图物理连通修复 + Phase 15 + Phase 14–8 + 3D 展示阶段动画 + 收口止损全量实测，数字真源见 [TEST_READY.md](TEST_READY.md)）**：已完成 `brickbuild 0.3` + M1–M18 确定性工具链、**39 工具** / 5 个工作流 Prompt / 3 资源的标准 MCP 服务（含工作区路径边界守卫）、UI v3 单文件工作台（[dist/viewer.html](dist/viewer.html)，10,030 KB / baked parts 120，新增**阶段性 3D 展示演出、子弹时间与纯乐高积木 VFX 系统**，已修复 `multidirExplodeOffsets` 显式 `at` 模型按零件展开粘连重叠缺陷，并将 `src/viewer/main.js` 瘦身至 5,648 行）与 4,714 件多盒正交轮廓识别索引（Phase 16 原始交付为 4,609 件；Phase 33 现行口径见 [docs/phase33-catalog.md](docs/phase33-catalog.md)）；全库 `catalog-verify` 4,714/4,714 核对通过（`hardErrors: []`），`31062-bird`（107 件）、`60239`（91 件）与 `lantern v10`（88 件）均达成完整结构/机构审计 0 error / 0 warning。Track B + Phase 4–15 + **Phase 16（`193f1dea` 物理连通爆炸图 + `e4a66277` / `1a6eaaed` P16-A 真实桌面白纸 `subject-ring` 掩膜救援与结构化零件形态处方 + `262a92f6` P16-B `diff --strict-degraded` 防假绿、`eval-gt --ceilings` 门禁、`booklet` 真实 PDF 页数、以及 AI 模型能力分级标准 [docs/model-tier-standard.md](docs/model-tier-standard.md) 与评测工具 `tools/eval-agent-tier.mjs`）** 全部合入 `main`：默认路径 **`lantern.plain`（`0.6216 / 0.2838 / 0.2022`）与 `cottage.plain`（`0.5333 / 0.4533 / 0.1242`）均已通过全部 Part-F1 门禁**，其余默认路径与冻结上界零退化。**全量实测（`main@1a6eaaed`，2026-12-11）**：`npm run test:all` 单条命令全绿（31m45s）——`npm test` **2,532 / 2,532 PASS（11 suites，0 fail / 0 skip，1,755.4s）** + `npm run test:e2e` **142 / 142 PASS（147.5s）**，合计 **2,674 / 2,674 PASS**；日常快速回归 `npm run test:fast` **227 / 227 PASS（20 文件，0 fail / 0 skip）**；`--check-fixture` 严格模式 exit 0（4/4 全复算匹配），三份冻结照片基准 `--only hash` 全 `bench-passed`，`eval-holdout.mjs` 仍诚实 **exit 4（`holdout-not-collected`，0 字节 ledger）**。**仍未完成**任意新实拍照片的自动精确复原验收与多模型同卷正式定级：SNOT `2b`/`2c`、屋顶阶梯保护、窄翼板层识别、白底白件掩膜增强与色度补偿均保持显式开启；`mecha` / `60239` 无 BOM 门禁与 BOM `conn-low` 仍有提升空间；`60239` 仍待真实实拍；缺清晰凸点/物理标定垫时 `absoluteScaleVerified` 恒为 `false`；多模型同卷分级表（待 Phase 16 合入后补齐双题盲测）、多档位线上 VLM（`pending-live-llm-api`）、严格隔离 `holdout` 留出集与第三方盲拼物理签收仍待采集。完整实测与回归口径统一见 [TEST_READY.md](TEST_READY.md)。
+
+</details>
+
+<details>
+<summary>目录覆盖范围与已知限制</summary>
 
 ## 现状与限制
 
@@ -293,3 +327,6 @@ tools/                  诊断与对账工具（convert-diagnose、structure-ban
 - 场景/环境光、透明件折射、印刷图案均不建模；颜色以 LDraw 色号为准。
 - 零件 × 颜色是否真实存在于某个官方套装，目前没有数据（无 Rebrickable/BrickLink 联动），因此无法自动排除「件号对但该颜色不存在」的候选。
 
+</details>
+
+[![CI](https://github.com/Lawrence7y/brickkit/actions/workflows/ci.yml/badge.svg)](https://github.com/Lawrence7y/brickkit/actions/workflows/ci.yml)
