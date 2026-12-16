@@ -1,10 +1,26 @@
-# BrickKit
+<div align="center">
 
-把积木模型的多角度照片整理成可检查的三维模型，逐层拆开看结构，再生成分步拼装图纸。
+# 🧱 BrickKit
+
+**把积木模型的多角度照片整理成可校验的三维模型，逐层拆解结构，并生成乐高风格分步拼装图纸。**
+
+<br>
+
+[![CI](https://github.com/Lawrence7y/brickkit/actions/workflows/ci.yml/badge.svg)](https://github.com/Lawrence7y/brickkit/actions/workflows/ci.yml)
+[![Live Demo](https://img.shields.io/badge/Live%20Demo-GitHub%20Pages-2563EB?style=flat-square&logo=githubpages&logoColor=white)](https://lawrence7y.github.io/brickkit/)
+[![MCP Server](https://img.shields.io/badge/MCP-39%20Tools-7C3AED?style=flat-square)](#接入-harness智能体工作流)
+[![LDraw Catalog](https://img.shields.io/badge/LDraw%20Catalog-4%2C714%20Parts-D97706?style=flat-square)](#目录覆盖范围与已知限制)
+[![Node.js](https://img.shields.io/badge/Node.js-22.13%2B-339933?style=flat-square&logo=nodedotjs&logoColor=white)](#本地体验)
+[![License](https://img.shields.io/github/license/Lawrence7y/brickkit?style=flat-square&color=3fb650)](LICENSE)
+[![Stars](https://img.shields.io/github/stars/Lawrence7y/brickkit?style=flat-square&color=f5c518)](https://github.com/Lawrence7y/brickkit/stargazers)
 
 **直接在浏览器里体验**　[林间小屋](https://lawrence7y.github.io/brickkit/) · [拼装图纸](https://lawrence7y.github.io/brickkit/#view=book) · [实拍机甲案例](https://lawrence7y.github.io/brickkit/mecha.html) · [60239 警车](https://lawrence7y.github.io/brickkit/60239.html)
 
-在线演示使用已准备好的模型。处理自己的照片需要本地工具和人工核对，尤其是被遮挡的零件和内部连接。
+</div>
+
+---
+
+> 在线演示使用已准备好的模型。处理自己的照片需要本地工具链与人工核对，尤其是被遮挡的内部零件与连接关系。
 
 | 3D 交互演示（林间小屋） | 分层爆炸图 |
 |---|---|
@@ -12,16 +28,22 @@
 
 ## 如何判断还原效果
 
-两个模型的轮廓可能几乎一样，内部却用了不同的零件。BrickKit 分别检查零件型号、颜色、位置和连接关系，并标出碰撞与悬空问题。
+两个模型的轮廓可能几乎一样，内部却用了不同的零件，甚至存在悬空与穿模。BrickKit 把“还原得像不像”拆解为可分别验证的指标：**零件型号、颜色、位置、连接关系**，并用确定性物理校验标出碰撞与悬空问题。
 
-以灯笼实拍开发样本为例，在不提供零件清单的条件下，改进立柱拼接策略后得到以下结果。F1 越接近 1，预测与参考模型越一致。
+以灯笼实拍开发样本为例，在不提供零件清单（无 BOM）的条件下，改进立柱拼接策略后得到以下结果（F1 越接近 1，预测与参考模型越一致）：
 
 | 评测项 | 改进前 | 改进后 |
 | --- | ---: | ---: |
-| 零件型号 F1（忽略颜色） | 0.4595 | 0.6216 |
-| 连接关系 F1 | 0.0909 | 0.2022 |
+| 零件型号 F1（忽略颜色） | 0.4595 | **0.6216** |
+| 连接关系 F1 | 0.0909 | **0.2022** |
 
-这个样本中，识别出正确零件比还原连接关系更容易。结果只适用于这次开发实验，尚未验证任意新照片的自动还原能力。[查看实验记录与限制](TEST_READY.md) · [留出集评测方案](docs/holdout-run-protocol.md)
+> 这个样本表明：**识别出正确零件比还原内部连接关系更容易**。该结果仅代表当前开发样本的阶段对照，尚未验证任意新照片的自动还原泛化能力。[查看实验记录与限制](TEST_READY.md) · [留出集评测方案](docs/holdout-run-protocol.md)
+
+### 为什么这样设计（产品边界与人机协同）
+
+- **放弃消费级 3D/LiDAR 扫描，改用高清 RGB 视觉输入**：消费级深度扫描容易把离散的乐高颗粒熔成平滑网格，丢失接缝与凸点特征；高清 RGB 照片更利于保留零件离散边界。
+- **拒绝“全自动黑盒”，转向“确定性门禁 + 人机协同”**：既然纯视觉重建在遮挡区域天然存在连接关系上界，BrickKit 不追求不可控的端到端猜测，而是让通用视觉模型提候选，由 **4,714 种 LDraw 零件几何校验 + 碰撞/悬空门禁 + 防假绿评测（`eval-gt`）** 拦截结构幻觉，再通过 **0.3 存疑零件审核向导**让用户确认并锁定真值。
+- **零配置验收闭环**：打包自包含单文件网页查看器（GitHub Pages），让非技术用户直接在浏览器里逐层拆解、检查存疑件并翻阅拼装图纸。
 
 ## 本地体验
 
@@ -329,4 +351,8 @@ tools/                  诊断与对账工具（convert-diagnose、structure-ban
 
 </details>
 
-[![CI](https://github.com/Lawrence7y/brickkit/actions/workflows/ci.yml/badge.svg)](https://github.com/Lawrence7y/brickkit/actions/workflows/ci.yml)
+---
+
+## 📄 许可证
+
+本项目基于 [Apache-2.0](LICENSE) 发布；内置 LDraw 官方零件几何镜像遵循 CC BY 2.0 协议。
