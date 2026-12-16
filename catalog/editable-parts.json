@@ -1,17 +1,29 @@
 {
  "format": "brickkit-editable-parts",
  "version": 1,
- "generatedAt": "2026-11-01T14:11:22.116Z",
- "rule": "可添加到编辑页面 = 有连接器(studs+receptors>0) 且 非别名重复；全部保留件均有官方 .dat 可真实化",
+ "generatedAt": "2026-12-16T04:56:04.710Z",
+ "rule": "可添加到编辑页面 = 有连接器(studs+receptors>0) 且 非别名重复；全部保留件均有真实几何资产（catalog/geom/index.json 与磁盘 .bin.gz 的字节数/SHA-256/解压字节数核对），官方或 Parts Tracker 以逐件来源标注为准",
  "counts": {
-  "catalog": 4609,
-  "kept": 3958,
-  "dropped": 651,
-  "keptCurated": 198,
-  "keptExt": 3760,
-  "dropNoConnector": 651,
+  "catalog": 4714,
+  "kept": 4079,
+  "dropped": 635,
+  "keptCurated": 216,
+  "keptExt": 3863,
+  "dropNoConnector": 635,
   "dropAlias": 0,
   "droppedConnectors": 0
+ },
+ "geometry": {
+  "source": "catalog/geom/index.json",
+  "verification": "catalog/ldraw/verification.json",
+  "checked": 4079,
+  "verifiedOk": 4079,
+  "trackerLabeled": 68,
+  "keptBytes": 308289508,
+  "keptGzBytes": 88912819,
+  "keptTris": 12435556,
+  "droppedBytes": 33545764,
+  "droppedGzBytes": 9389521
  },
  "kept": [
   "0901",
@@ -21,6 +33,7 @@
   "1",
   "10039",
   "100942",
+  "100943",
   "10095",
   "10152",
   "10178",
@@ -184,6 +197,7 @@
   "1570",
   "15706",
   "15712",
+  "15744",
   "15790",
   "16477",
   "16577",
@@ -251,6 +265,7 @@
   "18944",
   "18945",
   "18946",
+  "18948",
   "18969",
   "18970",
   "18972",
@@ -265,6 +280,7 @@
   "18979b",
   "18980",
   "18990",
+  "1900",
   "19001",
   "19063",
   "19071",
@@ -325,6 +341,7 @@
   "22169",
   "22172",
   "22253",
+  "2229",
   "22385",
   "22387",
   "22388",
@@ -385,9 +402,12 @@
   "23799",
   "23800",
   "23801",
+  "2387",
+  "2389",
   "2391",
   "2393",
   "23930",
+  "23948",
   "23949",
   "2395",
   "23950",
@@ -503,6 +523,7 @@
   "24866",
   "2489",
   "2490",
+  "2491",
   "2493a",
   "2493b",
   "2494",
@@ -665,6 +686,7 @@
   "27925",
   "27928",
   "27934",
+  "27938",
   "27940",
   "27965",
   "27c",
@@ -719,6 +741,7 @@
   "2892",
   "28925",
   "28964",
+  "28974",
   "28974a",
   "2900",
   "2902",
@@ -780,6 +803,7 @@
   "30029",
   "3003",
   "30030",
+  "30031",
   "30033",
   "30034",
   "30036",
@@ -849,6 +873,7 @@
   "30163",
   "30164",
   "30165",
+  "30166",
   "30169",
   "3017",
   "30176",
@@ -937,6 +962,7 @@
   "3033",
   "30338",
   "3034",
+  "30340",
   "30342",
   "3035",
   "30350a",
@@ -1158,6 +1184,7 @@
   "32068",
   "32069",
   "32072",
+  "32073",
   "32076",
   "32077",
   "32078",
@@ -1168,6 +1195,8 @@
   "32086",
   "32087",
   "32090",
+  "32123a",
+  "32123b",
   "32124",
   "32125",
   "32126",
@@ -1201,15 +1230,18 @@
   "32198a",
   "32198b",
   "32199",
+  "3220",
   "32200",
   "32201",
   "32202",
   "32209",
   "32235",
+  "3224",
   "32249",
   "32250",
   "32251",
   "32269",
+  "32270",
   "32271",
   "32272",
   "32273",
@@ -1249,6 +1281,7 @@
   "3245a",
   "3245b",
   "3245c",
+  "32474",
   "32475",
   "32476",
   "32482",
@@ -1417,6 +1450,7 @@
   "35565",
   "35574",
   "35578",
+  "3559",
   "3563",
   "35646",
   "35649",
@@ -1434,6 +1468,7 @@
   "3579",
   "3581",
   "3582",
+  "3584",
   "3585",
   "3586",
   "3587",
@@ -1455,6 +1490,7 @@
   "3644",
   "3645",
   "3647",
+  "3648b",
   "3649",
   "3650a",
   "3650b",
@@ -1491,6 +1527,8 @@
   "3703",
   "3705",
   "3706",
+  "3707",
+  "3708",
   "3709a",
   "3709b",
   "3709c",
@@ -1506,6 +1544,7 @@
   "37316",
   "37352",
   "3736",
+  "3737",
   "3738",
   "37383",
   "3739",
@@ -1544,6 +1583,7 @@
   "3821",
   "3822",
   "3823",
+  "3829c01",
   "3830",
   "3831",
   "38317",
@@ -1611,6 +1651,7 @@
   "39790",
   "39793",
   "39794",
+  "39888",
   "39893",
   "3995",
   "3996",
@@ -1618,6 +1659,7 @@
   "400",
   "40001",
   "40066",
+  "40145",
   "4019",
   "4023",
   "40232",
@@ -1651,6 +1693,7 @@
   "4071",
   "4072",
   "4073",
+  "4079",
   "4080",
   "4081a",
   "4081b",
@@ -1690,11 +1733,13 @@
   "4151b",
   "4151c",
   "41529",
+  "41530",
   "41531",
   "41532",
   "41533",
   "41535",
   "41539",
+  "4158",
   "4159",
   "4161",
   "4162",
@@ -1787,6 +1832,7 @@
   "4216",
   "4217",
   "4218b",
+  "42195",
   "4219b",
   "422",
   "42205",
@@ -1803,6 +1849,7 @@
   "4234",
   "4237",
   "4238",
+  "42409",
   "42445",
   "42446",
   "42448",
@@ -1842,6 +1889,7 @@
   "4285b",
   "4286",
   "42862",
+  "42863",
   "4287a",
   "4287b",
   "4287c",
@@ -1849,6 +1897,7 @@
   "4289",
   "42908",
   "42918",
+  "42924",
   "42936",
   "42938",
   "42941",
@@ -1875,6 +1924,8 @@
   "4346",
   "43464",
   "4351",
+  "4368",
+  "4369",
   "43708",
   "43710",
   "43711",
@@ -1909,9 +1960,12 @@
   "44137",
   "44224",
   "44225",
+  "4423",
   "4424",
+  "4427",
   "44292",
   "44293",
+  "44294",
   "44300",
   "44301",
   "44301a",
@@ -1934,14 +1988,17 @@
   "44375a",
   "44375b",
   "4442",
+  "4443",
   "4444",
   "4445",
+  "4446",
   "4447",
   "4448",
   "4450",
   "44511",
   "4452",
   "4455",
+  "4456",
   "44567",
   "44567a",
   "44567b",
@@ -1962,6 +2019,7 @@
   "44675",
   "44676a",
   "44676b",
+  "4472",
   "44728",
   "4474",
   "4475",
@@ -1999,6 +2057,7 @@
   "4511",
   "4512",
   "4515",
+  "4519",
   "451b",
   "4526",
   "4527",
@@ -2067,6 +2126,9 @@
   "46372",
   "46413",
   "46434",
+  "46490",
+  "46490c01",
+  "46490c02",
   "46524",
   "46564",
   "46667",
@@ -2194,6 +2256,7 @@
   "48205",
   "48208",
   "48245",
+  "48267",
   "48288",
   "48310",
   "48336",
@@ -2272,6 +2335,8 @@
   "50373",
   "50407",
   "50408",
+  "50451",
+  "5058",
   "5065",
   "5066",
   "50687",
@@ -2330,6 +2395,7 @@
   "5156",
   "51595",
   "51739",
+  "5174",
   "5175",
   "51858",
   "52031",
@@ -2343,10 +2409,15 @@
   "52211",
   "52258",
   "52395",
+  "5240",
   "5241",
   "52494",
   "52501",
+  "5251",
+  "5252",
   "52526",
+  "5253",
+  "5257",
   "52572",
   "5258",
   "5259",
@@ -2354,6 +2425,7 @@
   "5264",
   "52668",
   "52730",
+  "52731",
   "5294",
   "52985",
   "53029",
@@ -2376,12 +2448,14 @@
   "53788",
   "53792",
   "53793",
+  "5382",
   "53912",
   "53914",
   "53923",
   "53983",
   "5401",
   "5404",
+  "5405",
   "54087",
   "54090",
   "54091",
@@ -2392,6 +2466,8 @@
   "54097",
   "54101",
   "54120",
+  "5414",
+  "5415",
   "54200",
   "5426",
   "5427",
@@ -2400,6 +2476,7 @@
   "5429",
   "54383",
   "54384",
+  "5443",
   "54657",
   "54661",
   "54662",
@@ -2415,10 +2492,12 @@
   "5518",
   "5520",
   "55209",
+  "5532",
   "553b",
   "5540",
   "55423",
   "5555",
+  "5561",
   "55615",
   "5565",
   "55706",
@@ -2436,8 +2515,10 @@
   "56074",
   "56145",
   "56204",
+  "5649",
   "5650",
   "5651",
+  "5652",
   "5654",
   "5686",
   "56890",
@@ -2456,6 +2537,8 @@
   "572",
   "57360",
   "574",
+  "5741",
+  "5742",
   "575",
   "57515",
   "57518",
@@ -2507,13 +2590,16 @@
   "5906",
   "5907",
   "59228",
+  "5924",
   "5925",
   "59349",
   "59426",
+  "59443",
   "59521",
   "59807",
   "59895",
   "59900",
+  "5995",
   "5997",
   "6002",
   "6003",
@@ -2566,6 +2652,7 @@
   "60481b",
   "60483",
   "60484",
+  "60485",
   "6054",
   "6055",
   "6056",
@@ -2656,6 +2743,7 @@
   "6128",
   "613",
   "6133",
+  "61332",
   "6134",
   "61345",
   "6135a",
@@ -2766,6 +2854,7 @@
   "63144-f1",
   "63144-f2",
   "6320",
+  "6331",
   "6333",
   "63521",
   "63522",
@@ -2838,6 +2927,7 @@
   "65138",
   "65140",
   "65146",
+  "65186",
   "65196",
   "652",
   "65200",
@@ -2890,6 +2980,7 @@
   "6567",
   "65676a",
   "65700",
+  "65702",
   "6571",
   "6572",
   "65734",
@@ -2925,6 +3016,7 @@
   "6596",
   "6600",
   "6606",
+  "6607",
   "6608",
   "6609",
   "6611",
@@ -2933,6 +3025,9 @@
   "6614",
   "6615",
   "66155",
+  "6617",
+  "6618",
+  "6619",
   "66252",
   "6628",
   "6629",
@@ -2965,6 +3060,7 @@
   "670",
   "67013",
   "67040",
+  "67075",
   "67095",
   "671",
   "67138",
@@ -2995,11 +3091,15 @@
   "67931",
   "67950",
   "6798",
+  "6801",
   "68013",
   "6805",
   "6806",
   "68196",
   "68211",
+  "6822",
+  "6823",
+  "6826",
   "68297",
   "68325",
   "68327",
@@ -3017,9 +3117,14 @@
   "69182",
   "6920",
   "6923",
+  "6929",
+  "6930",
   "6934",
   "6942",
+  "6955",
   "6957",
+  "69633",
+  "69633c01",
   "69635",
   "69636",
   "6970",
@@ -3027,11 +3132,13 @@
   "69730",
   "69761",
   "69762",
+  "69778",
   "69779",
   "69819",
   "699",
   "69906",
   "69909",
+  "6991",
   "69910",
   "69911",
   "69912",
@@ -3051,6 +3158,7 @@
   "70163",
   "702",
   "70286",
+  "7035",
   "7037",
   "7039",
   "70490",
@@ -3068,9 +3176,11 @@
   "70695",
   "7077",
   "7078",
+  "7081",
   "70880",
   "709",
   "710",
+  "7101",
   "71075a",
   "711",
   "71183",
@@ -3086,6 +3196,7 @@
   "715",
   "71603",
   "71613",
+  "71682",
   "71689",
   "716a",
   "716b",
@@ -3101,19 +3212,26 @@
   "71772",
   "71972",
   "72008",
+  "7202",
   "72024",
   "72040",
   "72046",
+  "7205",
+  "7206",
   "72078",
   "721",
+  "7211",
   "7212",
   "72132",
   "72156",
+  "7217",
   "722",
   "72210a",
   "72210b",
   "7222",
   "7229",
+  "7230",
+  "7241",
   "7244",
   "72454",
   "72475",
@@ -3129,6 +3247,8 @@
   "72869",
   "72892",
   "729",
+  "7301",
+  "7302",
   "73037",
   "7307",
   "73081",
@@ -3140,6 +3260,7 @@
   "73112",
   "73129",
   "73200",
+  "7323",
   "73230",
   "7324",
   "73261",
@@ -3148,11 +3269,15 @@
   "73264",
   "7329",
   "733",
+  "73304",
   "73389",
   "73398",
+  "7343",
   "7344",
+  "7345",
   "73507",
   "73562",
+  "73587",
   "73587a",
   "73590a",
   "73590b",
@@ -3214,6 +3339,7 @@
   "7534",
   "75348-f1",
   "75348-f2",
+  "7547",
   "75535",
   "75538",
   "75539",
@@ -3392,6 +3518,7 @@
   "8043",
   "80431",
   "80441",
+  "80477",
   "80497",
   "805",
   "80514",
@@ -3449,10 +3576,12 @@
   "85941",
   "85943",
   "85970",
+  "85975",
   "85976",
   "85977",
   "85983",
   "85984",
+  "86148",
   "86210",
   "862a",
   "86501",
@@ -3500,6 +3629,7 @@
   "87621",
   "87697",
   "87745",
+  "87747",
   "87751",
   "87752",
   "87761",
@@ -3540,6 +3670,7 @@
   "89650",
   "89651",
   "89678",
+  "89679",
   "89681",
   "89762",
   "89953",
@@ -3704,6 +3835,7 @@
   "98347",
   "98374",
   "98388",
+  "98397",
   "98549",
   "98562",
   "98564",
@@ -3714,6 +3846,7 @@
   "98590",
   "98606",
   "98835",
+  "98876",
   "98878",
   "98989",
   "990",
@@ -3975,12 +4108,6 @@
  ],
  "dropped": [
   {
-   "id": "100943",
-   "reason": "no-connector",
-   "zh": "Technic Steering Wheel Bearing with 2 Towballs",
-   "kind": "technic"
-  },
-  {
    "id": "10314",
    "reason": "no-connector",
    "zh": "Brick  1 x  4 x  1.333 with Curved Top without Understuds",
@@ -4209,6 +4336,12 @@
    "kind": "other"
   },
   {
+   "id": "15500",
+   "reason": "no-connector",
+   "zh": "Minifig Hair Short Combed Sideways Part Right",
+   "kind": "minifig"
+  },
+  {
    "id": "15678",
    "reason": "no-connector",
    "zh": "Animal Chameleon",
@@ -4290,12 +4423,6 @@
    "id": "18947",
    "reason": "no-connector",
    "zh": "Technic Transmission Driving Ring  3L",
-   "kind": "technic"
-  },
-  {
-   "id": "18948",
-   "reason": "no-connector",
-   "zh": "Technic Axle Joiner  3L with Ridges for Driving Ring",
    "kind": "technic"
   },
   {
@@ -4527,6 +4654,12 @@
    "kind": "technic"
   },
   {
+   "id": "22667",
+   "reason": "no-connector",
+   "zh": "Minifig Food Cherry",
+   "kind": "minifig"
+  },
+  {
    "id": "22678",
    "reason": "no-connector",
    "zh": "Technic Ribbed Hose 31L",
@@ -4557,24 +4690,6 @@
    "kind": "other"
   },
   {
-   "id": "2387",
-   "reason": "no-connector",
-   "zh": "Technic Panel Fairing Smooth #7 (Thin Very Short)",
-   "kind": "technic"
-  },
-  {
-   "id": "2389",
-   "reason": "no-connector",
-   "zh": "Technic Panel Fairing Smooth #8 (Thin Very Short)",
-   "kind": "technic"
-  },
-  {
-   "id": "23948",
-   "reason": "no-connector",
-   "zh": "Technic Axle 11",
-   "kind": "technic"
-  },
-  {
    "id": "23997",
    "reason": "no-connector",
    "zh": "Boat Hull Floating 40 x 12 Bottom (Needs Work)",
@@ -4597,6 +4712,12 @@
    "reason": "no-connector",
    "zh": "Technic Rubber Pin for Chain Tread 5 Wide",
    "kind": "technic"
+  },
+  {
+   "id": "24504",
+   "reason": "no-connector",
+   "zh": "Minifig Face Scarf with Notch in Back",
+   "kind": "minifig"
   },
   {
    "id": "2470",
@@ -4818,12 +4939,6 @@
    "id": "2791a",
    "reason": "no-connector",
    "zh": "Technic Steering Gear Holder",
-   "kind": "technic"
-  },
-  {
-   "id": "27938",
-   "reason": "no-connector",
-   "zh": "Technic Worm Gear 1L",
    "kind": "technic"
   },
   {
@@ -5121,27 +5236,9 @@
    "kind": "technic"
   },
   {
-   "id": "32073",
-   "reason": "no-connector",
-   "zh": "Technic Axle  5",
-   "kind": "technic"
-  },
-  {
    "id": "32089",
    "reason": "no-connector",
    "zh": "Technic Tread Sprocket Wheel 20 Tooth Thin",
-   "kind": "technic"
-  },
-  {
-   "id": "32123a",
-   "reason": "no-connector",
-   "zh": "Technic Bush  1/2 Smooth with Axle Hole Reduced",
-   "kind": "technic"
-  },
-  {
-   "id": "32123b",
-   "reason": "no-connector",
-   "zh": "Technic Bush 1/2 Smooth with Axle Hole Semi-Reduced",
    "kind": "technic"
   },
   {
@@ -5154,12 +5251,6 @@
    "id": "32187",
    "reason": "no-connector",
    "zh": "Technic Transmission Driving Ring Extension",
-   "kind": "technic"
-  },
-  {
-   "id": "32270",
-   "reason": "no-connector",
-   "zh": "Technic Gear 12 Tooth Double Bevel",
    "kind": "technic"
   },
   {
@@ -5179,12 +5270,6 @@
    "reason": "no-connector",
    "zh": "Train Track  4.5V Crossing Slotted",
    "kind": "other"
-  },
-  {
-   "id": "32474",
-   "reason": "no-connector",
-   "zh": "Technic Ball Joint with Axlehole Blind",
-   "kind": "technic"
   },
   {
    "id": "3249",
@@ -5211,10 +5296,34 @@
    "kind": "other"
   },
   {
+   "id": "33051",
+   "reason": "no-connector",
+   "zh": "Minifig Food Apple",
+   "kind": "minifig"
+  },
+  {
+   "id": "33085",
+   "reason": "no-connector",
+   "zh": "Minifig Food Banana",
+   "kind": "minifig"
+  },
+  {
    "id": "3314",
    "reason": "no-connector",
    "zh": "Excavator Arm  2 x  6 x  2",
    "kind": "other"
+  },
+  {
+   "id": "33172",
+   "reason": "no-connector",
+   "zh": "Minifig Food Carrot",
+   "kind": "minifig"
+  },
+  {
+   "id": "33183",
+   "reason": "no-connector",
+   "zh": "Minifig Food Carrot Top",
+   "kind": "minifig"
   },
   {
    "id": "3326a",
@@ -5301,12 +5410,6 @@
    "kind": "technic"
   },
   {
-   "id": "3648b",
-   "reason": "no-connector",
-   "zh": "Technic Gear 24 Tooth with Single Axle Hole",
-   "kind": "technic"
-  },
-  {
    "id": "36756",
    "reason": "no-connector",
    "zh": "Animal Rat with Bent Tail",
@@ -5319,27 +5422,9 @@
    "kind": "technic"
   },
   {
-   "id": "3707",
-   "reason": "no-connector",
-   "zh": "Technic Axle  8",
-   "kind": "technic"
-  },
-  {
-   "id": "3708",
-   "reason": "no-connector",
-   "zh": "Technic Axle 12",
-   "kind": "technic"
-  },
-  {
    "id": "3711",
    "reason": "no-connector",
    "zh": "Technic Chain Link",
-   "kind": "technic"
-  },
-  {
-   "id": "3737",
-   "reason": "no-connector",
-   "zh": "Technic Axle 10",
    "kind": "technic"
   },
   {
@@ -5385,10 +5470,22 @@
    "kind": "round"
   },
   {
+   "id": "37775",
+   "reason": "no-connector",
+   "zh": "Minifig Candle Flame",
+   "kind": "minifig"
+  },
+  {
    "id": "38340",
    "reason": "no-connector",
    "zh": "Train Wheel with Pin for Wheel Bogie",
    "kind": "other"
+  },
+  {
+   "id": "3838",
+   "reason": "no-connector",
+   "zh": "Minifig Airtanks",
+   "kind": "minifig"
   },
   {
    "id": "38547",
@@ -5419,12 +5516,6 @@
    "reason": "no-connector",
    "zh": "Animal Cat Standing with Spiky Mohawk and Collar",
    "kind": "other"
-  },
-  {
-   "id": "39888",
-   "reason": "no-connector",
-   "zh": "Technic Pin Long without Friction Type 2",
-   "kind": "technic"
   },
   {
    "id": "3998a",
@@ -5499,18 +5590,6 @@
    "kind": "technic"
   },
   {
-   "id": "41530",
-   "reason": "no-connector",
-   "zh": "Propeller  8 Blade  5 Diameter",
-   "kind": "other"
-  },
-  {
-   "id": "4158",
-   "reason": "no-connector",
-   "zh": "Technic Changeover Cylinder with Groove",
-   "kind": "technic"
-  },
-  {
    "id": "41669",
    "reason": "no-connector",
    "zh": "Technic Tooth  1 x  3 with Axlehole with Rounded Bottom Cavity",
@@ -5565,12 +5644,6 @@
    "kind": "other"
   },
   {
-   "id": "42195",
-   "reason": "no-connector",
-   "zh": "Technic Axle Joiner  3L with Two Flat Sides",
-   "kind": "technic"
-  },
-  {
    "id": "4257",
    "reason": "no-connector",
    "zh": "Disc with Dimple Offset and Peg",
@@ -5580,12 +5653,6 @@
    "id": "42688",
    "reason": "no-connector",
    "zh": "Technic Flex-System Hose 33L (660LDU)",
-   "kind": "technic"
-  },
-  {
-   "id": "42924",
-   "reason": "no-connector",
-   "zh": "Technic Pin Long with Friction Type 2",
    "kind": "technic"
   },
   {
@@ -5653,12 +5720,6 @@
    "reason": "no-connector",
    "zh": "Tyre 44/ 30 x 56 Smooth Racing",
    "kind": "other"
-  },
-  {
-   "id": "44294",
-   "reason": "no-connector",
-   "zh": "Technic Axle  7",
-   "kind": "technic"
   },
   {
    "id": "44359",
@@ -5737,12 +5798,6 @@
    "reason": "no-connector",
    "zh": "Forklift Rails  2 x  3 x  7.667 Locking with  4 Fingers",
    "kind": "other"
-  },
-  {
-   "id": "4519",
-   "reason": "no-connector",
-   "zh": "Technic Axle  3",
-   "kind": "technic"
   },
   {
    "id": "45575",
@@ -5871,12 +5926,6 @@
    "kind": "technic"
   },
   {
-   "id": "48267",
-   "reason": "no-connector",
-   "zh": "Technic Tooth  1 x  3 with Axlehole with Straight Bottom Cavity",
-   "kind": "technic"
-  },
-  {
    "id": "48492",
    "reason": "no-connector",
    "zh": "Animal Horse Head Armour with Plates",
@@ -5940,12 +5989,6 @@
    "id": "50450",
    "reason": "no-connector",
    "zh": "Technic Axle 32",
-   "kind": "technic"
-  },
-  {
-   "id": "50451",
-   "reason": "no-connector",
-   "zh": "Technic Axle 16",
    "kind": "technic"
   },
   {
@@ -6021,12 +6064,6 @@
    "kind": "technic"
   },
   {
-   "id": "52731",
-   "reason": "no-connector",
-   "zh": "Technic Steering Constant Velocity 8mm Joint Male",
-   "kind": "technic"
-  },
-  {
    "id": "53168-f1",
    "reason": "no-connector",
    "zh": "Technic Pneumatic Tube 17L",
@@ -6049,6 +6086,12 @@
    "reason": "no-connector",
    "zh": "Technic Pneumatic Tube 21L with End Bulges",
    "kind": "technic"
+  },
+  {
+   "id": "53451",
+   "reason": "no-connector",
+   "zh": "Minifig Helmet Viking Horn",
+   "kind": "minifig"
   },
   {
    "id": "53475",
@@ -6087,12 +6130,6 @@
    "kind": "round"
   },
   {
-   "id": "5405",
-   "reason": "no-connector",
-   "zh": "Technic Gear  4 Knob 45°",
-   "kind": "technic"
-  },
-  {
    "id": "54086",
    "reason": "no-connector",
    "zh": "Wheel Cover  5 Spoke for Wheel 20 x 30",
@@ -6115,6 +6152,12 @@
    "reason": "no-connector",
    "zh": "Electric Motor Boat Propeller with  2 Blades",
    "kind": "other"
+  },
+  {
+   "id": "55236",
+   "reason": "no-connector",
+   "zh": "Technic Bionicle Barraki Spines",
+   "kind": "technic"
   },
   {
    "id": "55804",
@@ -6177,12 +6220,6 @@
    "kind": "brick"
   },
   {
-   "id": "59443",
-   "reason": "no-connector",
-   "zh": "Technic Axle Joiner Inline Smooth",
-   "kind": "technic"
-  },
-  {
    "id": "5984",
    "reason": "no-connector",
    "zh": "Animal Wing Dragon Tattered with  0.5L Bar",
@@ -6219,12 +6256,6 @@
    "kind": "other"
   },
   {
-   "id": "60485",
-   "reason": "no-connector",
-   "zh": "Technic Axle  9",
-   "kind": "technic"
-  },
-  {
    "id": "60778",
    "reason": "no-connector",
    "zh": "Technic Flex-System Hose 38L (760LDU)",
@@ -6249,10 +6280,10 @@
    "kind": "dome"
   },
   {
-   "id": "61332",
+   "id": "61409",
    "reason": "no-connector",
-   "zh": "Technic Pin with Friction Type 2",
-   "kind": "technic"
+   "zh": "~Slope Brick 18  2 x  1 x  0.667 Grille (Obsolete)",
+   "kind": "other"
   },
   {
    "id": "61510",
@@ -6363,6 +6394,12 @@
    "kind": "other"
   },
   {
+   "id": "64647",
+   "reason": "no-connector",
+   "zh": "Minifig Plume/Flame Triple",
+   "kind": "minifig"
+  },
+  {
    "id": "64847",
    "reason": "no-connector",
    "zh": "Animal Cow Horn",
@@ -6385,6 +6422,12 @@
    "reason": "no-connector",
    "zh": "Technic Gear 16 Tooth with Clutch",
    "kind": "technic"
+  },
+  {
+   "id": "65630",
+   "reason": "no-connector",
+   "zh": "Wheel  4 x 14.4 with Stub Axles with Integral Tyre",
+   "kind": "other"
   },
   {
    "id": "6573",
@@ -6477,10 +6520,10 @@
    "kind": "other"
   },
   {
-   "id": "69778",
+   "id": "69858",
    "reason": "no-connector",
-   "zh": "Technic Gear 12 Tooth",
-   "kind": "technic"
+   "zh": "Flame  4L",
+   "kind": "minifig"
   },
   {
    "id": "69900",
@@ -6612,12 +6655,6 @@
    "id": "71582",
    "reason": "no-connector",
    "zh": "Technic Flex-System Hose 18L (360LDU)",
-   "kind": "technic"
-  },
-  {
-   "id": "71682",
-   "reason": "no-connector",
-   "zh": "Technic Panel Curved  3 x  2 x  1",
    "kind": "technic"
   },
   {
@@ -6769,6 +6806,12 @@
    "reason": "no-connector",
    "zh": "Constraction Limb  2 Extender with Rubber Black Inlay",
    "kind": "other"
+  },
+  {
+   "id": "75904",
+   "reason": "no-connector",
+   "zh": "Minifig Tool Sledgehammer",
+   "kind": "minifig"
   },
   {
    "id": "76019",
@@ -6960,12 +7003,6 @@
    "id": "80428",
    "reason": "no-connector",
    "zh": "Technic Weight  7 x 11 x  2",
-   "kind": "technic"
-  },
-  {
-   "id": "80477",
-   "reason": "no-connector",
-   "zh": "Technic Pin with Friction and Towball on  1L Bar",
    "kind": "technic"
   },
   {
@@ -7209,16 +7246,16 @@
    "kind": "other"
   },
   {
-   "id": "89679",
-   "reason": "no-connector",
-   "zh": "Technic Panel Curved  1 x  2 x  1",
-   "kind": "technic"
-  },
-  {
    "id": "902",
    "reason": "no-connector",
    "zh": "Electric Light Reflector Round  2 x  2 x  0.667",
    "kind": "round"
+  },
+  {
+   "id": "90540",
+   "reason": "no-connector",
+   "zh": "Minifig Ski Pole",
+   "kind": "minifig"
   },
   {
    "id": "90612",

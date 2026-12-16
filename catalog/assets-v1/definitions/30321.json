@@ -9,7 +9,7 @@
   "source": {
     "kind": "ldraw-dat",
     "ref": "catalog/parts-ldraw.json",
-    "sha256": "e22aa3485e2ca3a3e1b852245fa4764604c6d7ef73714ce2bee7069baf8ef1c6",
+    "sha256": "9eced88861427f39e2d5e250d0568aa434f3b5d9e599f772b1ea95f5bdda7e2a",
     "license": "CC BY 2.0",
     "licenseUrl": "https://library.ldraw.org/license",
     "extractor": "assets-v1/build-definition@1",
@@ -56,12 +56,109 @@
       4,
       1
     ],
-    "heightPlate": 5
+    "heightPlate": 5,
+    "bboxLdu": [
+      -4,
+      84,
+      0,
+      36,
+      8,
+      12
+    ]
   },
   "collision": {
-    "shape": "none",
+    "shape": "boxes",
     "state": "assumed",
-    "boxes": [],
+    "boxes": [
+      [
+        -4,
+        -3.6,
+        2.4,
+        33.6,
+        8,
+        12
+      ],
+      [
+        -3.6,
+        -3.2,
+        1.6,
+        34.4,
+        8,
+        12
+      ],
+      [
+        -3.2,
+        -2.8,
+        1.2,
+        34.8,
+        8,
+        12
+      ],
+      [
+        -2.8,
+        -2,
+        0.8,
+        35.2,
+        8,
+        12
+      ],
+      [
+        -2,
+        -1.2,
+        0.4,
+        35.6,
+        8,
+        12
+      ],
+      [
+        -1.2,
+        81.2,
+        0,
+        36,
+        8,
+        12
+      ],
+      [
+        81.2,
+        82,
+        0.4,
+        35.6,
+        8,
+        12
+      ],
+      [
+        82,
+        82.8,
+        0.8,
+        35.2,
+        8,
+        12
+      ],
+      [
+        82.8,
+        83.2,
+        1.2,
+        34.8,
+        8,
+        12
+      ],
+      [
+        83.2,
+        83.6,
+        1.6,
+        34.4,
+        8,
+        12
+      ],
+      [
+        83.6,
+        84,
+        2.4,
+        33.6,
+        8,
+        12
+      ]
+    ],
     "occupiesVolume": false,
     "evidence": {
       "grade": "inferred",
@@ -143,5 +240,5 @@
     "recordedBy": "assets-v1/build-definition"
   },
   "_buildWarnings": [],
-  "contentHash": "a07a2b54ebcb6e21bf2cd634a9040337bc75a315e4eeb91e1cd5444d679b3fc7"
+  "contentHash": "8f69ef52503a913a564f2adc741956f1dd1de59a9a8de489c3cc9b40482cb034"
 }

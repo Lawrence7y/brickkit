@@ -177,6 +177,23 @@ code{font:14px/1.6 "SF Mono",Menlo,Consolas,monospace;background:var(--soft);bor
 .book-actions{display:flex;align-items:center;gap:16px}
 #pages{display:flex;flex-direction:column;align-items:center;gap:28px;padding:28px 24px 64px;max-width:1160px;margin:0 auto}
 .page{--stud:1.5cqw;position:relative;width:100%;aspect-ratio:297/210;background:#fff;border-radius:4px;box-shadow:0 0 0 1px rgba(0,0,0,.04),0 2px 6px rgba(0,0,0,.04),0 12px 32px rgba(0,0,0,.06);container-type:inline-size;overflow:hidden;display:flex;flex-direction:column;padding:3.4cqw 3.8cqw 2.2cqw;color:#1D1D1F}
+.guide-page{color:#142f47;background:#fff}
+.guide-page header,.gi-list,.gi-item,.gi-detail,.gi-diagrams{display:flex;align-items:center}
+.guide-page header{gap:2cqw;min-height:9cqw}
+.guide-page header>b{font-size:5.7cqw;line-height:1;color:#125d94;font-variant-numeric:tabular-nums}
+.guide-page header small,.gi-key{font-size:1.25cqw;color:#536b7d}
+.guide-page h3{margin:.35cqw 0 0;font-size:2.55cqw;line-height:1.2}
+.gi-list{margin-left:auto;gap:1.4cqw;border:1.5px solid #a2c9e1;border-radius:1.1cqw;background:#eaf6fc;padding:.85cqw 1.4cqw}
+.gi-item{gap:.9cqw;font-size:1.2cqw;max-width:21cqw;line-height:1.25}
+.gi-item b{font-size:1.95cqw}.gi-item img{width:7cqw;height:6.3cqw;object-fit:contain}
+.gi-detail{margin:1.4cqw 0 1cqw;border-top:1px solid #c9d8e1;padding:1.5cqw 0 1cqw;justify-content:space-between;gap:1cqw;font-size:1.65cqw;line-height:1.55}
+.gi-detail span{color:#155988;font-size:1.35cqw;white-space:nowrap}
+.gi-diagrams{flex:1;min-height:0;gap:1.8cqw;align-items:stretch;margin-bottom:1.4cqw}
+.gi-diagrams figure{flex:1;min-width:0;margin:0;display:flex;flex-direction:column;padding:1.35cqw;border-radius:1.2cqw;background:#f3f8fa}
+.gi-diagrams figure:first-child:not(:last-child){background:#fff6df}
+.gi-diagrams figcaption{color:#22475c;font-size:1.45cqw;font-weight:650}
+.gi-diagrams img{width:100%;height:0;flex:1;min-height:0;object-fit:contain}
+.guide-page .pg-foot{border-top:1px solid #d7e2e8;margin-top:1cqw}
 .p-img{flex:1;min-height:0;display:flex;align-items:center;justify-content:center}
 .p-img img{max-width:100%;max-height:100%;object-fit:contain;display:block}
 .pg-foot{display:flex;justify-content:space-between;align-items:center;padding-top:1.2cqw;font-size:max(14px,1.25cqw);color:#86868B}

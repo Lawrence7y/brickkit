@@ -608,6 +608,7 @@ export function createAssemblyUI({
       return;
     }
     if (e.key === 'Enter') {
+      if (e.target?.closest?.('button, a[href], summary, [role="button"], [role="tab"]')) return;
       if (placement.snapshot?.().state === PLACEMENT_STATES.placingPreview) {
         e.preventDefault();
         placement.commit();

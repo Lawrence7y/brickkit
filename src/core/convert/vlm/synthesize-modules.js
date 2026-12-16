@@ -208,7 +208,9 @@ export function synthesizeModules(input = {}, catalog = {}, options = {}) {
 
   let stepSummary = null;
   try {
-    stepSummary = builder.autoStep({ force: false });
+    stepSummary = builder.autoStep({ guide: true });
+    if (stepSummary.guideFallback) warnings.push({code:'guide-fallback', msg:'未找到可独立回装的完整路径，请复核模块和扣位。'});
+    warnings.push(...stepSummary.warnings.filter(w=>w.code==='insertion-blocked'));
   } catch (error) {
     warnings.push({ code: 'synthesis-step-failed', msg: error.message });
   }

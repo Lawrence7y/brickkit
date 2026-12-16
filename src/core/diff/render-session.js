@@ -81,6 +81,7 @@ export async function getModelGeometries(model, cat, opts = {}) {
   if (cat && byCat.has(cat)) return byCat.get(cat);
   const { buildModelGeometries } = await import('../../ldraw/loader.mjs');
   const baked = buildModelGeometries(model, cat);
+  if (cat?.localParts) baked.localParts = cat.localParts;
   if (cat) byCat.set(cat, baked);
   return baked;
 }
@@ -97,7 +98,8 @@ function embed(model, baked) {
   const data = JSON.stringify(model).replace(/</g, '\\u003c');
   const geomTag = baked ? `<script>window.__LDRAW_GEOM__=${JSON.stringify(baked).replace(/</g, '\\u003c')}</script>` : '';
   const slot = html.includes('<!--MODEL_SLOT-->') ? '<!--MODEL_SLOT-->' : '<!--MODEL-->';
-  const out = html.replace(slot, () => `<script>window.__BRICK_MODEL__=${data}</script>${geomTag}`);
+  const patch = baked?.localParts ? `window.__BRICK_CAT_PATCH__=${JSON.stringify(baked.localParts).replace(/</g, '\\u003c')};` : '';
+  const out = html.replace(slot, () => `<script>${patch}window.__BRICK_MODEL__=${data}</script>${geomTag}`);
   byBaked.set(key, { tplKey, html: out });
   return out;
 }

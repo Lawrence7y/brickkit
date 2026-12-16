@@ -582,15 +582,14 @@ async function main() {
     cross.bricksetQtySum = bs.rows.reduce((s, r) => s + r.qty, 0);
     cross.bricksetInventoryStatedTotal = bs.statedTotal ?? null;
   }
-  // totalParts = 来源标注的官方盒内件数（Brickset 套装页 Pieces 字段）；拿不到才退回库存表自述值/清单合计
-  const totalParts = primary.kind === 'visual'
-    ? null // 视觉清点尚未进行，不编造件数
-    : (bs.ok && bs.setPieces != null ? bs.setPieces : (bsTotal ?? qtySum));
-  const totalPartsSource = primary.kind === 'visual'
+  // BOM 的 totalParts 与 parts 明细同口径。目录标注或库存页自述的件数只用于对账。
+  const totalParts = primary.kind === 'visual' ? null : qtySum;
+  const totalPartsSource = totalParts == null
     ? '未定：说明书无文字层，需人工视觉清点后填写'
-    : bs.ok && bs.setPieces != null
-      ? `brickset.com 套装页 Pieces 字段（官方盒内件数 ${bs.setPieces}）；Brickset 库存页自述 ${bs.statedTotal ?? '—'} 件`
-      : (bsTotal != null ? 'Brickset 库存页自述件数（官方补件页快照）' : '主来源零件合计');
+    : '主来源零件清单 parts[].qty 合计';
+  const reportedSetParts = bs.ok ? (bs.setPieces ?? null) : null;
+  const reportedParts = reportedSetParts ?? bsTotal ?? null;
+  const reportedDelta = totalParts == null || reportedParts == null ? null : totalParts - reportedParts;
   // BrickLink 套装页的 "88 Parts" 是目录里可单独购买的不同设计数（不含小人），不是件数，仅作参考记录
   const brickLinkCatalogParts = NO_NETWORK ? { skipped: '--no-network' } : await bricklinkSetPageSummary(SET);
 
@@ -610,6 +609,8 @@ async function main() {
     fetchedAt: new Date().toISOString(),
     totalParts,
     totalPartsSource,
+    reportedSetParts,
+    ...(reportedSetParts != null ? { reportedSetPartsSource: 'Brickset 套装页 Pieces 字段' } : {}),
     confidence: primary.kind === 'pdf' ? 'medium' : primary.kind === 'online' ? 'medium' : 'low',
     confidenceNote: primary.kind === 'pdf'
       ? '零件总览页有可提取文字层（数量 + 元素编号），已机器解析并渲染页面图人工复核；仍属说明书快照而非在线目录 API，且与 Brickset 库存存在元素替换差异，故非 high。'
@@ -622,13 +623,15 @@ async function main() {
         ? { source: 'lego-instructions-pdf', pdf: pdf.pdf, page: pdf.page, textLayer: pdf.textLayer, renders: pdf.renders }
         : primary.kind === 'online' ? { source: sourceName } : { source: 'manual-visual', pdf: pdf.pdf, renders: pdf.renders },
       qtySum,
-      totalParts,
-      delta: totalParts == null ? null : qtySum - totalParts,
+      totalParts: reportedParts,
+      delta: reportedDelta,
       deltaNote: totalParts == null
         ? '零件清单尚未建立（说明书无文字层，待人工视觉清点），无合计可比'
-        : qtySum === totalParts
-          ? '零件清单合计与来源标注总件数一致'
-          : `零件清单合计 ${qtySum} 件，来源标注 ${totalParts} 件，差 ${qtySum - totalParts} 件（未定位，见 notes）`,
+        : reportedParts == null
+          ? '没有来源标注总件数，无法交叉核对'
+          : reportedDelta === 0
+            ? '零件清单合计与来源标注总件数一致'
+            : `零件清单合计 ${totalParts} 件，来源标注 ${reportedParts} 件，差 ${reportedDelta} 件（未定位，见 notes）`,
       bricksetSetPagePieces: bs.ok ? (bs.setPieces ?? null) : null,
       bricksetInventoryStatedTotal: bs.ok ? (bs.statedTotal ?? null) : null,
       bricklinkSetPage: brickLinkCatalogParts,
@@ -654,11 +657,11 @@ async function main() {
   if (primary.kind === 'visual') out.notes.push('零件总览页无可用文字层，已渲染页面（crossCheck.primary.renders），需要人工视觉清点后补 parts。');
   if (cross.pdfOnly?.length) out.notes.push(`PDF 有而 Brickset 无的元素 ${cross.pdfOnly.length} 个、共 ${cross.pdfOnly.reduce((s, x) => s + x.qty, 0)} 件（LEGO 补件页未列或已被新元素号替换，按盒内实际零件保留）。`);
   if (cross.bricksetOnly?.length) out.notes.push(`Brickset 有而 PDF 无的元素 ${cross.bricksetOnly.length} 个、共 ${cross.bricksetOnly.reduce((s, x) => s + x.qty, 0)} 件（备件或新版元件号）。`);
-  if (totalParts != null && qtySum !== totalParts) {
+  if (reportedDelta !== null && reportedDelta !== 0) {
     const onlyPdf = (cross.pdfOnly || []).reduce((s, x) => s + x.qty, 0);
     const onlyBs = (cross.bricksetOnly || []).reduce((s, x) => s + x.qty, 0);
     out.notes.push(
-      `合计差 ${qtySum - totalParts} 件：Brickset 套装页 Pieces=${bs.setPieces ?? '—'}、` +
+      `合计差 ${reportedDelta} 件：Brickset 套装页 Pieces=${bs.setPieces ?? '—'}、` +
       `Brickset 库存页自述=${bs.statedTotal ?? '—'}、说明书零件总览页 ${pdf.page ?? '?'} 页清单合计=${qtySum}。` +
       `该页数量 token 与元素编号 token 一一配对成功（${pdf.rows?.length ?? 0}/${pdf.totalQtyTokens ?? 0}），` +
       `即说明书印刷页本身只列到 ${qtySum} 件。与库存表对账：仅在 PDF 出现 ${onlyPdf} 件（含 ${(cross.pdfOnly || []).map((x) => x.element).join('/') || '—'}）、` +
@@ -678,7 +681,7 @@ async function main() {
     entries: parts.length,
     qtySum,
     totalParts,
-    delta: qtySum - totalParts,
+    delta: reportedDelta,
     catalogGaps: missing.length,
     lowColourConfidence: lowColour.length,
     sources: attempts,

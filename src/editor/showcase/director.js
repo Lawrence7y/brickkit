@@ -127,7 +127,7 @@ export function createShowcaseDirector({ idleDelayMs = 12000, returnDuration = 0
   }
 
   /** 停止演出；`immediate` 瞬时归位，否则走平滑中断。 */
-  function stop({ immediate = false } = {}) {
+  function stop({ immediate = false, nowMs = Date.now() } = {}) {
     if (immediate) {
       state.returnAlpha = 0;
       state.returnElapsed = 0;
@@ -136,13 +136,13 @@ export function createShowcaseDirector({ idleDelayMs = 12000, returnDuration = 0
       state.bulletTimeActive = false;
       state.finishedFlag = false;
       // 入静时刻必须取「现在」，不能写死 0：否则闲置倒计时会被当成早已超时，下一帧立刻触发彩蛋。
-      enterPhase('rest', Date.now());
+      enterPhase('rest', nowMs);
       return;
     }
     if (!interrupt()) {
       state.returnAlpha = 0;
       state.finishedFlag = false;
-      enterPhase('rest', Date.now());
+      enterPhase('rest', nowMs);
     }
   }
 

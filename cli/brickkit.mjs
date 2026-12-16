@@ -8,13 +8,15 @@ import { validate, toLDraw, checkPhotos, bom, stepPlan, PHOTO_SLOTS, partBoxes, 
 import { planAutoSteps } from '../src/core/builder.js';
 import { runDiff, calibratePhoto } from '../src/core/diff.js';
 import { searchByDimensions } from '../src/core/dimension-search.js';
+import { searchCatalogParts } from '../src/core/catalog/search-catalog.mjs';
 import { doorInterfaceReport } from '../src/core/door-interface-report.mjs';
 import { applyMinifigCavityCalibration } from '../src/core/minifig-native-interfaces.js';
 import { checkObservations } from '../src/core/observations.js';
+import { verifyLocalPhotoFiles } from '../src/core/local-photo-files.js';
 import { checkPhotoTier, filterCatalogByBom, PHOTO_TIERS } from '../src/core/photo-tiers.js';
 import { extractPlan, checkPlan } from '../tools/extract-plan.mjs';
 import { fetchLDrawLibrary, installFullLDrawLibrary, bboxFromText, verifyPart, refCandidates, safeJoin, OFFICIAL_ALIASES } from '../src/ldraw/ldraw.js';
-import { buildModelGeometries } from '../src/ldraw/loader.mjs';
+import { buildModelGeometries, LDRAW_ROOTS } from '../src/ldraw/loader.mjs';
 import { bakeForBOM, collectExportParts } from '../src/core/export/ldraw-bundle.js';
 import { toLDrawWithPose } from '../src/ldraw/derived-export.mjs';
 // PRD v2 责任域 A：资产 / 关系装配 / 候选与动作
@@ -74,7 +76,7 @@ const catForModel = (m) => {
 };
 // 参数表：显式区分布尔开关与带值选项，避免 `validate --pretty MODEL` / `catalog --all 3001` 吞掉位置参数
 const BOOL_FLAGS = new Set([
-  'pretty', 'force', 'strict', 'strict-assembly', 'submodel',
+  'pretty', 'guide', 'layered', 'force', 'strict', 'strict-assembly', 'submodel', 'fail-on-warning',
   'seam-audit', 'motion-audit', 'assembly-audit', 'wheel-ground-audit',
   'all', 'has-connectors', 'has-clips', 'has-bars', 'has-side-studs', 'has-pins', 'has-holes', 'has-balls', 'has-sockets',
   'strict-auto', 'no-render', 'under', 'status', 'show-studs', 'no-browser',
@@ -92,7 +94,7 @@ const BOOL_FLAGS = new Set([
 ]);
 const OPTIONAL_VALUE_FLAGS = new Set(['fixtures']);
 const VALUE_FLAGS = new Set([
-  'o', 'out', 'max-per-step', 'photos', 'parent', 'anchor', 'dir', 'max',
+  'parts-dir', 'mask-dir', 'along', 'connector-frame', 'o', 'out', 'max-per-step', 'photos', 'parent', 'anchor', 'dir', 'max',
   'model', 'preset', 'bom', 'from-model', 'from-pages', 'assign', 'poses', 'page-map',
   'mirror', 'sample', 'seed', 'budget-min', 'stud', 'rot', 'receptor', 'part', 'up',
   'step', 'geom', 'az', 'el', 'explode', 'emode', 'mech', 'w', 'h', 'zoom', 'sel',
@@ -105,7 +107,8 @@ const VALUE_FLAGS = new Set([
   'write-photos', 'projection', 'fov', 'dims-base', 'archetype', 'color-availability',
   'theme', 'bag', 'format', 'fps', 'unit-scale', 'target-studs-x',
   'observations', 'round', 'max-questions', 'answers',
-  'strategy', 'chroma',
+  'strategy', 'chroma', 'wing-evidence-out',
+  'regions', 'scope', 'max-trials', 'part-id', 'alternatives', 'group-id', 'field-constraints',
 ]);
 const SHORT_ALIASES = new Map([['o', 'o'], ['m', 'm'], ['h', 'help']]);
 const SHORT_FLAG_TOKENS = new Set(['-o', '-m', '-h']);
@@ -113,7 +116,9 @@ const SHORT_FLAG_TOKENS = new Set(['-o', '-m', '-h']);
 function parseCliArgs(argv) {
   const pos = [];
   const flags = new Map();
+  const duplicateFlags = [];
   let endOfOpts = false;
+  const unknown = [];
   const subCmd = argv[0];
   for (let i = 0; i < argv.length; i += 1) {
     const tok = argv[i];
@@ -124,6 +129,7 @@ function parseCliArgs(argv) {
       const name = eq >= 0 ? tok.slice(2, eq) : tok.slice(2);
       const inlineVal = eq >= 0 ? tok.slice(eq + 1) : null;
       const isStatusValue = name === 'status' && subCmd === 'edit';
+      if (name === 'field-constraints' && flags.has(name)) duplicateFlags.push(name);
       if (BOOL_FLAGS.has(name) && !isStatusValue) {
         flags.set(name, inlineVal === null ? true : !['false', '0', 'no'].includes(inlineVal.toLowerCase()));
         continue;
@@ -156,7 +162,7 @@ function parseCliArgs(argv) {
         }
         continue;
       }
-      pos.push(tok);
+      unknown.push(name);
       continue;
     }
     if (tok.length === 2 && tok[0] === '-' && SHORT_ALIASES.has(tok[1])) {
@@ -176,18 +182,153 @@ function parseCliArgs(argv) {
     }
     pos.push(tok);
   }
-  return { pos, flags };
+  return { pos, flags, unknown, duplicateFlags };
 }
 
 const parsedCli = parseCliArgs(process.argv.slice(2));
 const args = parsedCli.pos, cmd = args.shift();
 const flag = (name, def) => (parsedCli.flags.has(name) ? parsedCli.flags.get(name) : def);
+
+function parseFieldConstraintsArgument(raw) {
+  if (typeof raw !== 'string' || !raw.trim()) {
+    return { ok: false, code: 'field-constraints-missing', msg: '--field-constraints 需要 JSON 对象或 sidecar.json 路径' };
+  }
+  const source = raw.trim();
+  let content = source;
+  let value;
+  if (source.startsWith('{')) {
+    try {
+      value = JSON.parse(source);
+    } catch {
+      return { ok: false, code: 'field-constraints-json-invalid', msg: '--field-constraints 必须是合法 JSON 对象' };
+    }
+  } else {
+    try {
+      value = JSON.parse(source);
+    } catch {
+      if (!fs.existsSync(source) || !fs.statSync(source).isFile()) {
+        return { ok: false, code: 'field-constraints-file-missing', msg: '找不到 --field-constraints 声明文件' };
+      }
+      try {
+        content = fs.readFileSync(source, 'utf8');
+      } catch {
+        return { ok: false, code: 'field-constraints-file-unreadable', msg: '--field-constraints 声明文件不可读' };
+      }
+      try {
+        value = JSON.parse(content);
+      } catch {
+        return { ok: false, code: 'field-constraints-json-invalid', msg: '--field-constraints 必须是合法 JSON 对象' };
+      }
+    }
+  }
+  if (!value || typeof value !== 'object' || Array.isArray(value)) {
+    return { ok: false, code: 'field-constraints-invalid', msg: '--field-constraints 必须是 JSON 对象，不能是 null 或数组' };
+  }
+  return { ok: true, value };
+}
+
+async function bindFieldConstraints(model, modelSha256, fieldConstraints, reportError) {
+  let fieldModule;
+  try {
+    fieldModule = await import('../src/core/repair/field-constraints.js');
+  } catch {
+    await reportError('field-constraints-unavailable', '字段声明校验组件不可用');
+    return false;
+  }
+  if (typeof fieldModule?.parseFieldConstraints !== 'function') {
+    await reportError('field-constraints-unavailable', '字段声明校验组件缺少 parseFieldConstraints');
+    return false;
+  }
+  let parsed;
+  try {
+    parsed = fieldModule.parseFieldConstraints(model, fieldConstraints, modelSha256);
+  } catch {
+    await reportError('field-constraints-invalid', '字段声明校验失败，已拒绝本次请求');
+    return false;
+  }
+  if (!parsed?.ok) {
+    const first = Array.isArray(parsed?.errors) ? parsed.errors[0] : null;
+    const code = typeof first?.code === 'string' && first.code ? first.code : 'field-constraints-invalid';
+    const msg = typeof first?.msg === 'string' && first.msg ? first.msg : '字段声明无效或与模型摘要不一致';
+    await reportError(`field-constraints-${code}`, msg);
+    return false;
+  }
+  return true;
+}
+
+async function readModelWithDigest(modelFile, reportError) {
+  let modelBuf;
+  try {
+    modelBuf = fs.readFileSync(modelFile);
+  } catch {
+    await reportError('input-json-invalid', '模型文件不可读或不是合法的 UTF-8 JSON');
+    return null;
+  }
+  try {
+    const { createHash } = await import('node:crypto');
+    return {
+      model: JSON.parse(modelBuf.toString('utf8')),
+      modelSha256: createHash('sha256').update(modelBuf).digest('hex'),
+    };
+  } catch {
+    await reportError('input-json-invalid', '模型文件不可读或不是合法的 UTF-8 JSON');
+    return null;
+  }
+}
+// Optional local DAT library, with the same connector definitions in the CLI and offline viewer.
+let localParts = null;
+if (flag('parts-dir')) {
+  const root = path.resolve(flag('parts-dir'));
+  localParts = readJSON(path.join(root, 'parts.json')).parts;
+  for (const [id, def] of Object.entries(localParts)) {
+    if (!/^[\w-]+$/.test(id) || id in cat.parts || !def || !Array.isArray(def.size) || !(def.h > 0)) {
+      throw new Error(`无效或重复的本地零件编号 ${id}`);
+    }
+    cat.parts[id] = def;
+  }
+  cat.localParts = localParts;
+  LDRAW_ROOTS.unshift(root);
+}
 const pretty = Boolean(flag('pretty', false));
 const out = (o) => process.stdout.write(JSON.stringify(o, null, pretty ? 2 : 0) + '\n');
 const fail = (msg) => { out({ ok: false, error: msg }); process.exit(2); };
+// 结果 JSON 必须完整写入 stdout（大管道下 write 可能只排入队列），写完再决定退出码。
+async function writeJsonAndExit(payload, code) {
+  const text = JSON.stringify(payload, null, pretty ? 2 : 0) + '\n';
+  await new Promise((resolve) => {
+    let done = false;
+    const finish = () => {
+      if (done) return;
+      done = true;
+      process.stdout.off('error', finish);
+      resolve();
+    };
+    process.stdout.once('error', finish);
+    process.stdout.write(text, 'utf8', finish);
+  });
+  process.exit(code);
+}
 
+function instructionOptions(m, forExport = false) {
+  if (flag('guide') && flag('layered')) fail('--guide 与 --layered 不能同时使用');
+  const unplanned = !m.steps?.length && m.parts?.length > 2;
+  const guide = !flag('layered') && (flag('guide') || (!forExport && flag('force')) || unplanned);
+  const maxPerStep = Number(flag('max-per-step', guide ? 2 : 8));
+  if (!Number.isInteger(maxPerStep) || maxPerStep < 1) fail('--max-per-step 必须是正整数');
+  return {guide:Boolean(guide),force:Boolean(flag('force')||guide),maxPerStep};
+}
+function instructionExport(m) {
+  const opts=instructionOptions(m,true);
+  if(!opts.guide)return m;
+  const r=planAutoSteps(m,catForModel(m),opts);
+  if(r.errors.length || r.stepOrderWarnings || r.warnings.some(w=>w.code==='insertion-blocked')) {
+    fail(`自动图纸未通过装配检查，请用 auto-step --guide 查看诊断。${r.errors[0]?.msg||r.warnings[0]?.msg||''}`);
+  }
+  if(r.guideFallback)console.error('无法确定单一主体或回装顺序，已保留原模块并按支撑关系拆成小步。');
+  return r.model;
+}
 const HELP = `brickkit <命令> [参数]
-  validate <model.brick.json> [--photos photos.json]    校验模型：零件/颜色/重叠/悬空/步骤顺序/模块/子组件/可开合/证据照片
+  validate <model.brick.json> [--photos photos.json]    校验模型：零件/颜色/重叠/悬空/步骤顺序/模块/子组件/可开合/证据照片；验收时可用 --fail-on-warning 把警告视为失败
   check-photos <photos.json> [--model model.brick.json] [--dir 照片目录] [--preset ortho-minimal|set-bom|full-orbit] [--bom bom.json]
                                                          检查照片是否齐全、分辨率是否达标（支持分层预设与 BOM 目录过滤）
   photo-plan [--model model.brick.json]                  列出需要用户拍的照片（必拍机位 + 每个可开合设计）
@@ -199,8 +340,9 @@ const HELP = `brickkit <命令> [参数]
   check-plan <plan.json> [--bom <bom.json>] [--model <model.brick.json>]
                                                          零件守恒守门员：∑steps.parts == ∑submodels.bom，可选与官方 BOM、模型实际 BOM 逐 (件号,颜色) 对账；
                                                          退出码 0=ok / 1=有 error（错误码见 docs/数据格式.md）
-  catalog [关键词或尺寸 2x4/1x2x5p/h=3] [--all] [--has-connectors] [--has-clips] [--has-bars] [--has-side-studs] [--has-pins] [--has-holes] [--has-balls] [--has-sockets]
-                                                         查零件目录（支持多维尺寸与连接器过滤；默认精选，--all 含扩充目录；--has-connectors 只表示引擎当前能生成接口记录，不代表某次扣合已通过，仍须 snap/validate）
+  --parts-dir <目录>                                       载入模型专用的 parts.json 和 parts/*.dat，编号不得与全库重复
+  catalog [关键词或尺寸 2x4/1x2x5p/h=3 或精确件号] [--all] [--scope curated|recommended|all] [--has-connectors] [--has-clips] [--has-bars] [--has-side-studs] [--has-pins] [--has-holes] [--has-balls] [--has-sockets]
+                                                         查零件目录（支持多维尺寸与连接器过滤；默认无关键词仅精选，带关键词默认精选+已核实高频扩展件；精确件号可直接命中合并目录任意件；--all 含全部扩展目录；--has-connectors 只表示引擎当前能生成接口记录，不代表某次扣合已通过，仍须 snap/validate）
   catalog-fetch [--dir catalog/ldraw] [--mirror 整库解压目录] [--force] [--full]
                                                          从 LDraw 官方零件库下载素材（CC BY 2.0）。默认只装目录引用的 198 种零件及其闭包；
                                                          --full 从 --mirror（complete.zip 解压目录）整库安装约 2.5 万种零件到 catalog/ldraw-full（建议 .gitignore）
@@ -212,7 +354,7 @@ const HELP = `brickkit <命令> [参数]
                                                          通过/失败计数与渲染抽样量），明细写 --out；审计完成即退出 0（逐件失败是报告数据，
                                                          见汇总 ok 字段），仅命令自身出错退出 2
   studs <model.brick.json> [partId]                      查看零件的 3D 包围盒、全部凸点/把柄坐标与朝向
-  snap <model.brick.json> --parent <id> --stud <n> --part <编号> [--rot 0] [--receptor 0]
+  snap <model.brick.json> --parent <id> --stud <n> --part <编号> [--rot 0] [--receptor 0] [--along <格>] [--connector-frame ldraw]
                                                          按凸点扣底孔规律自动计算子零件的无穿模精确坐标
   candidates <model.brick.json> --child <partId> [--parent <id>] [--max 64]
                                                          在现有模型表面枚举子零件的所有有效装配候选位（零穿模、有支撑）
@@ -243,6 +385,18 @@ const HELP = `brickkit <命令> [参数]
                                                          机位标定：先用纯 CPU 扫描 480 组 (24 az × 5 el × 4 roll) 粗筛，再选 Top-K 进入 320px 精细扫描（--no-browser 或无浏览器环境自动走 cpu-approx），输出 best 与 top5，并附与清单标注方位角的偏差
   check-observations <obs.json> --model <model.brick.json>
                                                          观察清单→BOM 数值对账：inventory 数量区间（obs-count）、整类缺失（obs-missing）、模型多出 (零件×颜色)（model-extra）、evidence 引用（obs-evidence）与 format 校验；退出码 0=ok / 1=有 error
+  local-evidence <model.brick.json> --photos <photos.json> [--observations <obs.json>] [--dir <照片根目录> [--regions <regions.json>]] [--pretty]
+                                                         逐零件局部照片（detail/module/interior）证据关联审计；传 --dir 时做路径防逃逸（含符号链接）与 SHA-256 字节校验（缺文件/不匹配必失败，区分缺声明哈希/无 --dir/已验证）；--regions（须配 --dir）按原图左上角归一化色块做局部外观比对。关联/哈希通过≠视觉匹配，不做全局打分或三维几何确认；退出码 0=ok / 1=有 error / 2=用法错误
+  review-parts <model.brick.json> --photos <photos.json> --dir <照片根目录> [--observations <obs.json>] [--regions <regions.json>] [--parts-dir <自定义零件库目录>] [--max-trials 24] [--pretty]
+                                                         逐零件视觉证据 + 物理假设复核：串联本地原图完整性、局部证据审计、可选人工色块外观比对、逐 detail 照片细节扫描、逐零件假设审阅与隐藏同姿态试换报告；使用真实零件目录（含 --parts-dir 合并后的目录）。只输出 JSON，不改模型、不确认假设、不改 diff/validate。退出码 0=复核完成（即使有建议动作）/ 1=审计或输入错误（含哈希不匹配）/ 2=用法错误；详见 docs/review-parts.md
+  localize-parts <model.brick.json> --photos <photos.json> --dir <照片根目录> [--mask-dir <掩膜根目录>] [--parts-dir <自定义零件库目录>] [--pretty]
+                                                         整机多视角零件定位：只接受 exterior/top/bottom 的正常装配整机照片，做路径/哈希/掩膜双重校验与等比帧准备，串接视角登记、可见零件观察与跨视角融合，输出投影假设（非零件身份确认）。不上传、不写回；退出码 0=完成 / 1=输入或处理错误 / 2=用法错误；详见 docs/localize-parts.md
+  suggest-corrections <model.brick.json> --photos <photos.json> --dir <照片根目录> [--mask-dir <掩膜根目录>] [--parts-dir <自定义零件库目录>] [--observations <obs.json>] [--regions <regions.json>] [--part-id <实例>] [--alternatives <件号,件号>] [--max-trials 24] [--field-constraints <JSON 或 sidecar.json>] [--pretty]
+                                                         只读纠错建议：用新鲜零件复核与整机定位取候选、锁定和已登记视角，再依次做单件试换、同机位轮廓证据比对与排名。--field-constraints 启用逐字段只读搜索边界与 fieldAudit/fieldChecks；未提供时输出与旧版一致。只给人工复核候选，不自动改模型、不确认零件身份、不改变全局评分；退出码 0=完成（含空建议）/ 1=输入或阶段错误 / 2=用法错误；详见 docs/suggest-corrections.md 与 docs/field-constraints.md
+  suggest-group-corrections <model.brick.json> --photos <photos.json> --dir <照片根目录> [--mask-dir <掩膜根目录>] [--parts-dir <自定义零件库目录>] [--observations <obs.json>] [--regions <regions.json>] [--group-id <组编号>] [--max-trials 24] [--field-constraints <JSON 或 sidecar.json>] [--pretty]
+                                                         整机零件组只读纠错建议：用新鲜零件复核与整机定位取已登记视角，按模块/子组件/分支发现刚性组，再做整组试换、同机位轮廓证据比对与排名。--field-constraints 对整组及静止支撑执行逐字段边界审计，未提供时输出与旧版一致。只给人工复核候选，不自动改模型、不确认零件身份；退出码 0=完成（含空建议）/ 1=输入或阶段错误 / 2=用法错误；详见 docs/suggest-group-corrections.md 与 docs/field-constraints.md
+  suggest-joint-corrections <model.brick.json> --photos <photos.json> --dir <照片根目录> [--mask-dir <掩膜根目录>] [--parts-dir <自定义零件库目录>] [--observations <obs.json>] [--regions <regions.json>] [--group-id <自然种子编号>] [--max-trials 24] [--field-constraints <JSON 或 sidecar.json>] [--pretty]
+                                                         跨组件依赖闭包联合纠错：按声明的结构单元与扣合关系扩展自然种子，整个联合作为唯一刚体试换并在同一批视角上比对；保留种子追溯、结构化阻断与边界扣合对。--field-constraints 可限定移动成员与静止支撑的字段边界，未提供时输出与旧版一致；只给人工复核候选。退出码 0=完成（含空建议）/ 1=输入或阶段错误 / 2=用法错误；详见 docs/suggest-joint-corrections.md 与 docs/field-constraints.md
   eval-gt <pred.brick.json> --gt <truth.brick.json> [--equiv e.json] [--photos p.json] [--ceilings f.json [--model 键]] [-o out.json]
                                                          逐件真值评测（Part+Color / Part-only F1、全局刚体防作弊位姿、连接图 F1、证据覆盖率）。
                                                          给了 --ceilings 就按 bench/fixtures/part-f1-ceilings.v1.json 的上界复算 Part 级门禁
@@ -270,13 +424,13 @@ const HELP = `brickkit <命令> [参数]
                                                          仓库外可用 BRICKKIT_ROOT 覆盖）。scaffold -h 只打印本条用法
                                                          先 scaffold 再微调零件号，弱模型无需从零推算三维坐标
   booklet <model.brick.json> -o out.pdf                  生成拼装图纸 PDF（A4 横版，含子组件、可开合、零件清单）。回包 pages = 真实 PDF 页数（pdfjs 实测），domPages = DOM .page 计数；两者不等时附 pageCountNote 说明（page.pdf 按 @page 分页，超高 .page 会被切页）
-  auto-step <model.brick.json> [-o out.brick.json] [--force] [--max-per-step 8] [--pretty]
-                                                         自动分步：按「支撑拓扑 → 同类同层对称聚类（每步 ≤8 件）→ 子组件独立成步」
-                                                         重排 parts[].step 并生成 steps[]（只改 step 与 steps[]，坐标/颜色/模块/证据不动）。
-                                                         默认尊重既有分步（只在缺 steps[] 时补元数据）；--force 才整体重排。
+  auto-step <model.brick.json> [-o out.brick.json] [--guide|--force] [--max-per-step 2] [--pretty]
+                                                         --guide 或 --force 按主体、独立子组件、整组装回重排。默认每步至多两件。
+                                                         已编排步骤默认保留。三件及以上且无步骤表时自动规划。--force --layered 沿用分层策略。
+                                                         viewer 和 booklet 也支持 --guide，在内存中重新规划，不改原文件。
                                                          输出 { ok, file, parts, steps, changed, stepOrderWarnings }，
                                                          stepOrderWarnings 必须为 0，否则 ok:false 且退出码 1
-  validate <model.brick.json> [--photos <photos.json>] [--seam-audit] [--motion-audit] [--assembly-audit] [--wheel-ground-audit] [--strict-assembly] [--pretty]
+  validate <model.brick.json> [--photos <photos.json>] [--seam-audit] [--motion-audit] [--assembly-audit] [--wheel-ground-audit] [--strict-assembly] [--fail-on-warning] [--pretty]
                                                          静态校验。--seam-audit 追加结构接缝审计（seam-disconnected /
                                                          vertical-through-seam / cantilever-single-stud / stud-intrusion）；
                                                          --motion-audit 追加可动机关审计（removable 拔出路径 / groups 互撞）；
@@ -288,23 +442,23 @@ const HELP = `brickkit <命令> [参数]
                                                          全部默认关闭：它们会新增 warning code，而既有基准测试对 warnings 有精确断言。`;
 
 async function main() {
+  if (parsedCli.unknown.length) fail(`未知参数：${parsedCli.unknown.map((name) => '--' + name).join(', ')}。可用参数见 --help。`);
+  if (parsedCli.duplicateFlags.includes('field-constraints')) fail('--field-constraints 只能提供一次');
   switch (cmd) {
     case 'auto-step': {
       // auto-step <model.brick.json> [-o out.brick.json] [--force] [--max-per-step 8] [--pretty]
       const f = args[0] || fail('缺少模型文件');
       const o = flag('o') || f.replace(/(\.brick)?\.json$/, '') + '.autostep.brick.json';
-      const force = Boolean(flag('force'));
-      const mpRaw = flag('max-per-step', '8'), maxPerStep = Number(mpRaw);
-      if (!Number.isInteger(maxPerStep) || maxPerStep < 1) fail(`--max-per-step 必须是 ≥1 的整数，收到 ${mpRaw}`);
       const m = readJSON(f);
-      const res = planAutoSteps(m, catForModel(m), { force, maxPerStep });
+      const {force,guide,maxPerStep} = instructionOptions(m);
+      const res = planAutoSteps(m, catForModel(m), { force, guide, maxPerStep });
       fs.mkdirSync(path.dirname(o), { recursive: true });
       fs.writeFileSync(o, JSON.stringify(res.model, null, 2) + '\n', 'utf8');
-      const ok = res.stepOrderWarnings === 0;
+      const ok = res.stepOrderWarnings === 0 && (!guide || (!res.errors.length && !res.warnings.some(w=>w.code==='insertion-blocked')));
       out({
         ok, file: o, parts: res.parts, steps: res.steps, changed: res.changed, force, maxPerStep,
         stepOrderWarnings: res.stepOrderWarnings,
-        ...(ok ? {} : { warnings: res.warnings.filter((w) => w.code === 'step-order') }),
+        ...(guide ? {guideFallback:res.guideFallback,attachments:res.model.steps.filter(s=>s.attach).length,errors:res.errors,warnings:res.warnings} : ok ? {} : { warnings: res.warnings.filter((w) => w.code === 'step-order') }),
       });
       process.exit(ok ? 0 : 1);
     }
@@ -356,6 +510,10 @@ async function main() {
         if (Array.isArray(caRes.warnings) && caRes.warnings.length) {
           r.warnings = [...(r.warnings || []), ...caRes.warnings];
         }
+      }
+      if (r.ok && flag('fail-on-warning') === true && r.warnings.length) {
+        r.ok = false;
+        r.failedBy = 'warnings';
       }
       out(r); process.exit(r.ok ? 0 : 1);
     }
@@ -540,40 +698,39 @@ async function main() {
       const hasBalls = Boolean(flag('has-balls'));
       const hasSockets = Boolean(flag('has-sockets'));
       const q = args.filter((a) => !a.startsWith('--')).join(' ').trim();
-      const source = all ? cat.parts : cat.curated;
-      let list = searchByDimensions(source, q, {
-        hasClips,
-        hasBars,
-        hasSideStuds,
-        hasPins,
-        hasHoles,
-        hasBalls,
-        hasSockets,
+      const scope = flag('scope');
+      const { rows: initialRows, meta } = searchCatalogParts({
+        curated: cat.curated,
+        merged: cat.parts,
+        query: q,
+        all,
+        scope: scope && scope !== true ? String(scope) : null,
+        filters: {
+          hasConnectors,
+          hasClips,
+          hasBars,
+          hasSideStuds,
+          hasPins,
+          hasHoles,
+          hasBalls,
+          hasSockets,
+        },
       });
-      if (hasConnectors) {
-        list = list.filter((row) => {
-          const def = cat.parts[row.partId];
-          if (!def) return false;
-          try {
-            const connectors = partConnectors({
-              id: `_catalog_${row.partId}`,
-              part: row.partId,
-              at: [0, 0, 0],
-              rot: 0,
-              up: '+y',
-              snot: 0,
-            }, def);
-            return connectors.studs.length + connectors.receptors.length > 0;
-          } catch {
-            return false;
-          }
-        });
-      }
+      const list = initialRows;
       out({
         ok: true,
         count: list.length,
         parts: list,
-        source: all ? 'curated+ldraw-auto' : 'curated',
+        source: meta.source,
+        scope: meta.scope,
+        exactCount: meta.exactCount,
+        aliasCount: meta.aliasCount,
+        alternativeCount: meta.alternativeCount,
+        relatedCount: meta.relatedCount,
+        ...(meta.notes ? { notes: meta.notes } : {}),
+        ...(meta.recommendation ? { recommendation: meta.recommendation } : {}),
+        ...(meta.provenance ? { provenance: meta.provenance } : {}),
+        ...(meta.metadataVersion ? { metadataVersion: meta.metadataVersion } : {}),
         ...(hasConnectors ? { filters: { hasConnectors: true, semantics: 'engine-modeled-connectors' } } : {}),
       }); break;
     }
@@ -798,7 +955,11 @@ async function main() {
       const parent = (m.parts || []).find((p) => p.id === pid) || fail(`找不到父零件 ${pid}`);
       const pDef = mCat.parts[parent.part] || fail(`未知父零件 ${parent.part}`);
       const cDef = mCat.parts[cPart] || fail(`未知子零件 ${cPart}`);
-      const snapped = snapPart(parent, pDef, sIdx, { part: cPart, rot, ...(upFlag ? { up: upFlag } : {}) }, cDef, rIdx, { under });
+      const frame = flag('connector-frame');
+      if (frame !== undefined && frame !== 'ldraw') fail('--connector-frame 只支持 ldraw');
+      const along = flag('along');
+      if (along !== undefined && (along === true || !Number.isFinite(Number(along)))) fail('--along 需要沿杆偏移格数');
+      const snapped = snapPart(parent, pDef, sIdx, { part: cPart, rot, ...(frame ? {connectorFrame:frame} : {}), ...(upFlag ? { up: upFlag } : {}) }, cDef, rIdx, { under, ...(along === undefined ? {} : {along:Number(along)}) });
       out({ ok: true, parent: pid, studIndex: sIdx, receptorIndex: rIdx, ...(under ? { under: true } : {}), placement: { ...snapped, mount: pid } }); break;
     }
     case 'colors': out({ ok: true, colors: cat.colors }); break;
@@ -830,7 +991,7 @@ async function main() {
     case 'export':
     case 'viewer': {
       const f = args[0] || fail('缺少模型文件'); const o = flag('o') || f.replace(/(\.brick)?\.json$/, '') + '.viewer.html';
-      const model = readJSON(f);
+      const model = instructionExport(readJSON(f));
       const geom = String(flag('geom', 'ldraw'));
       if (geom !== 'param' && geom !== 'ldraw') fail(`--geom 只能是 ldraw / param，收到 ${geom}`);
       const baked = geom === 'ldraw' ? bakeFor(model) : null;
@@ -886,6 +1047,9 @@ async function main() {
       out({ ok: true, file: o, geom, ...(showStuds ? { openStuds: openStuds.length } : {}), ...(stat ? { ldraw: stat.ldraw, fallback: stat.fallback, fallbackKeys: stat.fallbackKeys, notes: stat.notes, noDat: stat.noDat, triangles: stat.triangles } : {}) }); break;
     }
     case 'diff': {
+      if (parsedCli.flags.has('low-contrast-mask')) {
+        fail('diff 不支持 --low-contrast-mask；此选项用于 scaffold 或 convert-diagnose。对账请用 --white-rescue，或修正照片清单中的 subject 主体框。');
+      }
       const f = args[0] || fail('缺少模型文件');
       const photos = flag('photos') || fail('缺少 --photos <photos.json>');
       const dir = flag('dir') || fail('缺少 --dir <照片目录>');
@@ -999,11 +1163,875 @@ async function main() {
       const r = checkObservations(readJSON(f), readJSON(m), cat, { diffReport });
       out(r); process.exit(r.ok ? 0 : 1);
     }
+    case 'review-parts': {
+      const RESULT_FORMAT = 'brickkit-part-review/1';
+
+      if (flag('help')) {
+        await writeJsonAndExit({
+          ok: true,
+          command: 'review-parts',
+          usage: 'brickkit review-parts <model.brick.json> --photos <photos.json> --dir <照片根目录> [--observations <obs.json>] [--regions <regions.json>] [--parts-dir <自定义零件库目录>] [--max-trials 24] [--pretty]',
+          args: {
+            '<model.brick.json>': '必需：待复核的 brickbuild 模型文件',
+            '--photos': '必需：照片清单 JSON',
+            '--dir': '必需：照片根目录；对 detail/module/interior 原图做防逃逸路径检查与 SHA-256 字节校验',
+            '--observations': '可选：观察清单 observations.json，参与局部证据审计',
+            '--regions': '可选：人工标注的局部色块 JSON 数组 [{photoId, partId, rectNorm:[x,y,w,h]}]，坐标基于原图左上角归一化',
+            '--parts-dir': '可选：模型专用零件库目录（与全库编号不得冲突），参与细节扫描与试换目录',
+            '--max-trials': '可选：物理试换次数上限，整数 0..100，默认 24',
+            '--pretty': '可选：美化 JSON 输出',
+          },
+          exitCodes: {
+            0: '复核流程已完成（即使产生了待处理动作）',
+            1: '输入、审计、文件完整性或核心模块错误（含 SHA-256 不匹配）',
+            2: '用法错误（缺参数、路径不存在、参数格式错误）',
+          },
+          output: {
+            format: RESULT_FORMAT,
+            fields: ['ok', 'errors', 'warnings', 'stats', 'stages', 'actions', 'photos', 'parts', 'scan', 'physical', 'fileIntegrity', 'scopeAndLimitations'],
+          },
+          limitations: [
+            '只做单零件局部照片细节估计，不外推整机外观、不做全局打分。',
+            '物理假设只在隐藏的同姿态下试换，不是真实运动或受力仿真。',
+            '被接受的假设仍是假设，不写回模型、不标记为 confirmed。',
+            '未实际执行物理试换时以 noTrialsEvaluated 标记，不给出通过证据。',
+            '关联/哈希/局部外观通过不等于三维几何确认；不改变 diff 或 validate 结论。',
+            '不访问浏览器或网络，不写任何默认文件。',
+          ],
+          docs: 'docs/review-parts.md',
+        }, 0);
+      }
+
+      const modelFile = args[0] || fail('缺少模型文件：review-parts <model.brick.json> --photos <photos.json> --dir <照片根目录>');
+      const photosRaw = flag('photos');
+      if (!photosRaw || photosRaw === true) fail('缺少 --photos <photos.json>');
+      const photosFile = String(photosRaw);
+
+      const dirRaw = flag('dir');
+      if (!dirRaw || dirRaw === true) fail('缺少 --dir <照片根目录>');
+      const dirStr = String(dirRaw);
+
+      const obsRaw = flag('observations');
+      if (obsRaw === true) fail('--observations 缺少路径参数');
+      const obsFile = obsRaw ? String(obsRaw) : null;
+
+      const regionsRaw = flag('regions');
+      if (regionsRaw === true) fail('--regions 缺少路径参数');
+      const regionsFile = regionsRaw ? String(regionsRaw) : null;
+
+      const maxTrialsRaw = flag('max-trials', 24);
+      const maxTrialsStr = String(maxTrialsRaw ?? '');
+      const maxTrials = Number(maxTrialsRaw);
+      if (maxTrialsRaw === true || maxTrialsStr.trim() === '' || !Number.isInteger(maxTrials) || maxTrials < 0 || maxTrials > 100) {
+        fail('--max-trials 必须是 0..100 的整数（默认 24）');
+      }
+
+      if (!fs.existsSync(modelFile)) fail(`找不到模型文件：${modelFile}`);
+      if (!fs.existsSync(photosFile)) fail(`找不到照片清单文件：${photosFile}`);
+      if (obsFile && !fs.existsSync(obsFile)) fail(`找不到 --observations 文件：${obsFile}`);
+      if (regionsFile && !fs.existsSync(regionsFile)) fail(`找不到 --regions 文件：${regionsFile}`);
+      if (!fs.existsSync(dirStr) || !fs.statSync(dirStr).isDirectory()) {
+        fail(`--dir 指向的照片目录不存在或不是目录：${dirStr}`);
+      }
+
+      const model = readJSON(modelFile);
+      const photoSet = readJSON(photosFile);
+      const observations = obsFile ? readJSON(obsFile) : null;
+      let regions = null;
+      if (regionsFile) {
+        regions = readJSON(regionsFile);
+        if (!Array.isArray(regions)) fail(`--regions 文件必须是 JSON 数组（每项为 {photoId, partId, rectNorm:[x,y,w,h]}）：${regionsFile}`);
+      }
+
+      let runnerMod;
+      try {
+        runnerMod = await import('../src/core/photos/review-runner.js');
+      } catch (e) {
+        await writeJsonAndExit({
+          format: RESULT_FORMAT, ok: false,
+          errors: [{ code: 'review-runner-unavailable', stage: 'runner', msg: `review-parts 核心模块不可用：src/core/photos/review-runner.js 无法加载（${e.message}）` }],
+          warnings: [], stats: {}, stages: { runner: { stage: 'runner', status: 'failed', ok: false, errors: 1, warnings: 0 } },
+        }, 1);
+      }
+      if (typeof runnerMod?.runPartReview !== 'function') {
+        await writeJsonAndExit({
+          format: RESULT_FORMAT, ok: false,
+          errors: [{ code: 'review-runner-missing-export', stage: 'runner', msg: 'src/core/photos/review-runner.js 未导出 runPartReview' }],
+          warnings: [], stats: {}, stages: { runner: { stage: 'runner', status: 'failed', ok: false, errors: 1, warnings: 0 } },
+        }, 1);
+      }
+
+      let result;
+      try {
+        result = await runnerMod.runPartReview(model, photoSet, {
+          dir: path.resolve(dirStr),
+          catalog: cat,
+          observations,
+          regions,
+          maxTrials,
+        });
+      } catch (e) {
+        await writeJsonAndExit({
+          format: RESULT_FORMAT,
+          ok: false,
+          errors: [{ code: 'review-runner-error', stage: 'runner', msg: `复核执行失败：${e?.message || e}` }],
+          warnings: [], stats: { errors: 1, warnings: 0 },
+          stages: { runner: { stage: 'runner', status: 'failed', ok: false, errors: 1, warnings: 0 } },
+          actions: [], photos: [], parts: [], scan: { status: 'skipped' }, physical: { status: 'skipped' },
+        }, 1);
+      }
+      await writeJsonAndExit(result, result && result.ok === true ? 0 : 1);
+    }
+    case 'localize-parts': {
+      const RESULT_FORMAT = 'brickkit-part-locations/1';
+      if (flag('help')) {
+        await writeJsonAndExit({
+          ok: true,
+          command: 'localize-parts',
+          usage: 'brickkit localize-parts <model.brick.json> --photos <photos.json> --dir <照片根目录> [--mask-dir <掩膜根目录>] [--parts-dir <自定义零件库目录>] [--pretty]',
+          args: {
+            '<model.brick.json>': '必需：待定位的 brickbuild 模型文件',
+            '--photos': '必需：照片清单 JSON（整机 exterior/top/bottom 条目）',
+            '--dir': '必需：原图根目录；相对 file 只在此根内解析，并做词法与 realpath 防逃逸',
+            '--mask-dir': '可选：外部掩膜根目录；掩膜可在该根或 --dir 内，绝对路径也必须在批准根内',
+            '--parts-dir': '可选：模型专用零件库目录，沿用 CLI 既有目录合并逻辑',
+            '--pretty': '可选：美化 JSON 输出',
+          },
+          exitCodes: {
+            0: '定位流程完成且没有错误',
+            1: '输入校验、帧准备、视角登记、可见零件观察或跨视角融合错误',
+            2: '用法错误（缺参数、参数无值、未知参数）',
+          },
+          output: {
+            format: RESULT_FORMAT,
+            fields: ['format', 'modelSha256', 'ok', 'errors', 'warnings', 'stats', 'views', 'parts', 'actions', 'skipped', 'limitations'],
+          },
+          limitations: [
+            '匹配位置只是投影假设，不是零件身份确认；不上传照片或模型。',
+            '局部、说明书、非正常装配状态、降级掩膜与重复字节快照均跳过并给出原因。',
+            '结果由视角登记、可见零件观察、跨视角融合三段本地组件顺序生成；任一段未通过即不宣称成功。',
+            '不写回模型或照片清单，不改变 diff / validate 结论。',
+          ],
+          docs: 'docs/localize-parts.md',
+        }, 0);
+      }
+
+      const modelFile = args[0] || fail('缺少模型文件：localize-parts <model.brick.json> --photos <photos.json> --dir <照片根目录>');
+      const photosRaw = flag('photos');
+      if (!photosRaw || photosRaw === true) fail('缺少 --photos <photos.json>');
+      const dirRaw = flag('dir');
+      if (!dirRaw || dirRaw === true) fail('缺少 --dir <照片根目录>');
+      const maskRaw = flag('mask-dir');
+      if (maskRaw === true) fail('--mask-dir 缺少路径参数');
+
+      const reportError = (code, msg) => writeJsonAndExit({
+        format: RESULT_FORMAT,
+        ok: false,
+        errors: [{ code, msg }],
+        warnings: [],
+        stats: {},
+        views: [],
+        parts: [],
+        actions: [],
+        skipped: [],
+        limitations: ['本次未生成零件定位结果。'],
+      }, 1);
+
+      if (!fs.existsSync(modelFile) || !fs.statSync(modelFile).isFile()) await reportError('input-model-missing', '找不到模型文件或路径不是普通文件');
+      if (!fs.existsSync(String(photosRaw)) || !fs.statSync(String(photosRaw)).isFile()) await reportError('input-photos-missing', '找不到照片清单或路径不是普通文件');
+      if (!fs.existsSync(String(dirRaw)) || !fs.statSync(String(dirRaw)).isDirectory()) await reportError('input-dir-invalid', '--dir 指向的目录不存在或不是目录');
+      if (maskRaw && (!fs.existsSync(String(maskRaw)) || !fs.statSync(String(maskRaw)).isDirectory())) await reportError('input-mask-dir-invalid', '--mask-dir 指向的目录不存在或不是目录');
+
+      let model, photoSet, modelSha256;
+      try {
+        const { createHash } = await import('node:crypto');
+        const modelBuf = fs.readFileSync(modelFile);
+        modelSha256 = createHash('sha256').update(modelBuf).digest('hex');
+        model = JSON.parse(modelBuf.toString('utf8'));
+        photoSet = JSON.parse(fs.readFileSync(String(photosRaw), 'utf8'));
+      } catch {
+        await reportError('input-json-invalid', '模型或照片清单不是可读的 UTF-8 JSON');
+        return;
+      }
+
+      let runner;
+      try {
+        runner = await import('../src/core/photos/localize-parts.js');
+      } catch {
+        await reportError('runner-unavailable', 'src/core/photos/localize-parts.js 无法加载');
+        return;
+      }
+      if (typeof runner?.localizeParts !== 'function') {
+        await reportError('runner-missing-export', 'localize-parts.js 未导出 localizeParts');
+        return;
+      }
+
+      let result;
+      try {
+        result = await runner.localizeParts(model, photoSet, cat, {
+          dir: path.resolve(String(dirRaw)),
+          ...(maskRaw ? { maskDir: path.resolve(String(maskRaw)) } : {}),
+          modelSha256,
+        });
+      } catch (e) {
+        await reportError('localize-parts-failed', '定位流程执行失败（内部错误已阻止继续，未生成本地化结果）');
+        return;
+      }
+      await writeJsonAndExit(result, result && result.ok === true ? 0 : 1);
+      break;
+    }
+    case 'suggest-corrections': {
+      const RESULT_FORMAT = 'brickkit-corrections/1';
+      const skeleton = () => ({
+        format: RESULT_FORMAT, ok: false, modelSha256: null,
+        errors: [], warnings: [], stats: {}, views: [], targets: [], trials: [],
+        comparisons: [], decisions: [], actions: [],
+        limitations: [
+          '本命令只生成供人工复核的建议，不会自动修改模型、零件状态或照片清单。',
+          '预算为零、没有候选或证据不足时如实返回空建议，不代表模型已经通过验证。',
+        ],
+        applied: 0, identityAccepted: false,
+      });
+      const reportError = async (code, msg) => {
+        const payload = skeleton();
+        payload.errors = [{ code, msg }];
+        await writeJsonAndExit(payload, 1);
+      };
+      if (flag('help')) {
+        const payload = skeleton();
+        payload.ok = true;
+        payload.errors = [];
+        await writeJsonAndExit({
+          ...payload,
+          command: 'suggest-corrections',
+          usage: 'brickkit suggest-corrections <model.brick.json> --photos <photos.json> --dir <照片根目录> [--mask-dir <掩膜根目录>] [--parts-dir <自定义零件库目录>] [--observations <obs.json>] [--regions <regions.json>] [--part-id <实例>] [--alternatives <件号,件号>] [--max-trials 24] [--field-constraints <JSON 或 sidecar.json>] [--pretty]',
+          args: {
+            '<model.brick.json>': '必需：待复核的 brickbuild 模型文件',
+            '--photos': '必需：照片清单 JSON；整机 exterior/top/bottom 条目用于已登记视角',
+            '--dir': '必需：原图根目录；相对照片路径只在此根内解析，并做路径防逃逸与 SHA-256 字节校验',
+            '--mask-dir': '可选：外部掩膜根目录；掩膜可在该根或 --dir 内，越界声明会被拒绝',
+            '--parts-dir': '可选：模型专用零件库目录，沿用 CLI 既有目录合并逻辑',
+            '--observations': '可选：观察清单 JSON，参与新鲜零件复核',
+            '--regions': '可选：人工标注的局部色块 JSON 数组',
+            '--part-id': '可选：只诊断指定模型实例；未指定时自动诊断全部实例',
+            '--alternatives': '可选：逗号分隔的替代零件号；必须与 --part-id 同时使用',
+            '--max-trials': '可选：本命令试换预算，整数 0..100，默认 24；0 表示不做试换',
+            '--field-constraints': '可选：brickkit-field-constraints/1 JSON 对象或 sidecar.json 路径；启用后按声明字段限制单件只读搜索，并输出 fieldAudit（含 checks）',
+            '--pretty': '可选：美化 JSON 输出',
+          },
+          exitCodes: {
+            0: '流程完成；没有复核候选也如实返回成功',
+            1: '输入校验、阶段错误或组件不可用',
+            2: '用法错误（缺参数、参数无值或格式错误）',
+          },
+          output: { format: RESULT_FORMAT, fields: Object.keys(skeleton()) },
+          limitations: [
+            '只生成人工复核建议，不自动修改模型、不确认零件身份，也不改变 diff / validate 结论。',
+            '只有至少两个独立朝向的已登记视角支持且没有任何视角明显退化时，才可能给出复核候选。',
+            '零件复核固定用零预算取候选与锁定标记，本命令的试换预算由 --max-trials 决定。',
+            '不上传照片或模型，不写回任何文件。',
+          ],
+          docs: 'docs/suggest-corrections.md',
+          fieldDocs: 'docs/field-constraints.md',
+        }, 0);
+      }
+
+      const modelFile = args[0] || fail('缺少模型文件：suggest-corrections <model.brick.json> --photos <photos.json> --dir <照片根目录>');
+      const photosRaw = flag('photos');
+      if (!photosRaw || photosRaw === true) fail('缺少 --photos <photos.json>');
+      const dirRaw = flag('dir');
+      if (!dirRaw || dirRaw === true) fail('缺少 --dir <照片根目录>');
+      const maskRaw = flag('mask-dir');
+      if (maskRaw === true) fail('--mask-dir 缺少路径参数');
+      const obsRaw = flag('observations');
+      if (obsRaw === true) fail('--observations 缺少路径参数');
+      const regionsRaw = flag('regions');
+      if (regionsRaw === true) fail('--regions 缺少路径参数');
+      const partRaw = flag('part-id');
+      if (partRaw === true) fail('--part-id 缺少实例编号');
+      const alternativesRaw = flag('alternatives');
+      if (alternativesRaw === true) fail('--alternatives 缺少零件号列表');
+      if (alternativesRaw && !partRaw) fail('--alternatives 必须与 --part-id 同时使用');
+      const fieldRaw = flag('field-constraints');
+      if (fieldRaw === true) fail('--field-constraints 缺少 JSON 对象或声明文件路径');
+      let fieldConstraints = null;
+      if (fieldRaw !== undefined) {
+        const prepared = parseFieldConstraintsArgument(fieldRaw);
+        if (!prepared.ok) { await reportError(prepared.code, prepared.msg); return; }
+        fieldConstraints = prepared.value;
+      }
+
+      const maxTrialsRaw = flag('max-trials', 24);
+      const maxTrialsStr = String(maxTrialsRaw ?? '');
+      const maxTrials = Number(maxTrialsRaw);
+      if (maxTrialsRaw === true || maxTrialsStr.trim() === '' || !Number.isInteger(maxTrials) || maxTrials < 0 || maxTrials > 100) {
+        fail('--max-trials 必须是 0..100 的整数（默认 24；0 表示不做试换）');
+      }
+      let alternatives = [];
+      if (alternativesRaw) {
+        alternatives = String(alternativesRaw).split(',').map((s) => s.trim()).filter(Boolean);
+        if (!alternatives.length || alternatives.some((s) => !/^[\w-]+$/.test(s))) {
+          fail('--alternatives 必须是逗号分隔的零件号列表');
+        }
+      }
+
+      if (!fs.existsSync(modelFile) || !fs.statSync(modelFile).isFile()) await reportError('input-model-missing', '找不到模型文件或路径不是普通文件');
+      if (!fs.existsSync(String(photosRaw)) || !fs.statSync(String(photosRaw)).isFile()) await reportError('input-photos-missing', '找不到照片清单或路径不是普通文件');
+      if (!fs.existsSync(String(dirRaw)) || !fs.statSync(String(dirRaw)).isDirectory()) await reportError('input-dir-invalid', '--dir 指向的目录不存在或不是目录');
+      if (maskRaw && (!fs.existsSync(String(maskRaw)) || !fs.statSync(String(maskRaw)).isDirectory())) await reportError('input-mask-dir-invalid', '--mask-dir 指向的目录不存在或不是目录');
+      if (obsRaw && (!fs.existsSync(String(obsRaw)) || !fs.statSync(String(obsRaw)).isFile())) await reportError('input-observations-missing', '找不到 --observations 文件');
+      if (regionsRaw && (!fs.existsSync(String(regionsRaw)) || !fs.statSync(String(regionsRaw)).isFile())) await reportError('input-regions-missing', '找不到 --regions 文件');
+
+      let model, photoSet, modelSha256, observations, regions;
+      const loadedModel = await readModelWithDigest(modelFile, reportError);
+      if (!loadedModel) return;
+      model = loadedModel.model;
+      modelSha256 = loadedModel.modelSha256;
+      if (fieldConstraints && !(await bindFieldConstraints(model, modelSha256, fieldConstraints, reportError))) return;
+      try {
+        photoSet = JSON.parse(fs.readFileSync(String(photosRaw), 'utf8'));
+        observations = obsRaw ? JSON.parse(fs.readFileSync(String(obsRaw), 'utf8')) : null;
+        regions = regionsRaw ? JSON.parse(fs.readFileSync(String(regionsRaw), 'utf8')) : null;
+      } catch {
+        await reportError('input-json-invalid', '模型、照片清单或附加输入不是可读的 UTF-8 JSON');
+        return;
+      }
+      if (regionsRaw && !Array.isArray(regions)) {
+        await reportError('input-regions-invalid', '--regions 文件必须是 JSON 数组');
+        return;
+      }
+
+      let runner;
+      try {
+        runner = await import('../src/core/repair/suggest-corrections.js');
+      } catch {
+        await reportError('suggest-corrections-unavailable', 'src/core/repair/suggest-corrections.js 无法加载');
+        return;
+      }
+      if (typeof runner?.suggestCorrections !== 'function') {
+        await reportError('suggest-corrections-missing-export', 'suggest-corrections.js 未导出 suggestCorrections');
+        return;
+      }
+
+      let result;
+      try {
+        result = await runner.suggestCorrections(model, photoSet, cat, {
+          dir: path.resolve(String(dirRaw)),
+          ...(maskRaw ? { maskDir: path.resolve(String(maskRaw)) } : {}),
+          ...(obsRaw ? { observations } : {}),
+          ...(regionsRaw ? { regions } : {}),
+          modelSha256,
+          ...(fieldConstraints ? { fieldConstraints } : {}),
+          ...(partRaw ? { partId: String(partRaw) } : {}),
+          ...(alternatives.length ? { alternatives } : {}),
+          maxTrials,
+        });
+      } catch (e) {
+        await reportError('suggest-corrections-failed', '纠错建议流程执行失败（内部错误已阻止继续）');
+        return;
+      }
+      if (result?.ok === true && fieldConstraints && !result.fieldAudit?.checks) {
+        await reportError('field-checks-missing', '字段约束已启用但结果缺少 fieldChecks，拒绝输出未受约束的建议');
+        return;
+      }
+      await writeJsonAndExit(result, result && result.ok === true ? 0 : 1);
+      break;
+    }
+    case 'suggest-group-corrections': {
+      const RESULT_FORMAT = 'brickkit-group-corrections/1';
+      const skeleton = () => ({
+        format: RESULT_FORMAT, ok: false, modelSha256: null,
+        errors: [], warnings: [], stats: {}, views: [], groups: [], trials: [],
+        comparisons: [], decisions: [], actions: [],
+        limitations: [
+          '本命令只生成供人工复核的零件组建议，不会自动修改模型、零件状态或照片清单。',
+          '预算为零、没有候选或证据不足时如实返回空建议，不代表模型已经通过验证。',
+        ],
+        applied: 0, identityAccepted: false,
+      });
+      const reportError = async (code, msg) => {
+        const payload = skeleton();
+        payload.errors = [{ code, msg }];
+        await writeJsonAndExit(payload, 1);
+      };
+      if (flag('help')) {
+        const payload = skeleton();
+        payload.ok = true;
+        payload.errors = [];
+        await writeJsonAndExit({
+          ...payload,
+          command: 'suggest-group-corrections',
+          usage: 'brickkit suggest-group-corrections <model.brick.json> --photos <photos.json> --dir <照片根目录> [--mask-dir <掩膜根目录>] [--parts-dir <自定义零件库目录>] [--observations <obs.json>] [--regions <regions.json>] [--group-id <组编号>] [--max-trials 24] [--field-constraints <JSON 或 sidecar.json>] [--pretty]',
+          args: {
+            '<model.brick.json>': '必需：待复核的 brickbuild 模型文件',
+            '--photos': '必需：照片清单 JSON；整机 exterior/top/bottom 条目用于已登记视角',
+            '--dir': '必需：原图根目录；相对照片路径只在此根内解析，并做路径防逃逸与 SHA-256 字节校验',
+            '--mask-dir': '可选：外部掩膜根目录；掩膜可在该根或 --dir 内，越界声明会被拒绝',
+            '--parts-dir': '可选：模型专用零件库目录，沿用 CLI 既有目录合并逻辑',
+            '--observations': '可选：观察清单 JSON，参与新鲜复核与锁定判断',
+            '--regions': '可选：人工标注的局部色块 JSON 数组',
+            '--group-id': '可选：只处理指定自然组编号（module:… / subassembly:… / branch:…）；未知编号报错，锁定组只报告锁定',
+            '--max-trials': '可选：本命令整组试换总预算，整数 0..100，默认 24；0 表示不做试换',
+            '--field-constraints': '可选：brickkit-field-constraints/1 JSON 对象或 sidecar.json 路径；启用后按声明字段限制整组只读搜索，并输出 fieldAudit（含 checks）',
+            '--pretty': '可选：美化 JSON 输出',
+          },
+          exitCodes: {
+            0: '流程完成；没有复核候选也如实返回成功',
+            1: '输入校验、阶段错误或组件不可用',
+            2: '用法错误（缺参数、参数无值或格式错误）',
+          },
+          output: { format: RESULT_FORMAT, fields: Object.keys(skeleton()) },
+          limitations: [
+            '只生成人工复核建议，不自动修改模型、不确认零件身份，也不改变已有校验结论。',
+            '只有至少两个独立朝向的已登记视角支持且没有任何视角明显退化时，才可能出现复核候选。',
+            '零件复核固定不消耗试换预算；这里的上限由 --max-trials 决定，实际执行次数见统计。',
+            '不上传照片或模型，不写回任何文件。',
+          ],
+          docs: 'docs/suggest-group-corrections.md',
+          fieldDocs: 'docs/field-constraints.md',
+        }, 0);
+      }
+
+      const modelFile = args[0] || fail('缺少模型文件：suggest-group-corrections <model.brick.json> --photos <photos.json> --dir <照片根目录>');
+      const photosRaw = flag('photos');
+      if (!photosRaw || photosRaw === true) fail('缺少 --photos <photos.json>');
+      const dirRaw = flag('dir');
+      if (!dirRaw || dirRaw === true) fail('缺少 --dir <照片根目录>');
+      const maskRaw = flag('mask-dir');
+      if (maskRaw === true) fail('--mask-dir 缺少路径参数');
+      const obsRaw = flag('observations');
+      if (obsRaw === true) fail('--observations 缺少路径参数');
+      const regionsRaw = flag('regions');
+      if (regionsRaw === true) fail('--regions 缺少路径参数');
+      const groupRaw = flag('group-id');
+      if (groupRaw === true) fail('--group-id 缺少组编号');
+      const fieldRaw = flag('field-constraints');
+      if (fieldRaw === true) fail('--field-constraints 缺少 JSON 对象或声明文件路径');
+      let fieldConstraints = null;
+      if (fieldRaw !== undefined) {
+        const prepared = parseFieldConstraintsArgument(fieldRaw);
+        if (!prepared.ok) { await reportError(prepared.code, prepared.msg); return; }
+        fieldConstraints = prepared.value;
+      }
+      const maxTrialsRaw = flag('max-trials', 24);
+      const maxTrialsStr = String(maxTrialsRaw ?? '');
+      const maxTrials = Number(maxTrialsRaw);
+      if (maxTrialsRaw === true || maxTrialsStr.trim() === '' || !Number.isInteger(maxTrials) || maxTrials < 0 || maxTrials > 100) {
+        fail('--max-trials 必须是 0..100 的整数（默认 24；0 表示不做试换）');
+      }
+
+      if (!fs.existsSync(modelFile) || !fs.statSync(modelFile).isFile()) await reportError('input-model-missing', '找不到模型文件或路径不是普通文件');
+      if (!fs.existsSync(String(photosRaw)) || !fs.statSync(String(photosRaw)).isFile()) await reportError('input-photos-missing', '找不到照片清单或路径不是普通文件');
+      if (!fs.existsSync(String(dirRaw)) || !fs.statSync(String(dirRaw)).isDirectory()) await reportError('input-dir-invalid', '--dir 指向的目录不存在或不是目录');
+      if (maskRaw && (!fs.existsSync(String(maskRaw)) || !fs.statSync(String(maskRaw)).isDirectory())) await reportError('input-mask-dir-invalid', '--mask-dir 指向的目录不存在或不是目录');
+      if (obsRaw && (!fs.existsSync(String(obsRaw)) || !fs.statSync(String(obsRaw)).isFile())) await reportError('input-observations-missing', '找不到 --observations 文件');
+      if (regionsRaw && (!fs.existsSync(String(regionsRaw)) || !fs.statSync(String(regionsRaw)).isFile())) await reportError('input-regions-missing', '找不到 --regions 文件');
+
+      let model, photoSet, modelSha256, observations, regions;
+      const loadedModel = await readModelWithDigest(modelFile, reportError);
+      if (!loadedModel) return;
+      model = loadedModel.model;
+      modelSha256 = loadedModel.modelSha256;
+      if (fieldConstraints && !(await bindFieldConstraints(model, modelSha256, fieldConstraints, reportError))) return;
+      try {
+        photoSet = JSON.parse(fs.readFileSync(String(photosRaw), 'utf8'));
+        observations = obsRaw ? JSON.parse(fs.readFileSync(String(obsRaw), 'utf8')) : null;
+        regions = regionsRaw ? JSON.parse(fs.readFileSync(String(regionsRaw), 'utf8')) : null;
+      } catch {
+        await reportError('input-json-invalid', '模型、照片清单或附加输入不是可读的 UTF-8 JSON');
+        return;
+      }
+      if (regionsRaw && !Array.isArray(regions)) {
+        await reportError('input-regions-invalid', '--regions 文件必须是 JSON 数组');
+        return;
+      }
+
+      let runner;
+      try {
+        runner = await import('../src/core/repair/suggest-group-corrections.js');
+      } catch {
+        await reportError('suggest-group-corrections-unavailable', 'src/core/repair/suggest-group-corrections.js 无法加载');
+        return;
+      }
+      if (typeof runner?.suggestGroupCorrections !== 'function') {
+        await reportError('suggest-group-corrections-missing-export', 'suggest-group-corrections.js 未导出 suggestGroupCorrections');
+        return;
+      }
+
+      let result;
+      try {
+        result = await runner.suggestGroupCorrections(model, photoSet, cat, {
+          dir: path.resolve(String(dirRaw)),
+          ...(maskRaw ? { maskDir: path.resolve(String(maskRaw)) } : {}),
+          ...(obsRaw ? { observations } : {}),
+          ...(regionsRaw ? { regions } : {}),
+          ...(groupRaw ? { groupId: String(groupRaw) } : {}),
+          modelSha256,
+          ...(fieldConstraints ? { fieldConstraints } : {}),
+          maxTrials,
+        });
+      } catch {
+        await reportError('suggest-group-corrections-failed', '零件组纠错流程执行失败（内部错误已阻止继续）');
+        return;
+      }
+      if (result?.ok === true && fieldConstraints && !result.fieldAudit?.checks) {
+        await reportError('field-checks-missing', '字段约束已启用但结果缺少 fieldChecks，拒绝输出未受约束的建议');
+        return;
+      }
+      await writeJsonAndExit(result, result && result.ok === true ? 0 : 1);
+      break;
+    }
+    case 'suggest-joint-corrections': {
+      const RESULT_FORMAT = 'brickkit-joint-corrections/1';
+      const skeleton = () => ({
+        format: RESULT_FORMAT, ok: false, modelSha256: null,
+        errors: [], warnings: [], stats: {}, views: [], seeds: [],
+        groups: [], trials: [], comparisons: [], decisions: [], actions: [],
+        limitations: [
+          '本命令只生成供人工复核的跨组件联合纠错建议，不会自动修改模型、零件状态或照片清单。',
+          '预算为零、没有候选、闭合受阻或证据不足时如实返回空建议，不代表模型已经通过验证。',
+        ],
+        applied: 0, identityAccepted: false,
+      });
+      const reportError = async (code, msg) => {
+        const payload = skeleton();
+        payload.errors = [{ code, msg }];
+        await writeJsonAndExit(payload, 1);
+      };
+      if (flag('help')) {
+        const payload = skeleton();
+        payload.ok = true;
+        payload.errors = [];
+        await writeJsonAndExit({
+          ...payload,
+          command: 'suggest-joint-corrections',
+          usage: 'brickkit suggest-joint-corrections <model.brick.json> --photos <photos.json> --dir <照片根目录> [--mask-dir <掩膜根目录>] [--parts-dir <自定义零件库目录>] [--observations <obs.json>] [--regions <regions.json>] [--group-id <自然种子编号>] [--max-trials 24] [--field-constraints <JSON 或 sidecar.json>] [--pretty]',
+          args: {
+            '<model.brick.json>': '必需：待复核的 brickbuild 模型文件',
+            '--photos': '必需：照片清单 JSON；整机 exterior/top/bottom 条目用于已登记视角',
+            '--dir': '必需：原图根目录；相对照片路径只在此根内解析，并做路径防逃逸与 SHA-256 字节校验',
+            '--mask-dir': '可选：外部掩膜根目录；掩膜可在该根或 --dir 内，越界声明会被拒绝',
+            '--parts-dir': '可选：模型专用零件库目录，沿用 CLI 既有目录合并逻辑',
+            '--observations': '可选：观察清单 JSON，参与新鲜复核与锁定判断',
+            '--regions': '可选：人工标注的局部色块 JSON 数组',
+            '--group-id': '可选：只处理指定自然种子编号（module:… / subassembly:… / branch:…）；未知编号报错，锁定组只报告锁定',
+            '--max-trials': '可选：本命令联合试换总预算，整数 0..100，默认 24；0 表示不做试换',
+            '--field-constraints': '可选：brickkit-field-constraints/1 JSON 对象或 sidecar.json 路径；启用后按声明字段限制联合与静止支撑的只读搜索，并输出 fieldAudit（含 checks）',
+            '--pretty': '可选：美化 JSON 输出',
+          },
+          exitCodes: {
+            0: '流程完成；没有复核候选也如实返回成功',
+            1: '输入校验、阶段错误或组件不可用',
+            2: '用法错误（缺参数、参数无值或格式错误）',
+          },
+          output: { format: RESULT_FORMAT, fields: Object.keys(skeleton()) },
+          limitations: [
+            '只生成人工复核建议，不自动修改模型、不确认零件身份，也不改变已有校验结论。',
+            '自然种子按声明的结构单元与扣合关系做依赖闭包，整个联合作为唯一刚体，不单独编辑成员。',
+            '只有至少两个独立朝向的已登记视角支持且没有任何视角明显退化时，才可能出现复核候选。',
+            '不上传照片或模型，不写回任何文件。',
+          ],
+          docs: 'docs/suggest-joint-corrections.md',
+          fieldDocs: 'docs/field-constraints.md',
+        }, 0);
+      }
+
+      const modelFile = args[0] || fail('缺少模型文件：suggest-joint-corrections <model.brick.json> --photos <photos.json> --dir <照片根目录>');
+      const photosRaw = flag('photos');
+      if (!photosRaw || photosRaw === true) fail('缺少 --photos <photos.json>');
+      const dirRaw = flag('dir');
+      if (!dirRaw || dirRaw === true) fail('缺少 --dir <照片根目录>');
+      const maskRaw = flag('mask-dir');
+      if (maskRaw === true) fail('--mask-dir 缺少路径参数');
+      const obsRaw = flag('observations');
+      if (obsRaw === true) fail('--observations 缺少路径参数');
+      const regionsRaw = flag('regions');
+      if (regionsRaw === true) fail('--regions 缺少路径参数');
+      const groupRaw = flag('group-id');
+      if (groupRaw === true) fail('--group-id 缺少组编号');
+      const fieldRaw = flag('field-constraints');
+      if (fieldRaw === true) fail('--field-constraints 缺少 JSON 对象或声明文件路径');
+      let fieldConstraints = null;
+      if (fieldRaw !== undefined) {
+        const prepared = parseFieldConstraintsArgument(fieldRaw);
+        if (!prepared.ok) { await reportError(prepared.code, prepared.msg); return; }
+        fieldConstraints = prepared.value;
+      }
+      const maxTrialsRaw = flag('max-trials', 24);
+      const maxTrialsStr = String(maxTrialsRaw ?? '');
+      const maxTrials = Number(maxTrialsRaw);
+      if (maxTrialsRaw === true || maxTrialsStr.trim() === '' || !Number.isInteger(maxTrials) || maxTrials < 0 || maxTrials > 100) {
+        fail('--max-trials 必须是 0..100 的整数（默认 24；0 表示不做试换）');
+      }
+
+      if (!fs.existsSync(modelFile) || !fs.statSync(modelFile).isFile()) await reportError('input-model-missing', '找不到模型文件或路径不是普通文件');
+      if (!fs.existsSync(String(photosRaw)) || !fs.statSync(String(photosRaw)).isFile()) await reportError('input-photos-missing', '找不到照片清单或路径不是普通文件');
+      if (!fs.existsSync(String(dirRaw)) || !fs.statSync(String(dirRaw)).isDirectory()) await reportError('input-dir-invalid', '--dir 指向的目录不存在或不是目录');
+      if (maskRaw && (!fs.existsSync(String(maskRaw)) || !fs.statSync(String(maskRaw)).isDirectory())) await reportError('input-mask-dir-invalid', '--mask-dir 指向的目录不存在或不是目录');
+      if (obsRaw && (!fs.existsSync(String(obsRaw)) || !fs.statSync(String(obsRaw)).isFile())) await reportError('input-observations-missing', '找不到 --observations 文件');
+      if (regionsRaw && (!fs.existsSync(String(regionsRaw)) || !fs.statSync(String(regionsRaw)).isFile())) await reportError('input-regions-missing', '找不到 --regions 文件');
+
+      let model, photoSet, modelSha256, observations, regions;
+      const loadedModel = await readModelWithDigest(modelFile, reportError);
+      if (!loadedModel) return;
+      model = loadedModel.model;
+      modelSha256 = loadedModel.modelSha256;
+      if (fieldConstraints && !(await bindFieldConstraints(model, modelSha256, fieldConstraints, reportError))) return;
+      try {
+        photoSet = JSON.parse(fs.readFileSync(String(photosRaw), 'utf8'));
+        observations = obsRaw ? JSON.parse(fs.readFileSync(String(obsRaw), 'utf8')) : null;
+        regions = regionsRaw ? JSON.parse(fs.readFileSync(String(regionsRaw), 'utf8')) : null;
+      } catch {
+        await reportError('input-json-invalid', '模型、照片清单或附加输入不是可读的 UTF-8 JSON');
+        return;
+      }
+      if (regionsRaw && !Array.isArray(regions)) {
+        await reportError('input-regions-invalid', '--regions 文件必须是 JSON 数组');
+        return;
+      }
+
+      let runner;
+      try {
+        runner = await import('../src/core/repair/suggest-joint-corrections.js');
+      } catch {
+        await reportError('suggest-joint-corrections-unavailable', 'src/core/repair/suggest-joint-corrections.js 无法加载');
+        return;
+      }
+      if (typeof runner?.suggestJointCorrections !== 'function') {
+        await reportError('suggest-joint-corrections-missing-export', 'suggest-joint-corrections.js 未导出 suggestJointCorrections');
+        return;
+      }
+
+      let result;
+      try {
+        result = await runner.suggestJointCorrections(model, photoSet, cat, {
+          dir: path.resolve(String(dirRaw)),
+          ...(maskRaw ? { maskDir: path.resolve(String(maskRaw)) } : {}),
+          ...(obsRaw ? { observations } : {}),
+          ...(regionsRaw ? { regions } : {}),
+          ...(groupRaw ? { groupId: String(groupRaw) } : {}),
+          modelSha256,
+          ...(fieldConstraints ? { fieldConstraints } : {}),
+          maxTrials,
+        });
+      } catch {
+        await reportError('suggest-joint-corrections-failed', '联合纠错流程执行失败（内部错误已阻止继续）');
+        return;
+      }
+      if (result?.ok === true && fieldConstraints && !result.fieldAudit?.checks) {
+        await reportError('field-checks-missing', '字段约束已启用但结果缺少 fieldChecks，拒绝输出未受约束的建议');
+        return;
+      }
+      await writeJsonAndExit(result, result && result.ok === true ? 0 : 1);
+      break;
+    }
+    case 'local-evidence': {
+      const writeJsonAndExit = async (payload, code) => {
+        const text = JSON.stringify(payload, null, pretty ? 2 : 0) + '\n';
+        await new Promise((resolve) => {
+          let done = false;
+          const finish = () => {
+            if (done) return;
+            done = true;
+            process.stdout.off('error', finish);
+            resolve();
+          };
+          process.stdout.once('error', finish);
+          process.stdout.write(text, 'utf8', finish);
+        });
+        process.exit(code);
+      };
+
+      if (flag('help')) {
+        await writeJsonAndExit({
+          ok: true,
+          command: 'local-evidence',
+          usage: 'brickkit local-evidence <model.brick.json> --photos <photos.json> [--observations <obs.json>] [--dir <照片根目录>] [--regions <regions.json>] [--pretty]',
+          args: {
+            '<model.brick.json>': '模型文件（必需）',
+            '--photos': '照片清单 JSON（必需）',
+            '--observations': '可选：观察清单 observations.json',
+            '--dir': '可选：照片根目录；提供后校验 detail/module/interior 原图相对路径安全（防逃逸含符号链接）与 SHA-256',
+            '--regions': '可选：局部色块标注 JSON 数组 [{photoId, partId, rectNorm:[x,y,w,h]}]（原图左上角归一化坐标）；必须同时提供 --dir',
+            '--pretty': '美化 JSON 输出',
+          },
+          exitCodes: { 0: '通过（ok=true）', 1: '审计/文件完整性/局部外观对账失败（ok=false）', 2: '用法、文件读取或核心模块不可用错误' },
+          limitations: [
+            '不传 --dir 时仅审计元数据关联，不检查磁盘原图（checkedLocalPhotos 为 0）。',
+            '元数据关联或 SHA-256 字节完整性通过不代表视觉匹配。',
+            '不做全局轮廓打分，也不提供三维几何确认。',
+          ],
+          docs: 'docs/local-evidence.md',
+        }, 0);
+      }
+
+      const modelFile = args[0] || fail('缺少模型文件：local-evidence <model.brick.json> --photos <photos.json>');
+      const photosRaw = flag('photos');
+      if (!photosRaw || photosRaw === true) fail('缺少 --photos <photos.json>');
+      const photosFile = String(photosRaw);
+
+      const obsRaw = flag('observations');
+      if (obsRaw === true) fail('--observations 缺少路径参数');
+      const obsFile = obsRaw ? String(obsRaw) : null;
+
+      const dirRaw = flag('dir');
+      if (dirRaw === true) fail('--dir 缺少照片根目录路径');
+      const dirStr = dirRaw ? String(dirRaw) : null;
+
+      const regionsRaw = flag('regions');
+      if (regionsRaw === true) fail('--regions 缺少路径参数');
+      const regionsFile = regionsRaw ? String(regionsRaw) : null;
+
+      if (regionsFile && !dirStr) {
+        fail('--regions 需要同时提供 --dir <照片根目录>');
+      }
+
+      if (!fs.existsSync(modelFile)) fail(`找不到模型文件：${modelFile}`);
+      if (!fs.existsSync(photosFile)) fail(`找不到照片清单文件：${photosFile}`);
+      if (obsFile && !fs.existsSync(obsFile)) fail(`找不到观察清单文件：${obsFile}`);
+      if (regionsFile && !fs.existsSync(regionsFile)) fail(`找不到 --regions 文件：${regionsFile}`);
+
+      let dirAbs = null;
+      if (dirStr) {
+        dirAbs = path.resolve(dirStr);
+        if (!fs.existsSync(dirAbs) || !fs.statSync(dirAbs).isDirectory()) {
+          fail(`--dir 指向的照片目录不存在或不是目录：${dirStr}`);
+        }
+      }
+
+      const model = readJSON(modelFile);
+      const photoSet = readJSON(photosFile);
+      const observations = obsFile ? readJSON(obsFile) : null;
+
+      let regions = null;
+      if (regionsFile) {
+        regions = readJSON(regionsFile);
+        if (!Array.isArray(regions)) {
+          fail(`--regions 文件必须是 JSON 数组（每项为 {photoId, partId, rectNorm:[x,y,w,h]}）：${regionsFile}`);
+        }
+      }
+
+      let localEvidenceMod;
+      try {
+        localEvidenceMod = await import('../src/core/local-evidence.js');
+      } catch (e) {
+        fail(`local-evidence 核心模块不可用：src/core/local-evidence.js 无法加载（${e.message}）`);
+      }
+      if (typeof localEvidenceMod?.auditLocalEvidence !== 'function') {
+        fail('local-evidence 核心模块 src/core/local-evidence.js 未导出 auditLocalEvidence');
+      }
+
+      let localAppearanceMod = null;
+      if (regions !== null) {
+        try {
+          localAppearanceMod = await import('../src/core/local-appearance.js');
+        } catch (e) {
+          fail(`local-appearance 核心模块不可用：src/core/local-appearance.js 无法加载（${e.message}）`);
+        }
+        if (typeof localAppearanceMod?.compareLocalAppearance !== 'function') {
+          fail('local-appearance 核心模块 src/core/local-appearance.js 未导出 compareLocalAppearance');
+        }
+      }
+
+      const audit = await localEvidenceMod.auditLocalEvidence(model, photoSet, observations);
+      const fileCheck = verifyLocalPhotoFiles(photoSet, { dir: dirAbs });
+
+      let appearance = null;
+      if (localAppearanceMod && regions !== null) {
+        appearance = await localAppearanceMod.compareLocalAppearance(model, photoSet, regions, { dir: dirAbs });
+      }
+
+      const auditErrors = Array.isArray(audit?.errors) ? audit.errors : [];
+      const auditWarnings = Array.isArray(audit?.warnings) ? audit.warnings : [];
+      const appearanceErrors = Array.isArray(appearance?.errors) ? appearance.errors : [];
+      const appearanceWarnings = Array.isArray(appearance?.warnings) ? appearance.warnings : [];
+
+      const mergedErrors = [
+        ...auditErrors,
+        ...fileCheck.errors,
+        ...appearanceErrors,
+      ];
+      const mergedWarnings = [
+        ...auditWarnings,
+        ...fileCheck.warnings,
+        ...appearanceWarnings,
+      ];
+      const photosRows = Array.isArray(audit?.photos)
+        ? audit.photos.map((row) => {
+          const fi = row?.id ? fileCheck.byId.get(row.id) : null;
+          return fi ? { ...row, fileIntegrity: fi } : row;
+        })
+        : [];
+      const appearanceOk = appearance ? appearance.ok === true : true;
+      const finalOk = Boolean(audit?.ok) && fileCheck.ok && appearanceOk && mergedErrors.length === 0;
+      const checkedLocalPhotos = fileCheck.checked ? fileCheck.stats.localPhotos : 0;
+
+      const result = {
+        ...(audit && typeof audit === 'object' ? audit : {}),
+        ok: finalOk,
+        errors: mergedErrors,
+        warnings: mergedWarnings,
+        stats: {
+          ...(audit?.stats && typeof audit.stats === 'object' ? audit.stats : {}),
+          errors: mergedErrors.length,
+          warnings: mergedWarnings.length,
+          auditErrors: auditErrors.length,
+          auditWarnings: auditWarnings.length,
+          fileIntegrityErrors: fileCheck.errors.length,
+          fileIntegrityWarnings: fileCheck.warnings.length,
+          ...(appearance ? {
+            appearanceErrors: appearanceErrors.length,
+            appearanceWarnings: appearanceWarnings.length,
+          } : {}),
+          totalLocalPhotos: fileCheck.stats.localPhotos,
+          fileIntegrityMode: fileCheck.mode,
+          dirProvided: fileCheck.dirProvided,
+          checkedLocalPhotos,
+          verifiedLocalPhotos: fileCheck.stats.verified,
+          missingDeclaredHashPhotos: fileCheck.stats.missingDeclaredHash,
+          invalidDeclaredHashPhotos: fileCheck.stats.invalidDeclaredHash,
+          missingLocalPhotoFiles: fileCheck.stats.missingFiles,
+          hashMismatchPhotos: fileCheck.stats.hashMismatches,
+          pathEscapePhotos: fileCheck.stats.pathEscapes,
+          notCheckedNoDirPhotos: fileCheck.stats.notCheckedNoDir,
+        },
+        photos: photosRows,
+        fileIntegrity: {
+          mode: fileCheck.mode,
+          dirProvided: fileCheck.dirProvided,
+          checked: fileCheck.checked,
+          ok: fileCheck.ok,
+          allDeclaredHashesVerified: fileCheck.allDeclaredHashesVerified,
+          stats: {
+            ...fileCheck.stats,
+            totalLocalPhotos: fileCheck.stats.localPhotos,
+            checkedLocalPhotos,
+          },
+          errors: fileCheck.errors,
+          warnings: fileCheck.warnings,
+          photos: fileCheck.photos,
+          note: fileCheck.note,
+        },
+        ...(appearance ? { appearance } : {}),
+        scopeAndLimitations: {
+          metadataAudit: '仅审计 detail/module/interior 照片与模型零件的元数据关联及可选磁盘原图 SHA-256 字节完整性。',
+          linkageNotVisualMatch: true,
+          hashNotVisualMatch: true,
+          noGlobalScoring: true,
+          noGeometryConfirmation: true,
+          appearanceProvided: Boolean(appearance),
+          ...(appearance
+            ? { appearanceNote: '--regions 仅对人工显式标注的原图归一化色块做局部外观比对，不代表全局轮廓打分或三维几何确认。' }
+            : {}),
+        },
+      };
+      await writeJsonAndExit(result, finalOk ? 0 : 1);
+    }
     case 'booklet': {
       const f = args[0] || fail('缺少模型文件'); const o = flag('o') || f.replace(/(\.brick)?\.json$/, '') + '.booklet.pdf';
       const geom = String(flag('geom', 'ldraw'));
       if (geom !== 'ldraw' && geom !== 'param') fail(`--geom 只能是 ldraw / param，收到 ${geom}`);
-      const model = readJSON(f);
+      const model = instructionExport(readJSON(f));
       const baked = geom === 'ldraw' ? bakeFor(model) : null;
       // `booklet()` 返回 DOM `#pages .page` 计数（排版单元），而 `page.pdf()` 按 CSS `@page` 分页，
       // 一个 `.page` 内容超高时会被切成两页 —— 两者本就不等价（实测灯笼 DOM 17 / PDF 19）。
@@ -2444,9 +3472,9 @@ function embed(model, baked, geom = 'ldraw') {
   const data = JSON.stringify(model).replace(/</g, '\\u003c');
   const mCat = catForModel(model);
   let catTag = '';
-  if (mCat !== cat) {
-    const patch = {};
-    for (const id of ['73200', '76382', '3626b', '11303', '2432']) {
+  if (mCat !== cat || localParts) {
+    const patch = { ...localParts };
+    if (mCat !== cat) for (const id of ['73200', '76382', '3626b', '11303', '2432']) {
       if (mCat.parts[id]) patch[id] = mCat.parts[id];
     }
     catTag = `<script>window.__BRICK_CAT_PATCH__=${JSON.stringify(patch).replace(/</g, '\\u003c')}</script>`;
@@ -2528,7 +3556,7 @@ export function buildDegradedAudit(photos) {
   const hasCriticalDegraded = degradedCriticalViews.length > 0;
   const warning = hasCriticalDegraded
     ? `存在关键视角降级豁免：${degradedCriticalViews.join(', ')} 因掩膜降级（椭圆保底）被 structuralGate 豁免，`
-      + '其分数不代表真实轮廓匹配。建议用 --white-rescue / --low-contrast-mask 或修正 photos.json 的 subject 主体框复核，'
+      + '其分数不代表真实轮廓匹配。建议用 diff --white-rescue 或修正 photos.json 的 subject 主体框复核，'
       + '并在结论里注明「这些视角未作数」；确需把它当门禁时加 --strict-degraded。'
     : null;
   return { totalDegraded, degradedViews, degradedCriticalViews, hasCriticalDegraded, warning };

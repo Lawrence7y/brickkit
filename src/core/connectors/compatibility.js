@@ -29,11 +29,33 @@ const RATCHET = new Map([
  *   · 两者都有（3749 / 11214 / 18651 / 7222 这类“轴销混合件”）→ **一律 unknown**，不当圆销。
  * `catalog/ldraw/` 是仓库内置的官方 .dat 镜像（已跟踪），测试用它复算
  * `test/phase27-technic-pairs.test.mjs`；不在镜像内的件以本表的证据说明为准。
+ * 为不扩大 phase27 的已跟踪镜像审计范围，`crossProfileShaftParts()` 仍只返回镜像内
+ * 可复算的 3705/3706；`verifiedCrossProfileShaftParts()` 才包含 ldraw-full 快照中逐件
+ * 核实过的额外裸轴。两者都进入 `shaftProfileOf()` 的运行期截面族判定，绝不再把已核实件降级为 unknown。
  */
 const CROSS_PROFILE_SHAFTS = new Map([
   ['3705', { name: 'Technic Axle 4', evidence: '3705.dat: axleend2.dat ×2 + axlehol8.dat(75LDU 十字轴杆)；无 connect/confric' }],
   ['3706', { name: 'Technic Axle 6', evidence: '3706.dat: axleend2.dat ×2 + axlehol8.dat(115LDU 十字轴杆)；无 connect/confric' }],
 ]);
+
+/**
+ * 已核实但只存在于本地 ldraw-full 快照（未跟踪，不能进 phase27 的已跟踪镜像复算表）的裸十字轴。
+ * 每条证据都逐件写明真实文件名、axlehol8 实例的矩阵缩放（LDU 长度）与「无圆销族」判据；
+ * 运行期 `shaftProfileOf()` 必须把它们当 cross，不能再把已核实件降级成 unknown。
+ * 测试若要在已跟踪镜像内做全量复算，仍只使用上面的 CROSS_PROFILE_SHAFTS，审计口径不放宽。
+ */
+const VERIFIED_EXTRA_CROSS_SHAFTS = new Map([
+  ['4519', { name: 'Technic Axle 3', evidence: '4519.dat: axleend2.dat ×2 + axlehol8.dat（矩阵 x 缩放 55 LDU）；无 connect/confric' }],
+  ['32073', { name: 'Technic Axle 5', evidence: '32073.dat: axleend2.dat ×2 + axlehol8.dat（95 LDU）；无 connect/confric' }],
+  ['44294', { name: 'Technic Axle 7', evidence: '44294.dat: axleend2.dat ×2 + axlehol8.dat（135 LDU）；无 connect/confric' }],
+  ['3707', { name: 'Technic Axle 8', evidence: '3707.dat: axleend2.dat ×2 + axlehol8.dat（155 LDU）；无 connect/confric' }],
+  ['60485', { name: 'Technic Axle 9', evidence: '60485.dat: axleend2.dat ×2 + axlehol8.dat（175 LDU）；无 connect/confric' }],
+  ['3737', { name: 'Technic Axle 10', evidence: '3737.dat: axleend2.dat ×2 + axlehol8.dat（195 LDU）；无 connect/confric' }],
+  ['23948', { name: 'Technic Axle 11', evidence: '23948.dat: axleend2.dat ×2 + axlehol8.dat（215 LDU）；无 connect/confric' }],
+  ['3708', { name: 'Technic Axle 12', evidence: '3708.dat: axleend2.dat ×2 + axlehol8.dat（235 LDU）；无 connect/confric' }],
+  ['50451', { name: 'Technic Axle 16', evidence: '50451.dat: axleend2.dat ×2 + axlehol8.dat（315 LDU）；无 connect/confric' }],
+]);
+const ALL_VERIFIED_CROSS_SHAFTS = new Map([...CROSS_PROFILE_SHAFTS, ...VERIFIED_EXTRA_CROSS_SHAFTS]);
 
 /**
  * 已核实为标准**圆销端**的件（LDraw「Technic Pin …」族：销杆 = connect/confric 圆销图元）。
@@ -53,23 +75,30 @@ const ROUND_PROFILE_PINS = new Map([
   ['15100', { name: 'Technic Pin with Friction with Perpendicular Pin Hole Type 1', evidence: '15100.dat = confric10.dat（摩擦圆销杆）+ 垂直销孔，无轴杆图元' }],
   ['65487', { name: 'Technic Pin with Friction with Perpendicular Pin Hole Type 2', evidence: '65487.dat = confric11.dat（摩擦圆销杆）+ 垂直销孔，无轴杆图元' }],
   ['41680', { name: 'Technic Pin with Friction with Click Rotation Ring', evidence: '41680.dat = confric2.dat（摩擦圆销杆）+ 棘轮环，无轴杆图元' }],
+  ['61332', { name: 'Technic Pin with Friction Type 2', evidence: '61332.dat = confricrib1/2 + connectcollar5（摩擦圆销族），无 axlehol8 轴杆' }],
+  ['42924', { name: 'Technic Pin Long with Friction Type 2', evidence: '42924.dat = connectcollar3 + confricrib1/2/3/4（3L 摩擦圆销），无 axlehol8 轴杆' }],
+  ['39888', { name: 'Technic Pin Long without Friction Type 2', evidence: '39888.dat = 32556s01 + connectslit3/4 + connectcollar5（光滑长圆销），无 axlehol8 轴杆' }],
+  ['80477', { name: 'Technic Pin with Friction and Towball', evidence: '80477.dat = confricrib1/2 + connectcollar5 + 8-8sphe（圆销端+球头），无 axlehol8 轴杆' }],
 ]);
 
 /** 男头轴杆截面族：'cross' | 'round' | 'unknown'（未核实的件不猜） */
 export function shaftProfileOf(partNo) {
   const pn = String(partNo ?? '');
-  if (CROSS_PROFILE_SHAFTS.has(pn)) return 'cross';
+  if (ALL_VERIFIED_CROSS_SHAFTS.has(pn)) return 'cross';
   if (ROUND_PROFILE_PINS.has(pn)) return 'round';
   return 'unknown';
 }
 
-/** 已按官方几何核实为十字轴的件号（供测试与文档复算，不用把表内容再抄一遍） */
+/** 已跟踪镜像可复算的 cross 表：phase27 全量审计仍只认这一组，不放宽审计范围。 */
 export function crossProfileShaftParts() { return [...CROSS_PROFILE_SHAFTS.keys()].sort(); }
+
+/** 运行期所有已核实 cross 轴（含 ldraw-full 快照证据），供真实截面族判定使用。 */
+export function verifiedCrossProfileShaftParts() { return [...ALL_VERIFIED_CROSS_SHAFTS.keys()].sort(); }
 
 /** 已按官方几何核实为标准圆销端的件号 */
 export function roundProfilePinParts() { return [...ROUND_PROFILE_PINS.keys()].sort(); }
 
-export function crossProfileShaftEvidence(partNo) { return CROSS_PROFILE_SHAFTS.get(String(partNo ?? '')) || null; }
+export function crossProfileShaftEvidence(partNo) { return ALL_VERIFIED_CROSS_SHAFTS.get(String(partNo ?? '')) || null; }
 
 export function roundProfilePinEvidence(partNo) { return ROUND_PROFILE_PINS.get(String(partNo ?? '')) || null; }
 

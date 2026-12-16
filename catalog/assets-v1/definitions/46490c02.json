@@ -1,0 +1,277 @@
+{
+  "schemaVersion": "1.1.0",
+  "partId": "46490c02",
+  "revision": "r1-extracted",
+  "aliases": [],
+  "name": "Technic Steering Wheel Bearing with Planetary Gear Reduction Body",
+  "nameZh": "",
+  "category": "technic",
+  "source": {
+    "kind": "ldraw-dat",
+    "ref": "catalog/parts-ldraw.json",
+    "sha256": "9eced88861427f39e2d5e250d0568aa434f3b5d9e599f772b1ea95f5bdda7e2a",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://library.ldraw.org/license",
+    "extractor": "assets-v1/build-definition@1",
+    "note": "LDraw 官方零件库 几何自动提取（Phase33 增量，parts/46490c02.dat，sha256 8e47e8dac8c33bc361e9abdd8e4633fb4ad89c3c5f64afc1b92fa9e25cfb979b，文件许可：Licensed under CC BY 4.0 : see CAreadme.txt）"
+  },
+  "canonicalFrame": {
+    "units": "LDU",
+    "lduPerStud": 20,
+    "lduPerPlate": 8,
+    "lduPerBrick": 24,
+    "upAxis": "+y",
+    "frontAxis": "+z",
+    "origin": "bbox-bottom-center",
+    "sourceToCanonical": {
+      "matrix": [
+        [
+          -1,
+          0,
+          0
+        ],
+        [
+          0,
+          1,
+          0
+        ],
+        [
+          0,
+          0,
+          -1
+        ]
+      ],
+      "translationLdu": [
+        0,
+        0,
+        0
+      ],
+      "determinant": 1,
+      "note": "LDraw 正面朝 -z，BrickKit 正面朝 +z；绕 y 轴 180°。det=+1 为纯旋转（无镜像）。若要叠加 ldrawOrigin 平移，由调用方按 ldrawOrigin*20 LDU 另行应用，不并入本矩阵。"
+    }
+  },
+  "geometry": {
+    "kind": "ldraw-mesh",
+    "sizeStud": [
+      5,
+      3
+    ],
+    "heightPlate": 12,
+    "assetRef": {
+      "datFile": "catalog/ldraw/parts/46490c02.dat",
+      "sha256": "8e47e8dac8c33bc361e9abdd8e4633fb4ad89c3c5f64afc1b92fa9e25cfb979b",
+      "bytes": 387
+    },
+    "bboxLdu": [
+      0,
+      100,
+      0,
+      96,
+      0,
+      60
+    ]
+  },
+  "collision": {
+    "shape": "boxes",
+    "state": "inferred",
+    "boxes": [
+      [
+        40,
+        60,
+        0,
+        14,
+        20,
+        40
+      ],
+      [
+        40,
+        60,
+        14,
+        16,
+        20,
+        60
+      ],
+      [
+        20,
+        80,
+        16,
+        34,
+        20,
+        60
+      ],
+      [
+        0,
+        100,
+        34,
+        38,
+        20,
+        40
+      ],
+      [
+        0,
+        80,
+        34,
+        38,
+        40,
+        60
+      ],
+      [
+        0,
+        20,
+        38,
+        58,
+        0,
+        60
+      ],
+      [
+        80,
+        100,
+        38,
+        58,
+        0,
+        60
+      ],
+      [
+        20,
+        80,
+        38,
+        58,
+        20,
+        60
+      ],
+      [
+        0,
+        100,
+        58,
+        62,
+        20,
+        40
+      ],
+      [
+        0,
+        80,
+        58,
+        62,
+        40,
+        60
+      ],
+      [
+        20,
+        80,
+        62,
+        80,
+        20,
+        60
+      ],
+      [
+        40,
+        60,
+        80,
+        82,
+        20,
+        60
+      ],
+      [
+        40,
+        60,
+        82,
+        96,
+        20,
+        40
+      ]
+    ],
+    "coverage": 0.93,
+    "evidence": {
+      "grade": "inferred",
+      "method": "目录 boxes 多盒分解（ldraw-heightmap）",
+      "recordedAt": "2026-11-21T09:50:44.637Z",
+      "recordedBy": "assets-v1/build-definition"
+    }
+  },
+  "connectorCount": 4,
+  "connectorGroups": [
+    {
+      "t": "axle",
+      "r": "female",
+      "o": 0,
+      "k": "axle",
+      "d": "+y",
+      "mp": "pin-axle-v1",
+      "items": [
+        [
+          10,
+          58,
+          28,
+          1,
+          2
+        ],
+        [
+          90,
+          58,
+          28,
+          1,
+          3
+        ]
+      ],
+      "x": "y"
+    },
+    {
+      "t": "hole",
+      "r": "female",
+      "o": 0,
+      "k": "hole",
+      "d": "+y",
+      "mp": "pin-hole-v1",
+      "items": [
+        [
+          10,
+          48,
+          8,
+          1,
+          0
+        ],
+        [
+          90,
+          48,
+          8,
+          1,
+          1
+        ]
+      ],
+      "x": "y"
+    }
+  ],
+  "capabilities": {
+    "render": {
+      "state": "measured",
+      "geometryKind": "ldraw-mesh",
+      "note": "catalog/ldraw 中存在对应 .dat，渲染可走官方几何"
+    },
+    "collide": {
+      "state": "inferred",
+      "boxCount": 13,
+      "note": "多盒分解（boxesSource=ldraw-heightmap）；空腔留空由 validate 的 3D 盒检查负责"
+    },
+    "assemble": {
+      "state": "measured",
+      "connectorTypes": [
+        "hole",
+        "axle"
+      ],
+      "placeableConnectorTypes": [],
+      "verifiedConnectorTypes": [],
+      "note": "连接器由 .dat/目录实测生成，尚未跑配对夹具，除已列入 fixture 的类型外不得宣称 verified"
+    }
+  },
+  "provenance": {
+    "grade": "inferred",
+    "method": "LDraw 官方 .dat 自动提取",
+    "evidenceRefs": [
+      "catalog/ldraw/parts/46490c02.dat"
+    ],
+    "recordedAt": "2026-11-21T09:50:44.637Z",
+    "recordedBy": "assets-v1/build-definition"
+  },
+  "_buildWarnings": [],
+  "contentHash": "80b7327d914c28c9085a1db496c4a32cdb537f02c89abc843008f71c1c6692f6"
+}

@@ -1,0 +1,292 @@
+{
+  "schemaVersion": "1.1.0",
+  "partId": "7202",
+  "revision": "r1-extracted",
+  "aliases": [],
+  "name": "Windscreen  3 x  6 x  3 Dome, Half",
+  "nameZh": "",
+  "category": "building",
+  "source": {
+    "kind": "ldraw-dat",
+    "ref": "catalog/parts-ldraw.json",
+    "sha256": "9eced88861427f39e2d5e250d0568aa434f3b5d9e599f772b1ea95f5bdda7e2a",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://library.ldraw.org/license",
+    "extractor": "assets-v1/build-definition@1",
+    "note": "LDraw Parts Tracker 非官方提交 几何自动提取（Phase33 增量，parts/7202.dat，sha256 7e1b689b7b06b1185331965974ae4bf0a98de9d0ed5e55dfbfb48053c4fa8668，文件许可：Licensed under CC BY 4.0 : see CAreadme.txt）"
+  },
+  "canonicalFrame": {
+    "units": "LDU",
+    "lduPerStud": 20,
+    "lduPerPlate": 8,
+    "lduPerBrick": 24,
+    "upAxis": "+y",
+    "frontAxis": "+z",
+    "origin": "bbox-bottom-center",
+    "sourceToCanonical": {
+      "matrix": [
+        [
+          -1,
+          0,
+          0
+        ],
+        [
+          0,
+          1,
+          0
+        ],
+        [
+          0,
+          0,
+          -1
+        ]
+      ],
+      "translationLdu": [
+        0,
+        0,
+        0
+      ],
+      "determinant": 1,
+      "note": "LDraw 正面朝 -z，BrickKit 正面朝 +z；绕 y 轴 180°。det=+1 为纯旋转（无镜像）。若要叠加 ldrawOrigin 平移，由调用方按 ldrawOrigin*20 LDU 另行应用，不并入本矩阵。"
+    }
+  },
+  "geometry": {
+    "kind": "ldraw-mesh",
+    "sizeStud": [
+      6,
+      3
+    ],
+    "heightPlate": 7,
+    "assetRef": {
+      "datFile": "catalog/ldraw/parts/7202.dat",
+      "sha256": "7e1b689b7b06b1185331965974ae4bf0a98de9d0ed5e55dfbfb48053c4fa8668",
+      "bytes": 485
+    },
+    "bboxLdu": [
+      0,
+      120,
+      0,
+      56,
+      0,
+      60
+    ]
+  },
+  "collision": {
+    "shape": "boxes",
+    "state": "inferred",
+    "boxes": [
+      [
+        0,
+        40,
+        0,
+        8,
+        0,
+        60
+      ],
+      [
+        80,
+        120,
+        0,
+        8,
+        0,
+        60
+      ],
+      [
+        40,
+        80,
+        0,
+        34,
+        20,
+        60
+      ],
+      [
+        0,
+        40,
+        8,
+        34,
+        0,
+        40
+      ],
+      [
+        80,
+        120,
+        8,
+        34,
+        0,
+        40
+      ],
+      [
+        20,
+        40,
+        8,
+        34,
+        40,
+        60
+      ],
+      [
+        80,
+        100,
+        8,
+        34,
+        40,
+        60
+      ],
+      [
+        0,
+        40,
+        34,
+        40,
+        0,
+        20
+      ],
+      [
+        80,
+        120,
+        34,
+        40,
+        0,
+        20
+      ],
+      [
+        20,
+        100,
+        34,
+        40,
+        20,
+        40
+      ],
+      [
+        40,
+        80,
+        34,
+        40,
+        40,
+        60
+      ],
+      [
+        20,
+        40,
+        40,
+        46,
+        0,
+        40
+      ],
+      [
+        80,
+        100,
+        40,
+        46,
+        0,
+        40
+      ],
+      [
+        40,
+        80,
+        40,
+        46,
+        20,
+        40
+      ],
+      [
+        20,
+        100,
+        46,
+        48,
+        0,
+        40
+      ],
+      [
+        20,
+        100,
+        48,
+        52,
+        0,
+        20
+      ],
+      [
+        40,
+        80,
+        48,
+        52,
+        20,
+        40
+      ],
+      [
+        40,
+        80,
+        52,
+        56,
+        0,
+        20
+      ]
+    ],
+    "coverage": 1,
+    "evidence": {
+      "grade": "inferred",
+      "method": "目录 boxes 多盒分解（ldraw-heightmap）",
+      "recordedAt": "2026-11-21T09:50:44.637Z",
+      "recordedBy": "assets-v1/build-definition"
+    }
+  },
+  "connectorCount": 2,
+  "connectorGroups": [
+    {
+      "t": "antistud",
+      "r": "female",
+      "o": 0,
+      "k": "antistud",
+      "d": "+y",
+      "mp": "stud-antistud-v1",
+      "items": [
+        [
+          50,
+          0,
+          50,
+          1,
+          0
+        ],
+        [
+          70,
+          0,
+          50,
+          1,
+          1
+        ]
+      ]
+    }
+  ],
+  "capabilities": {
+    "render": {
+      "state": "measured",
+      "geometryKind": "ldraw-mesh",
+      "note": "catalog/ldraw 中存在对应 .dat，渲染可走官方几何"
+    },
+    "collide": {
+      "state": "inferred",
+      "boxCount": 18,
+      "note": "多盒分解（boxesSource=ldraw-heightmap）；空腔留空由 validate 的 3D 盒检查负责"
+    },
+    "assemble": {
+      "state": "measured",
+      "connectorTypes": [
+        "antistud"
+      ],
+      "placeableConnectorTypes": [
+        "antistud"
+      ],
+      "verifiedConnectorTypes": [],
+      "note": "连接器由 .dat/目录实测生成，尚未跑配对夹具，除已列入 fixture 的类型外不得宣称 verified"
+    }
+  },
+  "provenance": {
+    "grade": "inferred",
+    "method": "LDraw 官方 .dat 自动提取",
+    "evidenceRefs": [
+      "catalog/ldraw/parts/7202.dat"
+    ],
+    "recordedAt": "2026-11-21T09:50:44.637Z",
+    "recordedBy": "assets-v1/build-definition"
+  },
+  "_buildWarnings": [],
+  "contentHash": "ff81dade7a7d800e03bfce7292443deea25199ecd7f805cf70ad9764b369d672"
+}

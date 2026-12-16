@@ -14,6 +14,7 @@ import {
 import { buildPartToRestMap } from '../core/geom/angled-subassembly.js';
 import { initialJointValue } from '../core/mechanism-pose.js';
 import { cat, colorOf, luminance, partGeometry, baseMatrix, mechMatrix, mechRange } from '../viewer/geom.js';
+import { advanceJoint } from './joint-timing.js';
 import { orderJointsTopDown } from './motion-check.js';
 import { ldrawLocalGeometry } from '../viewer/ldraw-geom.js';
 import { partDisplayGeometry } from './display-geometry.js';
@@ -248,6 +249,10 @@ export function createModelScene({ scene, root, ldrawGeom = null, geomOn = false
         meshes.push(gm);
       }
       const base = baseMatrix(p, def);
+      if (g.fromLdraw && p.part === '63868' && p.connectorFrame === 'ldraw') {
+        // The official part is long in X, while the catalog places its clip on +Z.
+        base.multiply(new THREE.Matrix4().makeRotationY(-Math.PI / 2));
+      }
       const subSpec = S._subRestMap?.get(p.id);
       if (subSpec) base.premultiply(mechMatrix(subSpec, subSpec.restAngle, S._subRestTmp));
       const extras = (g.extras || []).map((ex) => {
@@ -264,7 +269,7 @@ export function createModelScene({ scene, root, ldrawGeom = null, geomOn = false
       const o = {
         p, def, group, mesh, edges, meshes, extras, base, localBox: g.main.boundingBox,
         rank: idx.get(p.step) ?? 0, sub: S.plan.partSub.get(p.id) || null, module: partModule(p),
-        layer: p.at[1], layerRank: 0, mechs: [], drop: 1, dropH: 2.6, dropDir: dropDirVec, staged: false,
+        layer: p.at[1], layerRank: 0, mechs: [], drop: 1, dropH: 2.6, dropDir: dropDirVec, initialDropDir: dropDirVec, staged: false,
         off: new V3(), offTarget: new V3(), modOff: new V3(), stageOff: new V3(), moveOff: new V3(),
         motionActive: false, motionMat: new THREE.Matrix4(),
       };
@@ -483,7 +488,7 @@ export function createModelScene({ scene, root, ldrawGeom = null, geomOn = false
     out.copy(o.base);
     for (let i = o.mechs.length - 1; i >= 0; i--) {
       const mm = o.mechs[i];
-      out.premultiply(mechMatrix(mm.m, target ? mm.target : mm.cur, _mechTmp));
+      out.premultiply(mechMatrix(mm.m, target ? mm.target : mm.cur, _mechTmp, o.p.id));
     }
     _v.copy(target ? o.offTarget : o.off);
     if (staged) _v.add(o.stageOff);
@@ -590,6 +595,10 @@ export function createModelScene({ scene, root, ldrawGeom = null, geomOn = false
       const current = o.rank === i || attaching;
       o.drop = current && forward ? 0 : 1;
       o.dropH = attaching ? Math.max(4, S.size.y * 0.45) : 2.6;
+      // Move the completed submodel as one unit along its own insertion axis.
+      const axis = attaching && S.plan.mods.get(st.attach)?.insertFrom;
+      o.dropDir = Array.isArray(axis) && axis.length === 3 && axis.every(Number.isFinite)
+        ? new V3(axis[0], axis[1] * PLATE, axis[2]).normalize() : o.initialDropDir;
     }
     refreshLook();
     onDirty();
@@ -619,11 +628,9 @@ export function createModelScene({ scene, root, ldrawGeom = null, geomOn = false
     if (Math.abs(de) > 1e-4) moving = true;
     S.explode.cur += de * kf;
     for (const mm of S.mechs) {
-      const d = mm.target - mm.cur;
-      if (Math.abs(d) > 1e-3) moving = true;
-      // 指数逼近永远到不了终点（每帧只走剩余量的一部分）。差到 0.01 就直接吸附，
-      // 否则「最终停在终态」这类断言永远差一点点：实测 40 帧后还剩 0.36°。
-      mm.cur = Math.abs(d) <= 0.01 ? mm.target : mm.cur + d * kf;
+      if (mm.showcaseOwned) continue;
+      if (mm.target !== mm.cur) moving = true;
+      advanceJoint(mm,dt,reduceMotion());
     }
     for (const o of S.objs) {
       if (!o.group.visible) continue;
@@ -663,7 +670,7 @@ export function createModelScene({ scene, root, ldrawGeom = null, geomOn = false
     const mm = S.mechs.find((x) => x.m.id === id);
     if (!mm) return false;
     const v = Math.min(mm.hi, Math.max(mm.lo, value));
-    mm.target = v; mm.cur = v;
+    mm.target = v; mm.cur = v; mm.tween = null;
     onDirty();
     return true;
   }

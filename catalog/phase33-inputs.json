@@ -1,0 +1,2562 @@
+{
+  "format": "brickkit-phase33-inputs",
+  "version": 1,
+  "note": "Phase33 B 增量补录的追踪输入清单（离线元数据，不依赖 out/ 运行时）。include=允许在官方 .dat 存在且提取通过时收录；review=按证据排除，不收录。baseline 为既有合并记录的规范化 SHA-256，用于证明既有定义未被改写。 另含 worker-A 集成指引点名的 46490c01/46490c02/69633c01 独立总成；46490/69633 仅为子件，67498-f1/f2 与 2682a 属既有基线记录，不重复补录。 六条无同名 .dat 的审计 ID 通过 out/phase33-hy4/sources/manifest.json 的官方规范件号解析，canonicalIds 已在元数据中追踪；2682a 为既有蕨类件号。",
+  "baseline": {
+    "merged": 4609,
+    "curated": 216,
+    "ext": 4585,
+    "canonicalSha256": "5a5ec8c08fc46611cee5fae6b8f6c75713cb14782ad187b4334202150b1f5dab"
+  },
+  "ids": [
+    {
+      "id": "1148",
+      "sources": [
+        "core-high-confidence"
+      ],
+      "ldrawTitles": [],
+      "rebrickableNames": [
+        "Wheel Hard Plastic, Treaded with 7 Pin Holes, Inner Ring (37mm D. x 22mm)"
+      ],
+      "decision": "include"
+    },
+    {
+      "id": "1566",
+      "sources": [
+        "secondary-high-use"
+      ],
+      "ldrawTitles": [
+        "Plant with Bar and Off-Shoot with Hollow Stud"
+      ],
+      "rebrickableNames": [
+        "Plant, with Bar and Off-shoot with Stud"
+      ],
+      "decision": "include"
+    },
+    {
+      "id": "1872",
+      "sources": [
+        "canonical-of:100729"
+      ],
+      "ldrawTitles": [
+        "Wheel Rim 11 x 18 Front with 36 Spokes and Knock-off Hub Nut"
+      ],
+      "decision": "include",
+      "aliasOf": "100729",
+      "sourceNote": "官方 LDraw 规范件号，已在基线目录；不按审计 ID 重复建条。"
+    },
+    {
+      "id": "1900",
+      "sources": [
+        "core-high-confidence"
+      ],
+      "ldrawTitles": [],
+      "rebrickableNames": [
+        "Wheel Cover 6 Spoke, Rivets on Outer Rim"
+      ],
+      "decision": "include"
+    },
+    {
+      "id": "2148",
+      "sources": [
+        "core-high-confidence"
+      ],
+      "ldrawTitles": [],
+      "rebrickableNames": [
+        "Wheel 37mm D. x 22mm, Pin Hole"
+      ],
+      "decision": "include"
+    },
+    {
+      "id": "2229",
+      "sources": [
+        "core-high-confidence"
+      ],
+      "ldrawTitles": [],
+      "rebrickableNames": [
+        "Tile Special 2 x 2 x 2/3 with Photo Clip"
+      ],
+      "decision": "include"
+    },
+    {
+      "id": "2417",
+      "sources": [
+        "secondary-high-use"
+      ],
+      "ldrawTitles": [
+        "Plant Leaves  6 x  5"
+      ],
+      "rebrickableNames": [
+        "Plant, Leaves 6 x 5"
+      ],
+      "decision": "include"
+    },
+    {
+      "id": "2421",
+      "sources": [
+        "secondary-high-use"
+      ],
+      "ldrawTitles": [
+        "Propeller  3 Blade  4 Diameter"
+      ],
+      "rebrickableNames": [
+        "Propeller 3 Blade Small"
+      ],
+      "decision": "include"
+    },
+    {
+      "id": "2423",
+      "sources": [
+        "secondary-high-use"
+      ],
+      "ldrawTitles": [
+        "Plant Leaves  4 x  3"
+      ],
+      "rebrickableNames": [
+        "Plant, Leaves 4 x 3"
+      ],
+      "decision": "include"
+    },
+    {
+      "id": "2491",
+      "sources": [
+        "core-high-confidence"
+      ],
+      "ldrawTitles": [],
+      "rebrickableNames": [
+        "Tyre 81 x 29"
+      ],
+      "decision": "include"
+    },
+    {
+      "id": "2515",
+      "sources": [
+        "core-high-confidence"
+      ],
+      "ldrawTitles": [],
+      "rebrickableNames": [
+        "Wheel Hard Plastic Large (54mm D. x 30mm)"
+      ],
+      "decision": "include"
+    },
+    {
+      "id": "2655",
+      "sources": [
+        "secondary-high-use"
+      ],
+      "ldrawTitles": [
+        "Plate  2 x  2 Round with 2 Wheel Clips"
+      ],
+      "rebrickableNames": [
+        "Wheel Holder, Plate, Round 2 x 2 Thin with Clips"
+      ],
+      "decision": "include"
+    },
+    {
+      "id": "2682",
+      "sources": [
+        "secondary-high-use",
+        "explicit-list"
+      ],
+      "ldrawTitles": [
+        "Monorail Motor Switch"
+      ],
+      "rebrickableNames": [
+        "Plant, Fern 2 x 3 x 2"
+      ],
+      "decision": "review",
+      "reason": "ID 语义不符：Rebrickable「Plant, Fern 2 x 3 x 2」对应官方 LDraw 2682 却是「~Monorail Motor Switch」，不按同件收录"
+    },
+    {
+      "id": "2682a",
+      "sources": [
+        "worker-A-integration-guidance"
+      ],
+      "ldrawTitles": [
+        "Plant Serrated Leaf"
+      ],
+      "decision": "include",
+      "sourceNote": "蕨类真实件号；2682 是 Monorail Motor Switch，不得替代。"
+    },
+    {
+      "id": "3204",
+      "sources": [
+        "core-high-confidence"
+      ],
+      "ldrawTitles": [],
+      "rebrickableNames": [
+        "Plate Special 2 x 2 with Sphere Holder"
+      ],
+      "decision": "include"
+    },
+    {
+      "id": "3220",
+      "sources": [
+        "core-high-confidence"
+      ],
+      "ldrawTitles": [],
+      "rebrickableNames": [
+        "Brick Round, Curved 3 x 3 with Cutout"
+      ],
+      "decision": "include"
+    },
+    {
+      "id": "3224",
+      "sources": [
+        "core-high-confidence"
+      ],
+      "ldrawTitles": [],
+      "rebrickableNames": [
+        "Fence 1 x 2 x 1 2/3 with 45° Diagonal Bar"
+      ],
+      "decision": "include"
+    },
+    {
+      "id": "3387",
+      "sources": [
+        "secondary-high-use"
+      ],
+      "ldrawTitles": [
+        "Car Mudguard  4 x  2.5 x  2"
+      ],
+      "rebrickableNames": [
+        "Wheel Arch, Mudguard 4 x 2 x 2 1/2"
+      ],
+      "decision": "include"
+    },
+    {
+      "id": "3559",
+      "sources": [
+        "core-high-confidence"
+      ],
+      "ldrawTitles": [],
+      "rebrickableNames": [
+        "Container Mine Cart 6 x 10 x 3 2/3"
+      ],
+      "decision": "include"
+    },
+    {
+      "id": "3565",
+      "sources": [
+        "secondary-high-use"
+      ],
+      "ldrawTitles": [
+        "Plant Palm Leaf  2 x  6 Rounded with Rounded  1 x 2 Plate"
+      ],
+      "rebrickableNames": [
+        "Plant, Leaf 2 x 6 x 1 with 2 Studs"
+      ],
+      "decision": "include"
+    },
+    {
+      "id": "3584",
+      "sources": [
+        "core-high-confidence"
+      ],
+      "ldrawTitles": [],
+      "rebrickableNames": [
+        "Gear Shifter with Groove, 8 Steps, No Markings"
+      ],
+      "decision": "include"
+    },
+    {
+      "id": "3823",
+      "sources": [
+        "secondary-high-use"
+      ],
+      "ldrawTitles": [
+        "Windscreen  2 x  4 x  2"
+      ],
+      "rebrickableNames": [
+        "Windscreen 2 x 4 x 2"
+      ],
+      "decision": "include"
+    },
+    {
+      "id": "3829c01",
+      "sources": [
+        "explicit-list"
+      ],
+      "ldrawTitles": [
+        "Car Steering Stand and Wheel (Complete)"
+      ],
+      "rebrickableNames": [
+        "Steering Stand 1 x 2 with Black Steering Wheel"
+      ],
+      "decision": "include"
+    },
+    {
+      "id": "3838",
+      "sources": [
+        "catalog-hy4-bom"
+      ],
+      "ldrawTitles": [],
+      "rebrickableNames": [],
+      "decision": "include"
+    },
+    {
+      "id": "4079",
+      "sources": [
+        "secondary-high-use",
+        "explicit-list"
+      ],
+      "ldrawTitles": [
+        "Minifig Seat  2 x  2"
+      ],
+      "rebrickableNames": [
+        "Seat / Chair 2 x 2"
+      ],
+      "decision": "include"
+    },
+    {
+      "id": "4079b",
+      "sources": [
+        "secondary-high-use",
+        "explicit-list"
+      ],
+      "ldrawTitles": [],
+      "rebrickableNames": [
+        "Seat / Chair 2 x 2 with Center Sprue Mark"
+      ],
+      "decision": "include"
+    },
+    {
+      "id": "4367",
+      "sources": [
+        "secondary-high-use"
+      ],
+      "ldrawTitles": [
+        "Plant Flower with  7 Alternate Petals with Centre Ring with Bar and Pin Hole"
+      ],
+      "rebrickableNames": [
+        "Plant, Flower, Minifig Accessory with 7 Thick Petals and Pin, Center Ring"
+      ],
+      "decision": "include"
+    },
+    {
+      "id": "4368",
+      "sources": [
+        "core-high-confidence",
+        "explicit-list"
+      ],
+      "ldrawTitles": [],
+      "rebrickableNames": [
+        "Technic Crank Disc"
+      ],
+      "decision": "include"
+    },
+    {
+      "id": "4369",
+      "sources": [
+        "core-high-confidence",
+        "explicit-list"
+      ],
+      "ldrawTitles": [],
+      "rebrickableNames": [
+        "Technic Piston"
+      ],
+      "decision": "include"
+    },
+    {
+      "id": "4423",
+      "sources": [
+        "core-high-confidence"
+      ],
+      "ldrawTitles": [],
+      "rebrickableNames": [
+        "Technic Wishbone 7 x 7"
+      ],
+      "decision": "include"
+    },
+    {
+      "id": "4427",
+      "sources": [
+        "core-high-confidence"
+      ],
+      "ldrawTitles": [],
+      "rebrickableNames": [
+        "Technic Panel Car Mudguard Arched 15 x 2 x 6, Arched Top"
+      ],
+      "decision": "include"
+    },
+    {
+      "id": "4443",
+      "sources": [
+        "core-high-confidence"
+      ],
+      "ldrawTitles": [],
+      "rebrickableNames": [
+        "Technic Panel Curved 5 x 13 x 3 Tapered, Left #54"
+      ],
+      "decision": "include"
+    },
+    {
+      "id": "4446",
+      "sources": [
+        "core-high-confidence"
+      ],
+      "ldrawTitles": [],
+      "rebrickableNames": [
+        "Technic Panel Curved 5 x 13 x 3 Tapered, Right #55"
+      ],
+      "decision": "include"
+    },
+    {
+      "id": "4456",
+      "sources": [
+        "core-high-confidence"
+      ],
+      "ldrawTitles": [],
+      "rebrickableNames": [
+        "Tyre 100.6 x 28"
+      ],
+      "decision": "include"
+    },
+    {
+      "id": "4472",
+      "sources": [
+        "core-high-confidence",
+        "explicit-list"
+      ],
+      "ldrawTitles": [],
+      "rebrickableNames": [
+        "Wheel Cover for Wheel 34 x 56"
+      ],
+      "decision": "include"
+    },
+    {
+      "id": "4498",
+      "sources": [
+        "catalog-hy4-bom"
+      ],
+      "ldrawTitles": [],
+      "rebrickableNames": [],
+      "decision": "review",
+      "reason": "weapon accessory: Minifig Arrow Quiver"
+    },
+    {
+      "id": "4652",
+      "sources": [
+        "core-high-confidence"
+      ],
+      "ldrawTitles": [],
+      "rebrickableNames": [
+        "Brick Wedged, Curved Triple 5 x 6 x 2/3 with 4 Studs, 4 x 3 Cutout"
+      ],
+      "decision": "include"
+    },
+    {
+      "id": "4727",
+      "sources": [
+        "secondary-high-use"
+      ],
+      "ldrawTitles": [
+        "Plant Flower  2 x  2 Leaves"
+      ],
+      "rebrickableNames": [
+        "Plant, Flower 2 x 2 Leaves - Angular"
+      ],
+      "decision": "include"
+    },
+    {
+      "id": "5033",
+      "sources": [
+        "core-high-confidence"
+      ],
+      "ldrawTitles": [],
+      "rebrickableNames": [
+        "Tyre 24 x 9.9"
+      ],
+      "decision": "include"
+    },
+    {
+      "id": "5058",
+      "sources": [
+        "secondary-high-use"
+      ],
+      "ldrawTitles": [],
+      "rebrickableNames": [
+        "Plant, Leaves Stacked 4 x 5 x 1 2/3"
+      ],
+      "decision": "include"
+    },
+    {
+      "id": "5174",
+      "sources": [
+        "core-high-confidence",
+        "explicit-list"
+      ],
+      "ldrawTitles": [],
+      "rebrickableNames": [
+        "Brick Curved Inverted 2 x 4 Double"
+      ],
+      "decision": "include"
+    },
+    {
+      "id": "5240",
+      "sources": [
+        "core-high-confidence"
+      ],
+      "ldrawTitles": [],
+      "rebrickableNames": [
+        "Propeller Blade 40L with 3 Pin Holes"
+      ],
+      "decision": "include"
+    },
+    {
+      "id": "5251",
+      "sources": [
+        "core-high-confidence"
+      ],
+      "ldrawTitles": [],
+      "rebrickableNames": [
+        "Plate Round Corners 8 x 16 x 2/3 Circle with Reduced Knobs"
+      ],
+      "decision": "include"
+    },
+    {
+      "id": "5252",
+      "sources": [
+        "core-high-confidence"
+      ],
+      "ldrawTitles": [],
+      "rebrickableNames": [
+        "Brick Special 2 x 2 with Photo Clip"
+      ],
+      "decision": "include"
+    },
+    {
+      "id": "5253",
+      "sources": [
+        "core-high-confidence",
+        "explicit-list"
+      ],
+      "ldrawTitles": [],
+      "rebrickableNames": [
+        "Wheel Smooth 24 x 14mm with Pin Hole"
+      ],
+      "decision": "include"
+    },
+    {
+      "id": "5257",
+      "sources": [
+        "core-high-confidence"
+      ],
+      "ldrawTitles": [],
+      "rebrickableNames": [
+        "Door Right 4 x 6 with Curved Top, Bars"
+      ],
+      "decision": "include"
+    },
+    {
+      "id": "5271",
+      "sources": [
+        "core-high-confidence"
+      ],
+      "ldrawTitles": [],
+      "rebrickableNames": [
+        "Brick Special Cauldron Half 2 x 4 x 2 2/3"
+      ],
+      "decision": "include"
+    },
+    {
+      "id": "5382",
+      "sources": [
+        "core-high-confidence"
+      ],
+      "ldrawTitles": [],
+      "rebrickableNames": [
+        "Brick Wedged, Curved 4 x 8 No Top Studs"
+      ],
+      "decision": "include"
+    },
+    {
+      "id": "5414",
+      "sources": [
+        "core-high-confidence",
+        "explicit-list"
+      ],
+      "ldrawTitles": [],
+      "rebrickableNames": [
+        "Brick Wedged, Curved 1 x 4 with Stud Notch Right"
+      ],
+      "decision": "include"
+    },
+    {
+      "id": "5415",
+      "sources": [
+        "core-high-confidence",
+        "explicit-list"
+      ],
+      "ldrawTitles": [],
+      "rebrickableNames": [
+        "Brick Wedged, Curved 1 x 4 with Stud Notch Left"
+      ],
+      "decision": "include"
+    },
+    {
+      "id": "5443",
+      "sources": [
+        "core-high-confidence"
+      ],
+      "ldrawTitles": [],
+      "rebrickableNames": [
+        "Technic Axle Connector 5L with One Side Frictionless"
+      ],
+      "decision": "include"
+    },
+    {
+      "id": "5532",
+      "sources": [
+        "core-high-confidence"
+      ],
+      "ldrawTitles": [],
+      "rebrickableNames": [
+        "Brick Round Corner 5 x 5 Macaroni with 1/3 Inner Side"
+      ],
+      "decision": "include"
+    },
+    {
+      "id": "5561",
+      "sources": [
+        "core-high-confidence"
+      ],
+      "ldrawTitles": [],
+      "rebrickableNames": [
+        "Door, Gate 1 x 4 x 9 Curved Top, Diagonal Boards"
+      ],
+      "decision": "include"
+    },
+    {
+      "id": "5649",
+      "sources": [
+        "core-high-confidence"
+      ],
+      "ldrawTitles": [],
+      "rebrickableNames": [
+        "Brick Round Corner 4 x 4 x 1 with Bottom Cut Outs, No Studs, Flat Top"
+      ],
+      "decision": "include"
+    },
+    {
+      "id": "5652",
+      "sources": [
+        "core-high-confidence"
+      ],
+      "ldrawTitles": [],
+      "rebrickableNames": [
+        "Technic Rotation Joint Disk Double with Pin Hole and 3L Beam Thick"
+      ],
+      "decision": "include"
+    },
+    {
+      "id": "5690",
+      "sources": [
+        "core-high-confidence"
+      ],
+      "ldrawTitles": [],
+      "rebrickableNames": [
+        "Brick Round 2 x 2 Dome Top with 2 Ears"
+      ],
+      "decision": "include"
+    },
+    {
+      "id": "5692",
+      "sources": [
+        "core-high-confidence"
+      ],
+      "ldrawTitles": [],
+      "rebrickableNames": [
+        "Ball with Ears"
+      ],
+      "decision": "include"
+    },
+    {
+      "id": "5741",
+      "sources": [
+        "core-high-confidence",
+        "explicit-list"
+      ],
+      "ldrawTitles": [],
+      "rebrickableNames": [
+        "Technic Panel Fairing Long Smooth Inverted, Side A #40"
+      ],
+      "decision": "include"
+    },
+    {
+      "id": "5742",
+      "sources": [
+        "core-high-confidence",
+        "explicit-list"
+      ],
+      "ldrawTitles": [],
+      "rebrickableNames": [
+        "Technic Panel Fairing Long Smooth Inverted, Side B # 41"
+      ],
+      "decision": "include"
+    },
+    {
+      "id": "5813",
+      "sources": [
+        "core-high-confidence"
+      ],
+      "ldrawTitles": [],
+      "rebrickableNames": [
+        "Tyre, 21 x 6"
+      ],
+      "decision": "include"
+    },
+    {
+      "id": "5904",
+      "sources": [
+        "secondary-high-use"
+      ],
+      "ldrawTitles": [
+        "Plate  1 x  1 with 12 Petals"
+      ],
+      "rebrickableNames": [
+        "Plant, Flower, Peony Rose with 2 Layers"
+      ],
+      "decision": "include"
+    },
+    {
+      "id": "5924",
+      "sources": [
+        "core-high-confidence"
+      ],
+      "ldrawTitles": [],
+      "rebrickableNames": [
+        "Brick Round Corner 2 x 2 x 1"
+      ],
+      "decision": "include"
+    },
+    {
+      "id": "5995",
+      "sources": [
+        "core-high-confidence"
+      ],
+      "ldrawTitles": [],
+      "rebrickableNames": [
+        "Technic Beam 1 x 2 with Towball Straight"
+      ],
+      "decision": "include"
+    },
+    {
+      "id": "6331",
+      "sources": [
+        "core-high-confidence"
+      ],
+      "ldrawTitles": [],
+      "rebrickableNames": [
+        "Brick Round 1 x 1 with 3 Bars"
+      ],
+      "decision": "include"
+    },
+    {
+      "id": "6512",
+      "sources": [
+        "core-high-confidence"
+      ],
+      "ldrawTitles": [],
+      "rebrickableNames": [
+        "Plate Special 2 x 4 with Side Pins"
+      ],
+      "decision": "include"
+    },
+    {
+      "id": "6607",
+      "sources": [
+        "core-high-confidence"
+      ],
+      "ldrawTitles": [],
+      "rebrickableNames": [
+        "Wheel Cover 6 Spoke with Axle Hole - 43mm D."
+      ],
+      "decision": "include"
+    },
+    {
+      "id": "6616",
+      "sources": [
+        "core-high-confidence"
+      ],
+      "ldrawTitles": [],
+      "rebrickableNames": [
+        "Technic Panel Car Mudguard Arched 9 x 2 x 4 Half Circle"
+      ],
+      "decision": "include"
+    },
+    {
+      "id": "6617",
+      "sources": [
+        "core-high-confidence"
+      ],
+      "ldrawTitles": [],
+      "rebrickableNames": [
+        "Technic Digger Bucket 8 x 16"
+      ],
+      "decision": "include"
+    },
+    {
+      "id": "6618",
+      "sources": [
+        "core-high-confidence"
+      ],
+      "ldrawTitles": [],
+      "rebrickableNames": [
+        "Technic Panel Car Mudguard Arched 9 x 1 x 3"
+      ],
+      "decision": "include"
+    },
+    {
+      "id": "6619",
+      "sources": [
+        "core-high-confidence"
+      ],
+      "ldrawTitles": [],
+      "rebrickableNames": [
+        "Technic Digger Bucket 10 1/2 x 9 x 14 with 5 Teeth"
+      ],
+      "decision": "include"
+    },
+    {
+      "id": "6620",
+      "sources": [
+        "core-high-confidence"
+      ],
+      "ldrawTitles": [],
+      "rebrickableNames": [
+        "Tyre 55.9 x 22"
+      ],
+      "decision": "include"
+    },
+    {
+      "id": "6801",
+      "sources": [
+        "core-high-confidence"
+      ],
+      "ldrawTitles": [],
+      "rebrickableNames": [
+        "Brick Curved 1 x 6"
+      ],
+      "decision": "include"
+    },
+    {
+      "id": "6822",
+      "sources": [
+        "core-high-confidence"
+      ],
+      "ldrawTitles": [],
+      "rebrickableNames": [
+        "Brick Round, Curved Double 3 x 2 Beveled with Stud Notch Left"
+      ],
+      "decision": "include"
+    },
+    {
+      "id": "6823",
+      "sources": [
+        "core-high-confidence"
+      ],
+      "ldrawTitles": [],
+      "rebrickableNames": [
+        "Brick Round, Curved Double 3 x 2 Beveled with Stud Notch Right"
+      ],
+      "decision": "include"
+    },
+    {
+      "id": "6826",
+      "sources": [
+        "core-high-confidence"
+      ],
+      "ldrawTitles": [],
+      "rebrickableNames": [
+        "Brick Curved Inverted 2 x 2"
+      ],
+      "decision": "include"
+    },
+    {
+      "id": "6929",
+      "sources": [
+        "core-high-confidence"
+      ],
+      "ldrawTitles": [],
+      "rebrickableNames": [
+        "Brick Wedged, Curved 4 x 2 with Stud Notch Right"
+      ],
+      "decision": "include"
+    },
+    {
+      "id": "6930",
+      "sources": [
+        "core-high-confidence"
+      ],
+      "ldrawTitles": [],
+      "rebrickableNames": [
+        "Brick Wedged, Curved 4 x 2 with Stud Notch Left"
+      ],
+      "decision": "include"
+    },
+    {
+      "id": "6955",
+      "sources": [
+        "core-high-confidence",
+        "explicit-list"
+      ],
+      "ldrawTitles": [],
+      "rebrickableNames": [
+        "Cable, Curved Flexible with Bars on Each End"
+      ],
+      "decision": "include"
+    },
+    {
+      "id": "6991",
+      "sources": [
+        "core-high-confidence"
+      ],
+      "ldrawTitles": [],
+      "rebrickableNames": [
+        "Rotation Joint Disc with 2 Pins"
+      ],
+      "decision": "include"
+    },
+    {
+      "id": "7035",
+      "sources": [
+        "core-high-confidence"
+      ],
+      "ldrawTitles": [],
+      "rebrickableNames": [
+        "Car Base 4 x 14"
+      ],
+      "decision": "include"
+    },
+    {
+      "id": "7081",
+      "sources": [
+        "core-high-confidence"
+      ],
+      "ldrawTitles": [],
+      "rebrickableNames": [
+        "Panel 8 x 8 x 12 Quarter Round Cone"
+      ],
+      "decision": "include"
+    },
+    {
+      "id": "7101",
+      "sources": [
+        "core-high-confidence",
+        "explicit-list"
+      ],
+      "ldrawTitles": [],
+      "rebrickableNames": [
+        "Technic Panel Fairing 2 x 5 x 1"
+      ],
+      "decision": "include"
+    },
+    {
+      "id": "7201",
+      "sources": [
+        "core-high-confidence"
+      ],
+      "ldrawTitles": [],
+      "rebrickableNames": [
+        "Wheel Wheelchair Balloon, with Pin Hole"
+      ],
+      "decision": "include"
+    },
+    {
+      "id": "7202",
+      "sources": [
+        "core-high-confidence"
+      ],
+      "ldrawTitles": [],
+      "rebrickableNames": [
+        "Dome 6 x 3 x 3 Half"
+      ],
+      "decision": "include"
+    },
+    {
+      "id": "7205",
+      "sources": [
+        "core-high-confidence"
+      ],
+      "ldrawTitles": [],
+      "rebrickableNames": [
+        "Brick Round, Curved Double 1 x 4 with Stud Notch Right"
+      ],
+      "decision": "include"
+    },
+    {
+      "id": "7206",
+      "sources": [
+        "core-high-confidence"
+      ],
+      "ldrawTitles": [],
+      "rebrickableNames": [
+        "Brick Round, Curved Double 1 x 4 with Stud Notch Left"
+      ],
+      "decision": "include"
+    },
+    {
+      "id": "7211",
+      "sources": [
+        "core-high-confidence"
+      ],
+      "ldrawTitles": [],
+      "rebrickableNames": [
+        "Plate Special 2 x 6 with Mario Mustache Shape"
+      ],
+      "decision": "include"
+    },
+    {
+      "id": "7217",
+      "sources": [
+        "core-high-confidence"
+      ],
+      "ldrawTitles": [],
+      "rebrickableNames": [
+        "Brick Curved 1 x 8 x 1 2/3"
+      ],
+      "decision": "include"
+    },
+    {
+      "id": "7230",
+      "sources": [
+        "core-high-confidence"
+      ],
+      "ldrawTitles": [],
+      "rebrickableNames": [
+        "Wheel 7 x 7 with Center Axle Hole, 6 Pin Holes, Curved Spokes"
+      ],
+      "decision": "include"
+    },
+    {
+      "id": "7241",
+      "sources": [
+        "core-high-confidence"
+      ],
+      "ldrawTitles": [],
+      "rebrickableNames": [
+        "Brick Wedged, Sloped 4 x 4 Corner"
+      ],
+      "decision": "include"
+    },
+    {
+      "id": "7256",
+      "sources": [
+        "core-high-confidence"
+      ],
+      "ldrawTitles": [],
+      "rebrickableNames": [
+        "Brick Round Dome 3 x 2 1/2 x 2 (Mario Nose)"
+      ],
+      "decision": "include"
+    },
+    {
+      "id": "7301",
+      "sources": [
+        "core-high-confidence"
+      ],
+      "ldrawTitles": [],
+      "rebrickableNames": [
+        "Wheel 30.4 x 20, 6 Spokes"
+      ],
+      "decision": "include"
+    },
+    {
+      "id": "7302",
+      "sources": [
+        "core-high-confidence"
+      ],
+      "ldrawTitles": [],
+      "rebrickableNames": [
+        "Brick Curved 3 x 1 x 2/3"
+      ],
+      "decision": "include"
+    },
+    {
+      "id": "7323",
+      "sources": [
+        "core-high-confidence"
+      ],
+      "ldrawTitles": [],
+      "rebrickableNames": [
+        "Panel 2 x 8 x 4 with Curved Sides"
+      ],
+      "decision": "include"
+    },
+    {
+      "id": "7343",
+      "sources": [
+        "core-high-confidence"
+      ],
+      "ldrawTitles": [],
+      "rebrickableNames": [
+        "Technic Panel Dome 5 x 5 with Axle Holes"
+      ],
+      "decision": "include"
+    },
+    {
+      "id": "7345",
+      "sources": [
+        "core-high-confidence"
+      ],
+      "ldrawTitles": [],
+      "rebrickableNames": [
+        "Technic Panel Bell, Half Curve 10 x 11 x 5 1/2"
+      ],
+      "decision": "include"
+    },
+    {
+      "id": "7547",
+      "sources": [
+        "core-high-confidence"
+      ],
+      "ldrawTitles": [],
+      "rebrickableNames": [
+        "Brick Curved 4 x 2 Double"
+      ],
+      "decision": "include"
+    },
+    {
+      "id": "7574",
+      "sources": [
+        "core-high-confidence"
+      ],
+      "ldrawTitles": [],
+      "rebrickableNames": [
+        "Antenna 4 x 2 x 2 with 2 Prongs, Axle"
+      ],
+      "decision": "include"
+    },
+    {
+      "id": "10312",
+      "sources": [
+        "secondary-high-use"
+      ],
+      "ldrawTitles": [
+        "Windscreen  6 x 10 x  3 with  1 x  2 x  1 Cutout - Ovoid"
+      ],
+      "rebrickableNames": [
+        "Windscreen 10 x 6 x 3 Bubble Canopy Double Tapered with Square Front Cutout"
+      ],
+      "decision": "include"
+    },
+    {
+      "id": "10884",
+      "sources": [
+        "secondary-high-use"
+      ],
+      "ldrawTitles": [
+        "Plant Leaves  6 x  5 Swordleaf with C-Clip"
+      ],
+      "rebrickableNames": [
+        "Plant, Leaves 6 x 5 Swordleaf with Clip [Thick Open O Clip]"
+      ],
+      "decision": "include"
+    },
+    {
+      "id": "15279",
+      "sources": [
+        "secondary-high-use"
+      ],
+      "ldrawTitles": [
+        "Plant Grass Stem"
+      ],
+      "rebrickableNames": [
+        "Plant, Grass Stem with Bar Hole [3.2mm]"
+      ],
+      "decision": "include"
+    },
+    {
+      "id": "15391",
+      "sources": [
+        "catalog-hy4-bom"
+      ],
+      "ldrawTitles": [
+        "Minifig Gun Shooting Blaster"
+      ],
+      "rebrickableNames": [
+        "Launcher, Weapon Gun / Blaster / Shooter Mini"
+      ],
+      "decision": "review",
+      "reason": "weapon: Minifig Gun Shooting Blaster"
+    },
+    {
+      "id": "15392",
+      "sources": [
+        "catalog-hy4-bom"
+      ],
+      "ldrawTitles": [
+        "Minifig Gun Shooting Blaster Trigger"
+      ],
+      "rebrickableNames": [
+        "Launcher Trigger, Weapon Gun Trigger"
+      ],
+      "decision": "review",
+      "reason": "weapon: Minifig Gun Shooting Blaster Trigger"
+    },
+    {
+      "id": "15440",
+      "sources": [
+        "core-high-confidence"
+      ],
+      "ldrawTitles": [],
+      "rebrickableNames": [
+        "Plate Special 2 x 2 with Curved Minifig Head Holder"
+      ],
+      "decision": "include"
+    },
+    {
+      "id": "15469",
+      "sources": [
+        "secondary-high-use"
+      ],
+      "ldrawTitles": [
+        "Brick  2 x  2 Round with 4 Petals Base and Axle Hole"
+      ],
+      "rebrickableNames": [
+        "Plant, Leaves, Round 2 x 2 x 2/3 with + Axle Hole and 4 Leaf Extensions"
+      ],
+      "decision": "include"
+    },
+    {
+      "id": "15500",
+      "sources": [
+        "catalog-hy4-bom"
+      ],
+      "ldrawTitles": [],
+      "rebrickableNames": [],
+      "decision": "include"
+    },
+    {
+      "id": "15744",
+      "sources": [
+        "core-high-confidence",
+        "explicit-list"
+      ],
+      "ldrawTitles": [],
+      "rebrickableNames": [
+        "Ornate Carriage Wheel [43.2mm]"
+      ],
+      "decision": "include"
+    },
+    {
+      "id": "16091",
+      "sources": [
+        "secondary-high-use"
+      ],
+      "ldrawTitles": [
+        "Car Steering Wheel 2L Reinforced"
+      ],
+      "rebrickableNames": [
+        "Steering Wheel Small, 2 x 2 [Reinforced]"
+      ],
+      "decision": "include"
+    },
+    {
+      "id": "18853",
+      "sources": [
+        "secondary-high-use"
+      ],
+      "ldrawTitles": [
+        "Plant Flower with  5 Pointed Petals with Pin"
+      ],
+      "rebrickableNames": [
+        "Plant, Flower with 5 Pointed Petals and Pin"
+      ],
+      "decision": "include"
+    },
+    {
+      "id": "19119",
+      "sources": [
+        "secondary-high-use"
+      ],
+      "ldrawTitles": [
+        "Plant Flower Stem with Bar and  6 Stems"
+      ],
+      "rebrickableNames": [
+        "Plant, Flower Stem with Bar and 6 Stems"
+      ],
+      "decision": "include"
+    },
+    {
+      "id": "21459",
+      "sources": [
+        "catalog-hy4-bom"
+      ],
+      "ldrawTitles": [],
+      "rebrickableNames": [],
+      "decision": "review",
+      "reason": "weapon: Minifig Sword Katana Type 3"
+    },
+    {
+      "id": "22667",
+      "sources": [
+        "secondary-high-use",
+        "explicit-list"
+      ],
+      "ldrawTitles": [
+        "Minifig Food Cherry"
+      ],
+      "rebrickableNames": [
+        "Plant, Cherries"
+      ],
+      "decision": "include"
+    },
+    {
+      "id": "24504",
+      "sources": [
+        "catalog-hy4-bom"
+      ],
+      "ldrawTitles": [],
+      "rebrickableNames": [],
+      "decision": "include"
+    },
+    {
+      "id": "24855",
+      "sources": [
+        "secondary-high-use"
+      ],
+      "ldrawTitles": [
+        "Plant Flower Stem with Bar and Hole"
+      ],
+      "rebrickableNames": [
+        "Plant, Flower Stem with Bottom Bar"
+      ],
+      "decision": "include"
+    },
+    {
+      "id": "24866",
+      "sources": [
+        "secondary-high-use"
+      ],
+      "ldrawTitles": [
+        "Plate  1 x  1 with  5 Petals"
+      ],
+      "rebrickableNames": [
+        "Plant, Flower, Plate Round 1 x 1 with 5 Petals"
+      ],
+      "decision": "include"
+    },
+    {
+      "id": "27262",
+      "sources": [
+        "secondary-high-use"
+      ],
+      "ldrawTitles": [
+        "Windscreen  6 x  4 x  1 Pentagonal with Handle"
+      ],
+      "rebrickableNames": [
+        "Windscreen 6 x 4 x 1 Hexagonal with Handle"
+      ],
+      "decision": "include"
+    },
+    {
+      "id": "28326",
+      "sources": [
+        "secondary-high-use"
+      ],
+      "ldrawTitles": [
+        "Car Mudguard  4 x  3 x  1"
+      ],
+      "rebrickableNames": [
+        "Wheel Arch, Mudguard 3 x 4 with 2 x 2 Plate"
+      ],
+      "decision": "include"
+    },
+    {
+      "id": "28974",
+      "sources": [
+        "catalog-hy4-bom"
+      ],
+      "ldrawTitles": [],
+      "rebrickableNames": [],
+      "decision": "include"
+    },
+    {
+      "id": "30031",
+      "sources": [
+        "secondary-high-use",
+        "explicit-list"
+      ],
+      "ldrawTitles": [
+        "Minifig Handlebars"
+      ],
+      "rebrickableNames": [
+        "Handlebars"
+      ],
+      "decision": "include"
+    },
+    {
+      "id": "30093",
+      "sources": [
+        "secondary-high-use"
+      ],
+      "ldrawTitles": [
+        "Plant Sea Grass"
+      ],
+      "rebrickableNames": [
+        "Plant, Sea Grass"
+      ],
+      "decision": "include"
+    },
+    {
+      "id": "30166",
+      "sources": [
+        "core-high-confidence",
+        "explicit-list"
+      ],
+      "ldrawTitles": [
+        "Minifig Shield Rectangular  2 x  3 with Bent and Chamfered Sides and Four Studs"
+      ],
+      "rebrickableNames": [
+        "Plate Special / Shield Rectangular with 4 Studs, Handle"
+      ],
+      "decision": "include"
+    },
+    {
+      "id": "30176",
+      "sources": [
+        "secondary-high-use"
+      ],
+      "ldrawTitles": [
+        "Plant Brick  1 x  1 Round with 3 Bamboo Leaves"
+      ],
+      "rebrickableNames": [
+        "Plant, Round 1 x 1 - 3 Bamboo Leaves"
+      ],
+      "decision": "include"
+    },
+    {
+      "id": "30340",
+      "sources": [
+        "catalog-hy4-bom"
+      ],
+      "ldrawTitles": [],
+      "rebrickableNames": [],
+      "decision": "include"
+    },
+    {
+      "id": "32606",
+      "sources": [
+        "secondary-high-use"
+      ],
+      "ldrawTitles": [
+        "Plant Flower with  7 Alternate Petals with Bar and Pin Hole"
+      ],
+      "rebrickableNames": [
+        "Plant, Flower, Minifig Accessory with 7 Thick Petals and Pin"
+      ],
+      "decision": "include"
+    },
+    {
+      "id": "32607",
+      "sources": [
+        "secondary-high-use"
+      ],
+      "ldrawTitles": [
+        "Plate  1 x  1 Round with  3 Leaves"
+      ],
+      "rebrickableNames": [
+        "Plant, Plate 1 x 1 Round with 3 Leaves"
+      ],
+      "decision": "include"
+    },
+    {
+      "id": "33051",
+      "sources": [
+        "secondary-high-use",
+        "explicit-list"
+      ],
+      "ldrawTitles": [
+        "Minifig Food Apple"
+      ],
+      "rebrickableNames": [
+        "Plant, Apple"
+      ],
+      "decision": "include"
+    },
+    {
+      "id": "33085",
+      "sources": [
+        "secondary-high-use"
+      ],
+      "ldrawTitles": [
+        "Minifig Food Banana"
+      ],
+      "rebrickableNames": [
+        "Plant, Banana"
+      ],
+      "decision": "include"
+    },
+    {
+      "id": "33172",
+      "sources": [
+        "secondary-high-use",
+        "explicit-list"
+      ],
+      "ldrawTitles": [
+        "Minifig Food Carrot"
+      ],
+      "rebrickableNames": [
+        "Plant, Carrot"
+      ],
+      "decision": "include"
+    },
+    {
+      "id": "33183",
+      "sources": [
+        "secondary-high-use",
+        "explicit-list"
+      ],
+      "ldrawTitles": [
+        "Minifig Food Carrot Top"
+      ],
+      "rebrickableNames": [
+        "Plant, Carrot Top"
+      ],
+      "decision": "include"
+    },
+    {
+      "id": "35299",
+      "sources": [
+        "secondary-high-use"
+      ],
+      "ldrawTitles": [
+        "Windscreen  3 x  6 x  1 Curved with Bottom Rectangular Stud Holder"
+      ],
+      "rebrickableNames": [
+        "Windscreen 3 x 6 x 1 Curved with Rectangular Stud Holder in Bottom"
+      ],
+      "decision": "include"
+    },
+    {
+      "id": "35336",
+      "sources": [
+        "secondary-high-use"
+      ],
+      "ldrawTitles": [],
+      "rebrickableNames": [
+        "Windscreen 2 x 6 x 2, Thin Top"
+      ],
+      "decision": "include"
+    },
+    {
+      "id": "35789",
+      "sources": [
+        "secondary-high-use"
+      ],
+      "ldrawTitles": [
+        "Car Mudguard  4 x  2.5 x  2 with Rounded Ends"
+      ],
+      "rebrickableNames": [
+        "Wheel Arch, Mudguard 4 x 2 x 2 1/2"
+      ],
+      "decision": "include"
+    },
+    {
+      "id": "37695",
+      "sources": [
+        "secondary-high-use"
+      ],
+      "ldrawTitles": [
+        "Plant Stem with  3 Leaves with Bar and Pin Holes"
+      ],
+      "rebrickableNames": [
+        "Plant, Stem with 3 Leaves and Bottom Pin"
+      ],
+      "decision": "include"
+    },
+    {
+      "id": "37775",
+      "sources": [
+        "explicit-list"
+      ],
+      "ldrawTitles": [
+        "Minifig Candle Flame"
+      ],
+      "rebrickableNames": [
+        "Wave / Flame Small with Pin"
+      ],
+      "decision": "include"
+    },
+    {
+      "id": "40144",
+      "sources": [
+        "core-high-confidence",
+        "explicit-list"
+      ],
+      "ldrawTitles": [],
+      "rebrickableNames": [
+        "Turntable Holder with Axle"
+      ],
+      "decision": "include"
+    },
+    {
+      "id": "40145",
+      "sources": [
+        "core-high-confidence",
+        "explicit-list"
+      ],
+      "ldrawTitles": [],
+      "rebrickableNames": [
+        "Turntable 2 x 2 x 1"
+      ],
+      "decision": "include"
+    },
+    {
+      "id": "40918",
+      "sources": [
+        "core-high-confidence"
+      ],
+      "ldrawTitles": [
+        "Technic Linear Actuator 12 x 2 x 2 (Contracted)",
+        "Technic Linear Actuator 12 x 2 x 2 (Extended)"
+      ],
+      "rebrickableNames": [
+        "Technic Linear Actuator with Dark Bluish Gray Ends Long"
+      ],
+      "decision": "include",
+      "canonicalIds": [
+        "40918-f1",
+        "40918-f2"
+      ],
+      "sourceNote": "A worker manifest: official LDraw canonical files listed in out/phase33-hy4/sources/manifest.json resolved[id].files"
+    },
+    {
+      "id": "40918-f1",
+      "sources": [
+        "canonical-of:40918"
+      ],
+      "ldrawTitles": [
+        "Technic Linear Actuator 12 x 2 x 2 (Contracted)"
+      ],
+      "decision": "include",
+      "aliasOf": "40918",
+      "sourceNote": "官方 LDraw 规范件号，已在基线目录；不按审计 ID 重复建条。"
+    },
+    {
+      "id": "40918-f2",
+      "sources": [
+        "canonical-of:40918"
+      ],
+      "ldrawTitles": [
+        "Technic Linear Actuator 12 x 2 x 2 (Extended)"
+      ],
+      "decision": "include",
+      "aliasOf": "40918",
+      "sourceNote": "官方 LDraw 规范件号，已在基线目录；不按审计 ID 重复建条。"
+    },
+    {
+      "id": "41179",
+      "sources": [
+        "core-high-confidence"
+      ],
+      "ldrawTitles": [],
+      "rebrickableNames": [
+        "Rim 30 mm with 4 Pin Holes"
+      ],
+      "decision": "include"
+    },
+    {
+      "id": "41530",
+      "sources": [
+        "secondary-high-use"
+      ],
+      "ldrawTitles": [
+        "Propeller  8 Blade  5 Diameter"
+      ],
+      "rebrickableNames": [
+        "Propeller 8 Blade 5 Diameter"
+      ],
+      "decision": "include"
+    },
+    {
+      "id": "41854",
+      "sources": [
+        "secondary-high-use"
+      ],
+      "ldrawTitles": [
+        "Car Mudguard  2 x  4 Swept Back"
+      ],
+      "rebrickableNames": [
+        "Mudguard 2 x 4 with 2 x 2 Studs and Flared Wings"
+      ],
+      "decision": "include"
+    },
+    {
+      "id": "42409",
+      "sources": [
+        "core-high-confidence",
+        "explicit-list"
+      ],
+      "ldrawTitles": [
+        "Snow Flake  4 x  4"
+      ],
+      "rebrickableNames": [
+        "Snowflake / Star 4 x 4"
+      ],
+      "decision": "include"
+    },
+    {
+      "id": "42863",
+      "sources": [
+        "core-high-confidence"
+      ],
+      "ldrawTitles": [],
+      "rebrickableNames": [
+        "Brick Wedged, Sloped Inverted 16 x 4 x 1 1/3 Cockpit"
+      ],
+      "decision": "include"
+    },
+    {
+      "id": "43903",
+      "sources": [
+        "core-high-confidence"
+      ],
+      "ldrawTitles": [
+        "Caterpillar Track 1.7 Wide 20 Tooth (Formed for 2 Wheel Rim 14 x 18)"
+      ],
+      "rebrickableNames": [
+        "Tread Small (20 Links)"
+      ],
+      "decision": "include",
+      "canonicalIds": [
+        "43903-f1"
+      ],
+      "sourceNote": "A worker manifest: official LDraw canonical files listed in out/phase33-hy4/sources/manifest.json resolved[id].files"
+    },
+    {
+      "id": "43903-f1",
+      "sources": [
+        "canonical-of:43903"
+      ],
+      "ldrawTitles": [
+        "Caterpillar Track 1.7 Wide 20 Tooth (Formed for 2 Wheel Rim 14 x 18)"
+      ],
+      "decision": "include",
+      "aliasOf": "43903",
+      "sourceNote": "官方 LDraw 规范件号，已在基线目录；不按审计 ID 重复建条。"
+    },
+    {
+      "id": "44674",
+      "sources": [
+        "secondary-high-use"
+      ],
+      "ldrawTitles": [
+        "Car Mudguard  3 x  4 Overhanging"
+      ],
+      "rebrickableNames": [
+        "Mudguard 2 x 4 with Molded Headlights"
+      ],
+      "decision": "include"
+    },
+    {
+      "id": "46490",
+      "sources": [
+        "core-high-confidence",
+        "explicit-list"
+      ],
+      "ldrawTitles": [
+        "Technic Steering Wheel Bearing with Planetary Gear Reduction Body Back"
+      ],
+      "rebrickableNames": [
+        "Technic Steering Wheel Hub with Planetary Gear Reduction"
+      ],
+      "decision": "include"
+    },
+    {
+      "id": "46490c01",
+      "sources": [
+        "worker-A-integration-guidance"
+      ],
+      "ldrawTitles": [
+        "Technic Steering Wheel Bearing with Planetary Gear Reduction with Dark Bluish Grey Wheel Hub"
+      ],
+      "rebrickableNames": [
+        "Technic Steering Wheel Hub with Planetary Gear Reduction"
+      ],
+      "decision": "include",
+      "reason": "独立官方总成（LDraw 46490c01）；46490 只是 body back 子件，勿当作完整总成。"
+    },
+    {
+      "id": "46490c02",
+      "sources": [
+        "worker-A-integration-guidance"
+      ],
+      "ldrawTitles": [
+        "Technic Steering Wheel Bearing with Planetary Gear Reduction Body"
+      ],
+      "rebrickableNames": [
+        "Technic Steering Wheel Hub with Planetary Gear Reduction"
+      ],
+      "decision": "include",
+      "reason": "独立官方总成 body（LDraw 46490c02）；与 46490c01 分别建条，不混同。"
+    },
+    {
+      "id": "47755",
+      "sources": [
+        "secondary-high-use"
+      ],
+      "ldrawTitles": [
+        "Wedge  4 x  3 Curved with  2 x  2 Cutout"
+      ],
+      "rebrickableNames": [
+        "Wheel Arch, Curved Wedge 4 x 3 with 2 x 2 Opening and 4 Studs"
+      ],
+      "decision": "include"
+    },
+    {
+      "id": "49097",
+      "sources": [
+        "secondary-high-use"
+      ],
+      "ldrawTitles": [
+        "Car Mudguard  3 x  2.5 x  1"
+      ],
+      "rebrickableNames": [
+        "Wheel Arch, Mudguard 2 x 3 x 1 1/3 with 2 x 2 Plate"
+      ],
+      "decision": "include"
+    },
+    {
+      "id": "49700",
+      "sources": [
+        "core-high-confidence"
+      ],
+      "ldrawTitles": [],
+      "rebrickableNames": [
+        "Grab Claw with Axle"
+      ],
+      "decision": "include"
+    },
+    {
+      "id": "50335",
+      "sources": [
+        "secondary-high-use"
+      ],
+      "ldrawTitles": [
+        "Excavator Bucket  6 x  3 Reinforced with Click Hinge 2-Finger with  7 Teeth"
+      ],
+      "rebrickableNames": [
+        "Construction Vehicle Bucket 3 x 6 with Hinge, Reinforced Center"
+      ],
+      "decision": "include"
+    },
+    {
+      "id": "50745",
+      "sources": [
+        "secondary-high-use"
+      ],
+      "ldrawTitles": [
+        "Car Mudguard  4 x  2.5 x  2"
+      ],
+      "rebrickableNames": [
+        "Wheel Arch, Mudguard 4 x 2 1/2 x 2 with 2 x 2 Plate"
+      ],
+      "decision": "include"
+    },
+    {
+      "id": "50943",
+      "sources": [
+        "secondary-high-use"
+      ],
+      "ldrawTitles": [
+        "Car Engine  2 x  2 with Air Scoop"
+      ],
+      "rebrickableNames": [
+        "Engine / Air Scoop 2 x 2"
+      ],
+      "decision": "include"
+    },
+    {
+      "id": "50949",
+      "sources": [
+        "secondary-high-use"
+      ],
+      "ldrawTitles": [
+        "Plate  1 x  2 with Racer Grille 4 x 1 x 2/3"
+      ],
+      "rebrickableNames": [
+        "Grille / Spoiler with 1 x 2 Plate, 2 x 2 Anti-studs (Racers Car)"
+      ],
+      "decision": "include"
+    },
+    {
+      "id": "51270",
+      "sources": [
+        "secondary-high-use"
+      ],
+      "ldrawTitles": [
+        "Plant Pumpkin"
+      ],
+      "rebrickableNames": [
+        "Plant, Pumpkin"
+      ],
+      "decision": "include"
+    },
+    {
+      "id": "53451",
+      "sources": [
+        "catalog-hy4-bom"
+      ],
+      "ldrawTitles": [],
+      "rebrickableNames": [],
+      "decision": "include"
+    },
+    {
+      "id": "55236",
+      "sources": [
+        "secondary-high-use"
+      ],
+      "ldrawTitles": [
+        "Technic Bionicle Barraki Spines"
+      ],
+      "rebrickableNames": [
+        "Plant / Creature Body Part, Vine / Tail / Tentacle / Bionicle Spine, Spiky"
+      ],
+      "decision": "include"
+    },
+    {
+      "id": "60212",
+      "sources": [
+        "secondary-high-use"
+      ],
+      "ldrawTitles": [
+        "Car Mudguard  2 x  4 with Central Hole"
+      ],
+      "rebrickableNames": [
+        "Wheel Arch, Mudguard 2 x 4 Studded with Hole"
+      ],
+      "decision": "include"
+    },
+    {
+      "id": "61409",
+      "sources": [
+        "catalog-hy4-bom"
+      ],
+      "ldrawTitles": [
+        "Slope Brick 18  2 x  1 x  0.667 Grille (Obsolete)"
+      ],
+      "rebrickableNames": [
+        "Brick Sloped 18° 2 x 1 x 2/3 with 4 Slots / Grate"
+      ],
+      "decision": "include"
+    },
+    {
+      "id": "62361",
+      "sources": [
+        "secondary-high-use"
+      ],
+      "ldrawTitles": [
+        "Car Mudguard  6 x  1.5 x  1 with Arch"
+      ],
+      "rebrickableNames": [
+        "Wheel Arch, Mudguard, 1 1/2 x 6 x 1 [Arch Extended]"
+      ],
+      "decision": "include"
+    },
+    {
+      "id": "64647",
+      "sources": [
+        "catalog-hy4-bom"
+      ],
+      "ldrawTitles": [],
+      "rebrickableNames": [],
+      "decision": "include"
+    },
+    {
+      "id": "65186",
+      "sources": [
+        "core-high-confidence",
+        "explicit-list"
+      ],
+      "ldrawTitles": [],
+      "rebrickableNames": [
+        "Brick Special 4 x 10 x 1 With 2 Wedges, Pin Holes, 4 x 2 Recessed Center"
+      ],
+      "decision": "include"
+    },
+    {
+      "id": "65630",
+      "sources": [
+        "core-high-confidence",
+        "explicit-list"
+      ],
+      "ldrawTitles": [],
+      "rebrickableNames": [
+        "Wheel 14.4 mm with Bar"
+      ],
+      "decision": "include"
+    },
+    {
+      "id": "65702",
+      "sources": [
+        "core-high-confidence"
+      ],
+      "ldrawTitles": [],
+      "rebrickableNames": [
+        "Plate Special Round 4 x 4 with Melting Drops/Icing on Sides"
+      ],
+      "decision": "include"
+    },
+    {
+      "id": "67075",
+      "sources": [
+        "core-high-confidence"
+      ],
+      "ldrawTitles": [
+        "Friends Swing Seat"
+      ],
+      "rebrickableNames": [
+        "Plate Special Swing 6 x 2 x 5 1/3"
+      ],
+      "decision": "include"
+    },
+    {
+      "id": "67811",
+      "sources": [
+        "secondary-high-use"
+      ],
+      "ldrawTitles": [
+        "Car Steering Wheel  5 x  5 with Two Spokes and  2 x  2 Stud Centre with Axlehole"
+      ],
+      "rebrickableNames": [
+        "Steering Wheel with 4 Studs on Center"
+      ],
+      "decision": "include"
+    },
+    {
+      "id": "68211",
+      "sources": [
+        "secondary-high-use"
+      ],
+      "ldrawTitles": [
+        "Bar  1 L with Three Prongs"
+      ],
+      "rebrickableNames": [
+        "Bar 1L / Stem with 3 Sprouts/Prongs"
+      ],
+      "decision": "include"
+    },
+    {
+      "id": "69633",
+      "sources": [
+        "core-high-confidence",
+        "explicit-list"
+      ],
+      "ldrawTitles": [
+        "Technic Shock Absorber 18L Body"
+      ],
+      "rebrickableNames": [
+        "Technic Shock Absorber 18L with Internal Spring"
+      ],
+      "decision": "include"
+    },
+    {
+      "id": "69633c01",
+      "sources": [
+        "worker-A-integration-guidance"
+      ],
+      "ldrawTitles": [
+        "Technic Shock Absorber 18L Body Assembly"
+      ],
+      "rebrickableNames": [
+        "Technic Shock Absorber 18L with Internal Spring"
+      ],
+      "decision": "include",
+      "reason": "独立官方减震器总成（LDraw 69633c01）；69633 只是 body 子件，67498-f1/f2 已在基线目录。"
+    },
+    {
+      "id": "69787",
+      "sources": [
+        "core-high-confidence"
+      ],
+      "ldrawTitles": [],
+      "rebrickableNames": [
+        "Clutch Joint Click Gear"
+      ],
+      "decision": "include"
+    },
+    {
+      "id": "69788",
+      "sources": [
+        "core-high-confidence"
+      ],
+      "ldrawTitles": [],
+      "rebrickableNames": [
+        "Clutch Joint Click Ring"
+      ],
+      "decision": "include"
+    },
+    {
+      "id": "69789",
+      "sources": [
+        "core-high-confidence"
+      ],
+      "ldrawTitles": [],
+      "rebrickableNames": [
+        "Clutch Joint Pin"
+      ],
+      "decision": "include"
+    },
+    {
+      "id": "69790",
+      "sources": [
+        "core-high-confidence"
+      ],
+      "ldrawTitles": [],
+      "rebrickableNames": [
+        "Clutch Joint Gear"
+      ],
+      "decision": "include"
+    },
+    {
+      "id": "69858",
+      "sources": [
+        "secondary-high-use"
+      ],
+      "ldrawTitles": [
+        "Flame  4L"
+      ],
+      "rebrickableNames": [
+        "Plant / Animal Body Part, Tree / Branch / Tail / Appendage / Tentacle with Pin"
+      ],
+      "decision": "include"
+    },
+    {
+      "id": "71073",
+      "sources": [
+        "core-high-confidence"
+      ],
+      "ldrawTitles": [],
+      "rebrickableNames": [
+        "Axle for Spinner"
+      ],
+      "decision": "include"
+    },
+    {
+      "id": "71100",
+      "sources": [
+        "core-high-confidence"
+      ],
+      "ldrawTitles": [],
+      "rebrickableNames": [
+        "Brick Special 2 x 4 with Spinner Holder"
+      ],
+      "decision": "include"
+    },
+    {
+      "id": "72045",
+      "sources": [
+        "core-high-confidence"
+      ],
+      "ldrawTitles": [],
+      "rebrickableNames": [
+        "Plate Special, Book 10 x 12 with Key Hole"
+      ],
+      "decision": "include"
+    },
+    {
+      "id": "73304",
+      "sources": [
+        "core-high-confidence"
+      ],
+      "ldrawTitles": [
+        "Power Burst Stand  5 x  5 x  0.667 with  2 Studs"
+      ],
+      "rebrickableNames": [
+        "Plate Special, Wave / Power Burst / Flame, with Two Studs"
+      ],
+      "decision": "include"
+    },
+    {
+      "id": "73389",
+      "sources": [
+        "canonical-of:80280"
+      ],
+      "ldrawTitles": [
+        "Wheel Rim 41 x 75 with 5 Spokes and 3 Pins #2 (Right)"
+      ],
+      "decision": "include",
+      "aliasOf": "80280",
+      "sourceNote": "官方 LDraw 规范件号，已在基线目录；不按审计 ID 重复建条。"
+    },
+    {
+      "id": "73398",
+      "sources": [
+        "canonical-of:80281"
+      ],
+      "ldrawTitles": [
+        "Wheel Rim 41 x 75 with 5 Spokes and 3 Pins #1 (Left)"
+      ],
+      "decision": "include",
+      "aliasOf": "80281",
+      "sourceNote": "官方 LDraw 规范件号，已在基线目录；不按审计 ID 重复建条。"
+    },
+    {
+      "id": "73587",
+      "sources": [
+        "catalog-hy4-bom"
+      ],
+      "ldrawTitles": [],
+      "rebrickableNames": [],
+      "decision": "include"
+    },
+    {
+      "id": "75904",
+      "sources": [
+        "catalog-hy4-bom"
+      ],
+      "ldrawTitles": [],
+      "rebrickableNames": [],
+      "decision": "include"
+    },
+    {
+      "id": "77834",
+      "sources": [
+        "core-high-confidence"
+      ],
+      "ldrawTitles": [
+        "Brick 2 x 4 x 5 Spring Loaded (Extended)",
+        "Brick 2 x 4 x 5 Spring Loaded (Compressed)"
+      ],
+      "rebrickableNames": [
+        "Brick Special 2 x 4 x 5 with Spring"
+      ],
+      "decision": "include",
+      "canonicalIds": [
+        "77834-f1",
+        "77834-f2"
+      ],
+      "sourceNote": "A worker manifest: official LDraw canonical files listed in out/phase33-hy4/sources/manifest.json resolved[id].files"
+    },
+    {
+      "id": "77834-f1",
+      "sources": [
+        "canonical-of:77834"
+      ],
+      "ldrawTitles": [
+        "Brick 2 x 4 x 5 Spring Loaded (Extended)"
+      ],
+      "decision": "include",
+      "aliasOf": "77834",
+      "sourceNote": "官方 LDraw 规范件号，已在基线目录；不按审计 ID 重复建条。"
+    },
+    {
+      "id": "77834-f2",
+      "sources": [
+        "canonical-of:77834"
+      ],
+      "ldrawTitles": [
+        "Brick 2 x 4 x 5 Spring Loaded (Compressed)"
+      ],
+      "decision": "include",
+      "aliasOf": "77834",
+      "sourceNote": "官方 LDraw 规范件号，已在基线目录；不按审计 ID 重复建条。"
+    },
+    {
+      "id": "79998",
+      "sources": [
+        "core-high-confidence"
+      ],
+      "ldrawTitles": [],
+      "rebrickableNames": [
+        "Plate Special 6 x 6 Flexible with Stitching Border"
+      ],
+      "decision": "include"
+    },
+    {
+      "id": "80029",
+      "sources": [
+        "core-high-confidence"
+      ],
+      "ldrawTitles": [],
+      "rebrickableNames": [
+        "Tower Roof 2 x 4 x 4 Half Cone Shaped with Roof Tiles and Window"
+      ],
+      "decision": "include"
+    },
+    {
+      "id": "80280",
+      "sources": [
+        "core-high-confidence"
+      ],
+      "ldrawTitles": [
+        "Wheel Rim 41 x 75 with 5 Spokes and 3 Pins #2 (Right)"
+      ],
+      "rebrickableNames": [
+        "Wheel 75 x 41 Ferrari Daytona #1 (Left)"
+      ],
+      "decision": "include",
+      "canonicalIds": [
+        "73389"
+      ],
+      "sourceNote": "A worker manifest: official LDraw canonical files listed in out/phase33-hy4/sources/manifest.json resolved[id].files"
+    },
+    {
+      "id": "80281",
+      "sources": [
+        "core-high-confidence"
+      ],
+      "ldrawTitles": [
+        "Wheel Rim 41 x 75 with 5 Spokes and 3 Pins #1 (Left)"
+      ],
+      "rebrickableNames": [
+        "Wheel 75 x 41 Ferrari Daytona #2 (Right)"
+      ],
+      "decision": "include",
+      "canonicalIds": [
+        "73398"
+      ],
+      "sourceNote": "A worker manifest: official LDraw canonical files listed in out/phase33-hy4/sources/manifest.json resolved[id].files"
+    },
+    {
+      "id": "80488",
+      "sources": [
+        "core-high-confidence"
+      ],
+      "ldrawTitles": [],
+      "rebrickableNames": [
+        "Brick Special 1 x 2 with Bar, Hand with 4 Fingers"
+      ],
+      "decision": "include"
+    },
+    {
+      "id": "80909",
+      "sources": [
+        "core-high-confidence"
+      ],
+      "ldrawTitles": [],
+      "rebrickableNames": [
+        "Plate Special Book 11 x 16 with 2 x 4 Container, 2 x 4 Studs on Edge, Hole"
+      ],
+      "decision": "include"
+    },
+    {
+      "id": "81911",
+      "sources": [
+        "secondary-high-use"
+      ],
+      "ldrawTitles": [
+        "Windscreen  2 x  4 x  1 Curved"
+      ],
+      "rebrickableNames": [
+        "Windscreen 2 x 4 Half Dome"
+      ],
+      "decision": "include"
+    },
+    {
+      "id": "84866",
+      "sources": [
+        "core-high-confidence"
+      ],
+      "ldrawTitles": [],
+      "rebrickableNames": [
+        "Brick Special Round, Curved Sides 4 x 4 x 1 1/3 with Pin Holes, 2 x 2 Recessed Studs"
+      ],
+      "decision": "include"
+    },
+    {
+      "id": "85975",
+      "sources": [
+        "core-high-confidence",
+        "explicit-list"
+      ],
+      "ldrawTitles": [
+        "Minifig Hat Fez"
+      ],
+      "rebrickableNames": [
+        "Cone 1.17 x 1.17 x 2/3 (Fez)"
+      ],
+      "decision": "include"
+    },
+    {
+      "id": "86148",
+      "sources": [
+        "core-high-confidence"
+      ],
+      "ldrawTitles": [],
+      "rebrickableNames": [
+        "Brick Wedged, Sloped 4 x 4 Triple with 3 Ridges on Slope"
+      ],
+      "decision": "include"
+    },
+    {
+      "id": "87747",
+      "sources": [
+        "catalog-hy4-bom"
+      ],
+      "ldrawTitles": [],
+      "rebrickableNames": [],
+      "decision": "include"
+    },
+    {
+      "id": "90540",
+      "sources": [
+        "core-high-confidence",
+        "explicit-list"
+      ],
+      "ldrawTitles": [
+        "Minifig Ski Pole"
+      ],
+      "rebrickableNames": [
+        "Bar 3L with Handle, Stop Ring and Side Stops (Minifig Ski Pole)"
+      ],
+      "decision": "include"
+    },
+    {
+      "id": "92474",
+      "sources": [
+        "secondary-high-use"
+      ],
+      "ldrawTitles": [
+        "Windscreen  6 x  2 x  2 with Handle"
+      ],
+      "rebrickableNames": [
+        "Windscreen 6 x 2 x 2 with Handle"
+      ],
+      "decision": "include"
+    },
+    {
+      "id": "92512",
+      "sources": [
+        "core-high-confidence"
+      ],
+      "ldrawTitles": [],
+      "rebrickableNames": [
+        "Plate Special, 3 Sphere Holders"
+      ],
+      "decision": "include"
+    },
+    {
+      "id": "92583",
+      "sources": [
+        "secondary-high-use"
+      ],
+      "ldrawTitles": [
+        "Windscreen  3 x  6 x  2"
+      ],
+      "rebrickableNames": [
+        "Windscreen 3 x 6 x 2"
+      ],
+      "decision": "include"
+    },
+    {
+      "id": "92842",
+      "sources": [
+        "secondary-high-use"
+      ],
+      "ldrawTitles": [
+        "Propeller  3 Blade  5.5 Diameter with Technic Peghole and Flat End Blades"
+      ],
+      "rebrickableNames": [
+        "Propeller 3 Blades 5 Diameter, Pin Hole"
+      ],
+      "decision": "include"
+    },
+    {
+      "id": "98282",
+      "sources": [
+        "secondary-high-use"
+      ],
+      "ldrawTitles": [
+        "Car Mudguard  4 x  2.5 x  1"
+      ],
+      "rebrickableNames": [
+        "Wheel Arch, Mudguard 4 x 2 1/2 x 1"
+      ],
+      "decision": "include"
+    },
+    {
+      "id": "98397",
+      "sources": [
+        "secondary-high-use",
+        "explicit-list"
+      ],
+      "ldrawTitles": [
+        "Minifig Handlebars with Angular Handles"
+      ],
+      "rebrickableNames": [
+        "Handlebars with Angular Handles"
+      ],
+      "decision": "include"
+    },
+    {
+      "id": "98834",
+      "sources": [
+        "secondary-high-use"
+      ],
+      "ldrawTitles": [
+        "Vehicle Spoiler  2 x  4 with Handle"
+      ],
+      "rebrickableNames": [
+        "Spoiler 2 x 4 with Handle [Plain]"
+      ],
+      "decision": "include"
+    },
+    {
+      "id": "98876",
+      "sources": [
+        "core-high-confidence"
+      ],
+      "ldrawTitles": [],
+      "rebrickableNames": [
+        "Cockpit 4 x 2 x 3 with Pin Hole, and 2 Clips"
+      ],
+      "decision": "include"
+    },
+    {
+      "id": "100729",
+      "sources": [
+        "core-high-confidence"
+      ],
+      "ldrawTitles": [
+        "Wheel Rim 11 x 18 Front with 36 Spokes and Knock-off Hub Nut"
+      ],
+      "rebrickableNames": [
+        "Wheel Cover Thin Spoke and Spinner"
+      ],
+      "decision": "include",
+      "canonicalIds": [
+        "1872"
+      ],
+      "sourceNote": "A worker manifest: official LDraw canonical files listed in out/phase33-hy4/sources/manifest.json resolved[id].files"
+    }
+  ],
+  "baselineStats": {
+    "scanned": 24856,
+    "kept": 4585,
+    "keptByMode": {
+      "withTopStuds": 498,
+      "noTopStuds": 2424,
+      "partialStuds": 1248,
+      "centerStuds": 415,
+      "subGridClamped": 180,
+      "needsManual": 35,
+      "antiMeasured": 788,
+      "antiAssumed": 496,
+      "decomposed": 2245,
+      "interiorStuds": 18546,
+      "boxCoverageRejected": 741,
+      "wheelRim": 77,
+      "wheelTyre": 85,
+      "minifig": 4
+    },
+    "skip": {
+      "moved": 1161,
+      "sticker": 4707,
+      "obsolete": 899,
+      "nonSystem": 1277,
+      "patterned": 10737,
+      "minifig": 1406,
+      "flatSheet": 79,
+      "huge": 5,
+      "empty": 0
+    }
+  },
+  "baselineGeom": {
+    "parts": 4609,
+    "quantScale": 1000
+  }
+}

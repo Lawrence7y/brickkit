@@ -53,13 +53,28 @@ test('规范必须保留四道红线与防锚定接管流程（防止回退成�
     '校验步骤不得只写 --seam-audit 而漏掉 --motion-audit');
 });
 
-test('规范里的目录口径数字与仓库现状一致', () => {
+test('规范与 README 的目录口径从真实数据计算', () => {
   const src = normalize(read('AGENTS.md'));
-  const curated = JSON.parse(fs.readFileSync(path.join(ROOT, 'catalog/parts.json'), 'utf8')).parts;
-  const mergedCount = Object.keys(curated).length;
-  // SKILL 旧版写「165 种内置零件」；精选目录实为 198 件，合并目录 4609 件
-  assert.ok(src.includes('198 种精选零件'), 'AGENTS.md 应写明 198 种精选零件');
-  assert.ok(src.includes('4,609'), 'AGENTS.md 应写明合并后 4,609 种零件');
-  assert.ok(curated && mergedCount > 0, 'catalog/parts.json 必须可读');
-  assert.ok(!src.includes('165 种内置零件'), '不得回退成旧的「165 种内置零件」口径');
+  const readJSON = (path) => JSON.parse(read(path));
+  const curated = Object.keys(readJSON('catalog/parts.json').parts);
+  const extended = Object.keys(readJSON('catalog/parts-ldraw.json').parts);
+  const merged = new Set([...curated, ...extended]).size.toLocaleString('en-US');
+  const colors = Object.keys(readJSON('catalog/colors.json').colors).length;
+  const editable = readJSON('catalog/editable-parts.json');
+  const hidden = new Set([...curated, ...extended]).size - editable.kept.length;
+  const readme = read('README.md');
+  assert.ok(src.includes(`${curated.length} 种精选零件`), '规范中的精选目录数字落后');
+  assert.ok(src.includes(`合并后 ${merged}`), '合并目录数字落后');
+  for (const phrase of [
+    `**${curated.length}** 个候选`, `**${merged}** 个件号`, `**${colors}** 项`,
+    `**${editable.kept.length.toLocaleString('en-US')}** 个可添加件号`, `**${hidden}** 个可以`,
+  ]) assert.ok(readme.includes(phrase), `README 目录数字不匹配：${phrase}`);
+});
+
+
+test('60239 BOM 的明细合计与来源标注不混用', () => {
+  const bom = JSON.parse(read('examples/60239.bom.json'));
+  assert.equal(bom.totalParts, bom.parts.reduce((sum, row) => sum + row.qty, 0));
+  assert.equal(bom.reportedSetParts, bom.crossCheck.bricksetSetPagePieces);
+  assert.equal(bom.crossCheck.delta, bom.totalParts - bom.reportedSetParts);
 });

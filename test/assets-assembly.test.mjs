@@ -128,11 +128,13 @@ test('[ST-03] 旧 stud/receptor 数字索引通过 legacyIndex 固定映射回�
 
 test('[ST-01] 资产索引：同一输入重建得到相同 contentHash（可重现）；源哈希参与内容哈希', () => {
   const b1 = built();
-  assert.equal(b1.stats.parts, 4609, '合并目录条数应为 4609');
+  const raw = readRawCatalog(ROOT);
+  const mergedIds = Object.keys(raw.merged).sort();
+  assert.deepEqual([...b1.definitions.keys()].sort(), mergedIds, '资产定义 ID 集合必须等于真实合并输入');
+  assert.equal(b1.stats.parts, mergedIds.length, '资产索引条数必须等于合并输入 ID 数');
   const dIdx = b1.definitions.get('3001');
 
   // 同一构造参数（含源哈希与 .dat 信息）重复构建 → contentHash 必须稳定，且不受 recordedAt 影响
-  const raw = readRawCatalog(ROOT);
   const datIndex = readDatIndex(ROOT);
   const mk = (recordedAt) => buildDefinition('3001', raw.merged['3001'].def, {
     sourceType: 'curated', sourceHashes: raw.sourceHashes, datInfo: datIndex['3001'] || null, recordedAt,

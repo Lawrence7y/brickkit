@@ -71,6 +71,27 @@ test('RS-00b 声明空数组 []：等同未声明的支撑结论，且 stats 明
   assert.equal(r.stats.restSupports, 0);
 });
 
+test('RS-gate：只靠重力支撑的两件不能通过子模型/严格装配的扣合验收', () => {
+  const c = cat();
+  const resting = positive();
+  const scene = validate(resting, c);
+  assert.equal(scene.ok, true, '普通场景仍允许合法搁置');
+  assert.equal(scene.stats.connectedComponents, 1);
+  assert.equal(scene.stats.clutchConnectedComponents, 2);
+  assert.equal(scene.stats.rigidConnectedComponents, 2);
+
+  assert.ok(codes(validate(resting, c, { submodel: true })).includes('submodel-disconnected'));
+  assert.ok(codes(validate(resting, c, { strictAssembly: true })).includes('scattered-parts-tray'));
+
+  const snapped = validate(M([
+    P('base', '3024', [0, 0, 0]),
+    P('upper', '3024', [0, 1, 0], 0, 2),
+  ]), c, { submodel: true, strictAssembly: true });
+  assert.equal(snapped.ok, true, JSON.stringify(snapped.errors));
+  assert.equal(snapped.stats.clutchConnectedComponents, 1);
+  assert.equal(snapped.stats.rigidConnectedComponents, 1);
+});
+
 // ───────────────────── 1. 正例：声明不自动生效，逐项验过才生效 ─────────────────────
 test('RS-01 合法搁置：floating 消失，info 标「搁置非扣合非刚性」、provenStable，stats 计数', () => {
   const r = validate(positive(), cat());

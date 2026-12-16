@@ -370,7 +370,7 @@ function _studPairs(ca, cb) {
  * 判据全部复用 validate 的计算：扣合 = `connectorPairMatches`（唯一实现），
  * 穿透 = `boxesCollide`（唯一的实体盒判据），不做任何自定义碰撞逻辑。
  */
-export function insertionBlockedFindings({ good, boxesMap, connMap, defOf, verifiedAccess = new Set() }) {
+export function insertionBlockedFindings({ good, boxesMap, connMap, defOf, verifiedAccess = new Set(), benchPlan }) {
   const out = [];
   const steps = [...new Set(good.map(({ p }) => p.step))].sort((a, b) => a - b);
   const NUDGE = 1;               // 试探位移：水平 1 格 / 竖直 1 片（足够脱开凸点、又不越过相邻件）
@@ -411,7 +411,14 @@ export function insertionBlockedFindings({ good, boxesMap, connMap, defOf, verif
       const own = boxesMap.get(p.id) || [];
       if (!own.length) continue;
       const area = reach(own);
-      const installed = prevAll.filter(({ p: q }) => nearReach(area, prevReach.get(q.id)));
+      const bench = benchPlan?.partSub.get(p.id);
+      const installed = prevAll.filter(({ p: q }) => {
+        if (benchPlan) {
+          const other = benchPlan.partSub.get(q.id);
+          if (bench ? other !== bench : other && benchPlan.subs.get(other).attachStep > s) return false;
+        }
+        return nearReach(area, prevReach.get(q.id));
+      });
       if (!installed.length) continue;
       // 与已装件之间是否存在**竖直**凸点扣合（决定能否横向进入）
       const { up, down } = _verticalEnds(cp);
@@ -451,6 +458,32 @@ export function insertionBlockedFindings({ good, boxesMap, connMap, defOf, verif
           + `四个侧向的 1 格位移也全部撞件（例：${byName}会撞 ${bestBlocker.blocker.id}）——这一步在实物上装不进去。`
           + `应改为先装 ${p.id}，再装 ${suggest}（把「封口件」排到它之后）`,
       });
+    }
+  }
+  // On the assembly step slide the entire submodel, including its fasteners,
+  // as one rigid object. For a single-axis translation the swept box is exact.
+  for (const sub of benchPlan?.subs.values() || []) {
+    const step = sub.attachStep;
+    const installed = good.filter(({p}) => (benchPlan.subs.get(benchPlan.partSub.get(p.id))?.attachStep ?? p.step) < step);
+    const delta = benchPlan.mods.get(sub.id)?.insertFrom;
+    const moving = good.filter(({p}) => benchPlan.partSub.get(p.id) === sub.id);
+    const pairs = moving.flatMap(({p}) => installed.map(({p:q}) => [p,q]));
+    if (!pairs.some(([p,q]) => partsConnected(p,defOf(p),q,defOf(q),connMap.get(p.id),connMap.get(q.id)))) {
+      out.push({code:'sub-attach-order',step,parts:sub.parts,msg:`第 ${step} 步：${sub.label} 尚无已安装的连接点`});
+    }
+    if (!Array.isArray(delta) || delta.length !== 3 || !delta.every(Number.isFinite) || delta.filter(Boolean).length !== 1) {
+      out.push({code:'insertion-direction',step,parts:sub.parts,msg:`第 ${step} 步：${sub.label} 需要指定单轴装入方向 insertFrom`});
+      continue;
+    }
+    const [x,y,z] = delta;
+    for (const [p,q] of pairs) {
+      const sweep = (boxesMap.get(p.id) || []).map(b => ({
+        x0:b.x0+Math.min(0,x), x1:b.x1+Math.max(0,x), y0:b.y0+Math.min(0,y), y1:b.y1+Math.max(0,y),
+        z0:b.z0+Math.min(0,z), z1:b.z1+Math.max(0,z),
+      }));
+      if (boxesCollide(sweep,boxesMap.get(q.id)||[])) {
+        out.push({code:'insertion-blocked',step,parts:[p.id,q.id],msg:`第 ${step} 步：${sub.label} 回装时 ${p.id} 会撞到 ${q.id}`});
+      }
     }
   }
   return out.sort((a, b) => a.step - b.step || a.parts[0].localeCompare(b.parts[0]));
@@ -553,10 +586,10 @@ export function stepCantileverFindings({ good, boxesMap, connMap, supportAdj, gr
  * 装配动力学校验主入口（**只在 opts.assemblyAudit === true 时被 validate 调用**）。
  * 返回 { insertionBlocked:[], stepCantilever:[] }，供 validate 映射成 warning。
  */
-export function auditAssembly({ good, boxesMap, connMap, supportAdj, defOf, groundY, assemblyAccess }) {
+export function auditAssembly({ good, boxesMap, connMap, supportAdj, defOf, groundY, assemblyAccess, benchPlan }) {
   const access = auditAssemblyAccess({ declarations: assemblyAccess, good, boxesMap, connMap, defOf, boxesCollide, partsConnected, connectorPairMatches, PLATE });
   return {
-    insertionBlocked: insertionBlockedFindings({ good, boxesMap, connMap, defOf, verifiedAccess: access.verified }),
+    insertionBlocked: insertionBlockedFindings({ good, boxesMap, connMap, defOf, benchPlan, verifiedAccess: access.verified }),
     stepCantilever: stepCantileverFindings({ good, boxesMap, connMap, supportAdj, groundY }),
     accessErrors: access.errors,
     accessInfo: access.info,

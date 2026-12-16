@@ -7,7 +7,7 @@
 <details>
 <summary>开发阶段与验证记录（Phase 8–16 · 全量实测 · 点击展开）</summary>
 
-> **交付状态（2026-12-11 Phase 16 + 爆炸图物理连通修复 + Phase 15 + Phase 14–8 + 3D 展示阶段动画 + 收口止损全量实测，数字真源见 [TEST_READY.md](TEST_READY.md)）**：已完成 `brickbuild 0.3` + M1–M18 确定性工具链、**39 工具** / 5 个工作流 Prompt / 3 资源的标准 MCP 服务（含工作区路径边界守卫）、UI v3 单文件工作台（[dist/viewer.html](dist/viewer.html)，10,030 KB / baked parts 120，新增**阶段性 3D 展示演出、子弹时间与纯乐高积木 VFX 系统**，已修复 `multidirExplodeOffsets` 显式 `at` 模型按零件展开粘连重叠缺陷，并将 `src/viewer/main.js` 瘦身至 5,648 行）与 4,609 件多盒正交轮廓识别索引；全库 `catalog-verify` 4,609/4,609 核对通过（`hardErrors: []`），`31062-bird`（107 件）、`60239`（91 件）与 `lantern v10`（88 件）均达成完整结构/机构审计 0 error / 0 warning。Track B + Phase 4–15 + **Phase 16（`193f1dea` 物理连通爆炸图 + `e4a66277` / `1a6eaaed` P16-A 真实桌面白纸 `subject-ring` 掩膜救援与结构化零件形态处方 + `262a92f6` P16-B `diff --strict-degraded` 防假绿、`eval-gt --ceilings` 门禁、`booklet` 真实 PDF 页数、以及 AI 模型能力分级标准 [docs/model-tier-standard.md](docs/model-tier-standard.md) 与评测工具 `tools/eval-agent-tier.mjs`）** 全部合入 `main`：默认路径 **`lantern.plain`（`0.6216 / 0.2838 / 0.2022`）与 `cottage.plain`（`0.5333 / 0.4533 / 0.1242`）均已通过全部 Part-F1 门禁**，其余默认路径与冻结上界零退化。**全量实测（`main@1a6eaaed`，2026-12-11）**：`npm run test:all` 单条命令全绿（31m45s）——`npm test` **2,532 / 2,532 PASS（11 suites，0 fail / 0 skip，1,755.4s）** + `npm run test:e2e` **142 / 142 PASS（147.5s）**，合计 **2,674 / 2,674 PASS**；日常快速回归 `npm run test:fast` **227 / 227 PASS（20 文件，0 fail / 0 skip）**；`--check-fixture` 严格模式 exit 0（4/4 全复算匹配），三份冻结照片基准 `--only hash` 全 `bench-passed`，`eval-holdout.mjs` 仍诚实 **exit 4（`holdout-not-collected`，0 字节 ledger）**。**仍未完成**任意新实拍照片的自动精确复原验收与多模型同卷正式定级：SNOT `2b`/`2c`、屋顶阶梯保护、窄翼板层识别、白底白件掩膜增强与色度补偿均保持显式开启；`mecha` / `60239` 无 BOM 门禁与 BOM `conn-low` 仍有提升空间；`60239` 仍待真实实拍；缺清晰凸点/物理标定垫时 `absoluteScaleVerified` 恒为 `false`；多模型同卷分级表（待 Phase 16 合入后补齐双题盲测）、多档位线上 VLM（`pending-live-llm-api`）、严格隔离 `holdout` 留出集与第三方盲拼物理签收仍待采集。完整实测与回归口径统一见 [TEST_READY.md](TEST_READY.md)。
+> **交付状态（2026-12-11 Phase 16 + 爆炸图物理连通修复 + Phase 15 + Phase 14–8 + 3D 展示阶段动画 + 收口止损全量实测，数字真源见 [TEST_READY.md](TEST_READY.md)）**：已完成 `brickbuild 0.3` + M1–M18 确定性工具链、**39 工具** / 5 个工作流 Prompt / 3 资源的标准 MCP 服务（含工作区路径边界守卫）、UI v3 单文件工作台（[dist/viewer.html](dist/viewer.html)，10,030 KB / baked parts 120，新增**阶段性 3D 展示演出、子弹时间与纯乐高积木 VFX 系统**，已修复 `multidirExplodeOffsets` 显式 `at` 模型按零件展开粘连重叠缺陷，并将 `src/viewer/main.js` 瘦身至 5,648 行）与 4,714 件多盒正交轮廓识别索引（Phase 16 原始交付为 4,609 件；Phase 33 现行口径见 [docs/phase33-catalog.md](docs/phase33-catalog.md)）；全库 `catalog-verify` 4,714/4,714 核对通过（`hardErrors: []`），`31062-bird`（107 件）、`60239`（91 件）与 `lantern v10`（88 件）均达成完整结构/机构审计 0 error / 0 warning。Track B + Phase 4–15 + **Phase 16（`193f1dea` 物理连通爆炸图 + `e4a66277` / `1a6eaaed` P16-A 真实桌面白纸 `subject-ring` 掩膜救援与结构化零件形态处方 + `262a92f6` P16-B `diff --strict-degraded` 防假绿、`eval-gt --ceilings` 门禁、`booklet` 真实 PDF 页数、以及 AI 模型能力分级标准 [docs/model-tier-standard.md](docs/model-tier-standard.md) 与评测工具 `tools/eval-agent-tier.mjs`）** 全部合入 `main`：默认路径 **`lantern.plain`（`0.6216 / 0.2838 / 0.2022`）与 `cottage.plain`（`0.5333 / 0.4533 / 0.1242`）均已通过全部 Part-F1 门禁**，其余默认路径与冻结上界零退化。**全量实测（`main@1a6eaaed`，2026-12-11）**：`npm run test:all` 单条命令全绿（31m45s）——`npm test` **2,532 / 2,532 PASS（11 suites，0 fail / 0 skip，1,755.4s）** + `npm run test:e2e` **142 / 142 PASS（147.5s）**，合计 **2,674 / 2,674 PASS**；日常快速回归 `npm run test:fast` **227 / 227 PASS（20 文件，0 fail / 0 skip）**；`--check-fixture` 严格模式 exit 0（4/4 全复算匹配），三份冻结照片基准 `--only hash` 全 `bench-passed`，`eval-holdout.mjs` 仍诚实 **exit 4（`holdout-not-collected`，0 字节 ledger）**。**仍未完成**任意新实拍照片的自动精确复原验收与多模型同卷正式定级：SNOT `2b`/`2c`、屋顶阶梯保护、窄翼板层识别、白底白件掩膜增强与色度补偿均保持显式开启；`mecha` / `60239` 无 BOM 门禁与 BOM `conn-low` 仍有提升空间；`60239` 仍待真实实拍；缺清晰凸点/物理标定垫时 `absoluteScaleVerified` 恒为 `false`；多模型同卷分级表（待 Phase 16 合入后补齐双题盲测）、多档位线上 VLM（`pending-live-llm-api`）、严格隔离 `holdout` 留出集与第三方盲拼物理签收仍待采集。完整实测与回归口径统一见 [TEST_READY.md](TEST_READY.md)。
 
 </details>
 
@@ -27,7 +27,7 @@
 ```bash
 npm ci            # 安装依赖
 node build.mjs    # 打包 dist/viewer.html
-open dist/viewer.html   # 直接打开，内嵌示例模型「林间小屋」
+open dist/viewer.html   # 默认打开 60239；可从「更多」选择林间小屋
 ```
 
 
@@ -58,7 +58,7 @@ BrickKit 定义了一套数据格式（`brickbuild` `0.3`，100% 向后兼容 `0
 **拼装图纸**（乐高说明书风格）
 - 封面 → 每步一页（大步骤号、本步零件 callout “n×”）→ 子组件步骤放进“子组件”框 → 装配页（子组件缩略图 + 装配箭头）→ 可开合设计页 → 零件清单。
 - 可选“淡化已拼好的部分”；A4 横版，浏览器直接打印 / 存为 PDF，或用命令行 `booklet` 生成。
-- 示例输出：[`out/cottage.booklet.pdf`](out/cottage.booklet.pdf)（18 页）。
+- 运行 `npm run booklet` 生成示例 PDF `out/cottage.booklet.pdf`（不随仓库提交）。
 
 **数据与校验**
 - 零件 / 颜色用 LDraw 编号；校验重叠、悬空、步骤顺序（每一步零件都要有支撑）、模块、子组件、可开合设计、证据照片。
@@ -77,17 +77,17 @@ BrickKit 定义了一套数据格式（`brickbuild` `0.3`，100% 向后兼容 `0
 npm ci                           # 按 package-lock.json 安装依赖
 node build.mjs                   # 打包 dist/viewer.html
 npm test                         # 顶层单元/回归套件（test/*.test.mjs）
-npm run test:fast                # 快速回归（19 个核心文件、无需 Chromium、实测 57.7 s）；日常改动用它
+npm run test:fast                # 快速回归（无需 Chromium；含装配/动作回归，实测约 1–2 分钟）；日常改动用它
 npm run test:e2e                 # Tier 1–5 E2E（test/e2e/**/*.test.mjs，串行以避免浏览器争用）
 npm run test:all                 # 先 npm test 再 test:e2e
-open dist/viewer.html            # 直接双击也可以；内嵌示例模型“林间小屋”
+open dist/viewer.html            # 直接双击也可以；默认打开 60239
 ```
 
 > `npm test` 只跑顶层套件；E2E 由 `npm run test:e2e` 单独跑（glob 以双引号传入，Windows `cmd.exe` 不展开 glob，交给 Node 自己解析）。`npm run test:all` = 两者依次执行，与本节描述一致。
 >
 > `npm run test:fast`（`tools/run-fast-tests.mjs`）是**旁挂入口**，不改变 `test` / `test:e2e` / `test:all` 的语义：
-> 它挑 19 个稳定、无需浏览器的核心文件（核心物理校验、F22 模块化、规范三副本一致、去硬编码守卫、
-> 照片掩膜边界、Part-F1 冻结上界、Phase 13/14/15 关键单测），失败时直接打印 `node --test` 原始输出。
+> 它挑一组稳定、无需浏览器的核心文件（核心物理校验、主体/分组装配与关节动作回归、F22 模块化、规范三副本一致、去硬编码守卫、
+> 照片掩膜边界、Part-F1 冻结上界、Phase 13/14/15 关键单测；完整清单以 `--list` 为准），失败时直接打印 `node --test` 原始输出。
 > `--list` 列清单、`--filter <子串>` 按路径筛、`-- --test-name-pattern "…"` 透传给 Node；
 > 在 Windows 下以 `windowsHide: true` 前景同步执行，不弹命令提示符窗口。
 
@@ -123,7 +123,7 @@ node cli/brickkit.mjs render   examples/cottage.brick.json -o out/explode.png --
 | `catalog [关键词/尺寸] [--has-*]` / `colors` | 查零件目录：支持关键词、尺寸语法（如 `2x4`, `4x2`, `1x2x5p`, `h=3`）及连接器能力筛选（`--has-clips/bars/side-studs/pins/holes/balls/sockets`） / 颜色代码 |
 | `candidates <model> --parent <id> --part <partId>` | 动作事务装配候选枚举：输出所有无干涉、强连通的扣合动作 |
 | `apply <model> -a <action.json> [-o out.brick.json]` | 应用装配动作事务并推进模型状态 |
-| `catalog-fetch [--dir catalog/ldraw] [--mirror 整库解压目录] [--force] [--full]` | 下载/更新 LDraw 官方零件库素材（CC BY 2.0）。默认装精选目录引用的 198 种零件及闭包到 `catalog/ldraw/`；`--full` 从 `--mirror`（complete.zip 解压目录）整库安装约 3.7 万文件到 `catalog/ldraw-full/`（.gitignore，本地素材） |
+| `catalog-fetch [--dir catalog/ldraw] [--mirror 整库解压目录] [--force] [--full]` | 下载/更新 LDraw 官方零件库素材（CC BY 2.0）。默认装精选目录引用的 216 种零件及闭包到 `catalog/ldraw/`；`--full` 从 `--mirror`（complete.zip 解压目录）整库安装约 3.7 万文件到 `catalog/ldraw-full/`（.gitignore，本地素材） |
 | `catalog-verify [--dir catalog/ldraw]` | 用官方几何实测尺寸逐件核对 `catalog/parts.json`，产出 `catalog/ldraw/verification.json` |
 | `bom <model> [--step n]` | 零件清单 |
 | `export-ldraw <model> [-o out.ldr\|out.mpd]` | 导出 LDraw / MPD |
@@ -205,7 +205,17 @@ viewer / booklet ──► 用户确认“存疑 / 推断”的零件 ──► 
 2. 照片里看不到的零件写 `status: "inferred"`，拿不准的写 `"uncertain"`，并在 `evidence` 里列出能看到它的照片 id；查看器会把这些零件标出来让用户确认。
 3. 每次修改后跑 `validate`，`errors` 必须为空；`step-order` 警告说明步骤顺序不合理。
 4. 用 `render --az <照片方位角> --el <照片俯角>` 出图，与对应照片逐张比对颜色和轮廓。
-5. 单独拼好再装上的部分（例如屋顶）设为 `modules[].subassembly: true`，再加一个 `steps[].attach` 装配步。
+5. 新还原优先使用 `b.autoStep({ guide: true })`，或运行下方命令把计划写入新文件。主体先拼，能独立扣合且有回装路径的模块另拼，每个普通步骤默认最多取两件。已有人工步骤默认保留。
+
+```sh
+node cli/brickkit.mjs auto-step examples/mecha.brick.json --guide -o out/planned.brick.json
+node cli/brickkit.mjs validate out/planned.brick.json --assembly-audit --seam-audit --motion-audit --pretty
+node build.mjs
+node cli/brickkit.mjs viewer out/planned.brick.json -o out/planned.viewer.html
+node cli/brickkit.mjs booklet out/planned.brick.json -o out/planned.booklet.pdf
+```
+
+`--max-per-step 1` 可切换为单件步骤。`guideFallback` 表示需要人工检查装配顺序。运行 `validate --motion-audit` 后查看 `stats.motionCoverage.unchecked`，逐个复核没有转动声明的候选接口。详见[通用图纸、动作与飞行器 V1–V4 复盘](docs/通用拼装与动作复盘.md)。
 
 ---
 
@@ -233,7 +243,7 @@ src/core/photo-convert.js 照片转模型统一诊断与初始化工具链（ini
 src/viewer/             网页查看器（three.js）：main.js 3D 展示、booklet.js 拼装图纸、geom.js 零件几何
 src/viewer/photo-workbench.js 网页端照片对账与转换工作台纯算法与度量模块（Lab 转换、粗色类映射、掩膜几何度量）
 dist/viewer.html        打包好的单文件查看器（内嵌 3D 查看器与照片对账工作台）
-catalog/                精选目录（198 种）、LDraw 扩展目录（合并后 4,609 种）、颜色表（36 色）
+catalog/                精选目录（216 种）、LDraw 扩展目录（合并后 4,714 种）、颜色表（40 色）
 catalog/ldraw/          LDraw 官方零件库素材镜像（目录引用零件 .dat 权威几何 + manifest.json 来源/SHA-256 + verification.json 目录核对报告，CC BY 2.0）
 catalog/ldraw-full/     （.gitignore）LDraw 官方零件库全量本地镜像（约 2.5 万种零件 + 基元，catalog-fetch --full 安装），识别/核对时可作二级解析源
 schema/                 JSON Schema：brickbuild.schema.json、photoset.schema.json
@@ -245,16 +255,21 @@ tools/                  诊断与对账工具（convert-diagnose、structure-ban
 
 ---
 
+严格验收时可使用 `validate --strict --wheel-ground-audit --fail-on-warning`，将结构或机构等审计警告纳入失败条件。
+
+仅复核历史 Phase 16 分包交付范围时，设置环境变量 `BRICKKIT_VERIFY_PHASE16_SCOPE=1` 可额外检查当前 Git 工作区是否只包含该阶段允许的改动。
+
 ## 现状与限制
 
 **零件目录（已核对到官方 LDraw 几何）**
 
-- 精选目录 `catalog/parts.json` 当前包含 **198 种**零件；与 4,585 种扩展定义按编号去重、逐字段合并后为 **4,609 种**。颜色表包含 **36 种**颜色。目录条目数不代表真实几何或物理装配的验收数量。
+- 单件照片识别默认使用精选目录的 **216** 个候选；`identify --include-all` 才搜索合并目录的 **4,714** 个件号。候选数量不代表识别准确率。颜色表有 **40** 项。
+- 合并件号均有按件加载的几何资产；离线单文件内嵌的是示例所需件与精选包，不包含全库。工作台默认显示其中有连接器定义且带真实几何的 **4,079** 个可添加件号，其余 **635** 个可以在「显示全部」中查看，但不等于可验证扣合；清单由 `node tools/build-editable-list.mjs` 从当前目录、几何索引与核对报告生成，重复执行不改写文件。
 - 支持 6 向 SNOT 朝向（`up: "+y"|"-y"|"+z"|"-z"|"+x"|"-x"` 与 `snot` 片偏移）。
 - 包含手性对称件元数据（`chiralPair`，如 `41769`<->`41770` 等），配合 `builder.mirror` 实现一键双侧手性镜像。
 - 球窝关节（`ball` 与 `socket`）已进入连接器拓扑，支持球头与球窝的精确扣合、定位及静态校验。
 - `catalog/ldraw/` 内置 LDraw 官方零件几何镜像（CC BY 2.0）。`node cli/brickkit.mjs catalog-verify` 会把每个手写定义与官方 `.dat` 实测尺寸、**侧凸点朝向与数量**逐件对账；**手写参数与官方几何冲突即报错**（退出码 1），不存在「标了 checked 但与官方矛盾」的条目。具体通过/失败状态以当前命令输出为准；它核对目录尺寸和已覆盖的连接字段，不等于完整实体、零件身份及机构运动已验收。
-- `catalog/parts-ldraw.json` 是从官方 `.dat` 自动提取的扩展零件表（约 4,585 种，含销孔/轴孔/夹口/侧凸点/底孔等连接字段），可直接在模型里引用；它的 `h` 由包围盒反推，非整片零件会有小数高度，这类条目不计入硬冲突（需要严格核对时用 `catalog-verify --strict-auto`）。
+- `catalog/parts-ldraw.json` 是从官方 `.dat` 自动提取的扩展零件表（现为 4,690 种，含销孔/轴孔/夹口/侧凸点/底孔等连接字段），可直接在模型里引用；它的 `h` 由包围盒反推，非整片零件会有小数高度，这类条目不计入硬冲突（需要严格核对时用 `catalog-verify --strict-auto`）。
 - 扩充更复杂的 Technic 齿轮连杆：编辑 `catalog/gen-catalog.mjs` 后重跑生成器。
 
 **几何与姿态**

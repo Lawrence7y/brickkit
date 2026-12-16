@@ -94,8 +94,13 @@ function isBareShaft(studs) {
 /**
  * 轴杆半长（格）：裸销/裸轴按整件沿轴长度取半（真实轴长，不截断——3706 是 6L，半长必须是 3），
  * 复合件（砖/梁上长出来的销，记录点在零件表面/外端）按 ≤1 格保守取，绝不把整件长度当销长。
+ * 例外：目录/覆盖层显式给出 `len`（实测销杆长度，格）时以它为准——80477 的摩擦销只在
+ * 正 x 端（约 0.9 格），负 x 端是球头，整件长度会把球头误当销杆。
  */
 function shaftHalfLengthFor(p, def, shaft, bare) {
+  if (typeof shaft.len === 'number' && Number.isFinite(shaft.len) && shaft.len > 0) {
+    return r6(shaft.len / 2);
+  }
   const half = halfExtentAlongWorldAxis(def, p.rot || 0, p.up || '+y', shaft.axis);
   if (!(typeof half === 'number' && half > 0)) return 1.0;
   if (bare) return Math.max(0.5, half);
@@ -184,7 +189,16 @@ function axialEngagementMatches(shaft, bore, axis) {
  * - studs: 输出连接点 [{ index, kind: 'top'|'side'|'bar'|'pin'|'rim'|'minifig', pos: [wx, wy_plates, wz], dir, label }]
  * - receptors: 输入插孔 [{ index, kind: 'antistud'|'clip'|'hole'|'axle'|'tyre'|'minifig', pos, dir, i, k }]
  */
+// In 48336.dat the bar centre is 2 LDU below the stud plane. The clip6.dat
+// primitive used by 63868 has the same datum. Preserve old files' nominal axes.
+export function measuredHingeDefinition(id, def) {
+  const field = id === '48336' ? 'bars' : ['63868','61252','6019'].includes(id) ? 'clips' : null;
+  if (!field || !def[field]?.length) return def;
+  return { ...def, [field]: def[field].map(([x, , z, ...rest]) => [x, (8 - 2) / 20, z, ...rest]) };
+}
+
 export function partConnectors(p, def) {
+  if (p.connectorFrame === 'ldraw') def = measuredHingeDefinition(p.part, def);
   const [sx, sz] = def.size, hx = sx / 2, hz = sz / 2, H = def.h * PLATE;
   const rot = p.rot || 0, up = p.up || '+y';
   const studs = [], receptors = [];
@@ -753,7 +767,7 @@ export function snapPart(parentPart, parentDef, studIndex, childPart, childDef, 
   // 「求解用站姿、落位后按坐姿」会得到两套几何。当前唯一登记的 pose（73200 seated-v1）
   // 不改连接器位置（髋榫在不动的胯件上），所以今天结果逐位相同；但管线正确性不能依赖
   // 「恰好没改」。pose 缺省时该字段不写入，探针与旧实现逐字节一致。
-  const probeFor = (up, rot) => ({ id: '_probe', part: childPart.part, at: [0, 0, 0], rot, up, snot: 0, ...(childPart.pose !== undefined ? { pose: childPart.pose } : {}) });
+  const probeFor = (up, rot) => ({ id: '_probe', part: childPart.part, connectorFrame: childPart.connectorFrame, at: [0, 0, 0], rot, up, snot: 0, ...(childPart.pose !== undefined ? { pose: childPart.pose } : {}) });
   const orientationAt = (up, rot) => {
     const conn = partConnectors(probeFor(up, rot), childDef);
     return { up, rot, cConn: conn, cAnchor: under ? conn.studs[receptorIndex] : conn.receptors[receptorIndex] };
@@ -849,7 +863,7 @@ export function snapPart(parentPart, parentDef, studIndex, childPart, childDef, 
     const axialPair = (stud.kind === 'pin' && (rec.kind === 'hole' || rec.kind === 'axle'));
     const roundIntoAxleHole = axialPair && rec.kind === 'axle' && shaftProfileOf(getConnectorOwner(stud) || stud.partNo) === 'round';
     const reason = roundIntoAxleHole
-      ? `接口类型不匹配：${getConnectorOwner(stud) || stud.partNo || '该件'} 是标准圆销端（销杆半径 6 LDU），十字轴孔（axle）的内接圆半径只有约 3.54 LDU（臂侧壁 2 LDU），圆销让不过去；只有十字轴（3705/3706 的 axlehol8 截面）能进十字轴孔`
+      ? `接口类型不匹配：${getConnectorOwner(stud) || stud.partNo || '该件'} 是标准圆销端（销杆半径 6 LDU），十字轴孔（axle）的内接圆半径只有约 3.54 LDU（臂侧壁 2 LDU），圆销让不过去；只有十字截面（axlehol8 轴杆）能进十字轴孔`
       : !kindMatched
       ? `连接类型不匹配：${stud.label || stud.kind}（${stud.kind}）无法扣进 ${rec.kind}（球头只能对球窝，把柄只能扣夹子，凸点只能扣底孔，销只能插销孔/轴孔，轮毂只能对轮胎，人仔插柱只能插人仔插孔）`
       : axialPair && stud.axis && rec.axis && stud.axis !== rec.axis

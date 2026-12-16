@@ -1,0 +1,181 @@
+{
+  "schemaVersion": "1.1.0",
+  "partId": "4079",
+  "revision": "r1-extracted",
+  "aliases": [],
+  "name": "Minifig Seat  2 x  2",
+  "nameZh": "",
+  "category": "minifig",
+  "source": {
+    "kind": "ldraw-dat",
+    "ref": "catalog/parts-ldraw.json",
+    "sha256": "9eced88861427f39e2d5e250d0568aa434f3b5d9e599f772b1ea95f5bdda7e2a",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://library.ldraw.org/license",
+    "extractor": "assets-v1/build-definition@1",
+    "note": "LDraw 官方零件库 几何自动提取（Phase33 增量，parts/4079.dat，sha256 f6b033456e18f57d9b06f108d26e19850716aa911c97a4ca0bcae42afbed5967，文件许可：Licensed under CC BY 4.0 : see CAreadme.txt）"
+  },
+  "canonicalFrame": {
+    "units": "LDU",
+    "lduPerStud": 20,
+    "lduPerPlate": 8,
+    "lduPerBrick": 24,
+    "upAxis": "+y",
+    "frontAxis": "+z",
+    "origin": "bbox-bottom-center",
+    "sourceToCanonical": {
+      "matrix": [
+        [
+          -1,
+          0,
+          0
+        ],
+        [
+          0,
+          1,
+          0
+        ],
+        [
+          0,
+          0,
+          -1
+        ]
+      ],
+      "translationLdu": [
+        0,
+        0,
+        0
+      ],
+      "determinant": 1,
+      "note": "LDraw 正面朝 -z，BrickKit 正面朝 +z；绕 y 轴 180°。det=+1 为纯旋转（无镜像）。若要叠加 ldrawOrigin 平移，由调用方按 ldrawOrigin*20 LDU 另行应用，不并入本矩阵。"
+    }
+  },
+  "geometry": {
+    "kind": "ldraw-mesh",
+    "sizeStud": [
+      2,
+      2
+    ],
+    "heightPlate": 6,
+    "assetRef": {
+      "datFile": "catalog/ldraw/parts/4079.dat",
+      "sha256": "f6b033456e18f57d9b06f108d26e19850716aa911c97a4ca0bcae42afbed5967",
+      "bytes": 4811
+    },
+    "bboxLdu": [
+      0,
+      40,
+      0,
+      48,
+      0,
+      40
+    ]
+  },
+  "collision": {
+    "shape": "boxes",
+    "state": "unsupported",
+    "boxes": [
+      [
+        0,
+        40,
+        0,
+        48,
+        0,
+        40
+      ]
+    ],
+    "evidence": {
+      "grade": "inferred",
+      "method": "按 kind/size/h 单盒推导",
+      "recordedAt": "2026-11-21T09:50:44.637Z",
+      "recordedBy": "assets-v1/build-definition"
+    }
+  },
+  "connectorCount": 4,
+  "connectorGroups": [
+    {
+      "t": "antistud",
+      "r": "female",
+      "o": 0,
+      "k": "antistud",
+      "d": "+y",
+      "mp": "stud-antistud-v1",
+      "items": [
+        [
+          10,
+          0,
+          30,
+          1,
+          0
+        ],
+        [
+          30,
+          0,
+          30,
+          1,
+          1
+        ]
+      ]
+    },
+    {
+      "t": "stud",
+      "r": "male",
+      "o": 0,
+      "k": "top",
+      "d": "+y",
+      "mp": "stud-antistud-v1",
+      "items": [
+        [
+          30,
+          8,
+          32.6,
+          0,
+          0
+        ],
+        [
+          10,
+          8,
+          32.6,
+          0,
+          1
+        ]
+      ]
+    }
+  ],
+  "capabilities": {
+    "render": {
+      "state": "measured",
+      "geometryKind": "ldraw-mesh",
+      "note": "catalog/ldraw 中存在对应 .dat，渲染可走官方几何"
+    },
+    "collide": {
+      "state": "unsupported",
+      "boxCount": 0,
+      "note": "需手工多盒分解：分解盒覆盖率仅 0.68（< 0.7）：射线采样采空弯曲壳体，退回单实心盒"
+    },
+    "assemble": {
+      "state": "measured",
+      "connectorTypes": [
+        "stud",
+        "antistud"
+      ],
+      "placeableConnectorTypes": [
+        "stud",
+        "antistud"
+      ],
+      "verifiedConnectorTypes": [],
+      "note": "连接器由 .dat/目录实测生成，尚未跑配对夹具，除已列入 fixture 的类型外不得宣称 verified"
+    }
+  },
+  "provenance": {
+    "grade": "inferred",
+    "method": "LDraw 官方 .dat 自动提取",
+    "evidenceRefs": [
+      "catalog/ldraw/parts/4079.dat"
+    ],
+    "recordedAt": "2026-11-21T09:50:44.637Z",
+    "recordedBy": "assets-v1/build-definition"
+  },
+  "_buildWarnings": [],
+  "contentHash": "718a9257e2d0d03a75c3f70224cb02573efe7958ef62fb2f1414e057d8e61a95"
+}

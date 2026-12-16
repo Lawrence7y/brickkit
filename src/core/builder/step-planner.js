@@ -2,6 +2,7 @@
  * @fileoverview 自动分步规划、严格接口过滤与顶盖提取。
  */
 
+import { planBenchBuild } from './instruction-plan.js';
 import { partBoxes, validate, partConnectors, partsConnected, connectorPairMatches, rimTyreMatches, partAabbWithMargin, nearPairCandidates, moduleMap, partModule } from '../core.js';
 
 
@@ -116,7 +117,7 @@ export function symmetryFamily(part) {
  * 刻意不追求与 validate 的边集逐条等价——**少**一条边只会把零件排到更晚的步骤（永远安全），
  * **多**一条边才会破坏 step-order，所以这里始终站在保守的一侧。
  */
-function buildSupportGraph(list, catalog) {
+function buildSupportGraph(list, catalog, physicalOnly = false) {
   const good = [];
   for (const p of list) {
     const def = catalog?.parts?.[p.part];
@@ -136,6 +137,7 @@ function buildSupportGraph(list, catalog) {
       if (partsConnected(a.p, a.def, b.p, b.def, connMap.get(a.p.id), connMap.get(b.p.id))) link(a.p.id, b.p.id);
     }
   }
+  if (physicalOnly) return { adj, connMap };
   const known = new Set(good.map(({ p }) => p.id));
   for (const { p } of good) {
     for (const ref of [p.snap?.on, p.mount]) if (typeof ref === 'string' && known.has(ref)) link(p.id, ref);
@@ -403,8 +405,8 @@ export function extractTopCaps(usable, catalog, mods, adj, { minColumnPlates = 9
  * 默认 false —— 现有调用（P3 用 force:true 把 v10 从 81 步压到 20 步）的行为逐位不变。
  */
 export function planAutoSteps(model, catalog, opts = {}) {
-  const force = opts.force === true;
-  const maxPerStep = Number.isInteger(opts.maxPerStep) && opts.maxPerStep >= 1 ? opts.maxPerStep : 8;
+  const force = opts.force === true || opts.guide === true;
+  const maxPerStep = Number.isInteger(opts.maxPerStep) && opts.maxPerStep >= 1 ? opts.maxPerStep : opts.guide ? 2 : 8;
   const extractSubassemblies = opts.extractSubassemblies === true;
   const src = model && typeof model === 'object' ? model : {};
   const srcParts = Array.isArray(src.parts) ? src.parts : [];
@@ -418,14 +420,15 @@ export function planAutoSteps(model, catalog, opts = {}) {
   const stepOf = new Map();
   const changedIds = [];
   let extracted = [];
+  let guideFallback = false;
 
   const finish = () => {
     next.steps = (Array.isArray(next.steps) ? next.steps : []).slice().sort((a, b) => a.n - b.n);
-    const v = validate(next, catalog);
+    const v = validate(next, catalog, {assemblyAudit: opts.guide === true});
     const stepOrderWarnings = v.warnings.filter((w) => w.code === 'step-order').length;
     return {
       model: next, stepOf, steps: next.steps.length, changed: changedIds.length, parts: next.parts.length,
-      stepOrderWarnings, warnings: v.warnings, extracted,
+      stepOrderWarnings, warnings: v.warnings, errors: v.errors, extracted, guideFallback,
     };
   };
 
@@ -444,7 +447,28 @@ export function planAutoSteps(model, catalog, opts = {}) {
     return finish();
   }
 
+  if (opts.guide) {
+    const graph = buildSupportGraph(usable, catalog, true);
+    const planned = planBenchBuild(next, catalog, graph, maxPerStep);
+    if (planned) {
+      next.parts.forEach((p,i) => {
+        stepOf.set(p.id,p.step);
+        if (p.step !== srcParts[i].step) changedIds.push(p.id);
+      });
+      return finish();
+    }
+    // Unsupported assemblies keep their declared groups. Report this explicitly.
+    guideFallback = true;
+    next.parts.forEach((p,i) => {
+      if (!p) return;
+      if (srcParts[i].module === undefined) delete p.module;
+      else p.module = srcParts[i].module;
+    });
+  }
   // ---------------------------------------------------------------- force：整体重排
+  if (next.meta?.guide || next.meta?.buildMode === 'handheld') {
+    next.meta = {...next.meta}; delete next.meta.guide; delete next.meta.buildMode;
+  }
   const { adj } = buildSupportGraph(usable, catalog);
   // 子组件归属：沿 module.parent 链找最近的 subassembly 模块（与 core.subOfModule 同口径）
   const mods = moduleMap(next);
@@ -544,7 +568,9 @@ export function planAutoSteps(model, catalog, opts = {}) {
     for (const L of [...new Set(levelMap.values())].sort((a, b) => a - b)) {
       const ids = [...levelMap.entries()].filter(([, l]) => l === L).map(([id]) => id).sort()
         .filter((id) => byId.get(id));
-      for (const batch of packAtoms(ids.map((id) => byId.get(id)), maxPerStep)) ordered.push({ ids: batch.map((p) => p.id) });
+      for (const batch of packAtoms(ids.map((id) => byId.get(id)), maxPerStep)) {
+        for (const chunk of opts.guide ? chunksOf(batch,maxPerStep) : [batch]) ordered.push({ids:chunk.map(p=>p.id)});
+      }
     }
   };
   pushPacked(mainIds, levels);
@@ -589,5 +615,23 @@ export function planAutoSteps(model, catalog, opts = {}) {
   });
   next.steps = defs;
   return finish();
+}
+
+/** Validate a plan before writing any part of it back to a live builder. */
+export function prepareBuilderSteps(input,catalog,opts) {
+  const guide = opts.guide ?? (opts.force === undefined && !input.steps?.length && input.parts.length>2 &&
+    new Set(input.parts.map(p=>p.step)).size===1);
+  const res = planAutoSteps(input,catalog,{...opts,guide});
+  if (res.stepOrderWarnings) {
+    const bad = res.warnings.filter(w=>w.code==='step-order');
+    const head = bad.slice(0,3).map(w=>`  - ${w.msg}`).join('\n');
+    throw new Error(`autoStep：重排后仍有 ${bad.length} 条 step-order 警告（支撑顺序非法）：\n${head}${bad.length>3?'\n  …':''}`);
+  }
+  const summary = {
+    steps:res.steps,changed:res.changed,stepOrderWarnings:res.stepOrderWarnings,parts:res.parts,
+    ...(guide ? {guideFallback:res.guideFallback,warnings:res.warnings,errors:res.errors} : {}),
+    extracted:res.extracted.map(e=>({...e,parts:[...e.parts],column:[...e.column]})),
+  };
+  return {res,summary};
 }
 

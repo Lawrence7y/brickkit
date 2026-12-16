@@ -418,8 +418,27 @@ export function stepPlan(model) {
     const ids = [...new Set(ps.map((p) => partSub.get(p.id) || null))];
     const only = ids.length === 1 ? ids[0] : null;
     const sub = only && n < subs.get(only).attachStep ? only : null;
-    return { n, title: def.title || '', note: def.note || '', parts: ps.map((p) => p.id), attach: def.attach && subs.has(def.attach) ? def.attach : null, sub, mixed: ids.length > 1 && ids.some(Boolean) };
+    return { n, title: def.title || '', note: def.note || '', ...(def.view ? {view:def.view} : {}), parts: ps.map((p) => p.id), attach: def.attach && subs.has(def.attach) ? def.attach : null, sub, mixed: ids.length > 1 && ids.some(Boolean) };
   });
   for (const s of steps) if (s.sub) subs.get(s.sub).steps.push(s.n);
   return { steps, subs, partSub, mods };
+}
+
+// Derive visibility from the same live plan as the 3D viewer, including after
+// an edit. Do not serialize a growing list of visible ids on every step.
+export function guideFrame(plan, i) {
+  const step=plan.steps[i];
+  if (!step) return null;
+  const view=step.view || {};
+  const visible=[];
+  for(let k=0;k<=i;k++){
+    const s=plan.steps[k];
+    if (step.sub ? s.sub===step.sub : !s.sub || plan.subs.get(s.sub)?.attachStep<=step.n) visible.push(...s.parts);
+  }
+  const delta=plan.mods.get(step.attach)?.insertFrom;
+  const offset=Array.isArray(delta)&&delta.length===3&&delta.every(Number.isFinite)&&delta.some(Boolean)
+    ? [delta[0],delta[1]*PLATE,delta[2]] : [0,1,0];
+  return {title:step.title,detail:step.note,visible,join:Boolean(step.attach),offset,
+    added:step.attach?plan.subs.get(step.attach).parts:step.parts,
+    az:Number.isFinite(view.az)?view.az:35,el:Number.isFinite(view.el)?view.el:28};
 }

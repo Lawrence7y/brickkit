@@ -9,7 +9,7 @@
   "source": {
     "kind": "ldraw-dat",
     "ref": "catalog/parts-ldraw.json",
-    "sha256": "e22aa3485e2ca3a3e1b852245fa4764604c6d7ef73714ce2bee7069baf8ef1c6",
+    "sha256": "9eced88861427f39e2d5e250d0568aa434f3b5d9e599f772b1ea95f5bdda7e2a",
     "license": "CC BY 2.0",
     "licenseUrl": "https://library.ldraw.org/license",
     "extractor": "assets-v1/build-definition@1",
@@ -86,8 +86,27 @@
       "recordedBy": "assets-v1/build-definition"
     }
   },
-  "connectorCount": 0,
-  "connectorGroups": [],
+  "connectorCount": 1,
+  "connectorGroups": [
+    {
+      "t": "pin",
+      "r": "male",
+      "o": 16,
+      "k": "pin",
+      "d": "+x",
+      "mp": "pin-hole-v1",
+      "items": [
+        [
+          90,
+          8,
+          10,
+          0,
+          0
+        ]
+      ],
+      "x": "x"
+    }
+  ],
   "capabilities": {
     "render": {
       "state": "inferred",
@@ -100,11 +119,13 @@
       "note": "需手工多盒分解：分解盒覆盖率仅 0.58（< 0.7）：射线采样采空弯曲壳体，退回单实心盒"
     },
     "assemble": {
-      "state": "unsupported",
-      "connectorTypes": [],
+      "state": "measured",
+      "connectorTypes": [
+        "pin"
+      ],
       "placeableConnectorTypes": [],
       "verifiedConnectorTypes": [],
-      "note": "未生成任何连接器；该件不能参与装配求解"
+      "note": "连接器由 .dat/目录实测生成，尚未跑配对夹具，除已列入 fixture 的类型外不得宣称 verified"
     }
   },
   "provenance": {
@@ -115,5 +136,5 @@
     "recordedBy": "assets-v1/build-definition"
   },
   "_buildWarnings": [],
-  "contentHash": "9e4d5de1223f4c8991d4413deca034712445e834f7578c42cf1da8cd1719fb94"
+  "contentHash": "c1a9246bd18c2d9c501a5ef3f6eb04d31936281d3c410bcb5b7442a007ba79ef"
 }

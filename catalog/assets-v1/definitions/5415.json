@@ -1,0 +1,210 @@
+{
+  "schemaVersion": "1.1.0",
+  "partId": "5415",
+  "revision": "r1-extracted",
+  "aliases": [],
+  "name": "Slope Brick Curved  4 x  1 with Cutout Left",
+  "nameZh": "",
+  "category": "slope",
+  "source": {
+    "kind": "ldraw-dat",
+    "ref": "catalog/parts-ldraw.json",
+    "sha256": "9eced88861427f39e2d5e250d0568aa434f3b5d9e599f772b1ea95f5bdda7e2a",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://library.ldraw.org/license",
+    "extractor": "assets-v1/build-definition@1",
+    "note": "LDraw Parts Tracker 非官方提交 几何自动提取（Phase33 增量，parts/5415.dat，sha256 e349a866a54bcdafe6cef7b6c478640e051cbb82199b8128c8f696bcac7f5547，文件许可：Licensed under CC BY 4.0 : see CAreadme.txt）"
+  },
+  "canonicalFrame": {
+    "units": "LDU",
+    "lduPerStud": 20,
+    "lduPerPlate": 8,
+    "lduPerBrick": 24,
+    "upAxis": "+y",
+    "frontAxis": "+z",
+    "origin": "bbox-bottom-center",
+    "sourceToCanonical": {
+      "matrix": [
+        [
+          -1,
+          0,
+          0
+        ],
+        [
+          0,
+          1,
+          0
+        ],
+        [
+          0,
+          0,
+          -1
+        ]
+      ],
+      "translationLdu": [
+        0,
+        0,
+        0
+      ],
+      "determinant": 1,
+      "note": "LDraw 正面朝 -z，BrickKit 正面朝 +z；绕 y 轴 180°。det=+1 为纯旋转（无镜像）。若要叠加 ldrawOrigin 平移，由调用方按 ldrawOrigin*20 LDU 另行应用，不并入本矩阵。"
+    }
+  },
+  "geometry": {
+    "kind": "ldraw-mesh",
+    "sizeStud": [
+      1,
+      4
+    ],
+    "heightPlate": 3,
+    "assetRef": {
+      "datFile": "catalog/ldraw/parts/5415.dat",
+      "sha256": "e349a866a54bcdafe6cef7b6c478640e051cbb82199b8128c8f696bcac7f5547",
+      "bytes": 270
+    },
+    "bboxLdu": [
+      0,
+      20,
+      0,
+      24,
+      0,
+      80
+    ]
+  },
+  "collision": {
+    "shape": "boxes",
+    "state": "inferred",
+    "boxes": [
+      [
+        0,
+        20,
+        0,
+        8,
+        40,
+        80
+      ],
+      [
+        0,
+        20,
+        8,
+        12,
+        20,
+        80
+      ],
+      [
+        0,
+        20,
+        12,
+        16,
+        20,
+        60
+      ],
+      [
+        0,
+        20,
+        16,
+        18,
+        0,
+        60
+      ],
+      [
+        0,
+        20,
+        18,
+        22,
+        0,
+        40
+      ],
+      [
+        0,
+        20,
+        22,
+        24,
+        0,
+        20
+      ]
+    ],
+    "coverage": 0.98,
+    "evidence": {
+      "grade": "inferred",
+      "method": "目录 boxes 多盒分解（ldraw-heightmap）",
+      "recordedAt": "2026-11-21T09:50:44.637Z",
+      "recordedBy": "assets-v1/build-definition"
+    }
+  },
+  "connectorCount": 4,
+  "connectorGroups": [
+    {
+      "t": "antistud",
+      "r": "female",
+      "o": 0,
+      "k": "antistud",
+      "d": "+y",
+      "mp": "stud-antistud-v1",
+      "items": [
+        [
+          10,
+          0,
+          10,
+          1,
+          0
+        ],
+        [
+          10,
+          0,
+          30,
+          1,
+          1
+        ],
+        [
+          10,
+          0,
+          50,
+          1,
+          2
+        ],
+        [
+          10,
+          0,
+          70,
+          1,
+          3
+        ]
+      ]
+    }
+  ],
+  "capabilities": {
+    "render": {
+      "state": "measured",
+      "geometryKind": "ldraw-mesh",
+      "note": "catalog/ldraw 中存在对应 .dat，渲染可走官方几何"
+    },
+    "collide": {
+      "state": "inferred",
+      "boxCount": 6,
+      "note": "多盒分解（boxesSource=ldraw-heightmap）；空腔留空由 validate 的 3D 盒检查负责"
+    },
+    "assemble": {
+      "state": "measured",
+      "connectorTypes": [
+        "antistud"
+      ],
+      "placeableConnectorTypes": [
+        "antistud"
+      ],
+      "verifiedConnectorTypes": [],
+      "note": "连接器由 .dat/目录实测生成，尚未跑配对夹具，除已列入 fixture 的类型外不得宣称 verified"
+    }
+  },
+  "provenance": {
+    "grade": "inferred",
+    "method": "LDraw 官方 .dat 自动提取",
+    "evidenceRefs": [
+      "catalog/ldraw/parts/5415.dat"
+    ],
+    "recordedAt": "2026-11-21T09:50:44.637Z",
+    "recordedBy": "assets-v1/build-definition"
+  },
+  "_buildWarnings": [],
+  "contentHash": "6243fe7fdd681b7be385d5c71c6194e6192b63d3f57dc56fc4eacc69959ab1ee"
+}

@@ -48,6 +48,7 @@ import { createThumbnails, createIdbStore } from '../editor/thumbnails.js';
 import { createStudioEnvironment, createStudioLightProbe } from '../editor/env-light.js';
 import { createLightingRig, LIGHT_PRESETS } from '../editor/lighting-rig.js';
 import { createShowcaseMotion } from '../editor/showcase-motion.js';
+import { createFlightMotion, flightLabels } from './flight-motion.js';
 import { partDisplayName, shapeStatus, shapeBadgeHtml } from '../editor/identity.js';
 import { createSceneAdapter } from '../editor/scene-adapter.js';
 import { createModelScene, mats, edgeMats } from '../editor/model-scene.js';
@@ -317,7 +318,7 @@ const modelScene = createModelScene({
   scene, root, ldrawGeom: LDRAW, geomOn: LDRAW_ON, enableShadows: !SHOT, reduceMotion, onDirty: requestRender,
   onStepChange: () => { if (!inOuterGoStep) syncStepChanged(); },
 });
-const showcaseMotion = createShowcaseMotion({
+const standardMotion = createShowcaseMotion({
   root,
   triGrid,
   getCameraBasis: () => {
@@ -335,12 +336,24 @@ const showcaseMotion = createShowcaseMotion({
   onDirty: requestRender,
 });
 
+let showcaseMotion = standardMotion;
+function rebuildMotion() {
+  const muted = showcaseMotion.getState().muted;
+  showcaseMotion.stop({ immediate: true });
+  if (modelScene.S.model?.meta?.flightDemo && !SHOT) {
+    showcaseMotion = createFlightMotion(modelScene, requestRender, muted);
+  } else {
+    showcaseMotion = standardMotion;
+    standardMotion.rebuild(modelScene, cat);
+    standardMotion.setMuted(muted);
+  }
+}
 function markDisplayActivity(ev) {
   const now = typeof performance !== 'undefined' ? performance.now() : 0;
   showcaseMotion?.markActivity?.(now);
   if (ev && ev.type === 'keydown' && ['Shift', 'Control', 'Alt', 'Meta'].includes(ev.key)) return;
   if (ev && (ev.type === 'pointerdown' || ev.type === 'wheel' || ev.type === 'keydown')) {
-    if (ev.target?.closest?.('#btn-motion, #btn-motion-mute')) return;
+    if (ev.target?.closest?.('#btn-motion, #btn-motion-mute, [data-flight]')) return;
     if (showcaseMotion?.getState?.().running) { showcaseMotion.interrupt(); syncMotionBtn(); }
   }
 }
@@ -358,7 +371,7 @@ function syncMotionBtn() {
   const mBtn = $('#btn-motion-mute');
   if (mBtn) {
     mBtn.setAttribute('aria-pressed', st.muted ? 'true' : 'false');
-    mBtn.textContent = st.muted ? '静音' : '自动';
+    mBtn.textContent = st.muted ? '待机关' : '待机开';
   }
 }
 
@@ -1506,6 +1519,9 @@ function updateStepUI() {
   const badge = $('#step-badge');
   $('#step-num').textContent = `第 ${i + 1} / ${steps.length} 步`;
   $('#step-title').textContent = formatStepSubtitle(steps, i, { emptyLastLabel: '完整模型' });
+  const guideStep = modelScene.S.model?.meta?.buildMode === 'handheld' && st;
+  $('#step-title').title = guideStep ? st.note : '';
+  if (guideStep) $('#step-title').textContent = st.title;
   const sub = st.sub || st.attach;
   badge.hidden = !sub;
   if (sub) badge.textContent = `${st.sub ? '子组件' : '装配'} · ${modelScene.S.plan.subs.get(sub)?.label || ''}`;
@@ -1526,7 +1542,11 @@ function syncStepChanged() {
   updateStepUI();
   renderBom();
   const k = st.sub || 'main';
-  if (k !== modelScene.S.fitKey) { modelScene.S.fitKey = k; refit(); }
+  const guide = modelScene.S.model?.meta?.buildMode === 'handheld' && st.view;
+  if (guide && Number.isFinite(guide.az) && Number.isFinite(guide.el) && !userMoved.v) {
+    modelScene.S.fitKey = k;
+    setView(guide.az, guide.el, 1, !reduceMotion());
+  } else if (k !== modelScene.S.fitKey) { modelScene.S.fitKey = k; refit(); }
   requestRender();
 }
 
@@ -1566,6 +1586,13 @@ function togglePlay(force) {
   return on;
 }
 
+function mechanismButtonLabel(m, active) {
+  if (m.id === 'turn-crown') return active ? '回正' : '转向';
+  if (m.type === 'removable') return active ? '装回' : '取下';
+  if (m.type === 'hinge' && m.closedAtMax === true) return active ? '展开' : '合拢';
+  return active ? '关上' : '打开';
+}
+
 function renderDisplay() {
   const m = documentStore.modelSnapshot();
   const st = modelScene.S.report?.stats || {};
@@ -1601,19 +1628,52 @@ function renderDisplay() {
   if (nE) $('#data-sec').open = true;
 
   $('#mech-section').hidden = !modelScene.S.mechs.length;
-  $('#mechs').innerHTML = modelScene.S.mechs.map((mm, i) => {
+  $('#flight-actions')?.remove();
+  if (m.meta?.flightDemo || (modelScene.S.mechs.length && m.showcase?.archetype !== 'none')) {
+    const actions = document.createElement('div');
+    actions.id = 'flight-actions';
+    actions.style.cssText = 'display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:8px 0';
+    const labels = m.meta?.flightDemo ? flightLabels : {
+      ...(modelScene.S.mechs.some(mm=>['hinge','slide'].includes(mm.m.type)) ? {joint:'下一关节'} : {}),
+      inspect:'左右巡看',detail:'细节展示',showcase:'整机演示',
+    };
+    for (const [sequence,label] of Object.entries(labels)) {
+      const button = document.createElement('button');
+      button.className = 'btn small'; button.textContent = label; button.dataset.flight = sequence;
+      button.addEventListener('click', () => {
+        if (reduceMotion()) { toast('当前系统已开启减少动态效果'); return; }
+        modelScene.togglePlay(false);
+        if (modelScene.S.stepIdx !== modelScene.S.steps.length - 1) goStep(modelScene.S.steps.length - 1, false);
+        resetExplodeToZero({targetBarMode:'step'});
+        if (showcaseMotion.getState().sequence === sequence) showcaseMotion.stop();
+        else if (!m.meta?.flightDemo && sequence !== 'showcase') showcaseMotion.playIdleCue({sequence});
+        else showcaseMotion.replay({sequence});
+        syncMotionBtn(); requestRender();
+      });
+      actions.append(button);
+    }
+    const label = document.createElement('span'); label.className='sub'; label.style.gridColumn='1/-1';
+    label.id='flight-stage';actions.append(label);$('#mechs').before(actions);
+  }
+  // Keep the author's display order. The scene sorts by parent and id for matrix composition.
+  const controlOrder = new Map((m.mechanisms || []).map((joint, index) => [joint.id, index]));
+  const controls = modelScene.S.mechs.map((mm, i) => ({ mm, i }))
+    .sort((a, b) => controlOrder.get(a.mm.m.id) - controlOrder.get(b.mm.m.id));
+  $('#mechs').innerHTML = controls.map(({ mm, i }) => {
     const curVal = Number.isFinite(mm.target) ? mm.target : (Number.isFinite(mm.cur) ? mm.cur : (Number.isFinite(mm.m.pose) ? mm.m.pose : mm.lo));
-    const isOpen = Math.abs(curVal - mm.lo) > 1e-6;
+    const isOpen = Math.abs(curVal - initialJointValue(mm.m)) > 1e-6;
     const removable = mm.m.type === 'removable';
-    return `<li class="mech"><div class="mech-head"><div><div class="mech-name">${esc(mm.m.label || mm.m.id)}</div><div class="sub">${esc(MECH_ZH[mm.m.type] || mm.m.type)} · ${mm.m.parts.length} 个零件</div></div>
-      <button class="btn small" data-mech="${i}" aria-pressed="${isOpen}">${removable ? (isOpen ? '装回' : '取下') : isOpen ? '关上' : '打开'}</button></div>
-      ${removable ? '' : `<input type="range" class="mech-range" data-mr="${i}" min="${num(mm.lo)}" max="${num(mm.hi)}" step="1" value="${num(curVal)}" aria-label="${esc(mm.m.label || mm.m.id)} 角度">`}</li>`;
+    const timed = mm.m.groupAxes?.some(g => Array.isArray(g?.travel?.[0]));
+    return `<li class="mech"><div class="mech-head"><div><div class="mech-name">${esc(mm.m.label || mm.m.id)}</div><div class="sub">${timed ? '双轴联动' : esc(MECH_ZH[mm.m.type] || mm.m.type)} · ${mm.m.parts.length} 个零件</div></div>
+      <button class="btn small" data-mech="${i}" aria-pressed="${isOpen}">${mechanismButtonLabel(mm.m, isOpen)}</button></div>
+      ${removable ? '' : `<input type="range" class="mech-range" data-mr="${i}" min="${num(mm.lo)}" max="${num(mm.hi)}" step="${timed ? 'any' : '1'}" value="${num(curVal)}" aria-label="${esc(mm.m.label || mm.m.id)} ${timed ? '行程' : '角度'}">`}</li>`;
   }).join('');
   $('#mechs').querySelectorAll('[data-mech]').forEach((b) => b.addEventListener('click', () => {
     const i = +b.dataset.mech;
     const mm = modelScene.S.mechs[i];
     const curTarget = Number.isFinite(mm.target) ? mm.target : (Number.isFinite(mm.m.pose) ? mm.m.pose : mm.lo);
-    const next = Math.abs(curTarget - mm.lo) > 1e-6 ? mm.lo : mm.hi;
+    const home = initialJointValue(mm.m);
+    const next = Math.abs(curTarget-home)>1e-6 ? home : home-mm.lo>mm.hi-home ? mm.lo : mm.hi;
     applyJointValue(mm.m.id, next);
     if (mm.m.type === 'removable') fitCurrent();
   }));
@@ -1633,14 +1693,16 @@ function renderDisplay() {
 
 /** 展示区改关节：直接驱动模型场景并同步更新开关与滑块控件，不重构 DOM */
 function applyJointValue(jointId, value) {
-  modelScene.previewJoint(jointId, value);
+  showcaseMotion.release?.(jointId);
+  const result = requestJointValue(jointId, value);
   const i = modelScene.S.mechs.findIndex((mm) => mm.m.id === jointId);
   if (i >= 0) {
     const mm = modelScene.S.mechs[i];
-    const open = Math.abs(value - mm.lo) > 1e-6;
+    value = result.ok ? result.value : mm.target;
+    const open = Math.abs(value - initialJointValue(mm.m)) > 1e-6;
     const b = $(`[data-mech="${i}"]`);
     if (b) {
-      b.textContent = mm.m.type === 'removable' ? (open ? '装回' : '取下') : (open ? '关上' : '打开');
+      b.textContent = mechanismButtonLabel(mm.m, open);
       b.setAttribute('aria-pressed', open);
     }
     const r = $(`[data-mr="${i}"]`);
@@ -1805,7 +1867,9 @@ function syncGlobalModeSwitch(slot, { animate = true } = {}) {
   const seg = $('#global-mode-seg');
   if (seg) {
     seg.querySelectorAll('button[data-display-mode]').forEach((b) => {
-      b.setAttribute('aria-selected', b.dataset.displayMode === nextSlot ? 'true' : 'false');
+      const active = b.dataset.displayMode === nextSlot;
+      b.setAttribute('aria-selected', String(active));
+      b.tabIndex = active ? 0 : -1;
     });
     const prevSlot = activeGlobalSlot;
     seg.dataset.activeMode = nextSlot;
@@ -2820,7 +2884,11 @@ addEventListener('keydown', (e) => {
     }
   }
   if (document.querySelector('.confirm:not([hidden])')) return;
-  if (e.code === 'Space' && !isTypingTarget(e.target)) e.preventDefault();
+  // 只阻止舞台上的浏览器滚动，不抢按钮/链接/表单的原生空格、回车行为。
+  const nativeControl = e.target?.closest?.('button, a[href], summary, [role="button"], [role="tab"]');
+  if (nativeControl && !e.ctrlKey && !e.metaKey && !e.altKey
+    && (e.code === 'Space' || e.key === 'Enter' || nativeControl.closest('#global-mode-seg'))) return;
+  if (e.code === 'Space' && (e.target === canvas || e.target === document.body)) e.preventDefault();
   // 试玩模式 + 选中了活动件：方向键微调该关节（与拖动/滑块走同一个 requestJointValue）
   if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && !isTypingTarget(e.target) && inPlayMode()) {
     const hit = selectionIds.length ? jointDrag.jointForPart(selectionIds[0]) : null;
@@ -3101,7 +3169,7 @@ function afterCommitRefresh({ keepCurJoints = null } = {}) {
   syncStageEmpty();
   syncUndoRedo();
   reviewWizard?.render();
-  showcaseMotion?.rebuild(modelScene, cat);
+  rebuildMotion();
   syncMotionBtn();
   fitLightingToScene();
   events.emit(WORKBENCH_EVENTS.selectionChanged, { ids: selectionIds });
@@ -3233,9 +3301,19 @@ function setMode(mode) {
   syncStageEmpty();
   renderProps();
 }
-document.querySelectorAll('#global-mode-seg button[data-mode]').forEach((b) => {
-  b.addEventListener('click', () => setMode(b.dataset.mode));
-});
+const globalModeTabs = [...document.querySelectorAll('#global-mode-seg button[data-mode]')];
+for (const [index, button] of globalModeTabs.entries()) {
+  button.addEventListener('click', () => setMode(button.dataset.mode));
+  button.addEventListener('keydown', (event) => {
+    if (event.ctrlKey || event.metaKey || event.altKey) return;
+    const n = globalModeTabs.length;
+    const next = { ArrowLeft: (index + n - 1) % n, ArrowRight: (index + 1) % n, Home: 0, End: n - 1 }[event.key];
+    if (next === undefined) return;
+    event.preventDefault();
+    globalModeTabs[next].click();
+    globalModeTabs[next].focus();
+  });
+}
 $('#btn-play-mode')?.addEventListener('click', () => {
   const isPlay = document.body.dataset.view !== 'display' && document.body.dataset.mode === MODES.play;
   setMode(isPlay ? MODES.build : MODES.play);
@@ -4585,7 +4663,7 @@ const bootReady = (async () => {
 
   const shadowSpan = Math.max(4, Math.max(modelScene.S.size.x, modelScene.S.size.z) * 3 + 8);
   shadow.fit(shadowSpan, shadowSpan, Math.max(2, modelScene.S.size.y * 0.8));
-  showcaseMotion?.rebuild(modelScene, cat);
+  rebuildMotion();
   syncMotionBtn();
   fitLightingToScene();
   els.name.value = documentStore.getSnapshot().name;
@@ -4919,6 +4997,12 @@ renderer.setAnimationLoop((t) => {
   }
   const wasShowcaseRunning = Boolean(showcaseMotion?.getState?.().running);
   if (showcaseMotion?.update(dt, { reduceMotion: reduceMotion(), nowMs: performance.now() })) requestRender();
+  const flightStatus = $('#flight-stage');
+  if (flightStatus) {
+    const state = showcaseMotion.getState();
+    const label = state.stage || (state.running ? '整机演示' : state.muted ? '已关闭自动待机' : '静置 12 秒后轮换待机动作');
+    if (flightStatus.textContent !== label) flightStatus.textContent = label;
+  }
   if (wasShowcaseRunning && !showcaseMotion?.getState?.().running) syncMotionBtn();
   // 三向网格按相机方向弱化正对视线的那面墙；同时把相机位置喂进去驱动「远端淡出」
   // （v3 全屏舞台要求网格铺满视口且自然消隐，不能露出几何边缘）。
@@ -5594,7 +5678,8 @@ $('#btn-session')?.addEventListener('click', () => {
   }
 });
 
-if (params.has('session') || params.get('mode') === 'session' || params.get('view') === 'display' || params.get('mode') === 'display') {
+if (params.has('session') || params.get('mode') === 'session' || params.get('view') === 'display' || params.get('mode') === 'display'
+    || (!SHOT && !params.has('view') && !params.has('mode') && window.__BRICK_MODEL__?.meta?.initialView === 'display')) {
   if (typeof gotoDisplay3d === 'function') gotoDisplay3d();
   else {
     document.body.dataset.view = 'display';

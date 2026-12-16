@@ -1,0 +1,268 @@
+{
+  "schemaVersion": "1.1.0",
+  "partId": "4472",
+  "revision": "r1-extracted",
+  "aliases": [],
+  "name": "Wheel Cover Smooth for Wheel 34 x 56",
+  "nameZh": "",
+  "category": "other",
+  "source": {
+    "kind": "ldraw-dat",
+    "ref": "catalog/parts-ldraw.json",
+    "sha256": "9eced88861427f39e2d5e250d0568aa434f3b5d9e599f772b1ea95f5bdda7e2a",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://library.ldraw.org/license",
+    "extractor": "assets-v1/build-definition@1",
+    "note": "LDraw Parts Tracker 非官方提交 几何自动提取（Phase33 增量，parts/4472.dat，sha256 9cb6f179e01790411e34642a843beb85dbf82cd4c0eb42a074a4e57bf9cdfd91，文件许可：Licensed under CC BY 4.0 : see CAreadme.txt）"
+  },
+  "canonicalFrame": {
+    "units": "LDU",
+    "lduPerStud": 20,
+    "lduPerPlate": 8,
+    "lduPerBrick": 24,
+    "upAxis": "+y",
+    "frontAxis": "+z",
+    "origin": "bbox-bottom-center",
+    "sourceToCanonical": {
+      "matrix": [
+        [
+          -1,
+          0,
+          0
+        ],
+        [
+          0,
+          1,
+          0
+        ],
+        [
+          0,
+          0,
+          -1
+        ]
+      ],
+      "translationLdu": [
+        0,
+        0,
+        0
+      ],
+      "determinant": 1,
+      "note": "LDraw 正面朝 -z，BrickKit 正面朝 +z；绕 y 轴 180°。det=+1 为纯旋转（无镜像）。若要叠加 ldrawOrigin 平移，由调用方按 ldrawOrigin*20 LDU 另行应用，不并入本矩阵。"
+    }
+  },
+  "geometry": {
+    "kind": "ldraw-mesh",
+    "sizeStud": [
+      7,
+      2
+    ],
+    "heightPlate": 18,
+    "assetRef": {
+      "datFile": "catalog/ldraw/parts/4472.dat",
+      "sha256": "9cb6f179e01790411e34642a843beb85dbf82cd4c0eb42a074a4e57bf9cdfd91",
+      "bytes": 1518
+    },
+    "bboxLdu": [
+      0,
+      140,
+      0,
+      140,
+      0,
+      40
+    ]
+  },
+  "collision": {
+    "shape": "boxes",
+    "state": "inferred",
+    "boxes": [
+      [
+        40,
+        100,
+        0,
+        8,
+        20,
+        40
+      ],
+      [
+        20,
+        120,
+        8,
+        22,
+        20,
+        40
+      ],
+      [
+        0,
+        140,
+        22,
+        46,
+        20,
+        40
+      ],
+      [
+        60,
+        80,
+        46,
+        50,
+        0,
+        40
+      ],
+      [
+        0,
+        60,
+        46,
+        50,
+        20,
+        40
+      ],
+      [
+        80,
+        140,
+        46,
+        50,
+        20,
+        40
+      ],
+      [
+        40,
+        100,
+        50,
+        90,
+        0,
+        40
+      ],
+      [
+        0,
+        40,
+        50,
+        90,
+        20,
+        40
+      ],
+      [
+        100,
+        140,
+        50,
+        90,
+        20,
+        40
+      ],
+      [
+        60,
+        80,
+        90,
+        94,
+        0,
+        40
+      ],
+      [
+        0,
+        60,
+        90,
+        94,
+        20,
+        40
+      ],
+      [
+        80,
+        140,
+        90,
+        94,
+        20,
+        40
+      ],
+      [
+        0,
+        140,
+        94,
+        118,
+        20,
+        40
+      ],
+      [
+        20,
+        120,
+        118,
+        132,
+        20,
+        40
+      ],
+      [
+        40,
+        100,
+        132,
+        138,
+        20,
+        40
+      ],
+      [
+        60,
+        80,
+        138,
+        140,
+        20,
+        40
+      ]
+    ],
+    "coverage": 1,
+    "evidence": {
+      "grade": "inferred",
+      "method": "目录 boxes 多盒分解（ldraw-heightmap）",
+      "recordedAt": "2026-11-21T09:50:44.637Z",
+      "recordedBy": "assets-v1/build-definition"
+    }
+  },
+  "connectorCount": 1,
+  "connectorGroups": [
+    {
+      "t": "axle",
+      "r": "female",
+      "o": 8,
+      "k": "axle",
+      "d": "+z",
+      "mp": "pin-axle-v1",
+      "items": [
+        [
+          70,
+          70,
+          2.6,
+          1,
+          0
+        ]
+      ],
+      "x": "z"
+    }
+  ],
+  "capabilities": {
+    "render": {
+      "state": "measured",
+      "geometryKind": "ldraw-mesh",
+      "note": "catalog/ldraw 中存在对应 .dat，渲染可走官方几何"
+    },
+    "collide": {
+      "state": "inferred",
+      "boxCount": 16,
+      "note": "多盒分解（boxesSource=ldraw-heightmap）；空腔留空由 validate 的 3D 盒检查负责"
+    },
+    "assemble": {
+      "state": "measured",
+      "connectorTypes": [
+        "axle"
+      ],
+      "placeableConnectorTypes": [],
+      "verifiedConnectorTypes": [],
+      "note": "连接器由 .dat/目录实测生成，尚未跑配对夹具，除已列入 fixture 的类型外不得宣称 verified"
+    }
+  },
+  "provenance": {
+    "grade": "inferred",
+    "method": "LDraw 官方 .dat 自动提取",
+    "evidenceRefs": [
+      "catalog/ldraw/parts/4472.dat"
+    ],
+    "recordedAt": "2026-11-21T09:50:44.637Z",
+    "recordedBy": "assets-v1/build-definition"
+  },
+  "_buildWarnings": [],
+  "contentHash": "d2b2314c495a7a87ef81e2c2edf5e1a012cf1d4698d41bcfa2ae29c6d4209679"
+}

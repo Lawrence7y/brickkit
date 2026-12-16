@@ -10,6 +10,7 @@ import {
   sweepGroupCollision,
 } from '../collision/sweep.js';
 import { connectorPairMatches } from '../connectors/matching.js';
+import { axisForPart, validGroupAxes } from '../group-axes.js';
 
 const vec3 = (v) => Array.isArray(v) && v.length === 3 && v.every((n) => typeof n === 'number' && Number.isFinite(n));
 
@@ -49,6 +50,14 @@ export function auditMechanismGeometry({
     const fixedParts = good.filter(({ p }) => !movingSet.has(p.id)).map(({ p }) => p);
 
     const groupSets = validGroups(m);
+    if (!validGroupAxes(m)) {
+      E('mech-axis', `${tag}：groupAxes 需要与合页 groups 逐一对应，每组必须有有效支点和非零轴向`, mine);
+      continue;
+    }
+    const scoreAxis = c => {
+      const { pivot, axis } = axisForPart(m, c.moving);
+      return { c, e: matchMechAxis(pivot, axis, c) };
+    };
     if (groupSets) {
       const hingeAxisDeclared = m.type === 'hinge' && vec3(m.pivot) && vec3(m.axis) && m.axis.some((v) => Math.abs(v) > 1e-9);
       groupSets.forEach((ids, gi) => {
@@ -66,7 +75,7 @@ export function auditMechanismGeometry({
         if (!hingeAxisDeclared) return;
         const gm = ids.map((id) => byId.get(id)).filter(Boolean);
         const own = mechCandidates(gm, fixedParts, defOf, connOf)
-          .map((c) => ({ c, e: matchMechAxis(m.pivot, m.axis, c) }))
+          .map(scoreAxis)
           .filter(({ e }) => e.parallel && e.dist <= MECH_AXIS_TOL);
         if (!own.length) {
           E('mech-axis', `${tag}：groups[${gi}]（${ids.join(', ')}）没有落在声明转轴上的真实铰接——这一组只是被滑块带着绕空气转`, ids);
@@ -90,7 +99,7 @@ export function auditMechanismGeometry({
 
     if (m.type === 'hinge' && vec3(m.pivot) && vec3(m.axis) && m.axis.some((v) => Math.abs(v) > 1e-9)) {
       const cands = mechCandidates(movingParts, fixedParts, defOf, connOf);
-      const scored = cands.map((c) => ({ c, e: matchMechAxis(m.pivot, m.axis, c) }));
+      const scored = cands.map(scoreAxis);
       const matched = scored.filter(({ e }) => e.parallel && e.dist <= MECH_AXIS_TOL);
       if (!matched.length) {
         const near = scored.slice().sort((x, y) => x.e.dist - y.e.dist)[0];
@@ -102,7 +111,7 @@ export function auditMechanismGeometry({
 
       const connectorCands = cands.filter((c) => c.source === 'connector');
       const offAxis = connectorCands
-        .map((c) => ({ c, e: matchMechAxis(m.pivot, m.axis, c) }))
+        .map(scoreAxis)
         .filter(({ e }) => !(e.parallel && e.dist <= MECH_AXIS_TOL));
       if (connectorCands.length && offAxis.length) {
         const detail = offAxis.slice(0, 3)
@@ -125,7 +134,7 @@ export function auditMechanismGeometry({
       }
 
       if (connectorCands.length >= 2) {
-        const off = connectorCands.map((c) => ({ c, e: matchMechAxis(m.pivot, m.axis, c) }));
+        const off = connectorCands.map(scoreAxis);
         const bad = off.filter(({ e }) => !(e.parallel && e.dist <= MECH_AXIS_TOL));
         const scope = groupSets
           ? groupSets.map((g, gi) => ({ gi, ids: new Set(g) }))
@@ -150,22 +159,18 @@ export function auditMechanismGeometry({
 
     const axlePairs = new Set();
     if (m.type === 'hinge' && vec3(m.pivot) && vec3(m.axis)) {
-      const u = m.axis.map((v) => v / Math.hypot(...m.axis));
-      const axisParallel = (axName) => {
-        const av = AXIS_VEC[axName];
-        return av ? Math.abs(Math.abs(u[0] * av[0] + u[1] * av[1] + u[2] * av[2]) - 1) < 1e-3 : false;
-      };
       const consider = (s, r, movingId, fixedId) => {
+        const { pivot, axis } = axisForPart(m, movingId);
         if (!connectorPairMatches(s, r)) return;
         if ((s.kind === 'ball' && r.kind === 'socket') || (s.kind === 'socket' && r.kind === 'ball')) {
-          const e = matchMechAxis(m.pivot, m.axis, { pivot: s.pos, axis: null, spherical: true });
+          const e = matchMechAxis(pivot, axis, { pivot: s.pos, axis: null, spherical: true });
           if (e.parallel && e.dist <= MECH_AXIS_TOL) axlePairs.add(`${movingId}|${fixedId}`);
           return;
         }
         const ax = s.axis || r.axis;
         if (!ax || (s.axis && r.axis && s.axis !== r.axis)) return;
-        if (!axisParallel(ax)) return;
-        const e = matchMechAxis(m.pivot, m.axis, { pivot: s.pos, axis: ax });
+        if (!AXIS_VEC[ax]) return;
+        const e = matchMechAxis(pivot, axis, { pivot: s.pos, axis: ax });
         if (e.parallel && e.dist <= MECH_AXIS_TOL) axlePairs.add(`${movingId}|${fixedId}`);
       };
       for (const a of movingParts) {
@@ -184,7 +189,10 @@ export function auditMechanismGeometry({
     if (movingItems.length && staticItems.length) {
       const isRemovable = m.type === 'removable';
       if (!isRemovable || opts.motionAudit === true) {
-        const hits = sweepCollision(m, movingItems, staticItems, isAxlePair);
+        const hits = m.groupAxes ? groupSets.flatMap((ids, i) =>
+          sweepCollision({ ...m, pivot: m.groupAxes[i].pivot, axis: m.groupAxes[i].axis, travel: m.groupAxes[i].travel },
+            movingItems.filter(item => ids.includes(item.id)), staticItems, isAxlePair))
+          : sweepCollision(m, movingItems, staticItems, isAxlePair);
         if (hits.length) {
           const bucket = (h) => (isRemovable ? `t=${h.v.toFixed(1)}` : `${h.deg}°`);
           const worst = hits.reduce((acc, h) => { const k = `${h.a}×${h.b}`; (acc[k] = acc[k] || []).push(bucket(h)); return acc; }, {});
@@ -198,7 +206,7 @@ export function auditMechanismGeometry({
       const gaxis = Array.isArray(m.groupAxes) ? m.groupAxes : [];
       const gitems = groupSets.map((ids, gi) => ({
         key: gi,
-        ...(Array.isArray(gaxis[gi]?.pivot) && Array.isArray(gaxis[gi]?.axis) ? { pivot: gaxis[gi].pivot, axis: gaxis[gi].axis } : {}),
+        ...(Array.isArray(gaxis[gi]?.pivot) && Array.isArray(gaxis[gi]?.axis) ? { pivot: gaxis[gi].pivot, axis: gaxis[gi].axis, travel: gaxis[gi].travel } : {}),
         items: ids.map((id) => ({ id, boxes: boxesMap.get(id) || [] })).filter((it) => it.boxes.length),
       })).filter((g) => g.items.length);
       if (gitems.length >= 2) {
@@ -206,7 +214,7 @@ export function auditMechanismGeometry({
         if (hits.length) {
           const worst = hits.reduce((acc, h) => { const k = `${h.a}×${h.b}`; (acc[k] = acc[k] || []).push(h.deg); return acc; }, {});
           const list = Object.entries(worst).slice(0, 4).map(([k, degs]) => `${k}（${degs.length} 个角度，含 ${degs.slice(0, 3).join('°、')}°）`);
-          E('mech-collision', `${tag}：groups 之间存在运动互撞——${list.join('；')}${Object.keys(worst).length > 4 ? ` 等 ${Object.keys(worst).length} 对` : ''}。各刚体沿同一转轴同步运动时彼此不是静件，必须单独核对`, m.parts || []);
+          E('mech-collision', `${tag}：groups 之间存在运动互撞——${list.join('；')}${Object.keys(worst).length > 4 ? ` 等 ${Object.keys(worst).length} 对` : ''}。各组同步运动时需要单独检查组间碰撞`, m.parts || []);
         }
       }
     }

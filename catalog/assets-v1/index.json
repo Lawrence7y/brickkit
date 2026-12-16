@@ -12,8 +12,8 @@
     },
     "extracted": {
       "file": "catalog/parts-ldraw.json",
-      "sha256": "e22aa3485e2ca3a3e1b852245fa4764604c6d7ef73714ce2bee7069baf8ef1c6",
-      "bytes": 2911023
+      "sha256": "9eced88861427f39e2d5e250d0568aa434f3b5d9e599f772b1ea95f5bdda7e2a",
+      "bytes": 3023908
     },
     "colors": {
       "file": "catalog/colors.json",
@@ -22,8 +22,8 @@
     },
     "geometry": {
       "file": "catalog/ldraw/manifest.json",
-      "sha256": "ba87d42fe6955bccc6a8064667950c44ff6d2d3df0f33604134583df521c2956",
-      "bytes": 211203
+      "sha256": "42e00232e6145f5e0a62028211191357f3a5a354e661c45affa4c01b9b2fb091",
+      "bytes": 457031
     }
   },
   "parts": [
@@ -265,7 +265,7 @@
     {
       "partId": "100943",
       "revision": "r1-extracted",
-      "contentHash": "abf155ccf851b74f9e35a4ada6fe90bb805e8ae1edb8486244f25a7a59a1d6a1",
+      "contentHash": "f6823838910dd644be000060a0b58a01c04d0bd7d22c243a7fd97cd1054ec0e0",
       "definitionFile": "definitions/100943.json",
       "aliases": [],
       "capabilities": {
@@ -280,14 +280,16 @@
           "note": "多盒分解（boxesSource=ldraw-heightmap）；空腔留空由 validate 的 3D 盒检查负责"
         },
         "assemble": {
-          "state": "unsupported",
-          "connectorTypes": [],
+          "state": "measured",
+          "connectorTypes": [
+            "axle"
+          ],
           "placeableConnectorTypes": [],
           "verifiedConnectorTypes": [],
-          "note": "未生成任何连接器；该件不能参与装配求解"
+          "note": "连接器由 .dat/目录实测生成，尚未跑配对夹具，除已列入 fixture 的类型外不得宣称 verified"
         }
       },
-      "connectorCount": 0,
+      "connectorCount": 4,
       "sourceType": "extracted"
     },
     {
@@ -6083,6 +6085,34 @@
       "sourceType": "extracted"
     },
     {
+      "partId": "15500",
+      "revision": "r1-extracted",
+      "contentHash": "9d5f0985b4bc6892cd295c7462b77091722ac927bd1bf30cc77129234e0c0176",
+      "definitionFile": "definitions/15500.json",
+      "aliases": [],
+      "capabilities": {
+        "render": {
+          "state": "measured",
+          "geometryKind": "ldraw-mesh",
+          "note": "catalog/ldraw 中存在对应 .dat，渲染可走官方几何"
+        },
+        "collide": {
+          "state": "inferred",
+          "boxCount": 5,
+          "note": "多盒分解（boxesSource=ldraw-heightmap）；空腔留空由 validate 的 3D 盒检查负责"
+        },
+        "assemble": {
+          "state": "unsupported",
+          "connectorTypes": [],
+          "placeableConnectorTypes": [],
+          "verifiedConnectorTypes": [],
+          "note": "未生成任何连接器；该件不能参与装配求解"
+        }
+      },
+      "connectorCount": 0,
+      "sourceType": "extracted"
+    },
+    {
       "partId": "15533",
       "revision": "r1-extracted",
       "contentHash": "58df9c56a7a6bbe9eef538145af03ec612d26dd75806c11f3ba630c6621c6a05",
@@ -6739,6 +6769,36 @@
       },
       "connectorCount": 2,
       "sourceType": "curated"
+    },
+    {
+      "partId": "15744",
+      "revision": "r1-extracted",
+      "contentHash": "31d1a3c7cf160b2791581dbe82c371bd0e0fde65b4442b808a22287f28e73aa8",
+      "definitionFile": "definitions/15744.json",
+      "aliases": [],
+      "capabilities": {
+        "render": {
+          "state": "measured",
+          "geometryKind": "ldraw-mesh",
+          "note": "catalog/ldraw 中存在对应 .dat，渲染可走官方几何"
+        },
+        "collide": {
+          "state": "inferred",
+          "boxCount": 7,
+          "note": "多盒分解（boxesSource=ldraw-heightmap）；空腔留空由 validate 的 3D 盒检查负责"
+        },
+        "assemble": {
+          "state": "measured",
+          "connectorTypes": [
+            "hole"
+          ],
+          "placeableConnectorTypes": [],
+          "verifiedConnectorTypes": [],
+          "note": "连接器由 .dat/目录实测生成，尚未跑配对夹具，除已列入 fixture 的类型外不得宣称 verified"
+        }
+      },
+      "connectorCount": 1,
+      "sourceType": "extracted"
     },
     {
       "partId": "15745",
@@ -9268,7 +9328,7 @@
     {
       "partId": "18948",
       "revision": "r1-extracted",
-      "contentHash": "d1e27bdb5df8dac14b489c2679a03a5ba385eb8ba7a39661ad03b3b31e334e3e",
+      "contentHash": "dd13b1bd80cefd056b41aac7dbc57c01c213d1964c30ae78d4c2dbc0f2a3d0a2",
       "definitionFile": "definitions/18948.json",
       "aliases": [],
       "capabilities": {
@@ -9283,14 +9343,16 @@
           "note": "按 kind/size/h 生成的单实心盒；凹形件会高估体积（保守，不产生假阴性穿模，但可能误报）"
         },
         "assemble": {
-          "state": "unsupported",
-          "connectorTypes": [],
+          "state": "measured",
+          "connectorTypes": [
+            "axle"
+          ],
           "placeableConnectorTypes": [],
           "verifiedConnectorTypes": [],
-          "note": "未生成任何连接器；该件不能参与装配求解"
+          "note": "连接器由 .dat/目录实测生成，尚未跑配对夹具，除已列入 fixture 的类型外不得宣称 verified"
         }
       },
-      "connectorCount": 0,
+      "connectorCount": 4,
       "sourceType": "extracted"
     },
     {
@@ -9751,6 +9813,37 @@
         }
       },
       "connectorCount": 20,
+      "sourceType": "extracted"
+    },
+    {
+      "partId": "1900",
+      "revision": "r1-extracted",
+      "contentHash": "d1c247dcb78f10a80f70e3965a374b48a75e07c344a9f3a71c1d1e90c418d109",
+      "definitionFile": "definitions/1900.json",
+      "aliases": [],
+      "capabilities": {
+        "render": {
+          "state": "measured",
+          "geometryKind": "ldraw-mesh",
+          "note": "catalog/ldraw 中存在对应 .dat，渲染可走官方几何"
+        },
+        "collide": {
+          "state": "inferred",
+          "boxCount": 1,
+          "note": "按 kind/size/h 生成的单实心盒；凹形件会高估体积（保守，不产生假阴性穿模，但可能误报）"
+        },
+        "assemble": {
+          "state": "measured",
+          "connectorTypes": [
+            "rim",
+            "axle"
+          ],
+          "placeableConnectorTypes": [],
+          "verifiedConnectorTypes": [],
+          "note": "连接器由 .dat/目录实测生成，尚未跑配对夹具，除已列入 fixture 的类型外不得宣称 verified"
+        }
+      },
+      "connectorCount": 2,
       "sourceType": "extracted"
     },
     {
@@ -12673,6 +12766,38 @@
       "sourceType": "extracted"
     },
     {
+      "partId": "2229",
+      "revision": "r1-extracted",
+      "contentHash": "1cc5476a25ce71ef60300093733b6941895afa8ca9896eeb1c46ce718f0010d0",
+      "definitionFile": "definitions/2229.json",
+      "aliases": [],
+      "capabilities": {
+        "render": {
+          "state": "measured",
+          "geometryKind": "ldraw-mesh",
+          "note": "catalog/ldraw 中存在对应 .dat，渲染可走官方几何"
+        },
+        "collide": {
+          "state": "inferred",
+          "boxCount": 1,
+          "note": "按 kind/size/h 生成的单实心盒；凹形件会高估体积（保守，不产生假阴性穿模，但可能误报）"
+        },
+        "assemble": {
+          "state": "measured",
+          "connectorTypes": [
+            "antistud"
+          ],
+          "placeableConnectorTypes": [
+            "antistud"
+          ],
+          "verifiedConnectorTypes": [],
+          "note": "连接器由 .dat/目录实测生成，尚未跑配对夹具，除已列入 fixture 的类型外不得宣称 verified"
+        }
+      },
+      "connectorCount": 5,
+      "sourceType": "extracted"
+    },
+    {
       "partId": "22296",
       "revision": "r1-extracted",
       "contentHash": "abfce9c0df8f120c04b127b39e84a36d31fe81d53700e40721ef6e39b7abb4f9",
@@ -13077,6 +13202,34 @@
         }
       },
       "connectorCount": 2,
+      "sourceType": "extracted"
+    },
+    {
+      "partId": "22667",
+      "revision": "r1-extracted",
+      "contentHash": "c35e9a10a61b9952f0b3234c80fd5bbbeb2d533a8db26e0457944e96e70cb0fd",
+      "definitionFile": "definitions/22667.json",
+      "aliases": [],
+      "capabilities": {
+        "render": {
+          "state": "measured",
+          "geometryKind": "ldraw-mesh",
+          "note": "catalog/ldraw 中存在对应 .dat，渲染可走官方几何"
+        },
+        "collide": {
+          "state": "inferred",
+          "boxCount": 1,
+          "note": "按 kind/size/h 生成的单实心盒；凹形件会高估体积（保守，不产生假阴性穿模，但可能误报）"
+        },
+        "assemble": {
+          "state": "unsupported",
+          "connectorTypes": [],
+          "placeableConnectorTypes": [],
+          "verifiedConnectorTypes": [],
+          "note": "未生成任何连接器；该件不能参与装配求解"
+        }
+      },
+      "connectorCount": 0,
       "sourceType": "extracted"
     },
     {
@@ -14881,7 +15034,7 @@
     {
       "partId": "2387",
       "revision": "r1-extracted",
-      "contentHash": "41f00482b3171e6ac753bc0c6af2d44c4bb45ed9dc3c79aec83394f31bcf850d",
+      "contentHash": "1d15e64bc9efa8fee3436d6f4bb1ff3aa9bafaf24568324ccc89cd21109313b3",
       "definitionFile": "definitions/2387.json",
       "aliases": [],
       "capabilities": {
@@ -14896,20 +15049,22 @@
           "note": "需手工多盒分解：分解盒覆盖率仅 0.5（< 0.7）：射线采样采空弯曲壳体，退回单实心盒"
         },
         "assemble": {
-          "state": "unsupported",
-          "connectorTypes": [],
+          "state": "measured",
+          "connectorTypes": [
+            "axle"
+          ],
           "placeableConnectorTypes": [],
           "verifiedConnectorTypes": [],
-          "note": "未生成任何连接器；该件不能参与装配求解"
+          "note": "连接器由 .dat/目录实测生成，尚未跑配对夹具，除已列入 fixture 的类型外不得宣称 verified"
         }
       },
-      "connectorCount": 0,
+      "connectorCount": 4,
       "sourceType": "extracted"
     },
     {
       "partId": "2389",
       "revision": "r1-extracted",
-      "contentHash": "6e0dd31eb550f22a80fbf791484e739a1e36944ae284d5fc223ef4e9d9606f06",
+      "contentHash": "9906e7fdd4574562dd39932359dd14cf75b57b4d2a837d212d44e6ad2ba638c4",
       "definitionFile": "definitions/2389.json",
       "aliases": [],
       "capabilities": {
@@ -14924,14 +15079,16 @@
           "note": "多盒分解（boxesSource=ldraw-heightmap）；空腔留空由 validate 的 3D 盒检查负责"
         },
         "assemble": {
-          "state": "unsupported",
-          "connectorTypes": [],
+          "state": "measured",
+          "connectorTypes": [
+            "axle"
+          ],
           "placeableConnectorTypes": [],
           "verifiedConnectorTypes": [],
-          "note": "未生成任何连接器；该件不能参与装配求解"
+          "note": "连接器由 .dat/目录实测生成，尚未跑配对夹具，除已列入 fixture 的类型外不得宣称 verified"
         }
       },
-      "connectorCount": 0,
+      "connectorCount": 4,
       "sourceType": "extracted"
     },
     {
@@ -15030,7 +15187,7 @@
     {
       "partId": "23948",
       "revision": "r1-extracted",
-      "contentHash": "9502ee3d2be755cb6aa1fd08311435386a8c2eb88d9015bcfa687cf9c05b8458",
+      "contentHash": "2e108830627849553c04c14ee950f63c4e487590b877421c519a93efdfa50562",
       "definitionFile": "definitions/23948.json",
       "aliases": [],
       "capabilities": {
@@ -15045,14 +15202,16 @@
           "note": "需手工多盒分解：分解盒覆盖率仅 0.58（< 0.7）：射线采样采空弯曲壳体，退回单实心盒"
         },
         "assemble": {
-          "state": "unsupported",
-          "connectorTypes": [],
+          "state": "measured",
+          "connectorTypes": [
+            "pin"
+          ],
           "placeableConnectorTypes": [],
           "verifiedConnectorTypes": [],
-          "note": "未生成任何连接器；该件不能参与装配求解"
+          "note": "连接器由 .dat/目录实测生成，尚未跑配对夹具，除已列入 fixture 的类型外不得宣称 verified"
         }
       },
-      "connectorCount": 0,
+      "connectorCount": 1,
       "sourceType": "extracted"
     },
     {
@@ -17799,6 +17958,34 @@
       "sourceType": "extracted"
     },
     {
+      "partId": "24504",
+      "revision": "r1-extracted",
+      "contentHash": "03766b65ee928de6ddeffce94a23bd530dbd891b29b6ff09371996eb584ebe10",
+      "definitionFile": "definitions/24504.json",
+      "aliases": [],
+      "capabilities": {
+        "render": {
+          "state": "measured",
+          "geometryKind": "ldraw-mesh",
+          "note": "catalog/ldraw 中存在对应 .dat，渲染可走官方几何"
+        },
+        "collide": {
+          "state": "inferred",
+          "boxCount": 1,
+          "note": "按 kind/size/h 生成的单实心盒；凹形件会高估体积（保守，不产生假阴性穿模，但可能误报）"
+        },
+        "assemble": {
+          "state": "unsupported",
+          "connectorTypes": [],
+          "placeableConnectorTypes": [],
+          "verifiedConnectorTypes": [],
+          "note": "未生成任何连接器；该件不能参与装配求解"
+        }
+      },
+      "connectorCount": 0,
+      "sourceType": "extracted"
+    },
+    {
       "partId": "2452",
       "revision": "r1-extracted",
       "contentHash": "69f04124a3e37503b4c7916dde6fb6ea4064872f5fc183d5d1bc76f401c4e0d0",
@@ -19100,6 +19287,36 @@
       "sourceType": "extracted"
     },
     {
+      "partId": "2491",
+      "revision": "r1-extracted",
+      "contentHash": "71cf60a5ada2d37df56cc328b2686dcc810bac276de1f92603e3f62e85cb5bd7",
+      "definitionFile": "definitions/2491.json",
+      "aliases": [],
+      "capabilities": {
+        "render": {
+          "state": "measured",
+          "geometryKind": "ldraw-mesh",
+          "note": "catalog/ldraw 中存在对应 .dat，渲染可走官方几何"
+        },
+        "collide": {
+          "state": "inferred",
+          "boxCount": 48,
+          "note": "多盒分解（boxesSource=ldraw-heightmap）；空腔留空由 validate 的 3D 盒检查负责"
+        },
+        "assemble": {
+          "state": "measured",
+          "connectorTypes": [
+            "tyre"
+          ],
+          "placeableConnectorTypes": [],
+          "verifiedConnectorTypes": [],
+          "note": "连接器由 .dat/目录实测生成，尚未跑配对夹具，除已列入 fixture 的类型外不得宣称 verified"
+        }
+      },
+      "connectorCount": 1,
+      "sourceType": "extracted"
+    },
+    {
       "partId": "2493a",
       "revision": "r1-extracted",
       "contentHash": "cea8e4db188c45d930dc55fe580f9a26f60cbfce72038cc784ae69abf5e45de8",
@@ -19170,7 +19387,7 @@
     {
       "partId": "2494",
       "revision": "r1-extracted",
-      "contentHash": "bc7005728a264e444d891209a8cae0553848484098febfa844492b86f340e0f2",
+      "contentHash": "5443ca261ea7293b4e818d1b774de082631bad01b0f3d59bd6e0fbca4fb08480",
       "definitionFile": "definitions/2494.json",
       "aliases": [],
       "capabilities": {
@@ -19862,7 +20079,7 @@
     {
       "partId": "2529",
       "revision": "r1-extracted",
-      "contentHash": "ff186582746a176da78fdd5ec567dac39a6f86a0d518647f86cff0e0cb9e19f5",
+      "contentHash": "d2f9826c0a8bc0161dfdf491b68f54c0b2548095e432367bcd155ed4b0ae9a5d",
       "definitionFile": "definitions/2529.json",
       "aliases": [],
       "capabilities": {
@@ -25351,7 +25568,7 @@
     {
       "partId": "27938",
       "revision": "r1-extracted",
-      "contentHash": "b2b88ed22218e7b36a079dba2e4f33ff3d40e1ff9140889e72f572a35895c4a5",
+      "contentHash": "97828bbb07389cb8fbeba8cdadfb5f4097429494f23c4d4fc486e219e1c665ee",
       "definitionFile": "definitions/27938.json",
       "aliases": [],
       "capabilities": {
@@ -25366,14 +25583,16 @@
           "note": "多盒分解（boxesSource=ldraw-heightmap）；空腔留空由 validate 的 3D 盒检查负责"
         },
         "assemble": {
-          "state": "unsupported",
-          "connectorTypes": [],
+          "state": "measured",
+          "connectorTypes": [
+            "axle"
+          ],
           "placeableConnectorTypes": [],
           "verifiedConnectorTypes": [],
-          "note": "未生成任何连接器；该件不能参与装配求解"
+          "note": "连接器由 .dat/目录实测生成，尚未跑配对夹具，除已列入 fixture 的类型外不得宣称 verified"
         }
       },
-      "connectorCount": 0,
+      "connectorCount": 1,
       "sourceType": "extracted"
     },
     {
@@ -27502,9 +27721,41 @@
       "sourceType": "extracted"
     },
     {
+      "partId": "28974",
+      "revision": "r1-extracted",
+      "contentHash": "83c2c2e29e2e89222bd7b2a979e0cc28f7691f1e94bdbc0e8a54abc30c9290d6",
+      "definitionFile": "definitions/28974.json",
+      "aliases": [],
+      "capabilities": {
+        "render": {
+          "state": "measured",
+          "geometryKind": "ldraw-mesh",
+          "note": "catalog/ldraw 中存在对应 .dat，渲染可走官方几何"
+        },
+        "collide": {
+          "state": "unsupported",
+          "boxCount": 0,
+          "note": "需手工多盒分解：分解盒覆盖率仅 0.52（< 0.7）：射线采样采空弯曲壳体，退回单实心盒"
+        },
+        "assemble": {
+          "state": "measured",
+          "connectorTypes": [
+            "stud"
+          ],
+          "placeableConnectorTypes": [
+            "stud"
+          ],
+          "verifiedConnectorTypes": [],
+          "note": "连接器由 .dat/目录实测生成，尚未跑配对夹具，除已列入 fixture 的类型外不得宣称 verified"
+        }
+      },
+      "connectorCount": 1,
+      "sourceType": "extracted"
+    },
+    {
       "partId": "28974a",
       "revision": "r1-extracted",
-      "contentHash": "8922b87fd76b742ad86eab4f536c9920b55d7466858ce74582e34b55a0f98ae6",
+      "contentHash": "55478688c47714f48fdf95f442c8fb6f928e1153715b46a7f2c26a3ef306b5b9",
       "definitionFile": "definitions/28974a.json",
       "aliases": [],
       "capabilities": {
@@ -27516,7 +27767,7 @@
         "collide": {
           "state": "unsupported",
           "boxCount": 0,
-          "note": "partBoxes 抛错：零件 28974a（bracket）目录条目缺 vH/dir（支架臂高与朝向须由官方 .dat 实测补齐），拒绝生成包围盒"
+          "note": "bracket 缺 vH/dir，partBoxes 会拒绝生成包围盒"
         },
         "assemble": {
           "state": "measured",
@@ -29784,6 +30035,36 @@
       "sourceType": "extracted"
     },
     {
+      "partId": "30031",
+      "revision": "r1-extracted",
+      "contentHash": "9eacd32b77817cdeb28c5145f35d943b92e38363e86b7f1f57589ce1a3baf79e",
+      "definitionFile": "definitions/30031.json",
+      "aliases": [],
+      "capabilities": {
+        "render": {
+          "state": "measured",
+          "geometryKind": "ldraw-mesh",
+          "note": "catalog/ldraw 中存在对应 .dat，渲染可走官方几何"
+        },
+        "collide": {
+          "state": "inferred",
+          "boxCount": 2,
+          "note": "多盒分解（boxesSource=ldraw-heightmap）；空腔留空由 validate 的 3D 盒检查负责"
+        },
+        "assemble": {
+          "state": "measured",
+          "connectorTypes": [
+            "bar"
+          ],
+          "placeableConnectorTypes": [],
+          "verifiedConnectorTypes": [],
+          "note": "连接器由 .dat/目录实测生成，尚未跑配对夹具，除已列入 fixture 的类型外不得宣称 verified"
+        }
+      },
+      "connectorCount": 1,
+      "sourceType": "extracted"
+    },
+    {
       "partId": "30033",
       "revision": "r1-extracted",
       "contentHash": "adc3a25fd286e9b11135a7239049170c44386713931444cd9727b2c1f24df310",
@@ -30092,7 +30373,7 @@
     {
       "partId": "30045",
       "revision": "r1-extracted",
-      "contentHash": "2799022808d11b4b69434b37ec8f23872811b539df6bd502a2aefed3900b6ed0",
+      "contentHash": "233d883a8b3e2fc96588f916c496489363c0ae9cf1d069b557d5c93cd58009b8",
       "definitionFile": "definitions/30045.json",
       "aliases": [],
       "capabilities": {
@@ -30125,7 +30406,7 @@
     {
       "partId": "30046",
       "revision": "r1-extracted",
-      "contentHash": "a7644656031c4b028756c25e87c177eb85599dc0341d2893756a911015631bba",
+      "contentHash": "d9b89129024c6c718aea1755425468461a95834c0d14328840643bd3deda18fb",
       "definitionFile": "definitions/30046.json",
       "aliases": [],
       "capabilities": {
@@ -32213,6 +32494,38 @@
         }
       },
       "connectorCount": 7,
+      "sourceType": "extracted"
+    },
+    {
+      "partId": "30166",
+      "revision": "r1-extracted",
+      "contentHash": "be600f8df5f78a114216dab388cfcd160809aa5459af6efb7249ab6ff1df7b7f",
+      "definitionFile": "definitions/30166.json",
+      "aliases": [],
+      "capabilities": {
+        "render": {
+          "state": "measured",
+          "geometryKind": "ldraw-mesh",
+          "note": "catalog/ldraw 中存在对应 .dat，渲染可走官方几何"
+        },
+        "collide": {
+          "state": "unsupported",
+          "boxCount": 0,
+          "note": "需手工多盒分解：分解盒覆盖率仅 0.55（< 0.7）：射线采样采空弯曲壳体，退回单实心盒"
+        },
+        "assemble": {
+          "state": "measured",
+          "connectorTypes": [
+            "stud"
+          ],
+          "placeableConnectorTypes": [
+            "stud"
+          ],
+          "verifiedConnectorTypes": [],
+          "note": "连接器由 .dat/目录实测生成，尚未跑配对夹具，除已列入 fixture 的类型外不得宣称 verified"
+        }
+      },
+      "connectorCount": 4,
       "sourceType": "extracted"
     },
     {
@@ -35121,7 +35434,7 @@
     {
       "partId": "30321",
       "revision": "r1-extracted",
-      "contentHash": "a07a2b54ebcb6e21bf2cd634a9040337bc75a315e4eeb91e1cd5444d679b3fc7",
+      "contentHash": "8f69ef52503a913a564f2adc741956f1dd1de59a9a8de489c3cc9b40482cb034",
       "definitionFile": "definitions/30321.json",
       "aliases": [],
       "capabilities": {
@@ -35369,6 +35682,40 @@
       },
       "connectorCount": 33,
       "sourceType": "curated"
+    },
+    {
+      "partId": "30340",
+      "revision": "r1-extracted",
+      "contentHash": "8b1006d717972dc87256ac2a88194448f123aa70b84689769cd4217158a58c8a",
+      "definitionFile": "definitions/30340.json",
+      "aliases": [],
+      "capabilities": {
+        "render": {
+          "state": "measured",
+          "geometryKind": "ldraw-mesh",
+          "note": "catalog/ldraw 中存在对应 .dat，渲染可走官方几何"
+        },
+        "collide": {
+          "state": "inferred",
+          "boxCount": 1,
+          "note": "按 kind/size/h 生成的单实心盒；凹形件会高估体积（保守，不产生假阴性穿模，但可能误报）"
+        },
+        "assemble": {
+          "state": "measured",
+          "connectorTypes": [
+            "stud",
+            "antistud"
+          ],
+          "placeableConnectorTypes": [
+            "stud",
+            "antistud"
+          ],
+          "verifiedConnectorTypes": [],
+          "note": "连接器由 .dat/目录实测生成，尚未跑配对夹具，除已列入 fixture 的类型外不得宣称 verified"
+        }
+      },
+      "connectorCount": 8,
+      "sourceType": "extracted"
     },
     {
       "partId": "30342",
@@ -43079,7 +43426,7 @@
     {
       "partId": "32073",
       "revision": "r1-extracted",
-      "contentHash": "9bc470847834948bcc013d40220fa13a79b93d597c6d3891bfcbe5d4c92121d4",
+      "contentHash": "73ce15d0dd269e0bf857f1a628c543e26a439f5457c7e4b46d12d64280eab430",
       "definitionFile": "definitions/32073.json",
       "aliases": [],
       "capabilities": {
@@ -43094,14 +43441,16 @@
           "note": "需手工多盒分解：分解盒覆盖率仅 0.58（< 0.7）：射线采样采空弯曲壳体，退回单实心盒"
         },
         "assemble": {
-          "state": "unsupported",
-          "connectorTypes": [],
+          "state": "measured",
+          "connectorTypes": [
+            "pin"
+          ],
           "placeableConnectorTypes": [],
           "verifiedConnectorTypes": [],
-          "note": "未生成任何连接器；该件不能参与装配求解"
+          "note": "连接器由 .dat/目录实测生成，尚未跑配对夹具，除已列入 fixture 的类型外不得宣称 verified"
         }
       },
-      "connectorCount": 0,
+      "connectorCount": 1,
       "sourceType": "extracted"
     },
     {
@@ -43457,7 +43806,7 @@
     {
       "partId": "32123a",
       "revision": "r1-extracted",
-      "contentHash": "3b3b97e3baadc5db267bdc4eef6552669ecfa8122e4aa569e88da63f6f1a3c2c",
+      "contentHash": "6625b261dc423ed5d4f346573f7d63a239111b0f4438ff7cbf842e224ed41628",
       "definitionFile": "definitions/32123a.json",
       "aliases": [],
       "capabilities": {
@@ -43472,20 +43821,22 @@
           "note": "按 kind/size/h 生成的单实心盒；凹形件会高估体积（保守，不产生假阴性穿模，但可能误报）"
         },
         "assemble": {
-          "state": "unsupported",
-          "connectorTypes": [],
+          "state": "measured",
+          "connectorTypes": [
+            "axle"
+          ],
           "placeableConnectorTypes": [],
           "verifiedConnectorTypes": [],
-          "note": "未生成任何连接器；该件不能参与装配求解"
+          "note": "连接器由 .dat/目录实测生成，尚未跑配对夹具，除已列入 fixture 的类型外不得宣称 verified"
         }
       },
-      "connectorCount": 0,
+      "connectorCount": 1,
       "sourceType": "extracted"
     },
     {
       "partId": "32123b",
       "revision": "r1-extracted",
-      "contentHash": "1b036f0f3cc30f5bcbc8b3775e0f8069eb3ac03bd73e41b0115e4e4d5c4801af",
+      "contentHash": "59b91d6af33f9c74223c3f34cdea8a61be19b4fb8c01163ef04614cf390edb45",
       "definitionFile": "definitions/32123b.json",
       "aliases": [],
       "capabilities": {
@@ -43500,14 +43851,16 @@
           "note": "按 kind/size/h 生成的单实心盒；凹形件会高估体积（保守，不产生假阴性穿模，但可能误报）"
         },
         "assemble": {
-          "state": "unsupported",
-          "connectorTypes": [],
+          "state": "measured",
+          "connectorTypes": [
+            "axle"
+          ],
           "placeableConnectorTypes": [],
           "verifiedConnectorTypes": [],
-          "note": "未生成任何连接器；该件不能参与装配求解"
+          "note": "连接器由 .dat/目录实测生成，尚未跑配对夹具，除已列入 fixture 的类型外不得宣称 verified"
         }
       },
-      "connectorCount": 0,
+      "connectorCount": 1,
       "sourceType": "extracted"
     },
     {
@@ -44583,6 +44936,40 @@
       "sourceType": "extracted"
     },
     {
+      "partId": "3220",
+      "revision": "r1-extracted",
+      "contentHash": "c36c3e6c5b9fdf3cce9d4814e4dd4be11a0fe60106dcb6d7cce897ff80cb8a4c",
+      "definitionFile": "definitions/3220.json",
+      "aliases": [],
+      "capabilities": {
+        "render": {
+          "state": "measured",
+          "geometryKind": "ldraw-mesh",
+          "note": "catalog/ldraw 中存在对应 .dat，渲染可走官方几何"
+        },
+        "collide": {
+          "state": "inferred",
+          "boxCount": 7,
+          "note": "多盒分解（boxesSource=ldraw-heightmap）；空腔留空由 validate 的 3D 盒检查负责"
+        },
+        "assemble": {
+          "state": "measured",
+          "connectorTypes": [
+            "stud",
+            "antistud"
+          ],
+          "placeableConnectorTypes": [
+            "stud",
+            "antistud"
+          ],
+          "verifiedConnectorTypes": [],
+          "note": "连接器由 .dat/目录实测生成，尚未跑配对夹具，除已列入 fixture 的类型外不得宣称 verified"
+        }
+      },
+      "connectorCount": 13,
+      "sourceType": "extracted"
+    },
+    {
       "partId": "32200",
       "revision": "r1-extracted",
       "contentHash": "1c60b477693735edd43f689b72e1ab2035aff5536ecea7b754307bd8b9e37842",
@@ -44733,6 +45120,40 @@
       "sourceType": "extracted"
     },
     {
+      "partId": "3224",
+      "revision": "r1-extracted",
+      "contentHash": "4d50c4df48a5884b0c1cb517ad7475ab949ee8e7c46908210c3b6fa70d30c08c",
+      "definitionFile": "definitions/3224.json",
+      "aliases": [],
+      "capabilities": {
+        "render": {
+          "state": "measured",
+          "geometryKind": "ldraw-mesh",
+          "note": "catalog/ldraw 中存在对应 .dat，渲染可走官方几何"
+        },
+        "collide": {
+          "state": "inferred",
+          "boxCount": 1,
+          "note": "按 kind/size/h 生成的单实心盒；凹形件会高估体积（保守，不产生假阴性穿模，但可能误报）"
+        },
+        "assemble": {
+          "state": "measured",
+          "connectorTypes": [
+            "stud",
+            "antistud"
+          ],
+          "placeableConnectorTypes": [
+            "stud",
+            "antistud"
+          ],
+          "verifiedConnectorTypes": [],
+          "note": "连接器由 .dat/目录实测生成，尚未跑配对夹具，除已列入 fixture 的类型外不得宣称 verified"
+        }
+      },
+      "connectorCount": 4,
+      "sourceType": "extracted"
+    },
+    {
       "partId": "32249",
       "revision": "r1-extracted",
       "contentHash": "1d4d61adb05e41e45ba27f3ff37037eb1daa5f5ceac7246206879ddf81a1e7eb",
@@ -44858,7 +45279,7 @@
     {
       "partId": "32270",
       "revision": "r1-extracted",
-      "contentHash": "c0f20be1dd33e26196cb3e7e5d9705508e7008e8708b76cb7e5156259d34819e",
+      "contentHash": "2ef39a7e4d1d88860c9c539b3f591bd7de3643c20c147a44a44d2ff39837ffc6",
       "definitionFile": "definitions/32270.json",
       "aliases": [],
       "capabilities": {
@@ -44873,14 +45294,16 @@
           "note": "多盒分解（boxesSource=ldraw-heightmap）；空腔留空由 validate 的 3D 盒检查负责"
         },
         "assemble": {
-          "state": "unsupported",
-          "connectorTypes": [],
+          "state": "measured",
+          "connectorTypes": [
+            "axle"
+          ],
           "placeableConnectorTypes": [],
           "verifiedConnectorTypes": [],
-          "note": "未生成任何连接器；该件不能参与装配求解"
+          "note": "连接器由 .dat/目录实测生成，尚未跑配对夹具，除已列入 fixture 的类型外不得宣称 verified"
         }
       },
-      "connectorCount": 0,
+      "connectorCount": 2,
       "sourceType": "extracted"
     },
     {
@@ -46199,7 +46622,7 @@
     {
       "partId": "32474",
       "revision": "r1-extracted",
-      "contentHash": "25fa57d1cada5470f96ea14fbe84471d555487bf7f679f69eeabb25b2369a337",
+      "contentHash": "402f7b2fa7cd9f414972d48e68f2065d6b9cb6cb93f4242392229e8261f42956",
       "definitionFile": "definitions/32474.json",
       "aliases": [],
       "capabilities": {
@@ -46214,14 +46637,16 @@
           "note": "按 kind/size/h 生成的单实心盒；凹形件会高估体积（保守，不产生假阴性穿模，但可能误报）"
         },
         "assemble": {
-          "state": "unsupported",
-          "connectorTypes": [],
+          "state": "measured",
+          "connectorTypes": [
+            "axle"
+          ],
           "placeableConnectorTypes": [],
           "verifiedConnectorTypes": [],
-          "note": "未生成任何连接器；该件不能参与装配求解"
+          "note": "连接器由 .dat/目录实测生成，尚未跑配对夹具，除已列入 fixture 的类型外不得宣称 verified"
         }
       },
-      "connectorCount": 0,
+      "connectorCount": 2,
       "sourceType": "extracted"
     },
     {
@@ -47840,6 +48265,34 @@
       "sourceType": "extracted"
     },
     {
+      "partId": "33051",
+      "revision": "r1-extracted",
+      "contentHash": "9996fcb9794caf59ecfc6fac65a713bb71871b80b129fef0d89de537271c40bf",
+      "definitionFile": "definitions/33051.json",
+      "aliases": [],
+      "capabilities": {
+        "render": {
+          "state": "measured",
+          "geometryKind": "ldraw-mesh",
+          "note": "catalog/ldraw 中存在对应 .dat，渲染可走官方几何"
+        },
+        "collide": {
+          "state": "inferred",
+          "boxCount": 1,
+          "note": "按 kind/size/h 生成的单实心盒；凹形件会高估体积（保守，不产生假阴性穿模，但可能误报）"
+        },
+        "assemble": {
+          "state": "unsupported",
+          "connectorTypes": [],
+          "placeableConnectorTypes": [],
+          "verifiedConnectorTypes": [],
+          "note": "未生成任何连接器；该件不能参与装配求解"
+        }
+      },
+      "connectorCount": 0,
+      "sourceType": "extracted"
+    },
+    {
       "partId": "3307",
       "revision": "r1-curated",
       "contentHash": "1f5698a94b960635c6ffd37defc532b50550a74664b519d6fbcf95f43179bdd9",
@@ -47872,6 +48325,34 @@
       },
       "connectorCount": 8,
       "sourceType": "curated"
+    },
+    {
+      "partId": "33085",
+      "revision": "r1-extracted",
+      "contentHash": "526a89ba98532acc0df0c29494fd7a349849a9a93c7400b0d2341685307276de",
+      "definitionFile": "definitions/33085.json",
+      "aliases": [],
+      "capabilities": {
+        "render": {
+          "state": "measured",
+          "geometryKind": "ldraw-mesh",
+          "note": "catalog/ldraw 中存在对应 .dat，渲染可走官方几何"
+        },
+        "collide": {
+          "state": "inferred",
+          "boxCount": 3,
+          "note": "多盒分解（boxesSource=ldraw-heightmap）；空腔留空由 validate 的 3D 盒检查负责"
+        },
+        "assemble": {
+          "state": "unsupported",
+          "connectorTypes": [],
+          "placeableConnectorTypes": [],
+          "verifiedConnectorTypes": [],
+          "note": "未生成任何连接器；该件不能参与装配求解"
+        }
+      },
+      "connectorCount": 0,
+      "sourceType": "extracted"
     },
     {
       "partId": "3308a",
@@ -48072,6 +48553,34 @@
       "sourceType": "extracted"
     },
     {
+      "partId": "33172",
+      "revision": "r1-extracted",
+      "contentHash": "e2b43a426e4f6b6bf876f70619cedeb5a2e7c08882a719da875d5787f1abc2c5",
+      "definitionFile": "definitions/33172.json",
+      "aliases": [],
+      "capabilities": {
+        "render": {
+          "state": "measured",
+          "geometryKind": "ldraw-mesh",
+          "note": "catalog/ldraw 中存在对应 .dat，渲染可走官方几何"
+        },
+        "collide": {
+          "state": "inferred",
+          "boxCount": 1,
+          "note": "按 kind/size/h 生成的单实心盒；凹形件会高估体积（保守，不产生假阴性穿模，但可能误报）"
+        },
+        "assemble": {
+          "state": "unsupported",
+          "connectorTypes": [],
+          "placeableConnectorTypes": [],
+          "verifiedConnectorTypes": [],
+          "note": "未生成任何连接器；该件不能参与装配求解"
+        }
+      },
+      "connectorCount": 0,
+      "sourceType": "extracted"
+    },
+    {
       "partId": "33176",
       "revision": "r1-extracted",
       "contentHash": "60e449ccf2186ef8f7279c6b84b36b2184178dde2cbf63b8dba63a6644235fa2",
@@ -48101,6 +48610,34 @@
         }
       },
       "connectorCount": 1,
+      "sourceType": "extracted"
+    },
+    {
+      "partId": "33183",
+      "revision": "r1-extracted",
+      "contentHash": "6b9b0e79564efb69a4d8acaee47a1e7d31dd4ce533013a3b7efc7a367df09bd0",
+      "definitionFile": "definitions/33183.json",
+      "aliases": [],
+      "capabilities": {
+        "render": {
+          "state": "measured",
+          "geometryKind": "ldraw-mesh",
+          "note": "catalog/ldraw 中存在对应 .dat，渲染可走官方几何"
+        },
+        "collide": {
+          "state": "inferred",
+          "boxCount": 1,
+          "note": "按 kind/size/h 生成的单实心盒；凹形件会高估体积（保守，不产生假阴性穿模，但可能误报）"
+        },
+        "assemble": {
+          "state": "unsupported",
+          "connectorTypes": [],
+          "placeableConnectorTypes": [],
+          "verifiedConnectorTypes": [],
+          "note": "未生成任何连接器；该件不能参与装配求解"
+        }
+      },
+      "connectorCount": 0,
       "sourceType": "extracted"
     },
     {
@@ -52144,6 +52681,40 @@
       "sourceType": "extracted"
     },
     {
+      "partId": "3559",
+      "revision": "r1-extracted",
+      "contentHash": "c7d010d419c9e932823bf55a05f0136d0526544325dbddb61d44fa3fce0778e3",
+      "definitionFile": "definitions/3559.json",
+      "aliases": [],
+      "capabilities": {
+        "render": {
+          "state": "measured",
+          "geometryKind": "ldraw-mesh",
+          "note": "catalog/ldraw 中存在对应 .dat，渲染可走官方几何"
+        },
+        "collide": {
+          "state": "inferred",
+          "boxCount": 32,
+          "note": "多盒分解（boxesSource=ldraw-heightmap）；空腔留空由 validate 的 3D 盒检查负责"
+        },
+        "assemble": {
+          "state": "measured",
+          "connectorTypes": [
+            "stud",
+            "antistud"
+          ],
+          "placeableConnectorTypes": [
+            "stud",
+            "antistud"
+          ],
+          "verifiedConnectorTypes": [],
+          "note": "连接器由 .dat/目录实测生成，尚未跑配对夹具，除已列入 fixture 的类型外不得宣称 verified"
+        }
+      },
+      "connectorCount": 128,
+      "sourceType": "extracted"
+    },
+    {
       "partId": "3563",
       "revision": "r1-extracted",
       "contentHash": "e3b7104329175d2fc358b8ec4cf86c3e4aeed81e93aaca26f2a5315c3f19fda8",
@@ -52722,6 +53293,36 @@
           "placeableConnectorTypes": [
             "antistud"
           ],
+          "verifiedConnectorTypes": [],
+          "note": "连接器由 .dat/目录实测生成，尚未跑配对夹具，除已列入 fixture 的类型外不得宣称 verified"
+        }
+      },
+      "connectorCount": 2,
+      "sourceType": "extracted"
+    },
+    {
+      "partId": "3584",
+      "revision": "r1-extracted",
+      "contentHash": "aa5c6ae9ec48982cd67e656c985984116639a0066b9ad04efd1f61aafdbf8888",
+      "definitionFile": "definitions/3584.json",
+      "aliases": [],
+      "capabilities": {
+        "render": {
+          "state": "measured",
+          "geometryKind": "ldraw-mesh",
+          "note": "catalog/ldraw 中存在对应 .dat，渲染可走官方几何"
+        },
+        "collide": {
+          "state": "inferred",
+          "boxCount": 2,
+          "note": "多盒分解（boxesSource=ldraw-heightmap）；空腔留空由 validate 的 3D 盒检查负责"
+        },
+        "assemble": {
+          "state": "measured",
+          "connectorTypes": [
+            "axle"
+          ],
+          "placeableConnectorTypes": [],
           "verifiedConnectorTypes": [],
           "note": "连接器由 .dat/目录实测生成，尚未跑配对夹具，除已列入 fixture 的类型外不得宣称 verified"
         }
@@ -53500,7 +54101,7 @@
     {
       "partId": "3648b",
       "revision": "r1-extracted",
-      "contentHash": "c5ae0fec22e59e9258b415087e33a1720bdb3924288d5ad52c9e0a908d198b78",
+      "contentHash": "767a87d742127f81f19d9f58e0a5d731202e98d1b7fa6922040f22001c88e6a4",
       "definitionFile": "definitions/3648b.json",
       "aliases": [],
       "capabilities": {
@@ -53515,14 +54116,16 @@
           "note": "多盒分解（boxesSource=ldraw-heightmap）；空腔留空由 validate 的 3D 盒检查负责"
         },
         "assemble": {
-          "state": "unsupported",
-          "connectorTypes": [],
+          "state": "measured",
+          "connectorTypes": [
+            "axle"
+          ],
           "placeableConnectorTypes": [],
           "verifiedConnectorTypes": [],
-          "note": "未生成任何连接器；该件不能参与装配求解"
+          "note": "连接器由 .dat/目录实测生成，尚未跑配对夹具，除已列入 fixture 的类型外不得宣称 verified"
         }
       },
-      "connectorCount": 0,
+      "connectorCount": 2,
       "sourceType": "extracted"
     },
     {
@@ -54786,7 +55389,7 @@
     {
       "partId": "3707",
       "revision": "r1-extracted",
-      "contentHash": "5eacf9ccdda65cc36d6dc9b90565083e2e84b1483e81850fe7c3a7126c211b22",
+      "contentHash": "f2331abde87094ef475bde725e7e126f6e89cf5fbaa8e2ed0b6e26c5e5a8c1ea",
       "definitionFile": "definitions/3707.json",
       "aliases": [],
       "capabilities": {
@@ -54801,20 +55404,22 @@
           "note": "需手工多盒分解：分解盒覆盖率仅 0.58（< 0.7）：射线采样采空弯曲壳体，退回单实心盒"
         },
         "assemble": {
-          "state": "unsupported",
-          "connectorTypes": [],
+          "state": "measured",
+          "connectorTypes": [
+            "pin"
+          ],
           "placeableConnectorTypes": [],
           "verifiedConnectorTypes": [],
-          "note": "未生成任何连接器；该件不能参与装配求解"
+          "note": "连接器由 .dat/目录实测生成，尚未跑配对夹具，除已列入 fixture 的类型外不得宣称 verified"
         }
       },
-      "connectorCount": 0,
+      "connectorCount": 1,
       "sourceType": "extracted"
     },
     {
       "partId": "3708",
       "revision": "r1-extracted",
-      "contentHash": "cadc352f94c7e5b78f7dbe192779bb89d6c33df60ab39b8aac66d19327522bce",
+      "contentHash": "1dbfaa94f3143dd4ebe0f3a3bbf16a049abeb04dd62852f42c8354fe38e6633b",
       "definitionFile": "definitions/3708.json",
       "aliases": [],
       "capabilities": {
@@ -54829,14 +55434,16 @@
           "note": "需手工多盒分解：分解盒覆盖率仅 0.58（< 0.7）：射线采样采空弯曲壳体，退回单实心盒"
         },
         "assemble": {
-          "state": "unsupported",
-          "connectorTypes": [],
+          "state": "measured",
+          "connectorTypes": [
+            "pin"
+          ],
           "placeableConnectorTypes": [],
           "verifiedConnectorTypes": [],
-          "note": "未生成任何连接器；该件不能参与装配求解"
+          "note": "连接器由 .dat/目录实测生成，尚未跑配对夹具，除已列入 fixture 的类型外不得宣称 verified"
         }
       },
-      "connectorCount": 0,
+      "connectorCount": 1,
       "sourceType": "extracted"
     },
     {
@@ -55352,7 +55959,7 @@
     {
       "partId": "3737",
       "revision": "r1-extracted",
-      "contentHash": "565ff4a923ddc2952c73092c042ae03955aed401194be5919928298c8b6994c3",
+      "contentHash": "cbeefb014467ffaf3cd2b158a3c366a31494bb31d3e1dcb571b0ba4d6ead871b",
       "definitionFile": "definitions/3737.json",
       "aliases": [],
       "capabilities": {
@@ -55367,14 +55974,16 @@
           "note": "需手工多盒分解：分解盒覆盖率仅 0.58（< 0.7）：射线采样采空弯曲壳体，退回单实心盒"
         },
         "assemble": {
-          "state": "unsupported",
-          "connectorTypes": [],
+          "state": "measured",
+          "connectorTypes": [
+            "pin"
+          ],
           "placeableConnectorTypes": [],
           "verifiedConnectorTypes": [],
-          "note": "未生成任何连接器；该件不能参与装配求解"
+          "note": "连接器由 .dat/目录实测生成，尚未跑配对夹具，除已列入 fixture 的类型外不得宣称 verified"
         }
       },
-      "connectorCount": 0,
+      "connectorCount": 1,
       "sourceType": "extracted"
     },
     {
@@ -56084,7 +56693,7 @@
     {
       "partId": "3762",
       "revision": "r1-extracted",
-      "contentHash": "d1a2503747f7099a3fa09b1d9aae4858513bc6ad1ba1fd7414aff135160b9879",
+      "contentHash": "3475f6d28e02b61c3540ef4e1e858bb028ce66361e87964937bfb72060a24138",
       "definitionFile": "definitions/3762.json",
       "aliases": [],
       "capabilities": {
@@ -56401,6 +57010,34 @@
         }
       },
       "connectorCount": 28,
+      "sourceType": "extracted"
+    },
+    {
+      "partId": "37775",
+      "revision": "r1-extracted",
+      "contentHash": "5b4ec2301220dde7767e6e50d48fde7bc27e2f7f1939193fe1cef108ca04b40d",
+      "definitionFile": "definitions/37775.json",
+      "aliases": [],
+      "capabilities": {
+        "render": {
+          "state": "measured",
+          "geometryKind": "ldraw-mesh",
+          "note": "catalog/ldraw 中存在对应 .dat，渲染可走官方几何"
+        },
+        "collide": {
+          "state": "inferred",
+          "boxCount": 1,
+          "note": "按 kind/size/h 生成的单实心盒；凹形件会高估体积（保守，不产生假阴性穿模，但可能误报）"
+        },
+        "assemble": {
+          "state": "unsupported",
+          "connectorTypes": [],
+          "placeableConnectorTypes": [],
+          "verifiedConnectorTypes": [],
+          "note": "未生成任何连接器；该件不能参与装配求解"
+        }
+      },
+      "connectorCount": 0,
       "sourceType": "extracted"
     },
     {
@@ -56841,6 +57478,38 @@
       "sourceType": "extracted"
     },
     {
+      "partId": "3829c01",
+      "revision": "r1-extracted",
+      "contentHash": "ef34c49c705637d27b67e56b216df07c19d120bce725691d1d87f61c11316113",
+      "definitionFile": "definitions/3829c01.json",
+      "aliases": [],
+      "capabilities": {
+        "render": {
+          "state": "measured",
+          "geometryKind": "ldraw-mesh",
+          "note": "catalog/ldraw 中存在对应 .dat，渲染可走官方几何"
+        },
+        "collide": {
+          "state": "inferred",
+          "boxCount": 1,
+          "note": "按 kind/size/h 生成的单实心盒；凹形件会高估体积（保守，不产生假阴性穿模，但可能误报）"
+        },
+        "assemble": {
+          "state": "measured",
+          "connectorTypes": [
+            "antistud"
+          ],
+          "placeableConnectorTypes": [
+            "antistud"
+          ],
+          "verifiedConnectorTypes": [],
+          "note": "连接器由 .dat/目录实测生成，尚未跑配对夹具，除已列入 fixture 的类型外不得宣称 verified"
+        }
+      },
+      "connectorCount": 2,
+      "sourceType": "extracted"
+    },
+    {
       "partId": "3830",
       "revision": "r1-extracted",
       "contentHash": "713bc531e93faa311c7476893c6637a451cbeea9cc302551fddcf3350767784f",
@@ -56980,7 +57649,7 @@
     {
       "partId": "38320",
       "revision": "r1-extracted",
-      "contentHash": "2390436bf5ef38729d86742d86aa87f2f41d5af760a2173eef341d70d30704e7",
+      "contentHash": "0118780bac600108b97d1768ac862fb6fbea0ad9842010926b8d60f0be65e385",
       "definitionFile": "definitions/38320.json",
       "aliases": [],
       "capabilities": {
@@ -57059,6 +57728,34 @@
         "collide": {
           "state": "inferred",
           "boxCount": 7,
+          "note": "多盒分解（boxesSource=ldraw-heightmap）；空腔留空由 validate 的 3D 盒检查负责"
+        },
+        "assemble": {
+          "state": "unsupported",
+          "connectorTypes": [],
+          "placeableConnectorTypes": [],
+          "verifiedConnectorTypes": [],
+          "note": "未生成任何连接器；该件不能参与装配求解"
+        }
+      },
+      "connectorCount": 0,
+      "sourceType": "extracted"
+    },
+    {
+      "partId": "3838",
+      "revision": "r1-extracted",
+      "contentHash": "382733437b0259332fd32c9d7375dcda92b458d405006c581b11c08c51acb5ca",
+      "definitionFile": "definitions/3838.json",
+      "aliases": [],
+      "capabilities": {
+        "render": {
+          "state": "measured",
+          "geometryKind": "ldraw-mesh",
+          "note": "catalog/ldraw 中存在对应 .dat，渲染可走官方几何"
+        },
+        "collide": {
+          "state": "inferred",
+          "boxCount": 3,
           "note": "多盒分解（boxesSource=ldraw-heightmap）；空腔留空由 validate 的 3D 盒检查负责"
         },
         "assemble": {
@@ -57178,7 +57875,7 @@
     {
       "partId": "3854",
       "revision": "r1-extracted",
-      "contentHash": "2022f66aa32bba85a2d2ee3d8ddf6f7a61231bcf406df36f74d28118f92482a9",
+      "contentHash": "ca380e811f9142e5309ff5041efbc81ca74ec93e8bec16557d52bfcc843624ee",
       "definitionFile": "definitions/3854.json",
       "aliases": [],
       "capabilities": {
@@ -57239,7 +57936,7 @@
     {
       "partId": "3855a",
       "revision": "r1-extracted",
-      "contentHash": "df817423196ebcc888b7f544efbf5f6b70be6708801db8bac9d4f261b0afec9e",
+      "contentHash": "991c24c06e3472c9bd8d2b0608a59d2e636c65d799123b81a917e4521e001216",
       "definitionFile": "definitions/3855a.json",
       "aliases": [],
       "capabilities": {
@@ -57272,7 +57969,7 @@
     {
       "partId": "3855b",
       "revision": "r1-extracted",
-      "contentHash": "e286445e1a4d8e7cd73445c63d937f64df3781e31ad57b8472799ff653eb29ef",
+      "contentHash": "9b9e9753ac03405dbaee65fcb6c9bb98d3e5f53babc18b06ebd49b8472ebd2d7",
       "definitionFile": "definitions/3855b.json",
       "aliases": [],
       "capabilities": {
@@ -59258,7 +59955,7 @@
     {
       "partId": "39888",
       "revision": "r1-extracted",
-      "contentHash": "1b3538d02850e90f7805c9c3dd72008eb365546dbab0634c39c8ad54c524e8a2",
+      "contentHash": "9a4f35cfdd2e02892860d9236f67810778a0570b873353f39d6e41b21f8586c4",
       "definitionFile": "definitions/39888.json",
       "aliases": [],
       "capabilities": {
@@ -59273,14 +59970,16 @@
           "note": "需手工多盒分解：分解盒覆盖率仅 0.54（< 0.7）：射线采样采空弯曲壳体，退回单实心盒"
         },
         "assemble": {
-          "state": "unsupported",
-          "connectorTypes": [],
+          "state": "measured",
+          "connectorTypes": [
+            "pin"
+          ],
           "placeableConnectorTypes": [],
           "verifiedConnectorTypes": [],
-          "note": "未生成任何连接器；该件不能参与装配求解"
+          "note": "连接器由 .dat/目录实测生成，尚未跑配对夹具，除已列入 fixture 的类型外不得宣称 verified"
         }
       },
-      "connectorCount": 0,
+      "connectorCount": 1,
       "sourceType": "extracted"
     },
     {
@@ -59601,6 +60300,40 @@
         }
       },
       "connectorCount": 12,
+      "sourceType": "extracted"
+    },
+    {
+      "partId": "40145",
+      "revision": "r1-extracted",
+      "contentHash": "c46ab161522bed41002b325366d670deeb47572dbf3382d00933d90f3ab7c48b",
+      "definitionFile": "definitions/40145.json",
+      "aliases": [],
+      "capabilities": {
+        "render": {
+          "state": "measured",
+          "geometryKind": "ldraw-mesh",
+          "note": "catalog/ldraw 中存在对应 .dat，渲染可走官方几何"
+        },
+        "collide": {
+          "state": "inferred",
+          "boxCount": 1,
+          "note": "按 kind/size/h 生成的单实心盒；凹形件会高估体积（保守，不产生假阴性穿模，但可能误报）"
+        },
+        "assemble": {
+          "state": "measured",
+          "connectorTypes": [
+            "stud",
+            "antistud"
+          ],
+          "placeableConnectorTypes": [
+            "stud",
+            "antistud"
+          ],
+          "verifiedConnectorTypes": [],
+          "note": "连接器由 .dat/目录实测生成，尚未跑配对夹具，除已列入 fixture 的类型外不得宣称 verified"
+        }
+      },
+      "connectorCount": 9,
       "sourceType": "extracted"
     },
     {
@@ -60849,6 +61582,40 @@
       "sourceType": "curated"
     },
     {
+      "partId": "4079",
+      "revision": "r1-extracted",
+      "contentHash": "718a9257e2d0d03a75c3f70224cb02573efe7958ef62fb2f1414e057d8e61a95",
+      "definitionFile": "definitions/4079.json",
+      "aliases": [],
+      "capabilities": {
+        "render": {
+          "state": "measured",
+          "geometryKind": "ldraw-mesh",
+          "note": "catalog/ldraw 中存在对应 .dat，渲染可走官方几何"
+        },
+        "collide": {
+          "state": "unsupported",
+          "boxCount": 0,
+          "note": "需手工多盒分解：分解盒覆盖率仅 0.68（< 0.7）：射线采样采空弯曲壳体，退回单实心盒"
+        },
+        "assemble": {
+          "state": "measured",
+          "connectorTypes": [
+            "stud",
+            "antistud"
+          ],
+          "placeableConnectorTypes": [
+            "stud",
+            "antistud"
+          ],
+          "verifiedConnectorTypes": [],
+          "note": "连接器由 .dat/目录实测生成，尚未跑配对夹具，除已列入 fixture 的类型外不得宣称 verified"
+        }
+      },
+      "connectorCount": 4,
+      "sourceType": "extracted"
+    },
+    {
       "partId": "4080",
       "revision": "r1-extracted",
       "contentHash": "e52244e932b63a07069cdb19f9252cedb764e506bd3d15b550c5f24213ee1c6c",
@@ -61874,7 +62641,7 @@
     {
       "partId": "4133",
       "revision": "r1-extracted",
-      "contentHash": "8c2ac08dda646a959191f49594fa02db58ec937caca667c43e016c9da8f851b4",
+      "contentHash": "62f76e15a6a10a8710b7a4cd808371400e0c1fdec161cb023924737c7d4458f5",
       "definitionFile": "definitions/4133.json",
       "aliases": [],
       "capabilities": {
@@ -62221,7 +62988,7 @@
     {
       "partId": "41530",
       "revision": "r1-extracted",
-      "contentHash": "8d13b257ebb44c3b499a06f8dfe0e525bdc03601f5e6c73baa120ec8ab8bec28",
+      "contentHash": "9dd38d30b635a8e02b365d52bc425e73a343412af381def996e8d11fe3e6d950",
       "definitionFile": "definitions/41530.json",
       "aliases": [],
       "capabilities": {
@@ -62236,14 +63003,16 @@
           "note": "多盒分解（boxesSource=ldraw-heightmap）；空腔留空由 validate 的 3D 盒检查负责"
         },
         "assemble": {
-          "state": "unsupported",
-          "connectorTypes": [],
+          "state": "measured",
+          "connectorTypes": [
+            "axle"
+          ],
           "placeableConnectorTypes": [],
           "verifiedConnectorTypes": [],
-          "note": "未生成任何连接器；该件不能参与装配求解"
+          "note": "连接器由 .dat/目录实测生成，尚未跑配对夹具，除已列入 fixture 的类型外不得宣称 verified"
         }
       },
-      "connectorCount": 0,
+      "connectorCount": 2,
       "sourceType": "extracted"
     },
     {
@@ -62413,7 +63182,7 @@
     {
       "partId": "4158",
       "revision": "r1-extracted",
-      "contentHash": "bdc29e8d85db313520498432f217779b78315e01d3642b2224eb6452e986b591",
+      "contentHash": "b7a26b709351896bb8fb3789a4e05d158ad4a80618a524c69960b431a397a07e",
       "definitionFile": "definitions/4158.json",
       "aliases": [],
       "capabilities": {
@@ -62428,14 +63197,16 @@
           "note": "多盒分解（boxesSource=ldraw-heightmap）；空腔留空由 validate 的 3D 盒检查负责"
         },
         "assemble": {
-          "state": "unsupported",
-          "connectorTypes": [],
+          "state": "measured",
+          "connectorTypes": [
+            "axle"
+          ],
           "placeableConnectorTypes": [],
           "verifiedConnectorTypes": [],
-          "note": "未生成任何连接器；该件不能参与装配求解"
+          "note": "连接器由 .dat/目录实测生成，尚未跑配对夹具，除已列入 fixture 的类型外不得宣称 verified"
         }
       },
-      "connectorCount": 0,
+      "connectorCount": 2,
       "sourceType": "extracted"
     },
     {
@@ -65709,7 +66480,7 @@
     {
       "partId": "42195",
       "revision": "r1-extracted",
-      "contentHash": "f7dce80fbf590b553a54e03b691d5939decb6646e21d51b4abb37cd1940ad927",
+      "contentHash": "e6d11279b748eeaf55b8b45d9159b4f394ccc076742affed7588a414c3486248",
       "definitionFile": "definitions/42195.json",
       "aliases": [],
       "capabilities": {
@@ -65724,14 +66495,16 @@
           "note": "按 kind/size/h 生成的单实心盒；凹形件会高估体积（保守，不产生假阴性穿模，但可能误报）"
         },
         "assemble": {
-          "state": "unsupported",
-          "connectorTypes": [],
+          "state": "measured",
+          "connectorTypes": [
+            "axle"
+          ],
           "placeableConnectorTypes": [],
           "verifiedConnectorTypes": [],
-          "note": "未生成任何连接器；该件不能参与装配求解"
+          "note": "连接器由 .dat/目录实测生成，尚未跑配对夹具，除已列入 fixture 的类型外不得宣称 verified"
         }
       },
-      "connectorCount": 0,
+      "connectorCount": 4,
       "sourceType": "extracted"
     },
     {
@@ -66274,6 +67047,40 @@
       "sourceType": "extracted"
     },
     {
+      "partId": "42409",
+      "revision": "r1-extracted",
+      "contentHash": "385fffddd10e5a2c4a202b22983d03c2a604350f1a210127ce4aa5061ca5ea3b",
+      "definitionFile": "definitions/42409.json",
+      "aliases": [],
+      "capabilities": {
+        "render": {
+          "state": "measured",
+          "geometryKind": "ldraw-mesh",
+          "note": "catalog/ldraw 中存在对应 .dat，渲染可走官方几何"
+        },
+        "collide": {
+          "state": "inferred",
+          "boxCount": 9,
+          "note": "多盒分解（boxesSource=ldraw-heightmap）；空腔留空由 validate 的 3D 盒检查负责"
+        },
+        "assemble": {
+          "state": "measured",
+          "connectorTypes": [
+            "stud",
+            "antistud"
+          ],
+          "placeableConnectorTypes": [
+            "stud",
+            "antistud"
+          ],
+          "verifiedConnectorTypes": [],
+          "note": "连接器由 .dat/目录实测生成，尚未跑配对夹具，除已列入 fixture 的类型外不得宣称 verified"
+        }
+      },
+      "connectorCount": 17,
+      "sourceType": "extracted"
+    },
+    {
       "partId": "42445",
       "revision": "r1-extracted",
       "contentHash": "b2abe248df1801ec1904d68dec7aba4499439bd9eb36395c409aabce666c496d",
@@ -66310,7 +67117,7 @@
     {
       "partId": "42446",
       "revision": "r1-extracted",
-      "contentHash": "f5e67782062d42a0d816c93969bf151b9c6dae10f13f0e290f43125fe54c5d2e",
+      "contentHash": "ac9f7d0350fcc5d0b76f19667443ffd21226d532161d330fa10efd7c3ae26469",
       "definitionFile": "definitions/42446.json",
       "aliases": [],
       "capabilities": {
@@ -66322,7 +67129,7 @@
         "collide": {
           "state": "unsupported",
           "boxCount": 0,
-          "note": "partBoxes 抛错：零件 42446（bracket）目录条目缺 vH/dir（支架臂高与朝向须由官方 .dat 实测补齐），拒绝生成包围盒"
+          "note": "bracket 缺 vH/dir，partBoxes 会拒绝生成包围盒"
         },
         "assemble": {
           "state": "measured",
@@ -66412,7 +67219,7 @@
     {
       "partId": "42509",
       "revision": "r1-extracted",
-      "contentHash": "079cd9bf7bb12d31d66d895f6e2b07c0b5923190898aed118e4bc8c9789058a3",
+      "contentHash": "aada5182f67d5aff3880109b9204a5598905de34374c5743088af21ce4c364ac",
       "definitionFile": "definitions/42509.json",
       "aliases": [],
       "capabilities": {
@@ -67615,6 +68422,40 @@
       "sourceType": "extracted"
     },
     {
+      "partId": "42863",
+      "revision": "r1-extracted",
+      "contentHash": "44158081d0ad9432e1b75624f4c12eb05b7edc0fd93f5eab71f67c06f8bc59c2",
+      "definitionFile": "definitions/42863.json",
+      "aliases": [],
+      "capabilities": {
+        "render": {
+          "state": "measured",
+          "geometryKind": "ldraw-mesh",
+          "note": "catalog/ldraw 中存在对应 .dat，渲染可走官方几何"
+        },
+        "collide": {
+          "state": "inferred",
+          "boxCount": 12,
+          "note": "多盒分解（boxesSource=ldraw-heightmap）；空腔留空由 validate 的 3D 盒检查负责"
+        },
+        "assemble": {
+          "state": "measured",
+          "connectorTypes": [
+            "stud",
+            "antistud"
+          ],
+          "placeableConnectorTypes": [
+            "stud",
+            "antistud"
+          ],
+          "verifiedConnectorTypes": [],
+          "note": "连接器由 .dat/目录实测生成，尚未跑配对夹具，除已列入 fixture 的类型外不得宣称 verified"
+        }
+      },
+      "connectorCount": 136,
+      "sourceType": "extracted"
+    },
+    {
       "partId": "4287a",
       "revision": "r1-extracted",
       "contentHash": "55fdefe500a128c6fadaf5192f72753b5e8292e7a38af8734bf4a52807a3834c",
@@ -67849,7 +68690,7 @@
     {
       "partId": "42924",
       "revision": "r1-extracted",
-      "contentHash": "547b3af7434aec58d579b91684d1e1d8ce4c68b0c2ef91df3dd8d08869bc15eb",
+      "contentHash": "377e759152b2dd79b4201f561361ccbc93d150d5243fd27c21a2818133944544",
       "definitionFile": "definitions/42924.json",
       "aliases": [],
       "capabilities": {
@@ -67864,14 +68705,16 @@
           "note": "需手工多盒分解：分解盒覆盖率仅 0.52（< 0.7）：射线采样采空弯曲壳体，退回单实心盒"
         },
         "assemble": {
-          "state": "unsupported",
-          "connectorTypes": [],
+          "state": "measured",
+          "connectorTypes": [
+            "pin"
+          ],
           "placeableConnectorTypes": [],
           "verifiedConnectorTypes": [],
-          "note": "未生成任何连接器；该件不能参与装配求解"
+          "note": "连接器由 .dat/目录实测生成，尚未跑配对夹具，除已列入 fixture 的类型外不得宣称 verified"
         }
       },
-      "connectorCount": 0,
+      "connectorCount": 1,
       "sourceType": "extracted"
     },
     {
@@ -68857,6 +69700,68 @@
         }
       },
       "connectorCount": 0,
+      "sourceType": "extracted"
+    },
+    {
+      "partId": "4368",
+      "revision": "r1-extracted",
+      "contentHash": "a3ba4206fe3b46f5ef60fdcf3a0fb2a173bdeb74d3e589ebe6223621fb5d5dfa",
+      "definitionFile": "definitions/4368.json",
+      "aliases": [],
+      "capabilities": {
+        "render": {
+          "state": "measured",
+          "geometryKind": "ldraw-mesh",
+          "note": "catalog/ldraw 中存在对应 .dat，渲染可走官方几何"
+        },
+        "collide": {
+          "state": "inferred",
+          "boxCount": 1,
+          "note": "按 kind/size/h 生成的单实心盒；凹形件会高估体积（保守，不产生假阴性穿模，但可能误报）"
+        },
+        "assemble": {
+          "state": "measured",
+          "connectorTypes": [
+            "axle"
+          ],
+          "placeableConnectorTypes": [],
+          "verifiedConnectorTypes": [],
+          "note": "连接器由 .dat/目录实测生成，尚未跑配对夹具，除已列入 fixture 的类型外不得宣称 verified"
+        }
+      },
+      "connectorCount": 1,
+      "sourceType": "extracted"
+    },
+    {
+      "partId": "4369",
+      "revision": "r1-extracted",
+      "contentHash": "bcbcba587883359f9f15aa0f4eddde4530d8de6497a2ece7cc2470538571b0e0",
+      "definitionFile": "definitions/4369.json",
+      "aliases": [],
+      "capabilities": {
+        "render": {
+          "state": "measured",
+          "geometryKind": "ldraw-mesh",
+          "note": "catalog/ldraw 中存在对应 .dat，渲染可走官方几何"
+        },
+        "collide": {
+          "state": "inferred",
+          "boxCount": 1,
+          "note": "按 kind/size/h 生成的单实心盒；凹形件会高估体积（保守，不产生假阴性穿模，但可能误报）"
+        },
+        "assemble": {
+          "state": "measured",
+          "connectorTypes": [
+            "stud"
+          ],
+          "placeableConnectorTypes": [
+            "stud"
+          ],
+          "verifiedConnectorTypes": [],
+          "note": "连接器由 .dat/目录实测生成，尚未跑配对夹具，除已列入 fixture 的类型外不得宣称 verified"
+        }
+      },
+      "connectorCount": 1,
       "sourceType": "extracted"
     },
     {
@@ -70178,6 +71083,37 @@
       "sourceType": "extracted"
     },
     {
+      "partId": "4423",
+      "revision": "r1-extracted",
+      "contentHash": "6047366e9639b6d5effdb420cf40f30739291124f78905eff61c0b1a6e418d49",
+      "definitionFile": "definitions/4423.json",
+      "aliases": [],
+      "capabilities": {
+        "render": {
+          "state": "measured",
+          "geometryKind": "ldraw-mesh",
+          "note": "catalog/ldraw 中存在对应 .dat，渲染可走官方几何"
+        },
+        "collide": {
+          "state": "inferred",
+          "boxCount": 23,
+          "note": "多盒分解（boxesSource=ldraw-heightmap）；空腔留空由 validate 的 3D 盒检查负责"
+        },
+        "assemble": {
+          "state": "measured",
+          "connectorTypes": [
+            "hole",
+            "axle"
+          ],
+          "placeableConnectorTypes": [],
+          "verifiedConnectorTypes": [],
+          "note": "连接器由 .dat/目录实测生成，尚未跑配对夹具，除已列入 fixture 的类型外不得宣称 verified"
+        }
+      },
+      "connectorCount": 16,
+      "sourceType": "extracted"
+    },
+    {
       "partId": "4424",
       "revision": "r1-extracted",
       "contentHash": "f9b5c3e7446699690770dc9939338ac2dbbc2935b369ff53c98e81d2ed22d015",
@@ -70209,6 +71145,36 @@
         }
       },
       "connectorCount": 20,
+      "sourceType": "extracted"
+    },
+    {
+      "partId": "4427",
+      "revision": "r1-extracted",
+      "contentHash": "73a0c6485ad9029dc752c5ecb3e114bfb2b9e0b7daead480065b03d10ce07795",
+      "definitionFile": "definitions/4427.json",
+      "aliases": [],
+      "capabilities": {
+        "render": {
+          "state": "measured",
+          "geometryKind": "ldraw-mesh",
+          "note": "catalog/ldraw 中存在对应 .dat，渲染可走官方几何"
+        },
+        "collide": {
+          "state": "inferred",
+          "boxCount": 38,
+          "note": "多盒分解（boxesSource=ldraw-heightmap）；空腔留空由 validate 的 3D 盒检查负责"
+        },
+        "assemble": {
+          "state": "measured",
+          "connectorTypes": [
+            "hole"
+          ],
+          "placeableConnectorTypes": [],
+          "verifiedConnectorTypes": [],
+          "note": "连接器由 .dat/目录实测生成，尚未跑配对夹具，除已列入 fixture 的类型外不得宣称 verified"
+        }
+      },
+      "connectorCount": 6,
       "sourceType": "extracted"
     },
     {
@@ -70276,7 +71242,7 @@
     {
       "partId": "44294",
       "revision": "r1-extracted",
-      "contentHash": "700a56af0f434571b900c6a43f1498c30d9d4381e171341d142f447142bfb7f5",
+      "contentHash": "a766f93dfd138333ded191ab54b22d013406e98d054365dca4d97b35990e4875",
       "definitionFile": "definitions/44294.json",
       "aliases": [],
       "capabilities": {
@@ -70291,14 +71257,16 @@
           "note": "需手工多盒分解：分解盒覆盖率仅 0.58（< 0.7）：射线采样采空弯曲壳体，退回单实心盒"
         },
         "assemble": {
-          "state": "unsupported",
-          "connectorTypes": [],
+          "state": "measured",
+          "connectorTypes": [
+            "pin"
+          ],
           "placeableConnectorTypes": [],
           "verifiedConnectorTypes": [],
-          "note": "未生成任何连接器；该件不能参与装配求解"
+          "note": "连接器由 .dat/目录实测生成，尚未跑配对夹具，除已列入 fixture 的类型外不得宣称 verified"
         }
       },
-      "connectorCount": 0,
+      "connectorCount": 1,
       "sourceType": "extracted"
     },
     {
@@ -71049,6 +72017,36 @@
       "sourceType": "extracted"
     },
     {
+      "partId": "4443",
+      "revision": "r1-extracted",
+      "contentHash": "e24f501ecdf9b0a5056cfa42ea1d7493dcbc85200d7162942f48dae9ffc07e3c",
+      "definitionFile": "definitions/4443.json",
+      "aliases": [],
+      "capabilities": {
+        "render": {
+          "state": "measured",
+          "geometryKind": "ldraw-mesh",
+          "note": "catalog/ldraw 中存在对应 .dat，渲染可走官方几何"
+        },
+        "collide": {
+          "state": "inferred",
+          "boxCount": 58,
+          "note": "多盒分解（boxesSource=ldraw-heightmap）；空腔留空由 validate 的 3D 盒检查负责"
+        },
+        "assemble": {
+          "state": "measured",
+          "connectorTypes": [
+            "hole"
+          ],
+          "placeableConnectorTypes": [],
+          "verifiedConnectorTypes": [],
+          "note": "连接器由 .dat/目录实测生成，尚未跑配对夹具，除已列入 fixture 的类型外不得宣称 verified"
+        }
+      },
+      "connectorCount": 2,
+      "sourceType": "extracted"
+    },
+    {
       "partId": "4444",
       "revision": "r1-extracted",
       "contentHash": "9299b835b0e16cab925ae8c4be50494fc12fb031c63181c9d766f3794233c911",
@@ -71114,6 +72112,36 @@
         }
       },
       "connectorCount": 24,
+      "sourceType": "extracted"
+    },
+    {
+      "partId": "4446",
+      "revision": "r1-extracted",
+      "contentHash": "203e9c10eed1b6cd9ac03b683a1d6d31f15004b7ffe989f1c807da95eaa766d6",
+      "definitionFile": "definitions/4446.json",
+      "aliases": [],
+      "capabilities": {
+        "render": {
+          "state": "measured",
+          "geometryKind": "ldraw-mesh",
+          "note": "catalog/ldraw 中存在对应 .dat，渲染可走官方几何"
+        },
+        "collide": {
+          "state": "inferred",
+          "boxCount": 62,
+          "note": "多盒分解（boxesSource=ldraw-heightmap）；空腔留空由 validate 的 3D 盒检查负责"
+        },
+        "assemble": {
+          "state": "measured",
+          "connectorTypes": [
+            "hole"
+          ],
+          "placeableConnectorTypes": [],
+          "verifiedConnectorTypes": [],
+          "note": "连接器由 .dat/目录实测生成，尚未跑配对夹具，除已列入 fixture 的类型外不得宣称 verified"
+        }
+      },
+      "connectorCount": 2,
       "sourceType": "extracted"
     },
     {
@@ -71336,6 +72364,36 @@
         }
       },
       "connectorCount": 0,
+      "sourceType": "extracted"
+    },
+    {
+      "partId": "4456",
+      "revision": "r1-extracted",
+      "contentHash": "4766ab6e5e5be302e427dfe930e94a8d658528a2721fc0ca2c5ef8703438ea8a",
+      "definitionFile": "definitions/4456.json",
+      "aliases": [],
+      "capabilities": {
+        "render": {
+          "state": "measured",
+          "geometryKind": "ldraw-mesh",
+          "note": "catalog/ldraw 中存在对应 .dat，渲染可走官方几何"
+        },
+        "collide": {
+          "state": "unsupported",
+          "boxCount": 0,
+          "note": "需手工多盒分解：分解盒覆盖率仅 0.52（< 0.7）：射线采样采空弯曲壳体，退回单实心盒"
+        },
+        "assemble": {
+          "state": "measured",
+          "connectorTypes": [
+            "tyre"
+          ],
+          "placeableConnectorTypes": [],
+          "verifiedConnectorTypes": [],
+          "note": "连接器由 .dat/目录实测生成，尚未跑配对夹具，除已列入 fixture 的类型外不得宣称 verified"
+        }
+      },
+      "connectorCount": 1,
       "sourceType": "extracted"
     },
     {
@@ -72053,6 +73111,36 @@
         }
       },
       "connectorCount": 2,
+      "sourceType": "extracted"
+    },
+    {
+      "partId": "4472",
+      "revision": "r1-extracted",
+      "contentHash": "d2b2314c495a7a87ef81e2c2edf5e1a012cf1d4698d41bcfa2ae29c6d4209679",
+      "definitionFile": "definitions/4472.json",
+      "aliases": [],
+      "capabilities": {
+        "render": {
+          "state": "measured",
+          "geometryKind": "ldraw-mesh",
+          "note": "catalog/ldraw 中存在对应 .dat，渲染可走官方几何"
+        },
+        "collide": {
+          "state": "inferred",
+          "boxCount": 16,
+          "note": "多盒分解（boxesSource=ldraw-heightmap）；空腔留空由 validate 的 3D 盒检查负责"
+        },
+        "assemble": {
+          "state": "measured",
+          "connectorTypes": [
+            "axle"
+          ],
+          "placeableConnectorTypes": [],
+          "verifiedConnectorTypes": [],
+          "note": "连接器由 .dat/目录实测生成，尚未跑配对夹具，除已列入 fixture 的类型外不得宣称 verified"
+        }
+      },
+      "connectorCount": 1,
       "sourceType": "extracted"
     },
     {
@@ -73515,7 +74603,7 @@
     {
       "partId": "4519",
       "revision": "r1-extracted",
-      "contentHash": "05d9f075d4f9870944b94a5aa47c8cfe3b4fe5149beaf4d3bad2d462c2c62722",
+      "contentHash": "7981bc1848a7acc58a5bf098eb410e9408ffc1b18129f5156e9a7bb2f6ff1051",
       "definitionFile": "definitions/4519.json",
       "aliases": [],
       "capabilities": {
@@ -73530,14 +74618,16 @@
           "note": "需手工多盒分解：分解盒覆盖率仅 0.58（< 0.7）：射线采样采空弯曲壳体，退回单实心盒"
         },
         "assemble": {
-          "state": "unsupported",
-          "connectorTypes": [],
+          "state": "measured",
+          "connectorTypes": [
+            "pin"
+          ],
           "placeableConnectorTypes": [],
           "verifiedConnectorTypes": [],
-          "note": "未生成任何连接器；该件不能参与装配求解"
+          "note": "连接器由 .dat/目录实测生成，尚未跑配对夹具，除已列入 fixture 的类型外不得宣称 verified"
         }
       },
-      "connectorCount": 0,
+      "connectorCount": 1,
       "sourceType": "extracted"
     },
     {
@@ -74604,7 +75694,7 @@
     {
       "partId": "4585",
       "revision": "r1-extracted",
-      "contentHash": "53af5b4019c43e8d262bb8118cc2e2038fd3b59a792e1c27859131e6a59be4e8",
+      "contentHash": "e6acfca704586bc0f681c62feecb584de367665cec0038e9118856936b5ea70b",
       "definitionFile": "definitions/4585.json",
       "aliases": [],
       "capabilities": {
@@ -74616,7 +75706,7 @@
         "collide": {
           "state": "unsupported",
           "boxCount": 0,
-          "note": "partBoxes 抛错：零件 4585（bracket）目录条目缺 vH/dir（支架臂高与朝向须由官方 .dat 实测补齐），拒绝生成包围盒"
+          "note": "bracket 缺 vH/dir，partBoxes 会拒绝生成包围盒"
         },
         "assemble": {
           "state": "measured",
@@ -76004,6 +77094,100 @@
         }
       },
       "connectorCount": 3,
+      "sourceType": "extracted"
+    },
+    {
+      "partId": "46490",
+      "revision": "r1-extracted",
+      "contentHash": "6c6d572448bd82ad3925b6df896f17244f3e8e534465837995fb3b37f92d314a",
+      "definitionFile": "definitions/46490.json",
+      "aliases": [],
+      "capabilities": {
+        "render": {
+          "state": "measured",
+          "geometryKind": "ldraw-mesh",
+          "note": "catalog/ldraw 中存在对应 .dat，渲染可走官方几何"
+        },
+        "collide": {
+          "state": "inferred",
+          "boxCount": 9,
+          "note": "多盒分解（boxesSource=ldraw-heightmap）；空腔留空由 validate 的 3D 盒检查负责"
+        },
+        "assemble": {
+          "state": "measured",
+          "connectorTypes": [
+            "hole",
+            "axle"
+          ],
+          "placeableConnectorTypes": [],
+          "verifiedConnectorTypes": [],
+          "note": "连接器由 .dat/目录实测生成，尚未跑配对夹具，除已列入 fixture 的类型外不得宣称 verified"
+        }
+      },
+      "connectorCount": 4,
+      "sourceType": "extracted"
+    },
+    {
+      "partId": "46490c01",
+      "revision": "r1-extracted",
+      "contentHash": "3f9c91395ac107cbe18f5eed2e53b6ea16af73d8bbf7641dff0cfb3e8b1a3996",
+      "definitionFile": "definitions/46490c01.json",
+      "aliases": [],
+      "capabilities": {
+        "render": {
+          "state": "measured",
+          "geometryKind": "ldraw-mesh",
+          "note": "catalog/ldraw 中存在对应 .dat，渲染可走官方几何"
+        },
+        "collide": {
+          "state": "inferred",
+          "boxCount": 13,
+          "note": "多盒分解（boxesSource=ldraw-heightmap）；空腔留空由 validate 的 3D 盒检查负责"
+        },
+        "assemble": {
+          "state": "measured",
+          "connectorTypes": [
+            "pin",
+            "hole",
+            "axle"
+          ],
+          "placeableConnectorTypes": [],
+          "verifiedConnectorTypes": [],
+          "note": "连接器由 .dat/目录实测生成，尚未跑配对夹具，除已列入 fixture 的类型外不得宣称 verified"
+        }
+      },
+      "connectorCount": 7,
+      "sourceType": "extracted"
+    },
+    {
+      "partId": "46490c02",
+      "revision": "r1-extracted",
+      "contentHash": "80b7327d914c28c9085a1db496c4a32cdb537f02c89abc843008f71c1c6692f6",
+      "definitionFile": "definitions/46490c02.json",
+      "aliases": [],
+      "capabilities": {
+        "render": {
+          "state": "measured",
+          "geometryKind": "ldraw-mesh",
+          "note": "catalog/ldraw 中存在对应 .dat，渲染可走官方几何"
+        },
+        "collide": {
+          "state": "inferred",
+          "boxCount": 13,
+          "note": "多盒分解（boxesSource=ldraw-heightmap）；空腔留空由 validate 的 3D 盒检查负责"
+        },
+        "assemble": {
+          "state": "measured",
+          "connectorTypes": [
+            "hole",
+            "axle"
+          ],
+          "placeableConnectorTypes": [],
+          "verifiedConnectorTypes": [],
+          "note": "连接器由 .dat/目录实测生成，尚未跑配对夹具，除已列入 fixture 的类型外不得宣称 verified"
+        }
+      },
+      "connectorCount": 4,
       "sourceType": "extracted"
     },
     {
@@ -80558,7 +81742,7 @@
     {
       "partId": "48267",
       "revision": "r1-extracted",
-      "contentHash": "50a23e8ce98450c1caae14d9ab0838b301696119de4cc7aa2419ecb1d02fdd9f",
+      "contentHash": "dc6ec3945fdf5820ee21ad4b7eea87431dcccaadeadc55ce5929b1c5aa343e42",
       "definitionFile": "definitions/48267.json",
       "aliases": [],
       "capabilities": {
@@ -80573,14 +81757,16 @@
           "note": "多盒分解（boxesSource=ldraw-heightmap）；空腔留空由 validate 的 3D 盒检查负责"
         },
         "assemble": {
-          "state": "unsupported",
-          "connectorTypes": [],
+          "state": "measured",
+          "connectorTypes": [
+            "axle"
+          ],
           "placeableConnectorTypes": [],
           "verifiedConnectorTypes": [],
-          "note": "未生成任何连接器；该件不能参与装配求解"
+          "note": "连接器由 .dat/目录实测生成，尚未跑配对夹具，除已列入 fixture 的类型外不得宣称 verified"
         }
       },
-      "connectorCount": 0,
+      "connectorCount": 2,
       "sourceType": "extracted"
     },
     {
@@ -83475,7 +84661,7 @@
     {
       "partId": "50451",
       "revision": "r1-extracted",
-      "contentHash": "d4c235809a6e84e6822767034df96099165b7d26bef6fc37c36b5d2abbce10b2",
+      "contentHash": "4045d1534bb5e06cffc96a2456928051b9c945f4824ddd0ac54783a388994093",
       "definitionFile": "definitions/50451.json",
       "aliases": [],
       "capabilities": {
@@ -83490,14 +84676,16 @@
           "note": "需手工多盒分解：分解盒覆盖率仅 0.58（< 0.7）：射线采样采空弯曲壳体，退回单实心盒"
         },
         "assemble": {
-          "state": "unsupported",
-          "connectorTypes": [],
+          "state": "measured",
+          "connectorTypes": [
+            "pin"
+          ],
           "placeableConnectorTypes": [],
           "verifiedConnectorTypes": [],
-          "note": "未生成任何连接器；该件不能参与装配求解"
+          "note": "连接器由 .dat/目录实测生成，尚未跑配对夹具，除已列入 fixture 的类型外不得宣称 verified"
         }
       },
-      "connectorCount": 0,
+      "connectorCount": 1,
       "sourceType": "extracted"
     },
     {
@@ -83526,6 +84714,40 @@
         }
       },
       "connectorCount": 0,
+      "sourceType": "extracted"
+    },
+    {
+      "partId": "5058",
+      "revision": "r1-extracted",
+      "contentHash": "8c157c7d8aa5824367e452728f57c424e6dd69bb0dc9b61b8ad509be9d9379b9",
+      "definitionFile": "definitions/5058.json",
+      "aliases": [],
+      "capabilities": {
+        "render": {
+          "state": "measured",
+          "geometryKind": "ldraw-mesh",
+          "note": "catalog/ldraw 中存在对应 .dat，渲染可走官方几何"
+        },
+        "collide": {
+          "state": "inferred",
+          "boxCount": 14,
+          "note": "多盒分解（boxesSource=ldraw-heightmap）；空腔留空由 validate 的 3D 盒检查负责"
+        },
+        "assemble": {
+          "state": "measured",
+          "connectorTypes": [
+            "stud",
+            "antistud"
+          ],
+          "placeableConnectorTypes": [
+            "stud",
+            "antistud"
+          ],
+          "verifiedConnectorTypes": [],
+          "note": "连接器由 .dat/目录实测生成，尚未跑配对夹具，除已列入 fixture 的类型外不得宣称 verified"
+        }
+      },
+      "connectorCount": 4,
       "sourceType": "extracted"
     },
     {
@@ -85288,7 +86510,7 @@
     {
       "partId": "51266",
       "revision": "r1-extracted",
-      "contentHash": "68e8abde4bfa9a104952cc208561dce58388115a8577f76d4cf68c2f8e58432f",
+      "contentHash": "895cdc49c01294126ea85c55db1cae1d668dff0e438c3aba95d1cdfc132ec282",
       "definitionFile": "definitions/51266.json",
       "aliases": [],
       "capabilities": {
@@ -85673,6 +86895,40 @@
         }
       },
       "connectorCount": 13,
+      "sourceType": "extracted"
+    },
+    {
+      "partId": "5174",
+      "revision": "r1-extracted",
+      "contentHash": "3214f0ee735ad2f30ba9da9e5601aceb17536c7b9f7cd61a6349702411f1fc0b",
+      "definitionFile": "definitions/5174.json",
+      "aliases": [],
+      "capabilities": {
+        "render": {
+          "state": "measured",
+          "geometryKind": "ldraw-mesh",
+          "note": "catalog/ldraw 中存在对应 .dat，渲染可走官方几何"
+        },
+        "collide": {
+          "state": "inferred",
+          "boxCount": 1,
+          "note": "按 kind/size/h 生成的单实心盒；凹形件会高估体积（保守，不产生假阴性穿模，但可能误报）"
+        },
+        "assemble": {
+          "state": "measured",
+          "connectorTypes": [
+            "stud",
+            "antistud"
+          ],
+          "placeableConnectorTypes": [
+            "stud",
+            "antistud"
+          ],
+          "verifiedConnectorTypes": [],
+          "note": "连接器由 .dat/目录实测生成，尚未跑配对夹具，除已列入 fixture 的类型外不得宣称 verified"
+        }
+      },
+      "connectorCount": 17,
       "sourceType": "extracted"
     },
     {
@@ -86143,6 +87399,36 @@
       "sourceType": "extracted"
     },
     {
+      "partId": "5240",
+      "revision": "r1-extracted",
+      "contentHash": "47df8569b0ca7a66585ba9e5911550f6466171d568b5817840d946df027123bd",
+      "definitionFile": "definitions/5240.json",
+      "aliases": [],
+      "capabilities": {
+        "render": {
+          "state": "measured",
+          "geometryKind": "ldraw-mesh",
+          "note": "catalog/ldraw 中存在对应 .dat，渲染可走官方几何"
+        },
+        "collide": {
+          "state": "inferred",
+          "boxCount": 5,
+          "note": "多盒分解（boxesSource=ldraw-heightmap）；空腔留空由 validate 的 3D 盒检查负责"
+        },
+        "assemble": {
+          "state": "measured",
+          "connectorTypes": [
+            "hole"
+          ],
+          "placeableConnectorTypes": [],
+          "verifiedConnectorTypes": [],
+          "note": "连接器由 .dat/目录实测生成，尚未跑配对夹具，除已列入 fixture 的类型外不得宣称 verified"
+        }
+      },
+      "connectorCount": 3,
+      "sourceType": "extracted"
+    },
+    {
       "partId": "5241",
       "revision": "r1-extracted",
       "contentHash": "9013278533b6fece7b58c1643680d0b8240819fc22bc98b44bf4ad7bab8b93b8",
@@ -86243,6 +87529,75 @@
       "sourceType": "extracted"
     },
     {
+      "partId": "5251",
+      "revision": "r1-extracted",
+      "contentHash": "d4622cdb85a5262d8635aa3e6eeec4f5be606b494dba3b25acc92d980acd8527",
+      "definitionFile": "definitions/5251.json",
+      "aliases": [],
+      "capabilities": {
+        "render": {
+          "state": "measured",
+          "geometryKind": "ldraw-mesh",
+          "note": "catalog/ldraw 中存在对应 .dat，渲染可走官方几何"
+        },
+        "collide": {
+          "state": "inferred",
+          "boxCount": 9,
+          "note": "多盒分解（boxesSource=ldraw-heightmap）；空腔留空由 validate 的 3D 盒检查负责"
+        },
+        "assemble": {
+          "state": "measured",
+          "connectorTypes": [
+            "stud",
+            "antistud"
+          ],
+          "placeableConnectorTypes": [
+            "stud",
+            "antistud"
+          ],
+          "verifiedConnectorTypes": [],
+          "note": "连接器由 .dat/目录实测生成，尚未跑配对夹具，除已列入 fixture 的类型外不得宣称 verified"
+        }
+      },
+      "connectorCount": 204,
+      "sourceType": "extracted"
+    },
+    {
+      "partId": "5252",
+      "revision": "r1-extracted",
+      "contentHash": "5bb93b63bc897040daabfa5926cd0d2a610d5c13b8d5c04737c1639fe203812f",
+      "definitionFile": "definitions/5252.json",
+      "aliases": [],
+      "capabilities": {
+        "render": {
+          "state": "measured",
+          "geometryKind": "ldraw-mesh",
+          "note": "catalog/ldraw 中存在对应 .dat，渲染可走官方几何"
+        },
+        "collide": {
+          "state": "inferred",
+          "boxCount": 1,
+          "note": "按 kind/size/h 生成的单实心盒；凹形件会高估体积（保守，不产生假阴性穿模，但可能误报）"
+        },
+        "assemble": {
+          "state": "measured",
+          "connectorTypes": [
+            "stud",
+            "antistud",
+            "axle"
+          ],
+          "placeableConnectorTypes": [
+            "stud",
+            "antistud"
+          ],
+          "verifiedConnectorTypes": [],
+          "note": "连接器由 .dat/目录实测生成，尚未跑配对夹具，除已列入 fixture 的类型外不得宣称 verified"
+        }
+      },
+      "connectorCount": 11,
+      "sourceType": "extracted"
+    },
+    {
       "partId": "52526",
       "revision": "r1-extracted",
       "contentHash": "5320a697f2462f9cf50e8707e7b1e9a5962f22d8ae28470580c3bdd5d3bac02c",
@@ -86272,6 +87627,70 @@
         }
       },
       "connectorCount": 12,
+      "sourceType": "extracted"
+    },
+    {
+      "partId": "5253",
+      "revision": "r1-extracted",
+      "contentHash": "5c50cc0e727391b00c05998ea0aa014701c43ff59dd3d4d98d490861d463923f",
+      "definitionFile": "definitions/5253.json",
+      "aliases": [],
+      "capabilities": {
+        "render": {
+          "state": "measured",
+          "geometryKind": "ldraw-mesh",
+          "note": "catalog/ldraw 中存在对应 .dat，渲染可走官方几何"
+        },
+        "collide": {
+          "state": "inferred",
+          "boxCount": 1,
+          "note": "按 kind/size/h 生成的单实心盒；凹形件会高估体积（保守，不产生假阴性穿模，但可能误报）"
+        },
+        "assemble": {
+          "state": "measured",
+          "connectorTypes": [
+            "hole"
+          ],
+          "placeableConnectorTypes": [],
+          "verifiedConnectorTypes": [],
+          "note": "连接器由 .dat/目录实测生成，尚未跑配对夹具，除已列入 fixture 的类型外不得宣称 verified"
+        }
+      },
+      "connectorCount": 1,
+      "sourceType": "extracted"
+    },
+    {
+      "partId": "5257",
+      "revision": "r1-extracted",
+      "contentHash": "5025927300f925e72c13cf45895db8607dcd2af1547c27d2dcbacef9ddfff4f1",
+      "definitionFile": "definitions/5257.json",
+      "aliases": [],
+      "capabilities": {
+        "render": {
+          "state": "measured",
+          "geometryKind": "ldraw-mesh",
+          "note": "catalog/ldraw 中存在对应 .dat，渲染可走官方几何"
+        },
+        "collide": {
+          "state": "inferred",
+          "boxCount": 3,
+          "note": "多盒分解（boxesSource=ldraw-heightmap）；空腔留空由 validate 的 3D 盒检查负责"
+        },
+        "assemble": {
+          "state": "measured",
+          "connectorTypes": [
+            "stud",
+            "antistud"
+          ],
+          "placeableConnectorTypes": [
+            "stud",
+            "antistud"
+          ],
+          "verifiedConnectorTypes": [],
+          "note": "连接器由 .dat/目录实测生成，尚未跑配对夹具，除已列入 fixture 的类型外不得宣称 verified"
+        }
+      },
+      "connectorCount": 7,
       "sourceType": "extracted"
     },
     {
@@ -86539,7 +87958,7 @@
     {
       "partId": "52731",
       "revision": "r1-extracted",
-      "contentHash": "53f3e34426b38620926b890fe5aba5a6fdebe087528e2c8bf1e99d6d3f828300",
+      "contentHash": "b051b43b70ce4f351dc7d48907f3286645e21c65dc90ab1403e4d398111dee2c",
       "definitionFile": "definitions/52731.json",
       "aliases": [],
       "capabilities": {
@@ -86554,14 +87973,16 @@
           "note": "按 kind/size/h 生成的单实心盒；凹形件会高估体积（保守，不产生假阴性穿模，但可能误报）"
         },
         "assemble": {
-          "state": "unsupported",
-          "connectorTypes": [],
+          "state": "measured",
+          "connectorTypes": [
+            "axle"
+          ],
           "placeableConnectorTypes": [],
           "verifiedConnectorTypes": [],
-          "note": "未生成任何连接器；该件不能参与装配求解"
+          "note": "连接器由 .dat/目录实测生成，尚未跑配对夹具，除已列入 fixture 的类型外不得宣称 verified"
         }
       },
-      "connectorCount": 0,
+      "connectorCount": 1,
       "sourceType": "extracted"
     },
     {
@@ -86965,6 +88386,34 @@
         }
       },
       "connectorCount": 54,
+      "sourceType": "extracted"
+    },
+    {
+      "partId": "53451",
+      "revision": "r1-extracted",
+      "contentHash": "700eec5888941f3476426f14542519087200496bd45f80f6ed061419948e8bf4",
+      "definitionFile": "definitions/53451.json",
+      "aliases": [],
+      "capabilities": {
+        "render": {
+          "state": "measured",
+          "geometryKind": "ldraw-mesh",
+          "note": "catalog/ldraw 中存在对应 .dat，渲染可走官方几何"
+        },
+        "collide": {
+          "state": "inferred",
+          "boxCount": 2,
+          "note": "多盒分解（boxesSource=ldraw-heightmap）；空腔留空由 validate 的 3D 盒检查负责"
+        },
+        "assemble": {
+          "state": "unsupported",
+          "connectorTypes": [],
+          "placeableConnectorTypes": [],
+          "verifiedConnectorTypes": [],
+          "note": "未生成任何连接器；该件不能参与装配求解"
+        }
+      },
+      "connectorCount": 0,
       "sourceType": "extracted"
     },
     {
@@ -87396,6 +88845,38 @@
       "sourceType": "extracted"
     },
     {
+      "partId": "5382",
+      "revision": "r1-extracted",
+      "contentHash": "828846edfcab6b20257064d6b21d2adf7cf1ffdc63483237155ba5d99c8a879c",
+      "definitionFile": "definitions/5382.json",
+      "aliases": [],
+      "capabilities": {
+        "render": {
+          "state": "measured",
+          "geometryKind": "ldraw-mesh",
+          "note": "catalog/ldraw 中存在对应 .dat，渲染可走官方几何"
+        },
+        "collide": {
+          "state": "inferred",
+          "boxCount": 16,
+          "note": "多盒分解（boxesSource=ldraw-heightmap）；空腔留空由 validate 的 3D 盒检查负责"
+        },
+        "assemble": {
+          "state": "measured",
+          "connectorTypes": [
+            "antistud"
+          ],
+          "placeableConnectorTypes": [
+            "antistud"
+          ],
+          "verifiedConnectorTypes": [],
+          "note": "连接器由 .dat/目录实测生成，尚未跑配对夹具，除已列入 fixture 的类型外不得宣称 verified"
+        }
+      },
+      "connectorCount": 16,
+      "sourceType": "extracted"
+    },
+    {
       "partId": "53912",
       "revision": "r1-extracted",
       "contentHash": "a19ee8f8ddb94690b8323f2069410e10e18675dcfb390c8074c109e1b1bf227c",
@@ -87729,7 +89210,7 @@
     {
       "partId": "5405",
       "revision": "r1-extracted",
-      "contentHash": "acbca0abe9c971b192db5e9ae7f8ec8addff6ccbb58981669618fad3dd3305f5",
+      "contentHash": "10be9879dcb9ee36b84e44f5dc9cd12135c0982c60170f03dcd356040796f7fa",
       "definitionFile": "definitions/5405.json",
       "aliases": [],
       "capabilities": {
@@ -87744,14 +89225,16 @@
           "note": "按 kind/size/h 生成的单实心盒；凹形件会高估体积（保守，不产生假阴性穿模，但可能误报）"
         },
         "assemble": {
-          "state": "unsupported",
-          "connectorTypes": [],
+          "state": "measured",
+          "connectorTypes": [
+            "axle"
+          ],
           "placeableConnectorTypes": [],
           "verifiedConnectorTypes": [],
-          "note": "未生成任何连接器；该件不能参与装配求解"
+          "note": "连接器由 .dat/目录实测生成，尚未跑配对夹具，除已列入 fixture 的类型外不得宣称 verified"
         }
       },
-      "connectorCount": 0,
+      "connectorCount": 1,
       "sourceType": "extracted"
     },
     {
@@ -88146,6 +89629,70 @@
       "sourceType": "extracted"
     },
     {
+      "partId": "5414",
+      "revision": "r1-extracted",
+      "contentHash": "d8d8730c512f4dc3c056fa2aeef374d33b1bbb3e7fdbf8fb35f7d36c042ce9cc",
+      "definitionFile": "definitions/5414.json",
+      "aliases": [],
+      "capabilities": {
+        "render": {
+          "state": "measured",
+          "geometryKind": "ldraw-mesh",
+          "note": "catalog/ldraw 中存在对应 .dat，渲染可走官方几何"
+        },
+        "collide": {
+          "state": "inferred",
+          "boxCount": 6,
+          "note": "多盒分解（boxesSource=ldraw-heightmap）；空腔留空由 validate 的 3D 盒检查负责"
+        },
+        "assemble": {
+          "state": "measured",
+          "connectorTypes": [
+            "antistud"
+          ],
+          "placeableConnectorTypes": [
+            "antistud"
+          ],
+          "verifiedConnectorTypes": [],
+          "note": "连接器由 .dat/目录实测生成，尚未跑配对夹具，除已列入 fixture 的类型外不得宣称 verified"
+        }
+      },
+      "connectorCount": 4,
+      "sourceType": "extracted"
+    },
+    {
+      "partId": "5415",
+      "revision": "r1-extracted",
+      "contentHash": "6243fe7fdd681b7be385d5c71c6194e6192b63d3f57dc56fc4eacc69959ab1ee",
+      "definitionFile": "definitions/5415.json",
+      "aliases": [],
+      "capabilities": {
+        "render": {
+          "state": "measured",
+          "geometryKind": "ldraw-mesh",
+          "note": "catalog/ldraw 中存在对应 .dat，渲染可走官方几何"
+        },
+        "collide": {
+          "state": "inferred",
+          "boxCount": 6,
+          "note": "多盒分解（boxesSource=ldraw-heightmap）；空腔留空由 validate 的 3D 盒检查负责"
+        },
+        "assemble": {
+          "state": "measured",
+          "connectorTypes": [
+            "antistud"
+          ],
+          "placeableConnectorTypes": [
+            "antistud"
+          ],
+          "verifiedConnectorTypes": [],
+          "note": "连接器由 .dat/目录实测生成，尚未跑配对夹具，除已列入 fixture 的类型外不得宣称 verified"
+        }
+      },
+      "connectorCount": 4,
+      "sourceType": "extracted"
+    },
+    {
       "partId": "54200",
       "revision": "r1-curated",
       "contentHash": "fe8f30ca3e039a03c77d274289760c79ca8f64b7a88014601940c7b4fd4f477b",
@@ -88399,6 +89946,36 @@
       },
       "connectorCount": 18,
       "sourceType": "curated"
+    },
+    {
+      "partId": "5443",
+      "revision": "r1-extracted",
+      "contentHash": "f5fd08efcbf8aefc8acd8c4ba7a3cdefaad2904ad666b65efa0b749e398eff40",
+      "definitionFile": "definitions/5443.json",
+      "aliases": [],
+      "capabilities": {
+        "render": {
+          "state": "measured",
+          "geometryKind": "ldraw-mesh",
+          "note": "catalog/ldraw 中存在对应 .dat，渲染可走官方几何"
+        },
+        "collide": {
+          "state": "inferred",
+          "boxCount": 1,
+          "note": "按 kind/size/h 生成的单实心盒；凹形件会高估体积（保守，不产生假阴性穿模，但可能误报）"
+        },
+        "assemble": {
+          "state": "measured",
+          "connectorTypes": [
+            "axle"
+          ],
+          "placeableConnectorTypes": [],
+          "verifiedConnectorTypes": [],
+          "note": "连接器由 .dat/目录实测生成，尚未跑配对夹具，除已列入 fixture 的类型外不得宣称 verified"
+        }
+      },
+      "connectorCount": 1,
+      "sourceType": "extracted"
     },
     {
       "partId": "54655",
@@ -88944,6 +90521,68 @@
       "sourceType": "extracted"
     },
     {
+      "partId": "55236",
+      "revision": "r1-extracted",
+      "contentHash": "30b0baca99ffa248d62bdbf502983f1477660bd0be6b01f21f8b4f7f9b477888",
+      "definitionFile": "definitions/55236.json",
+      "aliases": [],
+      "capabilities": {
+        "render": {
+          "state": "measured",
+          "geometryKind": "ldraw-mesh",
+          "note": "catalog/ldraw 中存在对应 .dat，渲染可走官方几何"
+        },
+        "collide": {
+          "state": "inferred",
+          "boxCount": 8,
+          "note": "多盒分解（boxesSource=ldraw-heightmap）；空腔留空由 validate 的 3D 盒检查负责"
+        },
+        "assemble": {
+          "state": "unsupported",
+          "connectorTypes": [],
+          "placeableConnectorTypes": [],
+          "verifiedConnectorTypes": [],
+          "note": "未生成任何连接器；该件不能参与装配求解"
+        }
+      },
+      "connectorCount": 0,
+      "sourceType": "extracted"
+    },
+    {
+      "partId": "5532",
+      "revision": "r1-extracted",
+      "contentHash": "1ad532f7a9433678bd8b0ee07a805678b2d3ecbb15c2cfd4104d028423947dc0",
+      "definitionFile": "definitions/5532.json",
+      "aliases": [],
+      "capabilities": {
+        "render": {
+          "state": "measured",
+          "geometryKind": "ldraw-mesh",
+          "note": "catalog/ldraw 中存在对应 .dat，渲染可走官方几何"
+        },
+        "collide": {
+          "state": "inferred",
+          "boxCount": 8,
+          "note": "多盒分解（boxesSource=ldraw-heightmap）；空腔留空由 validate 的 3D 盒检查负责"
+        },
+        "assemble": {
+          "state": "measured",
+          "connectorTypes": [
+            "stud",
+            "antistud"
+          ],
+          "placeableConnectorTypes": [
+            "stud",
+            "antistud"
+          ],
+          "verifiedConnectorTypes": [],
+          "note": "连接器由 .dat/目录实测生成，尚未跑配对夹具，除已列入 fixture 的类型外不得宣称 verified"
+        }
+      },
+      "connectorCount": 30,
+      "sourceType": "extracted"
+    },
+    {
       "partId": "553b",
       "revision": "r1-curated",
       "contentHash": "4969c4f4a5f0b21af19a45732d93d56f8652877bbc275d97689e82beb2998a1b",
@@ -89065,6 +90704,40 @@
         }
       },
       "connectorCount": 2,
+      "sourceType": "extracted"
+    },
+    {
+      "partId": "5561",
+      "revision": "r1-extracted",
+      "contentHash": "7947735f4f87e2abaaca3f582ddae6d79009eada457338a2d131f3c89ad5c015",
+      "definitionFile": "definitions/5561.json",
+      "aliases": [],
+      "capabilities": {
+        "render": {
+          "state": "measured",
+          "geometryKind": "ldraw-mesh",
+          "note": "catalog/ldraw 中存在对应 .dat，渲染可走官方几何"
+        },
+        "collide": {
+          "state": "inferred",
+          "boxCount": 4,
+          "note": "多盒分解（boxesSource=ldraw-heightmap）；空腔留空由 validate 的 3D 盒检查负责"
+        },
+        "assemble": {
+          "state": "measured",
+          "connectorTypes": [
+            "stud",
+            "antistud"
+          ],
+          "placeableConnectorTypes": [
+            "stud",
+            "antistud"
+          ],
+          "verifiedConnectorTypes": [],
+          "note": "连接器由 .dat/目录实测生成，尚未跑配对夹具，除已列入 fixture 的类型外不得宣称 verified"
+        }
+      },
+      "connectorCount": 6,
       "sourceType": "extracted"
     },
     {
@@ -89688,6 +91361,38 @@
       "sourceType": "extracted"
     },
     {
+      "partId": "5649",
+      "revision": "r1-extracted",
+      "contentHash": "c7bf84c9502b49a7c17c7b4c0be1f2bb313b6bb0c6a56bdcf9c5e82a3fe522cc",
+      "definitionFile": "definitions/5649.json",
+      "aliases": [],
+      "capabilities": {
+        "render": {
+          "state": "measured",
+          "geometryKind": "ldraw-mesh",
+          "note": "catalog/ldraw 中存在对应 .dat，渲染可走官方几何"
+        },
+        "collide": {
+          "state": "inferred",
+          "boxCount": 11,
+          "note": "多盒分解（boxesSource=ldraw-heightmap）；空腔留空由 validate 的 3D 盒检查负责"
+        },
+        "assemble": {
+          "state": "measured",
+          "connectorTypes": [
+            "antistud"
+          ],
+          "placeableConnectorTypes": [
+            "antistud"
+          ],
+          "verifiedConnectorTypes": [],
+          "note": "连接器由 .dat/目录实测生成，尚未跑配对夹具，除已列入 fixture 的类型外不得宣称 verified"
+        }
+      },
+      "connectorCount": 8,
+      "sourceType": "extracted"
+    },
+    {
       "partId": "5650",
       "revision": "r1-extracted",
       "contentHash": "2c4e3c0d567f6cb116866e4a06557c6acc56e4c300c10067b1ecc7195d5098d1",
@@ -89748,6 +91453,36 @@
         }
       },
       "connectorCount": 16,
+      "sourceType": "extracted"
+    },
+    {
+      "partId": "5652",
+      "revision": "r1-extracted",
+      "contentHash": "e6b0450d0739aebf964c1ac17013eb0b64353a93042b297a501bc9afc236d480",
+      "definitionFile": "definitions/5652.json",
+      "aliases": [],
+      "capabilities": {
+        "render": {
+          "state": "measured",
+          "geometryKind": "ldraw-mesh",
+          "note": "catalog/ldraw 中存在对应 .dat，渲染可走官方几何"
+        },
+        "collide": {
+          "state": "inferred",
+          "boxCount": 9,
+          "note": "多盒分解（boxesSource=ldraw-heightmap）；空腔留空由 validate 的 3D 盒检查负责"
+        },
+        "assemble": {
+          "state": "measured",
+          "connectorTypes": [
+            "hole"
+          ],
+          "placeableConnectorTypes": [],
+          "verifiedConnectorTypes": [],
+          "note": "连接器由 .dat/目录实测生成，尚未跑配对夹具，除已列入 fixture 的类型外不得宣称 verified"
+        }
+      },
+      "connectorCount": 3,
       "sourceType": "extracted"
     },
     {
@@ -90344,6 +92079,66 @@
         }
       },
       "connectorCount": 1,
+      "sourceType": "extracted"
+    },
+    {
+      "partId": "5741",
+      "revision": "r1-extracted",
+      "contentHash": "1287063de7ec9d35e1c22be3e2a0b165a11ca68765ac7d7eee737a2f60c40c44",
+      "definitionFile": "definitions/5741.json",
+      "aliases": [],
+      "capabilities": {
+        "render": {
+          "state": "measured",
+          "geometryKind": "ldraw-mesh",
+          "note": "catalog/ldraw 中存在对应 .dat，渲染可走官方几何"
+        },
+        "collide": {
+          "state": "inferred",
+          "boxCount": 11,
+          "note": "多盒分解（boxesSource=ldraw-heightmap）；空腔留空由 validate 的 3D 盒检查负责"
+        },
+        "assemble": {
+          "state": "measured",
+          "connectorTypes": [
+            "hole"
+          ],
+          "placeableConnectorTypes": [],
+          "verifiedConnectorTypes": [],
+          "note": "连接器由 .dat/目录实测生成，尚未跑配对夹具，除已列入 fixture 的类型外不得宣称 verified"
+        }
+      },
+      "connectorCount": 6,
+      "sourceType": "extracted"
+    },
+    {
+      "partId": "5742",
+      "revision": "r1-extracted",
+      "contentHash": "50acfd1b98d854608d90bdca6ab6216f2ad1b063692a1b6647bbb7515cad740a",
+      "definitionFile": "definitions/5742.json",
+      "aliases": [],
+      "capabilities": {
+        "render": {
+          "state": "measured",
+          "geometryKind": "ldraw-mesh",
+          "note": "catalog/ldraw 中存在对应 .dat，渲染可走官方几何"
+        },
+        "collide": {
+          "state": "inferred",
+          "boxCount": 11,
+          "note": "多盒分解（boxesSource=ldraw-heightmap）；空腔留空由 validate 的 3D 盒检查负责"
+        },
+        "assemble": {
+          "state": "measured",
+          "connectorTypes": [
+            "hole"
+          ],
+          "placeableConnectorTypes": [],
+          "verifiedConnectorTypes": [],
+          "note": "连接器由 .dat/目录实测生成，尚未跑配对夹具，除已列入 fixture 的类型外不得宣称 verified"
+        }
+      },
+      "connectorCount": 6,
       "sourceType": "extracted"
     },
     {
@@ -90967,7 +92762,7 @@
     {
       "partId": "57895",
       "revision": "r1-extracted",
-      "contentHash": "88f682604e36412cb806aa2da0cff08382d3b30b517ce8f14745ac0da6b593fe",
+      "contentHash": "51e9282c4130cdff138ac52f78b5a2de384b7fa67fc8207465892687114a903b",
       "definitionFile": "definitions/57895.json",
       "aliases": [],
       "capabilities": {
@@ -92182,6 +93977,38 @@
       "sourceType": "extracted"
     },
     {
+      "partId": "5924",
+      "revision": "r1-extracted",
+      "contentHash": "36e16282ba3328c0ddbbc29bb2aeab648d8099f3ef6fb39fb42623c56b872f91",
+      "definitionFile": "definitions/5924.json",
+      "aliases": [],
+      "capabilities": {
+        "render": {
+          "state": "measured",
+          "geometryKind": "ldraw-mesh",
+          "note": "catalog/ldraw 中存在对应 .dat，渲染可走官方几何"
+        },
+        "collide": {
+          "state": "inferred",
+          "boxCount": 3,
+          "note": "多盒分解（boxesSource=ldraw-heightmap）；空腔留空由 validate 的 3D 盒检查负责"
+        },
+        "assemble": {
+          "state": "measured",
+          "connectorTypes": [
+            "antistud"
+          ],
+          "placeableConnectorTypes": [
+            "antistud"
+          ],
+          "verifiedConnectorTypes": [],
+          "note": "连接器由 .dat/目录实测生成，尚未跑配对夹具，除已列入 fixture 的类型外不得宣称 verified"
+        }
+      },
+      "connectorCount": 4,
+      "sourceType": "extracted"
+    },
+    {
       "partId": "5925",
       "revision": "r1-extracted",
       "contentHash": "6041027e8f8050924d30344e7cbb08320987f796c81f90dc4741c5f32eacd889",
@@ -92282,7 +94109,7 @@
     {
       "partId": "59443",
       "revision": "r1-extracted",
-      "contentHash": "cfd3893442d73d0a90777a77edf37bdbb5c0bb4913af2cff6c38981b5d79f2f7",
+      "contentHash": "5f31d65fa9e6b57e1d29dda2d59985170c1e1d85ed0f0241c208978d01004294",
       "definitionFile": "definitions/59443.json",
       "aliases": [],
       "capabilities": {
@@ -92297,14 +94124,16 @@
           "note": "按 kind/size/h 生成的单实心盒；凹形件会高估体积（保守，不产生假阴性穿模，但可能误报）"
         },
         "assemble": {
-          "state": "unsupported",
-          "connectorTypes": [],
+          "state": "measured",
+          "connectorTypes": [
+            "axle"
+          ],
           "placeableConnectorTypes": [],
           "verifiedConnectorTypes": [],
-          "note": "未生成任何连接器；该件不能参与装配求解"
+          "note": "连接器由 .dat/目录实测生成，尚未跑配对夹具，除已列入 fixture 的类型外不得宣称 verified"
         }
       },
-      "connectorCount": 0,
+      "connectorCount": 2,
       "sourceType": "extracted"
     },
     {
@@ -92452,6 +94281,37 @@
             "stud",
             "antistud"
           ],
+          "verifiedConnectorTypes": [],
+          "note": "连接器由 .dat/目录实测生成，尚未跑配对夹具，除已列入 fixture 的类型外不得宣称 verified"
+        }
+      },
+      "connectorCount": 2,
+      "sourceType": "extracted"
+    },
+    {
+      "partId": "5995",
+      "revision": "r1-extracted",
+      "contentHash": "bc3de1a1b838604eb619369963c00d0e3c22576f8f2bb59f2998b128fd5dc6a0",
+      "definitionFile": "definitions/5995.json",
+      "aliases": [],
+      "capabilities": {
+        "render": {
+          "state": "measured",
+          "geometryKind": "ldraw-mesh",
+          "note": "catalog/ldraw 中存在对应 .dat，渲染可走官方几何"
+        },
+        "collide": {
+          "state": "inferred",
+          "boxCount": 1,
+          "note": "按 kind/size/h 生成的单实心盒；凹形件会高估体积（保守，不产生假阴性穿模，但可能误报）"
+        },
+        "assemble": {
+          "state": "measured",
+          "connectorTypes": [
+            "hole",
+            "axle"
+          ],
+          "placeableConnectorTypes": [],
           "verifiedConnectorTypes": [],
           "note": "连接器由 .dat/目录实测生成，尚未跑配对夹具，除已列入 fixture 的类型外不得宣称 verified"
         }
@@ -94343,7 +96203,7 @@
     {
       "partId": "60485",
       "revision": "r1-extracted",
-      "contentHash": "9e4d5de1223f4c8991d4413deca034712445e834f7578c42cf1da8cd1719fb94",
+      "contentHash": "c1a9246bd18c2d9c501a5ef3f6eb04d31936281d3c410bcb5b7442a007ba79ef",
       "definitionFile": "definitions/60485.json",
       "aliases": [],
       "capabilities": {
@@ -94358,14 +96218,16 @@
           "note": "需手工多盒分解：分解盒覆盖率仅 0.58（< 0.7）：射线采样采空弯曲壳体，退回单实心盒"
         },
         "assemble": {
-          "state": "unsupported",
-          "connectorTypes": [],
+          "state": "measured",
+          "connectorTypes": [
+            "pin"
+          ],
           "placeableConnectorTypes": [],
           "verifiedConnectorTypes": [],
-          "note": "未生成任何连接器；该件不能参与装配求解"
+          "note": "连接器由 .dat/目录实测生成，尚未跑配对夹具，除已列入 fixture 的类型外不得宣称 verified"
         }
       },
-      "connectorCount": 0,
+      "connectorCount": 1,
       "sourceType": "extracted"
     },
     {
@@ -94949,7 +96811,7 @@
     {
       "partId": "60601",
       "revision": "r1-extracted",
-      "contentHash": "75fd280749f71c4b8f11748473290b21c4280fb9ecfd854a146d4cb1e481fc10",
+      "contentHash": "27a2aca244fe5af8b1d99355795d98eef25e43abead76225f4ac7b064de04ac4",
       "definitionFile": "definitions/60601.json",
       "aliases": [],
       "capabilities": {
@@ -94982,7 +96844,7 @@
     {
       "partId": "60602",
       "revision": "r1-extracted",
-      "contentHash": "9e868676654ee61b675f8659f452f69818d77e37f3e031d329283251fec477f7",
+      "contentHash": "308396194bcbb84b26eeb6792cb8a8bb105a9bcd25506165d6f254733f467615",
       "definitionFile": "definitions/60602.json",
       "aliases": [],
       "capabilities": {
@@ -97482,7 +99344,7 @@
     {
       "partId": "61332",
       "revision": "r1-extracted",
-      "contentHash": "1ad773c167046b150644052999121feeb990df594688d5b5a61d157cb792ccd9",
+      "contentHash": "74c9e0054b75402d90678a5b7054f9f56b1b6477703c791f5b6bcdd3336790a7",
       "definitionFile": "definitions/61332.json",
       "aliases": [],
       "capabilities": {
@@ -97497,14 +99359,16 @@
           "note": "需手工多盒分解：分解盒覆盖率仅 0.54（< 0.7）：射线采样采空弯曲壳体，退回单实心盒"
         },
         "assemble": {
-          "state": "unsupported",
-          "connectorTypes": [],
+          "state": "measured",
+          "connectorTypes": [
+            "pin"
+          ],
           "placeableConnectorTypes": [],
           "verifiedConnectorTypes": [],
-          "note": "未生成任何连接器；该件不能参与装配求解"
+          "note": "连接器由 .dat/目录实测生成，尚未跑配对夹具，除已列入 fixture 的类型外不得宣称 verified"
         }
       },
-      "connectorCount": 0,
+      "connectorCount": 1,
       "sourceType": "extracted"
     },
     {
@@ -97769,6 +99633,34 @@
         }
       },
       "connectorCount": 4,
+      "sourceType": "extracted"
+    },
+    {
+      "partId": "61409",
+      "revision": "r1-extracted",
+      "contentHash": "1872b1cfb5089b9337e2ad14086c65f98463c23d68cc44e4fd11653ae0c3a549",
+      "definitionFile": "definitions/61409.json",
+      "aliases": [],
+      "capabilities": {
+        "render": {
+          "state": "measured",
+          "geometryKind": "ldraw-mesh",
+          "note": "catalog/ldraw 中存在对应 .dat，渲染可走官方几何"
+        },
+        "collide": {
+          "state": "inferred",
+          "boxCount": 2,
+          "note": "多盒分解（boxesSource=ldraw-heightmap）；空腔留空由 validate 的 3D 盒检查负责"
+        },
+        "assemble": {
+          "state": "unsupported",
+          "connectorTypes": [],
+          "placeableConnectorTypes": [],
+          "verifiedConnectorTypes": [],
+          "note": "未生成任何连接器；该件不能参与装配求解"
+        }
+      },
+      "connectorCount": 0,
       "sourceType": "extracted"
     },
     {
@@ -100213,7 +102105,7 @@
     {
       "partId": "6237",
       "revision": "r1-extracted",
-      "contentHash": "3c2922503b787872c18ba4869c9b1875e1039d29a5d01a7a40e6557244bf7f61",
+      "contentHash": "8053dfba87d2a833776c535720394b279c8ca81a257e6041c686c055fb83e517",
       "definitionFile": "definitions/6237.json",
       "aliases": [],
       "capabilities": {
@@ -101384,6 +103276,41 @@
         }
       },
       "connectorCount": 0,
+      "sourceType": "extracted"
+    },
+    {
+      "partId": "6331",
+      "revision": "r1-extracted",
+      "contentHash": "9f520a37c4887fc9f1d1c013928cd5ed9874331dca814e3aa205a3b58f189bca",
+      "definitionFile": "definitions/6331.json",
+      "aliases": [],
+      "capabilities": {
+        "render": {
+          "state": "measured",
+          "geometryKind": "ldraw-mesh",
+          "note": "catalog/ldraw 中存在对应 .dat，渲染可走官方几何"
+        },
+        "collide": {
+          "state": "inferred",
+          "boxCount": 5,
+          "note": "多盒分解（boxesSource=ldraw-heightmap）；空腔留空由 validate 的 3D 盒检查负责"
+        },
+        "assemble": {
+          "state": "measured",
+          "connectorTypes": [
+            "stud",
+            "antistud",
+            "axle"
+          ],
+          "placeableConnectorTypes": [
+            "stud",
+            "antistud"
+          ],
+          "verifiedConnectorTypes": [],
+          "note": "连接器由 .dat/目录实测生成，尚未跑配对夹具，除已列入 fixture 的类型外不得宣称 verified"
+        }
+      },
+      "connectorCount": 5,
       "sourceType": "extracted"
     },
     {
@@ -102879,6 +104806,34 @@
       "sourceType": "extracted"
     },
     {
+      "partId": "64647",
+      "revision": "r1-extracted",
+      "contentHash": "cb691dde2fed10f8165cd6a1b70823c2279854c2098d7267a1871b104a905799",
+      "definitionFile": "definitions/64647.json",
+      "aliases": [],
+      "capabilities": {
+        "render": {
+          "state": "measured",
+          "geometryKind": "ldraw-mesh",
+          "note": "catalog/ldraw 中存在对应 .dat，渲染可走官方几何"
+        },
+        "collide": {
+          "state": "inferred",
+          "boxCount": 1,
+          "note": "按 kind/size/h 生成的单实心盒；凹形件会高估体积（保守，不产生假阴性穿模，但可能误报）"
+        },
+        "assemble": {
+          "state": "unsupported",
+          "connectorTypes": [],
+          "placeableConnectorTypes": [],
+          "verifiedConnectorTypes": [],
+          "note": "未生成任何连接器；该件不能参与装配求解"
+        }
+      },
+      "connectorCount": 0,
+      "sourceType": "extracted"
+    },
+    {
       "partId": "64648",
       "revision": "r1-extracted",
       "contentHash": "3a50a4c0d8a3ac35e35aa7a4d9213e3cb702907593248f3c1a0a4d3c4492bdea",
@@ -103578,7 +105533,7 @@
     {
       "partId": "65066",
       "revision": "r1-extracted",
-      "contentHash": "2e490c65d90fd40a1522e6c3e65ebade64098f0bae507eb6457f413a817d7def",
+      "contentHash": "0fd10d86c41ab05d983f75b503608ac61c8ed476bc9cadcb247e6d504bc86d8c",
       "definitionFile": "definitions/65066.json",
       "aliases": [],
       "capabilities": {
@@ -104006,6 +105961,41 @@
         }
       },
       "connectorCount": 4,
+      "sourceType": "extracted"
+    },
+    {
+      "partId": "65186",
+      "revision": "r1-extracted",
+      "contentHash": "c514a27fcdeba6b860ca29705ec6a3905324b43ff76bfb321a023829835cc057",
+      "definitionFile": "definitions/65186.json",
+      "aliases": [],
+      "capabilities": {
+        "render": {
+          "state": "measured",
+          "geometryKind": "ldraw-mesh",
+          "note": "catalog/ldraw 中存在对应 .dat，渲染可走官方几何"
+        },
+        "collide": {
+          "state": "inferred",
+          "boxCount": 16,
+          "note": "多盒分解（boxesSource=ldraw-heightmap）；空腔留空由 validate 的 3D 盒检查负责"
+        },
+        "assemble": {
+          "state": "measured",
+          "connectorTypes": [
+            "stud",
+            "antistud",
+            "hole"
+          ],
+          "placeableConnectorTypes": [
+            "stud",
+            "antistud"
+          ],
+          "verifiedConnectorTypes": [],
+          "note": "连接器由 .dat/目录实测生成，尚未跑配对夹具，除已列入 fixture 的类型外不得宣称 verified"
+        }
+      },
+      "connectorCount": 72,
       "sourceType": "extracted"
     },
     {
@@ -105466,6 +107456,34 @@
       "sourceType": "extracted"
     },
     {
+      "partId": "65630",
+      "revision": "r1-extracted",
+      "contentHash": "6baa84e924a729a22ff1f2d011c3b045404efeecba598d41d5c72e75cb523616",
+      "definitionFile": "definitions/65630.json",
+      "aliases": [],
+      "capabilities": {
+        "render": {
+          "state": "measured",
+          "geometryKind": "ldraw-mesh",
+          "note": "catalog/ldraw 中存在对应 .dat，渲染可走官方几何"
+        },
+        "collide": {
+          "state": "unsupported",
+          "boxCount": 0,
+          "note": "需手工多盒分解：分解盒覆盖率仅 0.54（< 0.7）：射线采样采空弯曲壳体，退回单实心盒"
+        },
+        "assemble": {
+          "state": "unsupported",
+          "connectorTypes": [],
+          "placeableConnectorTypes": [],
+          "verifiedConnectorTypes": [],
+          "note": "未生成任何连接器；该件不能参与装配求解"
+        }
+      },
+      "connectorCount": 0,
+      "sourceType": "extracted"
+    },
+    {
       "partId": "65632",
       "revision": "r1-extracted",
       "contentHash": "4d37673e9c9d36046e3a685bcac5d5bb5b59892fd18907a0813b2d19aa392f68",
@@ -105769,6 +107787,40 @@
         }
       },
       "connectorCount": 12,
+      "sourceType": "extracted"
+    },
+    {
+      "partId": "65702",
+      "revision": "r1-extracted",
+      "contentHash": "9f96e068fc8363e247426b98620985c47746302ea5c7fdec89f1ad837ddacb84",
+      "definitionFile": "definitions/65702.json",
+      "aliases": [],
+      "capabilities": {
+        "render": {
+          "state": "measured",
+          "geometryKind": "ldraw-mesh",
+          "note": "catalog/ldraw 中存在对应 .dat，渲染可走官方几何"
+        },
+        "collide": {
+          "state": "unsupported",
+          "boxCount": 0,
+          "note": "需手工多盒分解：分解盒覆盖率仅 0.46（< 0.7）：射线采样采空弯曲壳体，退回单实心盒"
+        },
+        "assemble": {
+          "state": "measured",
+          "connectorTypes": [
+            "stud",
+            "antistud"
+          ],
+          "placeableConnectorTypes": [
+            "stud",
+            "antistud"
+          ],
+          "verifiedConnectorTypes": [],
+          "note": "连接器由 .dat/目录实测生成，尚未跑配对夹具，除已列入 fixture 的类型外不得宣称 verified"
+        }
+      },
+      "connectorCount": 17,
       "sourceType": "extracted"
     },
     {
@@ -106927,6 +108979,36 @@
       "sourceType": "extracted"
     },
     {
+      "partId": "6607",
+      "revision": "r1-extracted",
+      "contentHash": "86a3908ecac49630b6ece61f5352b990d878810790060eaeae90b60afae4bb4d",
+      "definitionFile": "definitions/6607.json",
+      "aliases": [],
+      "capabilities": {
+        "render": {
+          "state": "measured",
+          "geometryKind": "ldraw-mesh",
+          "note": "catalog/ldraw 中存在对应 .dat，渲染可走官方几何"
+        },
+        "collide": {
+          "state": "inferred",
+          "boxCount": 6,
+          "note": "多盒分解（boxesSource=ldraw-heightmap）；空腔留空由 validate 的 3D 盒检查负责"
+        },
+        "assemble": {
+          "state": "measured",
+          "connectorTypes": [
+            "axle"
+          ],
+          "placeableConnectorTypes": [],
+          "verifiedConnectorTypes": [],
+          "note": "连接器由 .dat/目录实测生成，尚未跑配对夹具，除已列入 fixture 的类型外不得宣称 verified"
+        }
+      },
+      "connectorCount": 1,
+      "sourceType": "extracted"
+    },
+    {
       "partId": "6608",
       "revision": "r1-extracted",
       "contentHash": "b977ec4020d7ba760d9aac04a2b3565ad1e86ef0b9bce36a783ab3393d80e0fc",
@@ -107198,6 +109280,97 @@
         }
       },
       "connectorCount": 2,
+      "sourceType": "extracted"
+    },
+    {
+      "partId": "6617",
+      "revision": "r1-extracted",
+      "contentHash": "fc1a90046e4771ed2c014445b672e2f873b3e3c4014d209a731bba2c361c873f",
+      "definitionFile": "definitions/6617.json",
+      "aliases": [],
+      "capabilities": {
+        "render": {
+          "state": "measured",
+          "geometryKind": "ldraw-mesh",
+          "note": "catalog/ldraw 中存在对应 .dat，渲染可走官方几何"
+        },
+        "collide": {
+          "state": "inferred",
+          "boxCount": 51,
+          "note": "多盒分解（boxesSource=ldraw-heightmap）；空腔留空由 validate 的 3D 盒检查负责"
+        },
+        "assemble": {
+          "state": "measured",
+          "connectorTypes": [
+            "hole"
+          ],
+          "placeableConnectorTypes": [],
+          "verifiedConnectorTypes": [],
+          "note": "连接器由 .dat/目录实测生成，尚未跑配对夹具，除已列入 fixture 的类型外不得宣称 verified"
+        }
+      },
+      "connectorCount": 6,
+      "sourceType": "extracted"
+    },
+    {
+      "partId": "6618",
+      "revision": "r1-extracted",
+      "contentHash": "e670cad39806d4ae5f19545692dd8cddfd46b86c02dcfa920367d8ff01618f5a",
+      "definitionFile": "definitions/6618.json",
+      "aliases": [],
+      "capabilities": {
+        "render": {
+          "state": "measured",
+          "geometryKind": "ldraw-mesh",
+          "note": "catalog/ldraw 中存在对应 .dat，渲染可走官方几何"
+        },
+        "collide": {
+          "state": "inferred",
+          "boxCount": 7,
+          "note": "多盒分解（boxesSource=ldraw-heightmap）；空腔留空由 validate 的 3D 盒检查负责"
+        },
+        "assemble": {
+          "state": "measured",
+          "connectorTypes": [
+            "hole"
+          ],
+          "placeableConnectorTypes": [],
+          "verifiedConnectorTypes": [],
+          "note": "连接器由 .dat/目录实测生成，尚未跑配对夹具，除已列入 fixture 的类型外不得宣称 verified"
+        }
+      },
+      "connectorCount": 4,
+      "sourceType": "extracted"
+    },
+    {
+      "partId": "6619",
+      "revision": "r1-extracted",
+      "contentHash": "f588d694076f969d41ad87d7a14f27f4807991ee577d9d8d7e7aaa8be08a3baa",
+      "definitionFile": "definitions/6619.json",
+      "aliases": [],
+      "capabilities": {
+        "render": {
+          "state": "measured",
+          "geometryKind": "ldraw-mesh",
+          "note": "catalog/ldraw 中存在对应 .dat，渲染可走官方几何"
+        },
+        "collide": {
+          "state": "inferred",
+          "boxCount": 64,
+          "note": "多盒分解（boxesSource=ldraw-heightmap）；空腔留空由 validate 的 3D 盒检查负责"
+        },
+        "assemble": {
+          "state": "measured",
+          "connectorTypes": [
+            "hole",
+            "axle"
+          ],
+          "placeableConnectorTypes": [],
+          "verifiedConnectorTypes": [],
+          "note": "连接器由 .dat/目录实测生成，尚未跑配对夹具，除已列入 fixture 的类型外不得宣称 verified"
+        }
+      },
+      "connectorCount": 12,
       "sourceType": "extracted"
     },
     {
@@ -108380,6 +110553,40 @@
       "sourceType": "extracted"
     },
     {
+      "partId": "67075",
+      "revision": "r1-extracted",
+      "contentHash": "269d685da0d0987bc90406cd3f62f5a80cd253fffdc2883fb3c001b334d336b2",
+      "definitionFile": "definitions/67075.json",
+      "aliases": [],
+      "capabilities": {
+        "render": {
+          "state": "measured",
+          "geometryKind": "ldraw-mesh",
+          "note": "catalog/ldraw 中存在对应 .dat，渲染可走官方几何"
+        },
+        "collide": {
+          "state": "inferred",
+          "boxCount": 3,
+          "note": "多盒分解（boxesSource=ldraw-heightmap）；空腔留空由 validate 的 3D 盒检查负责"
+        },
+        "assemble": {
+          "state": "measured",
+          "connectorTypes": [
+            "stud",
+            "antistud"
+          ],
+          "placeableConnectorTypes": [
+            "stud",
+            "antistud"
+          ],
+          "verifiedConnectorTypes": [],
+          "note": "连接器由 .dat/目录实测生成，尚未跑配对夹具，除已列入 fixture 的类型外不得宣称 verified"
+        }
+      },
+      "connectorCount": 16,
+      "sourceType": "extracted"
+    },
+    {
       "partId": "67095",
       "revision": "r1-extracted",
       "contentHash": "45c3599a1b99efb3a788fa18391978c98f46ac5f4f657d0e958333d3936edb53",
@@ -109492,6 +111699,38 @@
       "sourceType": "extracted"
     },
     {
+      "partId": "6801",
+      "revision": "r1-extracted",
+      "contentHash": "1e24daeb6953c7438442e8f5f4c691e4061b2fd5ddd7ffe301fb3d0dd869316d",
+      "definitionFile": "definitions/6801.json",
+      "aliases": [],
+      "capabilities": {
+        "render": {
+          "state": "measured",
+          "geometryKind": "ldraw-mesh",
+          "note": "catalog/ldraw 中存在对应 .dat，渲染可走官方几何"
+        },
+        "collide": {
+          "state": "inferred",
+          "boxCount": 7,
+          "note": "多盒分解（boxesSource=ldraw-heightmap）；空腔留空由 validate 的 3D 盒检查负责"
+        },
+        "assemble": {
+          "state": "measured",
+          "connectorTypes": [
+            "antistud"
+          ],
+          "placeableConnectorTypes": [
+            "antistud"
+          ],
+          "verifiedConnectorTypes": [],
+          "note": "连接器由 .dat/目录实测生成，尚未跑配对夹具，除已列入 fixture 的类型外不得宣称 verified"
+        }
+      },
+      "connectorCount": 6,
+      "sourceType": "extracted"
+    },
+    {
       "partId": "68013",
       "revision": "r1-extracted",
       "contentHash": "e0a7cb600c715d2ff190eae17c498320c687e42375df0e0bab93a9557053859d",
@@ -109647,6 +111886,104 @@
         }
       },
       "connectorCount": 4,
+      "sourceType": "extracted"
+    },
+    {
+      "partId": "6822",
+      "revision": "r1-extracted",
+      "contentHash": "22c78aa5a41625d865207f264c59d06e49fe8e076ffc9af6fa578c5b5f4ad92a",
+      "definitionFile": "definitions/6822.json",
+      "aliases": [],
+      "capabilities": {
+        "render": {
+          "state": "measured",
+          "geometryKind": "ldraw-mesh",
+          "note": "catalog/ldraw 中存在对应 .dat，渲染可走官方几何"
+        },
+        "collide": {
+          "state": "inferred",
+          "boxCount": 8,
+          "note": "多盒分解（boxesSource=ldraw-heightmap）；空腔留空由 validate 的 3D 盒检查负责"
+        },
+        "assemble": {
+          "state": "measured",
+          "connectorTypes": [
+            "antistud"
+          ],
+          "placeableConnectorTypes": [
+            "antistud"
+          ],
+          "verifiedConnectorTypes": [],
+          "note": "连接器由 .dat/目录实测生成，尚未跑配对夹具，除已列入 fixture 的类型外不得宣称 verified"
+        }
+      },
+      "connectorCount": 6,
+      "sourceType": "extracted"
+    },
+    {
+      "partId": "6823",
+      "revision": "r1-extracted",
+      "contentHash": "5affe5ce24e80d0e6aff76097ac0fe3745c0f332a1f20c29c8840a83998189eb",
+      "definitionFile": "definitions/6823.json",
+      "aliases": [],
+      "capabilities": {
+        "render": {
+          "state": "measured",
+          "geometryKind": "ldraw-mesh",
+          "note": "catalog/ldraw 中存在对应 .dat，渲染可走官方几何"
+        },
+        "collide": {
+          "state": "inferred",
+          "boxCount": 8,
+          "note": "多盒分解（boxesSource=ldraw-heightmap）；空腔留空由 validate 的 3D 盒检查负责"
+        },
+        "assemble": {
+          "state": "measured",
+          "connectorTypes": [
+            "antistud"
+          ],
+          "placeableConnectorTypes": [
+            "antistud"
+          ],
+          "verifiedConnectorTypes": [],
+          "note": "连接器由 .dat/目录实测生成，尚未跑配对夹具，除已列入 fixture 的类型外不得宣称 verified"
+        }
+      },
+      "connectorCount": 6,
+      "sourceType": "extracted"
+    },
+    {
+      "partId": "6826",
+      "revision": "r1-extracted",
+      "contentHash": "66179f66fc9b1a1f5dad566d3ef8061ccffcef87103f38fd871d96859e2b879a",
+      "definitionFile": "definitions/6826.json",
+      "aliases": [],
+      "capabilities": {
+        "render": {
+          "state": "measured",
+          "geometryKind": "ldraw-mesh",
+          "note": "catalog/ldraw 中存在对应 .dat，渲染可走官方几何"
+        },
+        "collide": {
+          "state": "inferred",
+          "boxCount": 1,
+          "note": "按 kind/size/h 生成的单实心盒；凹形件会高估体积（保守，不产生假阴性穿模，但可能误报）"
+        },
+        "assemble": {
+          "state": "measured",
+          "connectorTypes": [
+            "stud",
+            "antistud"
+          ],
+          "placeableConnectorTypes": [
+            "stud",
+            "antistud"
+          ],
+          "verifiedConnectorTypes": [],
+          "note": "连接器由 .dat/目录实测生成，尚未跑配对夹具，除已列入 fixture 的类型外不得宣称 verified"
+        }
+      },
+      "connectorCount": 9,
       "sourceType": "extracted"
     },
     {
@@ -110237,6 +112574,70 @@
       "sourceType": "extracted"
     },
     {
+      "partId": "6929",
+      "revision": "r1-extracted",
+      "contentHash": "1194a97d0376fa540a317b4e661b02319a72f901b855bf4489d8e457c4629e30",
+      "definitionFile": "definitions/6929.json",
+      "aliases": [],
+      "capabilities": {
+        "render": {
+          "state": "measured",
+          "geometryKind": "ldraw-mesh",
+          "note": "catalog/ldraw 中存在对应 .dat，渲染可走官方几何"
+        },
+        "collide": {
+          "state": "inferred",
+          "boxCount": 7,
+          "note": "多盒分解（boxesSource=ldraw-heightmap）；空腔留空由 validate 的 3D 盒检查负责"
+        },
+        "assemble": {
+          "state": "measured",
+          "connectorTypes": [
+            "antistud"
+          ],
+          "placeableConnectorTypes": [
+            "antistud"
+          ],
+          "verifiedConnectorTypes": [],
+          "note": "连接器由 .dat/目录实测生成，尚未跑配对夹具，除已列入 fixture 的类型外不得宣称 verified"
+        }
+      },
+      "connectorCount": 8,
+      "sourceType": "extracted"
+    },
+    {
+      "partId": "6930",
+      "revision": "r1-extracted",
+      "contentHash": "0022153d017dacb13cafc70f598d40320cf0c74882469be9ac83cce6ba2c46cd",
+      "definitionFile": "definitions/6930.json",
+      "aliases": [],
+      "capabilities": {
+        "render": {
+          "state": "measured",
+          "geometryKind": "ldraw-mesh",
+          "note": "catalog/ldraw 中存在对应 .dat，渲染可走官方几何"
+        },
+        "collide": {
+          "state": "inferred",
+          "boxCount": 7,
+          "note": "多盒分解（boxesSource=ldraw-heightmap）；空腔留空由 validate 的 3D 盒检查负责"
+        },
+        "assemble": {
+          "state": "measured",
+          "connectorTypes": [
+            "antistud"
+          ],
+          "placeableConnectorTypes": [
+            "antistud"
+          ],
+          "verifiedConnectorTypes": [],
+          "note": "连接器由 .dat/目录实测生成，尚未跑配对夹具，除已列入 fixture 的类型外不得宣称 verified"
+        }
+      },
+      "connectorCount": 8,
+      "sourceType": "extracted"
+    },
+    {
       "partId": "6934",
       "revision": "r1-extracted",
       "contentHash": "1fb157e0c2361f00d9fb0bf020bdc88f2165664c969c71f21b482fb16e17cb88",
@@ -110331,6 +112732,38 @@
       "sourceType": "extracted"
     },
     {
+      "partId": "6955",
+      "revision": "r1-extracted",
+      "contentHash": "fc08f333559ffecce8c4a3b2a11944141615ebff88d533e3fdd0ba0365153d12",
+      "definitionFile": "definitions/6955.json",
+      "aliases": [],
+      "capabilities": {
+        "render": {
+          "state": "measured",
+          "geometryKind": "ldraw-mesh",
+          "note": "catalog/ldraw 中存在对应 .dat，渲染可走官方几何"
+        },
+        "collide": {
+          "state": "inferred",
+          "boxCount": 5,
+          "note": "多盒分解（boxesSource=ldraw-heightmap）；空腔留空由 validate 的 3D 盒检查负责"
+        },
+        "assemble": {
+          "state": "measured",
+          "connectorTypes": [
+            "antistud"
+          ],
+          "placeableConnectorTypes": [
+            "antistud"
+          ],
+          "verifiedConnectorTypes": [],
+          "note": "连接器由 .dat/目录实测生成，尚未跑配对夹具，除已列入 fixture 的类型外不得宣称 verified"
+        }
+      },
+      "connectorCount": 16,
+      "sourceType": "extracted"
+    },
+    {
       "partId": "6957",
       "revision": "r1-extracted",
       "contentHash": "b8ae3844d19dccc7b756d9ab67844d43cfc05d5752a0d24b78731df1daba5b12",
@@ -110360,6 +112793,67 @@
         }
       },
       "connectorCount": 14,
+      "sourceType": "extracted"
+    },
+    {
+      "partId": "69633",
+      "revision": "r1-extracted",
+      "contentHash": "ce836be5c94ad26abb2432f6e525cfbf8edbd04cecbd357bb677373f70bf8604",
+      "definitionFile": "definitions/69633.json",
+      "aliases": [],
+      "capabilities": {
+        "render": {
+          "state": "measured",
+          "geometryKind": "ldraw-mesh",
+          "note": "catalog/ldraw 中存在对应 .dat，渲染可走官方几何"
+        },
+        "collide": {
+          "state": "inferred",
+          "boxCount": 2,
+          "note": "多盒分解（boxesSource=ldraw-heightmap）；空腔留空由 validate 的 3D 盒检查负责"
+        },
+        "assemble": {
+          "state": "measured",
+          "connectorTypes": [
+            "hole"
+          ],
+          "placeableConnectorTypes": [],
+          "verifiedConnectorTypes": [],
+          "note": "连接器由 .dat/目录实测生成，尚未跑配对夹具，除已列入 fixture 的类型外不得宣称 verified"
+        }
+      },
+      "connectorCount": 6,
+      "sourceType": "extracted"
+    },
+    {
+      "partId": "69633c01",
+      "revision": "r1-extracted",
+      "contentHash": "d6c5b420602dff06c7e7fcd0ef458a145e72c19104ae7861481471be4c54205e",
+      "definitionFile": "definitions/69633c01.json",
+      "aliases": [],
+      "capabilities": {
+        "render": {
+          "state": "measured",
+          "geometryKind": "ldraw-mesh",
+          "note": "catalog/ldraw 中存在对应 .dat，渲染可走官方几何"
+        },
+        "collide": {
+          "state": "inferred",
+          "boxCount": 2,
+          "note": "多盒分解（boxesSource=ldraw-heightmap）；空腔留空由 validate 的 3D 盒检查负责"
+        },
+        "assemble": {
+          "state": "measured",
+          "connectorTypes": [
+            "hole",
+            "axle"
+          ],
+          "placeableConnectorTypes": [],
+          "verifiedConnectorTypes": [],
+          "note": "连接器由 .dat/目录实测生成，尚未跑配对夹具，除已列入 fixture 的类型外不得宣称 verified"
+        }
+      },
+      "connectorCount": 8,
       "sourceType": "extracted"
     },
     {
@@ -110583,7 +113077,7 @@
     {
       "partId": "69778",
       "revision": "r1-extracted",
-      "contentHash": "6db96e4fedd87c331eae27a84b153bd846459764cc400a246f846ae9eaeab4ea",
+      "contentHash": "c7ad1790e81f2ef9932d940efc54a655729af5521f69d303874304dedf61cce6",
       "definitionFile": "definitions/69778.json",
       "aliases": [],
       "capabilities": {
@@ -110598,14 +113092,16 @@
           "note": "多盒分解（boxesSource=ldraw-heightmap）；空腔留空由 validate 的 3D 盒检查负责"
         },
         "assemble": {
-          "state": "unsupported",
-          "connectorTypes": [],
+          "state": "measured",
+          "connectorTypes": [
+            "axle"
+          ],
           "placeableConnectorTypes": [],
           "verifiedConnectorTypes": [],
-          "note": "未生成任何连接器；该件不能参与装配求解"
+          "note": "连接器由 .dat/目录实测生成，尚未跑配对夹具，除已列入 fixture 的类型外不得宣称 verified"
         }
       },
-      "connectorCount": 0,
+      "connectorCount": 2,
       "sourceType": "extracted"
     },
     {
@@ -110667,6 +113163,34 @@
         }
       },
       "connectorCount": 4,
+      "sourceType": "extracted"
+    },
+    {
+      "partId": "69858",
+      "revision": "r1-extracted",
+      "contentHash": "863b484a8663f6238a4a526dfcbc32527a8416034dd1f0bb056f17d1d85a5e5f",
+      "definitionFile": "definitions/69858.json",
+      "aliases": [],
+      "capabilities": {
+        "render": {
+          "state": "measured",
+          "geometryKind": "ldraw-mesh",
+          "note": "catalog/ldraw 中存在对应 .dat，渲染可走官方几何"
+        },
+        "collide": {
+          "state": "inferred",
+          "boxCount": 3,
+          "note": "多盒分解（boxesSource=ldraw-heightmap）；空腔留空由 validate 的 3D 盒检查负责"
+        },
+        "assemble": {
+          "state": "unsupported",
+          "connectorTypes": [],
+          "placeableConnectorTypes": [],
+          "verifiedConnectorTypes": [],
+          "note": "未生成任何连接器；该件不能参与装配求解"
+        }
+      },
+      "connectorCount": 0,
       "sourceType": "extracted"
     },
     {
@@ -110793,6 +113317,36 @@
         }
       },
       "connectorCount": 1,
+      "sourceType": "extracted"
+    },
+    {
+      "partId": "6991",
+      "revision": "r1-extracted",
+      "contentHash": "b66c8f0c0a207a8570624c953ec7b8a86ee701c9ff94172eadc9934fab3d4bc9",
+      "definitionFile": "definitions/6991.json",
+      "aliases": [],
+      "capabilities": {
+        "render": {
+          "state": "measured",
+          "geometryKind": "ldraw-mesh",
+          "note": "catalog/ldraw 中存在对应 .dat，渲染可走官方几何"
+        },
+        "collide": {
+          "state": "inferred",
+          "boxCount": 1,
+          "note": "按 kind/size/h 生成的单实心盒；凹形件会高估体积（保守，不产生假阴性穿模，但可能误报）"
+        },
+        "assemble": {
+          "state": "measured",
+          "connectorTypes": [
+            "pin"
+          ],
+          "placeableConnectorTypes": [],
+          "verifiedConnectorTypes": [],
+          "note": "连接器由 .dat/目录实测生成，尚未跑配对夹具，除已列入 fixture 的类型外不得宣称 verified"
+        }
+      },
+      "connectorCount": 2,
       "sourceType": "extracted"
     },
     {
@@ -111512,6 +114066,41 @@
       "sourceType": "extracted"
     },
     {
+      "partId": "7035",
+      "revision": "r1-extracted",
+      "contentHash": "4d1698eb02e09b47b2efb226103665438525f4de835d6e3f8c053c8d224cd5b3",
+      "definitionFile": "definitions/7035.json",
+      "aliases": [],
+      "capabilities": {
+        "render": {
+          "state": "measured",
+          "geometryKind": "ldraw-mesh",
+          "note": "catalog/ldraw 中存在对应 .dat，渲染可走官方几何"
+        },
+        "collide": {
+          "state": "inferred",
+          "boxCount": 9,
+          "note": "多盒分解（boxesSource=ldraw-heightmap）；空腔留空由 validate 的 3D 盒检查负责"
+        },
+        "assemble": {
+          "state": "measured",
+          "connectorTypes": [
+            "stud",
+            "antistud",
+            "axle"
+          ],
+          "placeableConnectorTypes": [
+            "stud",
+            "antistud"
+          ],
+          "verifiedConnectorTypes": [],
+          "note": "连接器由 .dat/目录实测生成，尚未跑配对夹具，除已列入 fixture 的类型外不得宣称 verified"
+        }
+      },
+      "connectorCount": 116,
+      "sourceType": "extracted"
+    },
+    {
       "partId": "7037",
       "revision": "r1-extracted",
       "contentHash": "74fe0b69f0b815412c2aaa51f642ba5d16b9dd69f83eee268f0b3eb65f9143ac",
@@ -112129,6 +114718,40 @@
       "sourceType": "extracted"
     },
     {
+      "partId": "7081",
+      "revision": "r1-extracted",
+      "contentHash": "7bcfd9ae53abf13eb5e067c473ade970d1900c6d40c1ee05deb78a456b69aad3",
+      "definitionFile": "definitions/7081.json",
+      "aliases": [],
+      "capabilities": {
+        "render": {
+          "state": "measured",
+          "geometryKind": "ldraw-mesh",
+          "note": "catalog/ldraw 中存在对应 .dat，渲染可走官方几何"
+        },
+        "collide": {
+          "state": "inferred",
+          "boxCount": 84,
+          "note": "多盒分解（boxesSource=ldraw-heightmap）；空腔留空由 validate 的 3D 盒检查负责"
+        },
+        "assemble": {
+          "state": "measured",
+          "connectorTypes": [
+            "stud",
+            "antistud"
+          ],
+          "placeableConnectorTypes": [
+            "stud",
+            "antistud"
+          ],
+          "verifiedConnectorTypes": [],
+          "note": "连接器由 .dat/目录实测生成，尚未跑配对夹具，除已列入 fixture 的类型外不得宣称 verified"
+        }
+      },
+      "connectorCount": 37,
+      "sourceType": "extracted"
+    },
+    {
       "partId": "70880",
       "revision": "r1-extracted",
       "contentHash": "ff8c9c35a4627b3e92168e1ee2481a6a79d17932462733a871ac58ac904e7b26",
@@ -112310,6 +114933,37 @@
         }
       },
       "connectorCount": 189,
+      "sourceType": "extracted"
+    },
+    {
+      "partId": "7101",
+      "revision": "r1-extracted",
+      "contentHash": "81f2feb8c18a85d1fb241ef62f86f149c301b811bb50c142c506b49a94aa6a7a",
+      "definitionFile": "definitions/7101.json",
+      "aliases": [],
+      "capabilities": {
+        "render": {
+          "state": "measured",
+          "geometryKind": "ldraw-mesh",
+          "note": "catalog/ldraw 中存在对应 .dat，渲染可走官方几何"
+        },
+        "collide": {
+          "state": "inferred",
+          "boxCount": 1,
+          "note": "按 kind/size/h 生成的单实心盒；凹形件会高估体积（保守，不产生假阴性穿模，但可能误报）"
+        },
+        "assemble": {
+          "state": "measured",
+          "connectorTypes": [
+            "hole",
+            "axle"
+          ],
+          "placeableConnectorTypes": [],
+          "verifiedConnectorTypes": [],
+          "note": "连接器由 .dat/目录实测生成，尚未跑配对夹具，除已列入 fixture 的类型外不得宣称 verified"
+        }
+      },
+      "connectorCount": 5,
       "sourceType": "extracted"
     },
     {
@@ -113178,7 +115832,7 @@
     {
       "partId": "71682",
       "revision": "r1-extracted",
-      "contentHash": "edde3e8cca3143db49cc6e7181533df37d2f0de405bd1ef8c9139e96cc9c608c",
+      "contentHash": "dbcde236d1cfd7e71e8e3e520e4347ca3386c335da1cf96c5a62341eec6ab2e6",
       "definitionFile": "definitions/71682.json",
       "aliases": [],
       "capabilities": {
@@ -113193,14 +115847,16 @@
           "note": "需手工多盒分解：分解盒覆盖率仅 0.5（< 0.7）：射线采样采空弯曲壳体，退回单实心盒"
         },
         "assemble": {
-          "state": "unsupported",
-          "connectorTypes": [],
+          "state": "measured",
+          "connectorTypes": [
+            "axle"
+          ],
           "placeableConnectorTypes": [],
           "verifiedConnectorTypes": [],
-          "note": "未生成任何连接器；该件不能参与装配求解"
+          "note": "连接器由 .dat/目录实测生成，尚未跑配对夹具，除已列入 fixture 的类型外不得宣称 verified"
         }
       },
-      "connectorCount": 0,
+      "connectorCount": 3,
       "sourceType": "extracted"
     },
     {
@@ -114039,6 +116695,38 @@
       "sourceType": "extracted"
     },
     {
+      "partId": "7202",
+      "revision": "r1-extracted",
+      "contentHash": "ff81dade7a7d800e03bfce7292443deea25199ecd7f805cf70ad9764b369d672",
+      "definitionFile": "definitions/7202.json",
+      "aliases": [],
+      "capabilities": {
+        "render": {
+          "state": "measured",
+          "geometryKind": "ldraw-mesh",
+          "note": "catalog/ldraw 中存在对应 .dat，渲染可走官方几何"
+        },
+        "collide": {
+          "state": "inferred",
+          "boxCount": 18,
+          "note": "多盒分解（boxesSource=ldraw-heightmap）；空腔留空由 validate 的 3D 盒检查负责"
+        },
+        "assemble": {
+          "state": "measured",
+          "connectorTypes": [
+            "antistud"
+          ],
+          "placeableConnectorTypes": [
+            "antistud"
+          ],
+          "verifiedConnectorTypes": [],
+          "note": "连接器由 .dat/目录实测生成，尚未跑配对夹具，除已列入 fixture 的类型外不得宣称 verified"
+        }
+      },
+      "connectorCount": 2,
+      "sourceType": "extracted"
+    },
+    {
       "partId": "72024",
       "revision": "r1-extracted",
       "contentHash": "f9481547803fd2285c85cf771f9a3ae8aa5ddbb79d25faa2b681efc154dd3404",
@@ -114167,6 +116855,70 @@
       "sourceType": "extracted"
     },
     {
+      "partId": "7205",
+      "revision": "r1-extracted",
+      "contentHash": "f9927dcc68a639e37d68a1e9f55a5c9ca3d1acd2184b360281d603a045c502f4",
+      "definitionFile": "definitions/7205.json",
+      "aliases": [],
+      "capabilities": {
+        "render": {
+          "state": "measured",
+          "geometryKind": "ldraw-mesh",
+          "note": "catalog/ldraw 中存在对应 .dat，渲染可走官方几何"
+        },
+        "collide": {
+          "state": "inferred",
+          "boxCount": 4,
+          "note": "多盒分解（boxesSource=ldraw-heightmap）；空腔留空由 validate 的 3D 盒检查负责"
+        },
+        "assemble": {
+          "state": "measured",
+          "connectorTypes": [
+            "antistud"
+          ],
+          "placeableConnectorTypes": [
+            "antistud"
+          ],
+          "verifiedConnectorTypes": [],
+          "note": "连接器由 .dat/目录实测生成，尚未跑配对夹具，除已列入 fixture 的类型外不得宣称 verified"
+        }
+      },
+      "connectorCount": 4,
+      "sourceType": "extracted"
+    },
+    {
+      "partId": "7206",
+      "revision": "r1-extracted",
+      "contentHash": "6af44f3cfcbe0375edf0c4a300c7ddfe90d756aeb2240fe4a0c7ad48b0d1621f",
+      "definitionFile": "definitions/7206.json",
+      "aliases": [],
+      "capabilities": {
+        "render": {
+          "state": "measured",
+          "geometryKind": "ldraw-mesh",
+          "note": "catalog/ldraw 中存在对应 .dat，渲染可走官方几何"
+        },
+        "collide": {
+          "state": "inferred",
+          "boxCount": 4,
+          "note": "多盒分解（boxesSource=ldraw-heightmap）；空腔留空由 validate 的 3D 盒检查负责"
+        },
+        "assemble": {
+          "state": "measured",
+          "connectorTypes": [
+            "antistud"
+          ],
+          "placeableConnectorTypes": [
+            "antistud"
+          ],
+          "verifiedConnectorTypes": [],
+          "note": "连接器由 .dat/目录实测生成，尚未跑配对夹具，除已列入 fixture 的类型外不得宣称 verified"
+        }
+      },
+      "connectorCount": 4,
+      "sourceType": "extracted"
+    },
+    {
       "partId": "72078",
       "revision": "r1-extracted",
       "contentHash": "0d3e7c435f74febacc33bf989b0465b77a42197f2d9e0af6ff6c0d025f7e18c6",
@@ -114230,6 +116982,40 @@
         }
       },
       "connectorCount": 56,
+      "sourceType": "extracted"
+    },
+    {
+      "partId": "7211",
+      "revision": "r1-extracted",
+      "contentHash": "c7641c4ca0c0811125533aead6b838441cbed4b7d4b213a9957806aaca6f726b",
+      "definitionFile": "definitions/7211.json",
+      "aliases": [],
+      "capabilities": {
+        "render": {
+          "state": "measured",
+          "geometryKind": "ldraw-mesh",
+          "note": "catalog/ldraw 中存在对应 .dat，渲染可走官方几何"
+        },
+        "collide": {
+          "state": "inferred",
+          "boxCount": 1,
+          "note": "按 kind/size/h 生成的单实心盒；凹形件会高估体积（保守，不产生假阴性穿模，但可能误报）"
+        },
+        "assemble": {
+          "state": "measured",
+          "connectorTypes": [
+            "stud",
+            "antistud"
+          ],
+          "placeableConnectorTypes": [
+            "stud",
+            "antistud"
+          ],
+          "verifiedConnectorTypes": [],
+          "note": "连接器由 .dat/目录实测生成，尚未跑配对夹具，除已列入 fixture 的类型外不得宣称 verified"
+        }
+      },
+      "connectorCount": 21,
       "sourceType": "extracted"
     },
     {
@@ -114326,6 +117112,38 @@
         }
       },
       "connectorCount": 10,
+      "sourceType": "extracted"
+    },
+    {
+      "partId": "7217",
+      "revision": "r1-extracted",
+      "contentHash": "37d25d56dcff743e7f54830d91ad868979c81f02b85ef8870196f2a2d5005808",
+      "definitionFile": "definitions/7217.json",
+      "aliases": [],
+      "capabilities": {
+        "render": {
+          "state": "measured",
+          "geometryKind": "ldraw-mesh",
+          "note": "catalog/ldraw 中存在对应 .dat，渲染可走官方几何"
+        },
+        "collide": {
+          "state": "inferred",
+          "boxCount": 10,
+          "note": "多盒分解（boxesSource=ldraw-heightmap）；空腔留空由 validate 的 3D 盒检查负责"
+        },
+        "assemble": {
+          "state": "measured",
+          "connectorTypes": [
+            "antistud"
+          ],
+          "placeableConnectorTypes": [
+            "antistud"
+          ],
+          "verifiedConnectorTypes": [],
+          "note": "连接器由 .dat/目录实测生成，尚未跑配对夹具，除已列入 fixture 的类型外不得宣称 verified"
+        }
+      },
+      "connectorCount": 8,
       "sourceType": "extracted"
     },
     {
@@ -114510,6 +117328,71 @@
         }
       },
       "connectorCount": 0,
+      "sourceType": "extracted"
+    },
+    {
+      "partId": "7230",
+      "revision": "r1-extracted",
+      "contentHash": "4ef234ccd26238fa72fac3468a4676e57d644d6a4258b761f614810d75749df2",
+      "definitionFile": "definitions/7230.json",
+      "aliases": [],
+      "capabilities": {
+        "render": {
+          "state": "measured",
+          "geometryKind": "ldraw-mesh",
+          "note": "catalog/ldraw 中存在对应 .dat，渲染可走官方几何"
+        },
+        "collide": {
+          "state": "inferred",
+          "boxCount": 9,
+          "note": "多盒分解（boxesSource=ldraw-heightmap）；空腔留空由 validate 的 3D 盒检查负责"
+        },
+        "assemble": {
+          "state": "measured",
+          "connectorTypes": [
+            "hole",
+            "axle"
+          ],
+          "placeableConnectorTypes": [],
+          "verifiedConnectorTypes": [],
+          "note": "连接器由 .dat/目录实测生成，尚未跑配对夹具，除已列入 fixture 的类型外不得宣称 verified"
+        }
+      },
+      "connectorCount": 9,
+      "sourceType": "extracted"
+    },
+    {
+      "partId": "7241",
+      "revision": "r1-extracted",
+      "contentHash": "af7f07d15a5814831b36c5d727329cba995c485b18bec11740e5f35f333aa549",
+      "definitionFile": "definitions/7241.json",
+      "aliases": [],
+      "capabilities": {
+        "render": {
+          "state": "measured",
+          "geometryKind": "ldraw-mesh",
+          "note": "catalog/ldraw 中存在对应 .dat，渲染可走官方几何"
+        },
+        "collide": {
+          "state": "inferred",
+          "boxCount": 7,
+          "note": "多盒分解（boxesSource=ldraw-heightmap）；空腔留空由 validate 的 3D 盒检查负责"
+        },
+        "assemble": {
+          "state": "measured",
+          "connectorTypes": [
+            "stud",
+            "antistud"
+          ],
+          "placeableConnectorTypes": [
+            "stud",
+            "antistud"
+          ],
+          "verifiedConnectorTypes": [],
+          "note": "连接器由 .dat/目录实测生成，尚未跑配对夹具，除已列入 fixture 的类型外不得宣称 verified"
+        }
+      },
+      "connectorCount": 19,
       "sourceType": "extracted"
     },
     {
@@ -115125,6 +118008,69 @@
       "sourceType": "extracted"
     },
     {
+      "partId": "7301",
+      "revision": "r1-extracted",
+      "contentHash": "3bf8fc20a1087e18af9eb20a22ada0c32c9f6fd68f32d47081614a9c4d2236f7",
+      "definitionFile": "definitions/7301.json",
+      "aliases": [],
+      "capabilities": {
+        "render": {
+          "state": "measured",
+          "geometryKind": "ldraw-mesh",
+          "note": "catalog/ldraw 中存在对应 .dat，渲染可走官方几何"
+        },
+        "collide": {
+          "state": "inferred",
+          "boxCount": 5,
+          "note": "多盒分解（boxesSource=ldraw-heightmap）；空腔留空由 validate 的 3D 盒检查负责"
+        },
+        "assemble": {
+          "state": "measured",
+          "connectorTypes": [
+            "rim",
+            "axle"
+          ],
+          "placeableConnectorTypes": [],
+          "verifiedConnectorTypes": [],
+          "note": "连接器由 .dat/目录实测生成，尚未跑配对夹具，除已列入 fixture 的类型外不得宣称 verified"
+        }
+      },
+      "connectorCount": 2,
+      "sourceType": "extracted"
+    },
+    {
+      "partId": "7302",
+      "revision": "r1-extracted",
+      "contentHash": "f713fd626cb3bcf7685812fcb369d70fa431144344cef266139dfa21e358d03b",
+      "definitionFile": "definitions/7302.json",
+      "aliases": [],
+      "capabilities": {
+        "render": {
+          "state": "measured",
+          "geometryKind": "ldraw-mesh",
+          "note": "catalog/ldraw 中存在对应 .dat，渲染可走官方几何"
+        },
+        "collide": {
+          "state": "inferred",
+          "boxCount": 4,
+          "note": "多盒分解（boxesSource=ldraw-heightmap）；空腔留空由 validate 的 3D 盒检查负责"
+        },
+        "assemble": {
+          "state": "measured",
+          "connectorTypes": [
+            "antistud"
+          ],
+          "placeableConnectorTypes": [
+            "antistud"
+          ],
+          "verifiedConnectorTypes": [],
+          "note": "连接器由 .dat/目录实测生成，尚未跑配对夹具，除已列入 fixture 的类型外不得宣称 verified"
+        }
+      },
+      "connectorCount": 2,
+      "sourceType": "extracted"
+    },
+    {
       "partId": "73037",
       "revision": "r1-extracted",
       "contentHash": "f6ff14e82c2989ffbcaee24fa3cd6eb801b73a08916618d244f60c92c8d596b8",
@@ -115520,6 +118466,40 @@
       "sourceType": "curated"
     },
     {
+      "partId": "7323",
+      "revision": "r1-extracted",
+      "contentHash": "6b273cfb1bcc92ee6cff06a11e923726c06c6766001000c423c3d68e2d147779",
+      "definitionFile": "definitions/7323.json",
+      "aliases": [],
+      "capabilities": {
+        "render": {
+          "state": "measured",
+          "geometryKind": "ldraw-mesh",
+          "note": "catalog/ldraw 中存在对应 .dat，渲染可走官方几何"
+        },
+        "collide": {
+          "state": "unsupported",
+          "boxCount": 0,
+          "note": "需手工多盒分解：分解盒覆盖率仅 0.51（< 0.7）：射线采样采空弯曲壳体，退回单实心盒"
+        },
+        "assemble": {
+          "state": "measured",
+          "connectorTypes": [
+            "stud",
+            "antistud"
+          ],
+          "placeableConnectorTypes": [
+            "stud",
+            "antistud"
+          ],
+          "verifiedConnectorTypes": [],
+          "note": "连接器由 .dat/目录实测生成，尚未跑配对夹具，除已列入 fixture 的类型外不得宣称 verified"
+        }
+      },
+      "connectorCount": 33,
+      "sourceType": "extracted"
+    },
+    {
       "partId": "73230",
       "revision": "r1-extracted",
       "contentHash": "3e6fb8868058abf75655b0816430b943477853b55ff05c89baaf085c03decd6e",
@@ -115790,6 +118770,40 @@
       "sourceType": "extracted"
     },
     {
+      "partId": "73304",
+      "revision": "r1-extracted",
+      "contentHash": "efaf98bbb4aac18d2973a2dbf408a717e0a3fad071760b0e0ea3f0d4b9a374a4",
+      "definitionFile": "definitions/73304.json",
+      "aliases": [],
+      "capabilities": {
+        "render": {
+          "state": "measured",
+          "geometryKind": "ldraw-mesh",
+          "note": "catalog/ldraw 中存在对应 .dat，渲染可走官方几何"
+        },
+        "collide": {
+          "state": "inferred",
+          "boxCount": 12,
+          "note": "多盒分解（boxesSource=ldraw-heightmap）；空腔留空由 validate 的 3D 盒检查负责"
+        },
+        "assemble": {
+          "state": "measured",
+          "connectorTypes": [
+            "stud",
+            "antistud"
+          ],
+          "placeableConnectorTypes": [
+            "stud",
+            "antistud"
+          ],
+          "verifiedConnectorTypes": [],
+          "note": "连接器由 .dat/目录实测生成，尚未跑配对夹具，除已列入 fixture 的类型外不得宣称 verified"
+        }
+      },
+      "connectorCount": 23,
+      "sourceType": "extracted"
+    },
+    {
       "partId": "7335",
       "revision": "r1-extracted",
       "contentHash": "0ece032ae1026149b86b6ff584213887e509e85930e261de61ec5703e6dda653",
@@ -115888,6 +118902,36 @@
       "sourceType": "extracted"
     },
     {
+      "partId": "7343",
+      "revision": "r1-extracted",
+      "contentHash": "145810b293baffc059787a817f2a6a2ba9050263d3ed645b0a6fadf91538d528",
+      "definitionFile": "definitions/7343.json",
+      "aliases": [],
+      "capabilities": {
+        "render": {
+          "state": "measured",
+          "geometryKind": "ldraw-mesh",
+          "note": "catalog/ldraw 中存在对应 .dat，渲染可走官方几何"
+        },
+        "collide": {
+          "state": "inferred",
+          "boxCount": 25,
+          "note": "多盒分解（boxesSource=ldraw-heightmap）；空腔留空由 validate 的 3D 盒检查负责"
+        },
+        "assemble": {
+          "state": "measured",
+          "connectorTypes": [
+            "axle"
+          ],
+          "placeableConnectorTypes": [],
+          "verifiedConnectorTypes": [],
+          "note": "连接器由 .dat/目录实测生成，尚未跑配对夹具，除已列入 fixture 的类型外不得宣称 verified"
+        }
+      },
+      "connectorCount": 2,
+      "sourceType": "extracted"
+    },
+    {
       "partId": "7344",
       "revision": "r1-extracted",
       "contentHash": "3ba19ca35f526590bd7d8c251907003ed9a4f9fe06a79027f5d367113fa0ffe2",
@@ -115919,6 +118963,37 @@
         }
       },
       "connectorCount": 76,
+      "sourceType": "extracted"
+    },
+    {
+      "partId": "7345",
+      "revision": "r1-extracted",
+      "contentHash": "2b78840229d2b9d245877a188fc6dcfad9c9ff966cf524f44a6834871ef9f830",
+      "definitionFile": "definitions/7345.json",
+      "aliases": [],
+      "capabilities": {
+        "render": {
+          "state": "measured",
+          "geometryKind": "ldraw-mesh",
+          "note": "catalog/ldraw 中存在对应 .dat，渲染可走官方几何"
+        },
+        "collide": {
+          "state": "inferred",
+          "boxCount": 177,
+          "note": "多盒分解（boxesSource=ldraw-heightmap）；空腔留空由 validate 的 3D 盒检查负责"
+        },
+        "assemble": {
+          "state": "measured",
+          "connectorTypes": [
+            "hole",
+            "axle"
+          ],
+          "placeableConnectorTypes": [],
+          "verifiedConnectorTypes": [],
+          "note": "连接器由 .dat/目录实测生成，尚未跑配对夹具，除已列入 fixture 的类型外不得宣称 verified"
+        }
+      },
+      "connectorCount": 5,
       "sourceType": "extracted"
     },
     {
@@ -116011,6 +119086,38 @@
         }
       },
       "connectorCount": 14,
+      "sourceType": "extracted"
+    },
+    {
+      "partId": "73587",
+      "revision": "r1-extracted",
+      "contentHash": "81bbce4522b7a4154c078da37163783c3bb14981e085f7fd459d669951bc8296",
+      "definitionFile": "definitions/73587.json",
+      "aliases": [],
+      "capabilities": {
+        "render": {
+          "state": "measured",
+          "geometryKind": "ldraw-mesh",
+          "note": "catalog/ldraw 中存在对应 .dat，渲染可走官方几何"
+        },
+        "collide": {
+          "state": "inferred",
+          "boxCount": 1,
+          "note": "按 kind/size/h 生成的单实心盒；凹形件会高估体积（保守，不产生假阴性穿模，但可能误报）"
+        },
+        "assemble": {
+          "state": "measured",
+          "connectorTypes": [
+            "antistud"
+          ],
+          "placeableConnectorTypes": [
+            "antistud"
+          ],
+          "verifiedConnectorTypes": [],
+          "note": "连接器由 .dat/目录实测生成，尚未跑配对夹具，除已列入 fixture 的类型外不得宣称 verified"
+        }
+      },
+      "connectorCount": 1,
       "sourceType": "extracted"
     },
     {
@@ -118085,6 +121192,38 @@
       "sourceType": "extracted"
     },
     {
+      "partId": "7547",
+      "revision": "r1-extracted",
+      "contentHash": "7bc5a302a12954de8e80bfcc05760882398ddaaf718969cf2b20fd8ef4423393",
+      "definitionFile": "definitions/7547.json",
+      "aliases": [],
+      "capabilities": {
+        "render": {
+          "state": "measured",
+          "geometryKind": "ldraw-mesh",
+          "note": "catalog/ldraw 中存在对应 .dat，渲染可走官方几何"
+        },
+        "collide": {
+          "state": "inferred",
+          "boxCount": 4,
+          "note": "多盒分解（boxesSource=ldraw-heightmap）；空腔留空由 validate 的 3D 盒检查负责"
+        },
+        "assemble": {
+          "state": "measured",
+          "connectorTypes": [
+            "antistud"
+          ],
+          "placeableConnectorTypes": [
+            "antistud"
+          ],
+          "verifiedConnectorTypes": [],
+          "note": "连接器由 .dat/目录实测生成，尚未跑配对夹具，除已列入 fixture 的类型外不得宣称 verified"
+        }
+      },
+      "connectorCount": 8,
+      "sourceType": "extracted"
+    },
+    {
       "partId": "75535",
       "revision": "r1-extracted",
       "contentHash": "15343a91cac7a40aff777529a35e5cf6a03ac458cea618472393e7a43aef13fa",
@@ -118483,6 +121622,34 @@
         }
       },
       "connectorCount": 20,
+      "sourceType": "extracted"
+    },
+    {
+      "partId": "75904",
+      "revision": "r1-extracted",
+      "contentHash": "c49f0114ccd379e14fb7066e80fc470c65ca0be77901a4c2daa85fa21c25373f",
+      "definitionFile": "definitions/75904.json",
+      "aliases": [],
+      "capabilities": {
+        "render": {
+          "state": "measured",
+          "geometryKind": "ldraw-mesh",
+          "note": "catalog/ldraw 中存在对应 .dat，渲染可走官方几何"
+        },
+        "collide": {
+          "state": "inferred",
+          "boxCount": 2,
+          "note": "多盒分解（boxesSource=ldraw-heightmap）；空腔留空由 validate 的 3D 盒检查负责"
+        },
+        "assemble": {
+          "state": "unsupported",
+          "connectorTypes": [],
+          "placeableConnectorTypes": [],
+          "verifiedConnectorTypes": [],
+          "note": "未生成任何连接器；该件不能参与装配求解"
+        }
+      },
+      "connectorCount": 0,
       "sourceType": "extracted"
     },
     {
@@ -120439,7 +123606,7 @@
     {
       "partId": "7757",
       "revision": "r1-extracted",
-      "contentHash": "6e322e3c308af39a9d271c7468784a7c885fd084df64ccb18aeff11b3a110c02",
+      "contentHash": "36090aaf4aecbe0c5734c1629efb937e9b32c52c412fcc36f2a2aad9baed8d76",
       "definitionFile": "definitions/7757.json",
       "aliases": [],
       "capabilities": {
@@ -124812,7 +127979,7 @@
     {
       "partId": "80477",
       "revision": "r1-extracted",
-      "contentHash": "84b6223ff53b851051520bcd8c0316844eac66b1bfc9b2f568cce847ea254902",
+      "contentHash": "f73fa87b126a8aab1150b07bbf98329d42a13c9eeeb37dab2a93aee3585202c0",
       "definitionFile": "definitions/80477.json",
       "aliases": [],
       "capabilities": {
@@ -124827,14 +127994,16 @@
           "note": "多盒分解（boxesSource=ldraw-heightmap）；空腔留空由 validate 的 3D 盒检查负责"
         },
         "assemble": {
-          "state": "unsupported",
-          "connectorTypes": [],
+          "state": "measured",
+          "connectorTypes": [
+            "pin"
+          ],
           "placeableConnectorTypes": [],
           "verifiedConnectorTypes": [],
-          "note": "未生成任何连接器；该件不能参与装配求解"
+          "note": "连接器由 .dat/目录实测生成，尚未跑配对夹具，除已列入 fixture 的类型外不得宣称 verified"
         }
       },
-      "connectorCount": 0,
+      "connectorCount": 1,
       "sourceType": "extracted"
     },
     {
@@ -127375,6 +130544,40 @@
       "sourceType": "extracted"
     },
     {
+      "partId": "85975",
+      "revision": "r1-extracted",
+      "contentHash": "85c8deeadbd84ab880b842863429b19e7090baeb5da938a8fa370dc244a9f520",
+      "definitionFile": "definitions/85975.json",
+      "aliases": [],
+      "capabilities": {
+        "render": {
+          "state": "measured",
+          "geometryKind": "ldraw-mesh",
+          "note": "catalog/ldraw 中存在对应 .dat，渲染可走官方几何"
+        },
+        "collide": {
+          "state": "inferred",
+          "boxCount": 1,
+          "note": "按 kind/size/h 生成的单实心盒；凹形件会高估体积（保守，不产生假阴性穿模，但可能误报）"
+        },
+        "assemble": {
+          "state": "measured",
+          "connectorTypes": [
+            "stud",
+            "antistud"
+          ],
+          "placeableConnectorTypes": [
+            "stud",
+            "antistud"
+          ],
+          "verifiedConnectorTypes": [],
+          "note": "连接器由 .dat/目录实测生成，尚未跑配对夹具，除已列入 fixture 的类型外不得宣称 verified"
+        }
+      },
+      "connectorCount": 2,
+      "sourceType": "extracted"
+    },
+    {
       "partId": "85976",
       "revision": "r1-extracted",
       "contentHash": "c34f5070481b3834abbeb4d5f08cb4b88a9784cc77d38fcccfcb43e2b7393246",
@@ -127532,6 +130735,40 @@
         }
       },
       "connectorCount": 0,
+      "sourceType": "extracted"
+    },
+    {
+      "partId": "86148",
+      "revision": "r1-extracted",
+      "contentHash": "b9210f94cb0825b10f5422cf5cd644491e78b5049a13bf6944c492a07f7fec58",
+      "definitionFile": "definitions/86148.json",
+      "aliases": [],
+      "capabilities": {
+        "render": {
+          "state": "measured",
+          "geometryKind": "ldraw-mesh",
+          "note": "catalog/ldraw 中存在对应 .dat，渲染可走官方几何"
+        },
+        "collide": {
+          "state": "inferred",
+          "boxCount": 12,
+          "note": "多盒分解（boxesSource=ldraw-heightmap）；空腔留空由 validate 的 3D 盒检查负责"
+        },
+        "assemble": {
+          "state": "measured",
+          "connectorTypes": [
+            "stud",
+            "antistud"
+          ],
+          "placeableConnectorTypes": [
+            "stud",
+            "antistud"
+          ],
+          "verifiedConnectorTypes": [],
+          "note": "连接器由 .dat/目录实测生成，尚未跑配对夹具，除已列入 fixture 的类型外不得宣称 verified"
+        }
+      },
+      "connectorCount": 14,
       "sourceType": "extracted"
     },
     {
@@ -129280,6 +132517,36 @@
       "sourceType": "extracted"
     },
     {
+      "partId": "87747",
+      "revision": "r1-extracted",
+      "contentHash": "8d3d4524320afdb200768562e2725f25d30716dea765c8ce5374e99f6023c39e",
+      "definitionFile": "definitions/87747.json",
+      "aliases": [],
+      "capabilities": {
+        "render": {
+          "state": "measured",
+          "geometryKind": "ldraw-mesh",
+          "note": "catalog/ldraw 中存在对应 .dat，渲染可走官方几何"
+        },
+        "collide": {
+          "state": "inferred",
+          "boxCount": 1,
+          "note": "按 kind/size/h 生成的单实心盒；凹形件会高估体积（保守，不产生假阴性穿模，但可能误报）"
+        },
+        "assemble": {
+          "state": "measured",
+          "connectorTypes": [
+            "bar"
+          ],
+          "placeableConnectorTypes": [],
+          "verifiedConnectorTypes": [],
+          "note": "连接器由 .dat/目录实测生成，尚未跑配对夹具，除已列入 fixture 的类型外不得宣称 verified"
+        }
+      },
+      "connectorCount": 6,
+      "sourceType": "extracted"
+    },
+    {
       "partId": "87751",
       "revision": "r1-extracted",
       "contentHash": "4ac2e9539ec68a4549c8f0ebcad265462e8d6277f561a15c24505e1759b77761",
@@ -130801,7 +134068,7 @@
     {
       "partId": "89679",
       "revision": "r1-extracted",
-      "contentHash": "7f9d4489d84624c4efe11f62f74e68c5ec8ec8486f02cd3ca860406bdad1220c",
+      "contentHash": "c36505ce6830fb457f29dc55a30ff54740ec979108f95e26477755c2c1e41b78",
       "definitionFile": "definitions/89679.json",
       "aliases": [],
       "capabilities": {
@@ -130816,14 +134083,16 @@
           "note": "需手工多盒分解：分解盒覆盖率仅 0.41（< 0.7）：射线采样采空弯曲壳体，退回单实心盒"
         },
         "assemble": {
-          "state": "unsupported",
-          "connectorTypes": [],
+          "state": "measured",
+          "connectorTypes": [
+            "axle"
+          ],
           "placeableConnectorTypes": [],
           "verifiedConnectorTypes": [],
-          "note": "未生成任何连接器；该件不能参与装配求解"
+          "note": "连接器由 .dat/目录实测生成，尚未跑配对夹具，除已列入 fixture 的类型外不得宣称 verified"
         }
       },
-      "connectorCount": 0,
+      "connectorCount": 1,
       "sourceType": "extracted"
     },
     {
@@ -131247,6 +134516,34 @@
         }
       },
       "connectorCount": 129,
+      "sourceType": "extracted"
+    },
+    {
+      "partId": "90540",
+      "revision": "r1-extracted",
+      "contentHash": "0ea2c119bc23f53781782c7677b328ae3a6b9a10ed854b6f9f0a20b613341cfe",
+      "definitionFile": "definitions/90540.json",
+      "aliases": [],
+      "capabilities": {
+        "render": {
+          "state": "measured",
+          "geometryKind": "ldraw-mesh",
+          "note": "catalog/ldraw 中存在对应 .dat，渲染可走官方几何"
+        },
+        "collide": {
+          "state": "inferred",
+          "boxCount": 1,
+          "note": "多盒分解（boxesSource=ldraw-heightmap）；空腔留空由 validate 的 3D 盒检查负责"
+        },
+        "assemble": {
+          "state": "unsupported",
+          "connectorTypes": [],
+          "placeableConnectorTypes": [],
+          "verifiedConnectorTypes": [],
+          "note": "未生成任何连接器；该件不能参与装配求解"
+        }
+      },
+      "connectorCount": 0,
       "sourceType": "extracted"
     },
     {
@@ -137219,6 +140516,36 @@
       "sourceType": "extracted"
     },
     {
+      "partId": "98397",
+      "revision": "r1-extracted",
+      "contentHash": "866830d2f5c2773b10609a4a895b7f951a594070313bd4cb176d324e8b469693",
+      "definitionFile": "definitions/98397.json",
+      "aliases": [],
+      "capabilities": {
+        "render": {
+          "state": "measured",
+          "geometryKind": "ldraw-mesh",
+          "note": "catalog/ldraw 中存在对应 .dat，渲染可走官方几何"
+        },
+        "collide": {
+          "state": "unsupported",
+          "boxCount": 0,
+          "note": "需手工多盒分解：分解盒覆盖率仅 0.31（< 0.7）：射线采样采空弯曲壳体，退回单实心盒"
+        },
+        "assemble": {
+          "state": "measured",
+          "connectorTypes": [
+            "bar"
+          ],
+          "placeableConnectorTypes": [],
+          "verifiedConnectorTypes": [],
+          "note": "连接器由 .dat/目录实测生成，尚未跑配对夹具，除已列入 fixture 的类型外不得宣称 verified"
+        }
+      },
+      "connectorCount": 1,
+      "sourceType": "extracted"
+    },
+    {
       "partId": "98549",
       "revision": "r1-extracted",
       "contentHash": "737b23419fb9467aca7b17095f6619cd2b3e582106cf5062263220a10ac50f3c",
@@ -137693,6 +141020,40 @@
         }
       },
       "connectorCount": 4,
+      "sourceType": "extracted"
+    },
+    {
+      "partId": "98876",
+      "revision": "r1-extracted",
+      "contentHash": "e4fb95348986bc05bdca9ffd1efc0c33eb08fdbb6ae4a820b83b662c44116043",
+      "definitionFile": "definitions/98876.json",
+      "aliases": [],
+      "capabilities": {
+        "render": {
+          "state": "measured",
+          "geometryKind": "ldraw-mesh",
+          "note": "catalog/ldraw 中存在对应 .dat，渲染可走官方几何"
+        },
+        "collide": {
+          "state": "inferred",
+          "boxCount": 7,
+          "note": "多盒分解（boxesSource=ldraw-heightmap）；空腔留空由 validate 的 3D 盒检查负责"
+        },
+        "assemble": {
+          "state": "measured",
+          "connectorTypes": [
+            "stud",
+            "clip",
+            "hole"
+          ],
+          "placeableConnectorTypes": [
+            "stud"
+          ],
+          "verifiedConnectorTypes": [],
+          "note": "连接器由 .dat/目录实测生成，尚未跑配对夹具，除已列入 fixture 的类型外不得宣称 verified"
+        }
+      },
+      "connectorCount": 16,
       "sourceType": "extracted"
     },
     {

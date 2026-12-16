@@ -69,6 +69,10 @@ export function ldrawLine(p, def, opts = {}) {
   const [ox, oy, oz] = rotateLocalVec(o[0], o[1] * PLATE, o[2], rot, up);
   const gx = c[0] + ox, gy = c[1] + oy / PLATE, gz = c[2] + oz;
   const M = ldrawRotation(p);
+  if (p.part === '63868' && p.connectorFrame === 'ldraw') {
+    // Same quarter turn as the real-mesh view, conjugated into LDraw axes.
+    for (const row of M) [row[0], row[2]] = [-row[2], row[0]];
+  }
   const posed = Boolean(opts.ldrawRef) && p.pose !== undefined && p.pose !== null
     ? opts.ldrawRef(String(p.part), p.pose) : null;
   // 站姿 / 无派生引用时保持旧口径 `${p.part}.dat`（不引入官方别名映射，避免改变既有导出文本）。

@@ -1,6 +1,7 @@
 // 零件几何（参数化：支持 12 大类 152 种乐高零件 + 顶面凸点/侧面凸点/把柄/夹子/支架）与颜色。3D 展示和拼装图纸共用。
 // JSON 导入带 type 属性：esbuild 打包与 node --test 直跑（test/ext-connectors.test.mjs）都能加载。
 import * as THREE from 'three';
+import { axisForPart, groupAngle } from '../core/group-axes.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import partsJson from '../../catalog/parts.json' with { type: 'json' };
 import partsLdrawJson from '../../catalog/parts-ldraw.json' with { type: 'json' };
@@ -975,11 +976,13 @@ export function baseMatrix(p, def) {
 
 const _t = new THREE.Matrix4(), _r = new THREE.Matrix4();
 /** 可开合设计在取值 v 时的变换（世界坐标，作用在零件基础矩阵之前） */
-export function mechMatrix(m, v, out = new THREE.Matrix4()) {
+export function mechMatrix(m, v, out = new THREE.Matrix4(), partId) {
   if (m.type === 'hinge' || m.type === 'subassembly') {
-    const pv = new THREE.Vector3(m.pivot[0], m.pivot[1] * PLATE, m.pivot[2]);
-    const ax = new THREE.Vector3(m.axis[0], m.axis[1] * PLATE, m.axis[2]).normalize();
-    out.makeTranslation(pv.x, pv.y, pv.z).multiply(_r.makeRotationAxis(ax, (v * Math.PI) / 180)).multiply(_t.makeTranslation(-pv.x, -pv.y, -pv.z));
+    const { pivot, axis, travel } = axisForPart(m, partId);
+    const angle = groupAngle(m.range, travel, v);
+    const pv = new THREE.Vector3(pivot[0], pivot[1] * PLATE, pivot[2]);
+    const ax = new THREE.Vector3(axis[0], axis[1] * PLATE, axis[2]).normalize();
+    out.makeTranslation(pv.x, pv.y, pv.z).multiply(_r.makeRotationAxis(ax, (angle * Math.PI) / 180)).multiply(_t.makeTranslation(-pv.x, -pv.y, -pv.z));
   } else if (m.type === 'slide') out.makeTranslation(m.axis[0] * v, m.axis[1] * PLATE * v, m.axis[2] * v);
   else out.makeTranslation(m.offset[0] * v, m.offset[1] * PLATE * v, m.offset[2] * v);
   return out;
@@ -992,7 +995,7 @@ const _composeMech = new THREE.Matrix4(), _composeTranslation = new THREE.Matrix
  */
 export function composePartMatrix(o, out, target = false, staged = o.staged) {
   out.copy(o.base);
-  for (const mm of o.mechs) out.premultiply(mechMatrix(mm.m, target ? mm.target : mm.cur, _composeMech));
+  for (const mm of o.mechs) out.premultiply(mechMatrix(mm.m, target ? mm.target : mm.cur, _composeMech, o.p?.id));
   _composeOffset.copy(target ? o.offTarget : o.off);
   if (staged) _composeOffset.add(o.stageOff);
   if (!target) {

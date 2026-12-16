@@ -1,6 +1,6 @@
 name: CI
 
-# 跑 `test:fast`（20 个文件，本地约 90–100 s）作为日常回归门禁。
+# 跑 `test:fast`（含装配/动作回归；文件数以 tools/run-fast-tests.mjs --list 为准，本地约 1–2 分钟）作为日常回归门禁。
 # 完整套件（`npm run test` + `npm run test:e2e`，约 31 分钟）仍留在本地按需跑，
 # 避免把一个免费仓库的 CI 配额吃光。
 #

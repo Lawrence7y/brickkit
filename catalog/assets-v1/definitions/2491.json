@@ -1,0 +1,524 @@
+{
+  "schemaVersion": "1.1.0",
+  "partId": "2491",
+  "revision": "r1-extracted",
+  "aliases": [],
+  "name": "Tyre 29/ 66 x 43",
+  "nameZh": "",
+  "category": "other",
+  "source": {
+    "kind": "ldraw-dat",
+    "ref": "catalog/parts-ldraw.json",
+    "sha256": "9eced88861427f39e2d5e250d0568aa434f3b5d9e599f772b1ea95f5bdda7e2a",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://library.ldraw.org/license",
+    "extractor": "assets-v1/build-definition@1",
+    "note": "LDraw Parts Tracker 非官方提交 几何自动提取（Phase33 增量，parts/2491.dat，sha256 d2c70a3ddc3a8cb8355a131415bfb8a7c2d59fe9cb2bc0d725cb06be27c6fea5，文件许可：Licensed under CC BY 4.0 : see CAreadme.txt）"
+  },
+  "canonicalFrame": {
+    "units": "LDU",
+    "lduPerStud": 20,
+    "lduPerPlate": 8,
+    "lduPerBrick": 24,
+    "upAxis": "+y",
+    "frontAxis": "+z",
+    "origin": "wheel-center",
+    "sourceToCanonical": {
+      "matrix": [
+        [
+          -1,
+          0,
+          0
+        ],
+        [
+          0,
+          1,
+          0
+        ],
+        [
+          0,
+          0,
+          -1
+        ]
+      ],
+      "translationLdu": [
+        0,
+        0,
+        0
+      ],
+      "determinant": 1,
+      "note": "LDraw 正面朝 -z，BrickKit 正面朝 +z；绕 y 轴 180°。det=+1 为纯旋转（无镜像）。若要叠加 ldrawOrigin 平移，由调用方按 ldrawOrigin*20 LDU 另行应用，不并入本矩阵。"
+    }
+  },
+  "geometry": {
+    "kind": "ldraw-mesh",
+    "sizeStud": [
+      10,
+      4
+    ],
+    "heightPlate": 25,
+    "assetRef": {
+      "datFile": "catalog/ldraw/parts/2491.dat",
+      "sha256": "d2c70a3ddc3a8cb8355a131415bfb8a7c2d59fe9cb2bc0d725cb06be27c6fea5",
+      "bytes": 3475
+    },
+    "bboxLdu": [
+      0,
+      200,
+      0,
+      200,
+      0,
+      80
+    ]
+  },
+  "collision": {
+    "shape": "boxes",
+    "state": "inferred",
+    "boxes": [
+      [
+        80,
+        120,
+        0,
+        8,
+        0,
+        80
+      ],
+      [
+        120,
+        140,
+        0,
+        8,
+        20,
+        60
+      ],
+      [
+        60,
+        80,
+        0,
+        6,
+        40,
+        60
+      ],
+      [
+        60,
+        80,
+        6,
+        8,
+        40,
+        80
+      ],
+      [
+        60,
+        140,
+        8,
+        10,
+        0,
+        80
+      ],
+      [
+        140,
+        160,
+        8,
+        10,
+        20,
+        60
+      ],
+      [
+        40,
+        140,
+        10,
+        12,
+        0,
+        60
+      ],
+      [
+        140,
+        160,
+        10,
+        12,
+        20,
+        80
+      ],
+      [
+        60,
+        140,
+        10,
+        12,
+        60,
+        80
+      ],
+      [
+        40,
+        160,
+        12,
+        22,
+        0,
+        80
+      ],
+      [
+        160,
+        180,
+        20,
+        22,
+        20,
+        60
+      ],
+      [
+        40,
+        180,
+        22,
+        24,
+        0,
+        80
+      ],
+      [
+        20,
+        40,
+        22,
+        24,
+        20,
+        60
+      ],
+      [
+        20,
+        180,
+        24,
+        26,
+        0,
+        60
+      ],
+      [
+        40,
+        180,
+        24,
+        26,
+        60,
+        80
+      ],
+      [
+        20,
+        180,
+        26,
+        40,
+        0,
+        80
+      ],
+      [
+        180,
+        200,
+        38,
+        40,
+        20,
+        60
+      ],
+      [
+        20,
+        200,
+        40,
+        42,
+        0,
+        60
+      ],
+      [
+        20,
+        180,
+        40,
+        42,
+        60,
+        80
+      ],
+      [
+        20,
+        200,
+        42,
+        46,
+        0,
+        80
+      ],
+      [
+        0,
+        20,
+        44,
+        46,
+        20,
+        60
+      ],
+      [
+        0,
+        200,
+        46,
+        50,
+        0,
+        60
+      ],
+      [
+        20,
+        200,
+        46,
+        50,
+        60,
+        80
+      ],
+      [
+        0,
+        200,
+        50,
+        156,
+        0,
+        80
+      ],
+      [
+        0,
+        200,
+        156,
+        158,
+        0,
+        60
+      ],
+      [
+        20,
+        200,
+        156,
+        158,
+        60,
+        80
+      ],
+      [
+        20,
+        200,
+        158,
+        160,
+        0,
+        80
+      ],
+      [
+        0,
+        20,
+        158,
+        160,
+        20,
+        60
+      ],
+      [
+        20,
+        180,
+        160,
+        178,
+        0,
+        80
+      ],
+      [
+        180,
+        200,
+        160,
+        164,
+        20,
+        60
+      ],
+      [
+        180,
+        200,
+        164,
+        166,
+        20,
+        40
+      ],
+      [
+        20,
+        180,
+        178,
+        180,
+        0,
+        60
+      ],
+      [
+        40,
+        180,
+        178,
+        180,
+        60,
+        80
+      ],
+      [
+        40,
+        180,
+        180,
+        182,
+        0,
+        80
+      ],
+      [
+        20,
+        40,
+        180,
+        182,
+        20,
+        40
+      ],
+      [
+        40,
+        180,
+        182,
+        184,
+        0,
+        60
+      ],
+      [
+        40,
+        160,
+        182,
+        184,
+        60,
+        80
+      ],
+      [
+        40,
+        160,
+        184,
+        190,
+        0,
+        80
+      ],
+      [
+        40,
+        160,
+        190,
+        192,
+        0,
+        60
+      ],
+      [
+        60,
+        160,
+        190,
+        192,
+        60,
+        80
+      ],
+      [
+        60,
+        160,
+        192,
+        194,
+        0,
+        60
+      ],
+      [
+        40,
+        60,
+        192,
+        194,
+        20,
+        60
+      ],
+      [
+        60,
+        140,
+        192,
+        194,
+        60,
+        80
+      ],
+      [
+        60,
+        140,
+        194,
+        198,
+        0,
+        80
+      ],
+      [
+        140,
+        160,
+        194,
+        196,
+        20,
+        60
+      ],
+      [
+        80,
+        140,
+        198,
+        200,
+        0,
+        60
+      ],
+      [
+        60,
+        80,
+        198,
+        200,
+        20,
+        60
+      ],
+      [
+        80,
+        120,
+        198,
+        200,
+        60,
+        80
+      ]
+    ],
+    "coverage": 0.96,
+    "evidence": {
+      "grade": "inferred",
+      "method": "目录 boxes 多盒分解（ldraw-heightmap）",
+      "recordedAt": "2026-11-21T09:50:44.637Z",
+      "recordedBy": "assets-v1/build-definition"
+    }
+  },
+  "connectorCount": 1,
+  "connectorGroups": [
+    {
+      "t": "tyre",
+      "r": "female",
+      "o": 8,
+      "k": "tyre",
+      "d": "+z",
+      "mp": "tyre-rim-v1",
+      "items": [
+        [
+          100,
+          101.84,
+          40,
+          1,
+          0
+        ]
+      ],
+      "x": "z"
+    }
+  ],
+  "capabilities": {
+    "render": {
+      "state": "measured",
+      "geometryKind": "ldraw-mesh",
+      "note": "catalog/ldraw 中存在对应 .dat，渲染可走官方几何"
+    },
+    "collide": {
+      "state": "inferred",
+      "boxCount": 48,
+      "note": "多盒分解（boxesSource=ldraw-heightmap）；空腔留空由 validate 的 3D 盒检查负责"
+    },
+    "assemble": {
+      "state": "measured",
+      "connectorTypes": [
+        "tyre"
+      ],
+      "placeableConnectorTypes": [],
+      "verifiedConnectorTypes": [],
+      "note": "连接器由 .dat/目录实测生成，尚未跑配对夹具，除已列入 fixture 的类型外不得宣称 verified"
+    }
+  },
+  "provenance": {
+    "grade": "inferred",
+    "method": "LDraw 官方 .dat 自动提取",
+    "evidenceRefs": [
+      "catalog/ldraw/parts/2491.dat"
+    ],
+    "recordedAt": "2026-11-21T09:50:44.637Z",
+    "recordedBy": "assets-v1/build-definition"
+  },
+  "_buildWarnings": [],
+  "contentHash": "71cf60a5ada2d37df56cc328b2686dcc810bac276de1f92603e3f62e85cb5bd7"
+}

@@ -16,12 +16,11 @@ import fs from 'fs';
 import path from 'path';
 import { mergeCatalogParts } from './src/core/core.js';
 import { assembleViewerCss, buildCatPatchScript } from './src/viewer/build-utils.mjs';
-import { buildPart, createResolver, LDRAW_ROOTS } from './src/ldraw/loader.mjs';
+import { bakeHybridModelGeometries } from './src/core/export/ldraw-bundle.js';
 
 const _curatedParts = JSON.parse(fs.readFileSync('catalog/parts.json', 'utf8')).parts;
 const _extParts = JSON.parse(fs.readFileSync('catalog/parts-ldraw.json', 'utf8')).parts;
 const cat = { parts: mergeCatalogParts(_extParts, _curatedParts, {}) };
-const resolver = createResolver(LDRAW_ROOTS);
 const excludeHugeBaked = new Set(['41539', '3036', '35', '36', '11209', '28324']);
 const priorityPartIds = [
   '3001', '3020', '3023', '3004', '3005', '3022', '3710', '3062b', '3941',
@@ -45,40 +44,24 @@ const priorityPartIds = [
   '6014', '6015', '56902', '42610', '27261', '92946', '32952', '18677',
   '2444', '60897',
 ].filter((id) => !excludeHugeBaked.has(id));
-const bakedData = {};
-const round3 = (arr) => arr.map((v) => Math.round(v * 1000) / 1000);
-for (const pid of priorityPartIds) {
-  try {
-    const built = buildPart({ partId: pid, color: 16, def: cat.parts[pid], resolve: resolver });
-    if (built && built.groups) {
-      const groups = {};
-      for (const [c, arr] of Object.entries(built.groups)) groups[c] = round3(arr);
-      const lines = {};
-      for (const [c, arr] of Object.entries(built.lines || {})) lines[c] = round3(arr);
-      bakedData[`${pid}|16`] = { groups, lines };
-    }
-  } catch (e) {
-    console.warn(`[build] 烘焙零件 ${pid} 几何失败：${e.message}`);
-  }
-}
 const priorityPoses = [
-  { partId: '73200', color: 272, pose: 'seated-v1' },
-  { partId: '76382', color: 212, pose: 'arms-forward-v1' },
+  { part: '73200', color: 272, pose: 'seated-v1' },
+  { part: '76382', color: 212, pose: 'arms-forward-v1' },
 ];
-for (const pp of priorityPoses) {
-  try {
-    const built = buildPart({ partId: pp.partId, color: pp.color, def: cat.parts[pp.partId], resolve: resolver, pose: pp.pose });
-    if (built && built.groups) {
-      const groups = {};
-      for (const [c, arr] of Object.entries(built.groups)) groups[c] = round3(arr);
-      const lines = {};
-      for (const [c, arr] of Object.entries(built.lines || {})) lines[c] = round3(arr);
-      const key = `${pp.partId}|${pp.color}|pose=${pp.pose}`;
-      bakedData[key] = { groups, lines };
-    }
-  } catch (e) {
-    console.warn(`[build] 烘焙姿态 ${pp.partId} ${pp.pose} 失败：${e.message}`);
-  }
+// 发布产物只依赖仓库内的 .dat 和按件几何。精选 .dat 缺件时用同一份已跟踪的二进制资产，
+// 不让工作站私有的 ldraw-full 镜像决定哪个示例能在 file:// 下使用真实几何。
+const priorityParts = [...priorityPartIds.map((part) => ({ part, color: 16 })), ...priorityPoses];
+const embedded = bakeHybridModelGeometries({ parts: priorityParts }, cat, {
+  roots: [path.resolve('catalog/ldraw')],
+});
+const roundGroups = (groups) => Object.fromEntries(Object.entries(groups || {}).map(([color, data]) => [
+  color, data.map((v) => Math.round(v * 1000) / 1000),
+]));
+const bakedData = Object.fromEntries(Object.entries(embedded.data).map(([key, row]) => [
+  key, { groups: roundGroups(row.groups), lines: roundGroups(row.lines) },
+]));
+if (embedded.noDat.length) {
+  throw new Error(`[build] 离线示例缺少几何资产：${embedded.noDat.join(', ')}`);
 }
 const ldrawBakedScript = `<script>window.__LDRAW_BAKED__=${JSON.stringify({ data: bakedData }).replace(/</g, '\\u003c')};</script>`;
 

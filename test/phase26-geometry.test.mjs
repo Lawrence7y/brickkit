@@ -49,7 +49,10 @@ function bounds(boxes) {
 }
 
 test('Phase 26 overrides are tied to the official meshes and cover the 3+19 reported entries', () => {
-  assert.equal(Object.keys(catalog.parts).length, 4609);
+  const mergedIds = Object.keys(mergeCatalogParts(extended, curated)).sort();
+  assert.deepEqual(Object.keys(catalog.parts).sort(), mergedIds, '当前目录条目必须由真实合并输入决定');
+  assert.deepEqual(Object.keys(readJSON('catalog/geom/index.json').parts).sort(), mergedIds, '几何索引必须覆盖合并目录 ID 集合');
+  for (const id of [...bracketIds, ...paneIds]) assert.ok(catalog.parts[id], `Phase 26 覆盖件 ${id} 必须仍在目录中`);
   assert.equal(Object.keys(PHASE26_COLLISION_BOXES).length, 22);
   assert.deepEqual(Object.keys(PHASE26_COLLISION_BOXES).sort(), [...bracketIds, ...paneIds].sort());
 
@@ -76,7 +79,7 @@ test('Phase 26 overrides are tied to the official meshes and cover the 3+19 repo
     try { partBoxes({ part: id, at: [0, 0, 0], rot: 0, up: '+y' }, def); }
     catch (error) { throwing.push({ id, message: error.message }); }
   }
-  assert.deepEqual(throwing, [], 'all 4609 merged definitions must produce or intentionally omit boxes without throwing');
+  assert.deepEqual(throwing, [], 'all merged definitions must produce or intentionally omit boxes without throwing');
 });
 
 test('false-occupancy panes get exact checks only for source definitions; custom defs and explicit boxes win', () => {

@@ -9,7 +9,7 @@
   "source": {
     "kind": "ldraw-dat",
     "ref": "catalog/parts-ldraw.json",
-    "sha256": "e22aa3485e2ca3a3e1b852245fa4764604c6d7ef73714ce2bee7069baf8ef1c6",
+    "sha256": "9eced88861427f39e2d5e250d0568aa434f3b5d9e599f772b1ea95f5bdda7e2a",
     "license": "CC BY 2.0",
     "licenseUrl": "https://library.ldraw.org/license",
     "extractor": "assets-v1/build-definition@1",
@@ -127,8 +127,34 @@
       "recordedBy": "assets-v1/build-definition"
     }
   },
-  "connectorCount": 0,
-  "connectorGroups": [],
+  "connectorCount": 2,
+  "connectorGroups": [
+    {
+      "t": "axle",
+      "r": "female",
+      "o": 8,
+      "k": "axle",
+      "d": "+z",
+      "mp": "pin-axle-v1",
+      "items": [
+        [
+          50,
+          46,
+          20,
+          1,
+          0
+        ],
+        [
+          50,
+          46,
+          0,
+          1,
+          1
+        ]
+      ],
+      "x": "z"
+    }
+  ],
   "capabilities": {
     "render": {
       "state": "inferred",
@@ -141,11 +167,13 @@
       "note": "多盒分解（boxesSource=ldraw-heightmap）；空腔留空由 validate 的 3D 盒检查负责"
     },
     "assemble": {
-      "state": "unsupported",
-      "connectorTypes": [],
+      "state": "measured",
+      "connectorTypes": [
+        "axle"
+      ],
       "placeableConnectorTypes": [],
       "verifiedConnectorTypes": [],
-      "note": "未生成任何连接器；该件不能参与装配求解"
+      "note": "连接器由 .dat/目录实测生成，尚未跑配对夹具，除已列入 fixture 的类型外不得宣称 verified"
     }
   },
   "provenance": {
@@ -156,5 +184,5 @@
     "recordedBy": "assets-v1/build-definition"
   },
   "_buildWarnings": [],
-  "contentHash": "8d13b257ebb44c3b499a06f8dfe0e525bdc03601f5e6c73baa120ec8ab8bec28"
+  "contentHash": "9dd38d30b635a8e02b365d52bc425e73a343412af381def996e8d11fe3e6d950"
 }

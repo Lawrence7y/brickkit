@@ -127,7 +127,7 @@ export function classifyInput(input = {}) {
 export function describeKind(kind, detail = '') {
   switch (kind) {
     case INPUT_KINDS.image:
-      return `这是图片，当前入口用于打开模型（JSON）。${detail ? `${detail}。` : ''}照片重建入口暂未开放，这里不会导入图片。`;
+      return `这是图片，当前入口用于打开模型（JSON）。${detail ? `${detail}。` : ''}要拿照片和模型对比，请点顶部「照片」，再选「导入照片 / 清单」。这不会自动生成模型。`;
     case INPUT_KINDS.binary:
       return `不是模型文件：${detail ? `${detail}。` : ''}当前入口只接受 .json / .brick.json / 工作台草稿。`;
     case INPUT_KINDS.empty:

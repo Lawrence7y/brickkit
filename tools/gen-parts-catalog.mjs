@@ -32,9 +32,31 @@ import {
 } from '../src/ldraw/ldraw.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const DIR = path.resolve(ROOT, process.argv.includes('--dir') ? process.argv[process.argv.indexOf('--dir') + 1] : 'catalog/ldraw-full');
-const OUT = path.resolve(ROOT, process.argv.includes('-o') ? process.argv[process.argv.indexOf('-o') + 1] : 'catalog/parts-ldraw.json');
+const arg = (name) => process.argv.includes(name) ? process.argv[process.argv.indexOf(name) + 1] : null;
+const DIR = path.resolve(ROOT, arg('--dir') || 'catalog/ldraw-full');
+const OUT = path.resolve(ROOT, arg('-o') || 'catalog/parts-ldraw.json');
 const INCLUDE_PATTERNED = process.argv.includes('--include-patterned');
+
+// —— Phase33 增量提取选项（默认行为完全不变）——
+// --roots a,b    : 子文件/主文件解析根，按优先级排列（默认仅 --dir）。
+// --allow-ids f  : 额外放行件号（与 BOM_NEED_WHITELIST 同效，只绕过分类过滤，提取流水线不变）。
+// --only-ids f   : 只处理列出的件号（用于增量补录，绝不重扫/重写既有件）。
+// 三个参数都是文件/逗号列表，不带网络依赖；输出路径由 -o 指定，调用方决定如何合并。
+const ROOTS = String(arg('--roots') || '').split(',').map((s) => s.trim()).filter(Boolean).map((s) => path.resolve(ROOT, s));
+if (!ROOTS.length) ROOTS.push(DIR);
+const readIdFile = (f) => {
+  if (!f) return new Set();
+  const text = fs.readFileSync(path.resolve(ROOT, f), 'utf8');
+  const trimmed = text.trim();
+  if (trimmed.startsWith('[') || trimmed.startsWith('{')) {
+    const v = JSON.parse(trimmed);
+    return new Set((Array.isArray(v) ? v : v.ids || v.parts || []).map(String));
+  }
+  return new Set(trimmed.split(/[\s,]+/).filter(Boolean));
+};
+const ALLOW_IDS = readIdFile(arg('--allow-ids'));
+const ONLY_IDS = readIdFile(arg('--only-ids'));
+const isAllowed = (id) => BOM_NEED_WHITELIST.has(id) || ALLOW_IDS.has(id);
 
 // —— BOM 需求白名单（T2 目录补库 2026-10）：按 examples/60239.bom.json 的 catalog:false 缺口放行，
 //    不做全量放开。放行仅绕过 obsolete / 印刷 / minifig 三类分类过滤（这些件号多为人仔类或
@@ -86,7 +108,13 @@ const readLib = (raw) => {
   const key = String(raw).toLowerCase();
   if (cache.has(key)) return cache.get(key);
   let t = null;
-  for (const lp of refCandidates(key)) { const f = safeJoin(DIR, lp); if (f && fs.existsSync(f)) { t = fs.readFileSync(f, 'utf8'); break; } }
+  for (const lp of refCandidates(key)) {
+    for (const root of ROOTS) {
+      const f = safeJoin(root, lp);
+      if (f && fs.existsSync(f)) { t = fs.readFileSync(f, 'utf8'); break; }
+    }
+    if (t) break;
+  }
   cache.set(key, t);
   return t;
 };
@@ -130,8 +158,17 @@ const mapCat = (c, name = '') => {
 const BOX_COVERAGE_MIN = 0.7;
 const r2 = (v) => Math.round(v * 100) / 100 || 0;
 
-const files = fs.readdirSync(path.join(DIR, 'parts')).filter((f) => f.endsWith('.dat') && !f.startsWith('~') && fs.statSync(path.join(DIR, 'parts', f)).isFile());
-console.error(`扫描 ${files.length} 个主零件 …`);
+const findDat = (id) => {
+  for (const root of ROOTS) {
+    const f = path.join(root, 'parts', `${id}.dat`);
+    if (fs.existsSync(f) && fs.statSync(f).isFile()) return f;
+  }
+  return null;
+};
+const files = ONLY_IDS.size
+  ? [...ONLY_IDS].map((id) => findDat(id)).filter(Boolean).map((f) => path.basename(f)).sort()
+  : fs.readdirSync(path.join(DIR, 'parts')).filter((f) => f.endsWith('.dat') && !f.startsWith('~') && fs.statSync(path.join(DIR, 'parts', f)).isFile());
+console.error(`扫描 ${files.length} 个主零件${ONLY_IDS.size ? '（增量白名单）' : ''} …`);
 
 const prevParts = fs.existsSync(OUT) ? (JSON.parse(fs.readFileSync(OUT, 'utf8')).parts || {}) : {};
 const parts = {};
@@ -143,7 +180,7 @@ for (const f of files) {
   done++;
   if (done % 4000 === 0) console.error(`  … ${done}/${files.length}`);
   const id = f.replace(/\.dat$/, '').toLowerCase();
-  const text = fs.readFileSync(path.join(DIR, 'parts', f), 'utf8');
+  const text = fs.readFileSync(findDat(id) || path.join(DIR, 'parts', f), 'utf8');
   const head = text.slice(0, 800);
   const desc = (text.split(/\r?\n/).find((l) => /^0\s/.test(l)) || '').replace(/^0\s+/, '').trim();
   if (/^~Moved to /i.test(desc)) {
@@ -160,16 +197,16 @@ for (const f of files) {
     continue;
   }
   if (/^0\s+!STICKER/i.test(head) || /^0\s+!CATEGORY\s+Sticker/im.test(head) || /^=?Sticker\b/i.test(desc)) { skip.sticker++; continue; }
-  if (!BOM_NEED_WHITELIST.has(id) && /obsolete/i.test(head.split('!HISTORY')[0])) { skip.obsolete++; continue; }
+  if (!isAllowed(id) && /obsolete/i.test(head.split('!HISTORY')[0])) { skip.obsolete++; continue; }
   const catLine = (head.match(/^0\s+!CATEGORY\s+(.+)$/m) || [])[1];
   const rawCat = catLine ? catLine.trim() : '';
-  if (/^(Duplo|Quatro|Primo|Scala|Znap|Clikits|Belville|Fabuland|Modulex|Bionicle|Hero Factory|Constraction)\b/i.test(rawCat)
-    || /\b(Duplo|Quatro|Primo|Scala|Znap|Clikits|Belville|Fabuland|Modulex|Bionicle|Hero Factory)\b/i.test(desc)) {
+  if (!isAllowed(id) && (/^(Duplo|Quatro|Primo|Scala|Znap|Clikits|Belville|Fabuland|Modulex|Bionicle|Hero Factory|Constraction)\b/i.test(rawCat)
+    || /\b(Duplo|Quatro|Primo|Scala|Znap|Clikits|Belville|Fabuland|Modulex|Bionicle|Hero Factory)\b/i.test(desc))) {
     skip.nonSystem++; continue;
   }
-  if (!INCLUDE_PATTERNED && !BOM_NEED_WHITELIST.has(id) && isPatternedOrDerivative(id, desc)) { skip.patterned++; continue; }
+  if (!INCLUDE_PATTERNED && !isAllowed(id) && isPatternedOrDerivative(id, desc)) { skip.patterned++; continue; }
   const category = mapCat(rawCat || 'Other', desc);
-  if (category === 'minifig' && !BOM_NEED_WHITELIST.has(id)) { skip.minifig++; continue; }
+  if (category === 'minifig' && !isAllowed(id)) { skip.minifig++; continue; }
   if (/^Sheet\s+(Plastic|Fabric|Cardboard)\b/i.test(rawCat) || /^(Sheet|Sail|Cape|Cloth|Cardboard)\b/i.test(desc)) { skip.flatSheet++; continue; }
   const fullBox = bboxFromText(text, readLib);
   if (!fullBox) { skip.empty++; continue; }

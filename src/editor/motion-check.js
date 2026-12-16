@@ -22,6 +22,8 @@ import {
   connectorPairMatches, mechCandidates, matchMechAxis, PLATE,
 } from '../core/core.js';
 import { initialJointValue } from '../core/mechanism-pose.js';
+import { axisForPart, groupAngle, jointForPart, validGroupAxes } from '../core/group-axes.js';
+import { sweepGroupCollision, _obbOfBox, _obbHit, _rotMat } from '../core/collision/sweep.js';
 
 /** 采样容差：分离余量（格）。与 core.MECH_MOTION_TOL 同量级，避免贴合面浮点误报。 */
 export const MOTION_TOL = 0.06;
@@ -57,7 +59,7 @@ function boxOf(points) {
 /** 关节在取值 v 时对一个世界点（[x格,y片,z格]）的变换。口径见文件头第 2 条。 */
 export function transformPoint(mech, v, pt) {
   if (mech.type === 'slide') return [pt[0] + mech.axis[0] * v, pt[1] + mech.axis[1] * v, pt[2] + mech.axis[2] * v];
-  if (mech.type === 'hinge') return rotateAboutPivot(mech.pivot, mech.axis, v, pt);
+  if (mech.type === 'hinge') return rotateAboutPivot(mech.pivot, mech.axis, groupAngle(mech.range, mech.travel, v), pt);
   if (mech.type === 'removable' && Array.isArray(mech.offset)) {
     return [pt[0] + mech.offset[0] * v, pt[1] + mech.offset[1] * v, pt[2] + mech.offset[2] * v];
   }
@@ -94,6 +96,27 @@ export function posedBoxes(part, def, chain, values) {
     for (const mech of ordered) pt = transformPoint(mech, values[mech.id] ?? 0, pt);
     return [r6(pt[0]), r6(pt[1]), r6(pt[2])];
   })));
+}
+
+// A rotated plate can clear a lamp even when the enclosing world AABB overlaps it.
+// Use the same rigid boxes and axis convention as the CLI for the narrow phase.
+function posedObbs(ctx, id, values) {
+  const chain = ctx.jointChain(id);
+  return (ctx.boxes.get(id) || []).map(box => {
+    const obb = _obbOfBox(box);
+    if (!chain.length) return obb;
+    const [x, y, z] = obb.c;
+    const center = transformChain(chain, values, [x, y / PLATE, z]);
+    obb.c = [center[0], center[1] * PLATE, center[2]];
+    for (let i = chain.length - 1; i >= 0; i--) {
+      const joint = chain[i];
+      if (joint.type !== 'hinge') continue;
+      const rotation = _rotMat(joint.axis, groupAngle(joint.range, joint.travel, values[joint.id] ?? 0));
+      if (rotation) obb.axes = obb.axes.map(axis => rotation.map(row =>
+        row[0] * axis[0] + row[1] * axis[1] + row[2] * axis[2]));
+    }
+    return obb;
+  });
 }
 
 /** 采样点：包含起点、终点，步长 ≤ step，样本数 ≤ MAX_SAMPLES。返回 { values:[...], step, n } */
@@ -176,7 +199,7 @@ function buildMotionContextUncached(model, cat) {
   for (const mech of model.mechanisms || []) {
     if (!mech || !mech.parts) continue;
     for (const id of mech.parts) if (!conn.has(id)) conn.set(id, []);
-    for (const id of mech.parts) conn.get(id).push(mech);
+    for (const id of mech.parts) conn.get(id).push(jointForPart(mech, id));
   }
   const boxes = new Map();
   for (const p of parts) {
@@ -268,7 +291,27 @@ export function checkMotionPath(ctx, jointId, from, to, opts = {}) {
   const exempt = exemptPairs(ctx, mech);
   const statics = ctx.parts.filter((p) => !moving.has(p.id));
   let lastOk = from;
+  if (mech.groupAxes && validGroupAxes(mech) && from !== to && !mech.parent) {
+    const groups = mech.groups.map((ids, i) => ({
+      pivot: mech.groupAxes[i].pivot, axis: mech.groupAxes[i].axis, travel: mech.groupAxes[i].travel,
+      items: ids.map(id => ({ id, boxes: ctx.boxes.get(id) || [] })),
+    }));
+    // Use the same oriented boxes as the CLI. Axis-aligned envelopes of the two
+    // moving stepped faces overlap before the actual faces come into contact.
+    const fixed = statics.map(p => ({ id: p.id, boxes: posedBoxes(p, ctx.cat.parts[p.part], ctx.jointChain(p.id), values0) }));
+    const hits = sweepGroupCollision({ ...mech, motionRange: mech.range, range: [Math.min(from, to), Math.max(from, to)] }, groups, fixed,
+      (a, b) => exempt.has(`${a}|${b}`));
+    if (!hits.length) return { ok: true, lastOk: to, hits: [], sampled: sample.n + 1, step: sample.step, tol: MOTION_TOL };
+    const hit = hits.sort((a, b) => Math.abs(a.v - from) - Math.abs(b.v - from))[0];
+    for (const v of sample.values) if (Math.abs(v - from) < Math.abs(hit.v - from)) lastOk = v;
+    return { ok: false, blockedAt: hit.v, lastOk, hits: [{ ...hit, at: hit.v }], sampled: sample.n + 1,
+      step: sample.step, tol: MOTION_TOL, reason: `${hit.a} 与 ${hit.b} 相撞` };
+  }
 
+  const fixedPoses = new Map(statics.map(p => {
+    const chain = ctx.jointChain(p.id);
+    return [p.id, chain.length ? posedBoxes(p, ctx.cat.parts[p.part], chain, values0) : ctx.boxes.get(p.id) || []];
+  }));
   for (const v of sample.values) {
     const values = { ...values0, [jointId]: v };
     const movingBoxes = [];
@@ -284,11 +327,15 @@ export function checkMotionPath(ctx, jointId, from, to, opts = {}) {
     for (const mv of movingBoxes) {
       for (const st of statics) {
         if (exempt.has(`${mv.id}|${st.id}`)) continue;
-        const sBoxes = ctx.boxes.get(st.id) || [];
+        const sBoxes = fixedPoses.get(st.id);
         if (!sBoxes.length && !mv.cyl) continue;
         let hit = null;
         if (mv.cyl && sBoxes.length) hit = wheelBoxesCollide(mv.cyl, sBoxes);
         if (!hit && mv.boxes.length && sBoxes.length) hit = boxesCollide(mv.boxes, sBoxes);
+        if (hit && !mv.cyl && (mech.type === 'hinge' || ctx.jointChain(st.id).some(j => j.type === 'hinge'))) {
+          const stationary = posedObbs(ctx, st.id, values0);
+          if (!posedObbs(ctx, mv.id, values).some(a => stationary.some(b => _obbHit(a, b, 1e-7)))) continue;
+        }
         if (hit) {
           return {
             ok: false, blockedAt: v, lastOk, hits: [{ a: mv.id, b: st.id, at: v, point: hit }],
@@ -317,13 +364,14 @@ function exemptPairs(ctx, mech) {
   }
   if (mech.type === 'hinge' && Array.isArray(mech.axis) && Array.isArray(mech.pivot)) {
     const moving = new Set(mech.parts || []);
-    const u = axisUnit(mech.axis);
     for (const a of mech.parts || []) {
+      const joint = jointForPart(mech, a);
+      const u = axisUnit(joint.axis);
       const pa = ctx.byId.get(a);
       if (!pa) continue;
       for (const b of ctx.parts) {
         if (moving.has(b.id)) continue;
-        if (axlePairOnAxis(pa, ctx.cat.parts[pa.part], b, ctx.cat.parts[b.part], mech, u)) add(a, b.id);
+        if (axlePairOnAxis(pa, ctx.cat.parts[pa.part], b, ctx.cat.parts[b.part], joint, u)) add(a, b.id);
       }
     }
   }
@@ -362,7 +410,9 @@ function axlePairOnAxis(pa, defA, pb, defB, mech, u) {
     const n = Math.hypot(...metric);
     const d = Math.abs((u[0] * metric[0] + u[1] * metric[1] + u[2] * metric[2]) / n);
     if (d < 0.995) return false;
-    if (!close(s.pos, r.pos)) return false;
+    // The clip may be offset along a rod. pairMatches has checked its measured
+    // span already. Keep the perpendicular and declared-pivot tests below.
+    if (!(s.kind === 'bar' && r.kind === 'clip' && Number.isFinite(s.span)) && !close(s.pos, r.pos)) return false;
     // 连接点必须落在转轴上：点到转轴线的距离 ≤ 0.15 格
     const pv = [mech.pivot[0], mech.pivot[1] * PLATE, mech.pivot[2]];
     const pt = [s.pos[0], s.pos[1] * PLATE, s.pos[2]];
@@ -583,6 +633,7 @@ export function inspectJoint(ctx, jointId) {
   }
   const tag = mech.label || mech.id;
   const type = mech.type;
+  if (!validGroupAxes(mech)) return { supported: false, code: 'bad-group-axes', reason: `${tag}：分组转轴无效`, details: {} };
   const parts = (mech.parts || []).map(String);
   if (!parts.length) return { supported: false, code: 'empty-parts', reason: `${tag}：没有声明活动零件`, details: {} };
   const missing = parts.filter((id) => !ctx.byId.has(id));
@@ -641,6 +692,12 @@ export function inspectJoint(ctx, jointId) {
     return { supported: false, code: 'zero-axis', reason: `${tag}：${type === 'hinge' ? '转' : '滑动'}轴是零向量，方向未定义`, details: {} };
   }
 
+  const groups = type === 'hinge' && mech.groups !== undefined ? mech.groups : [parts];
+  if (!Array.isArray(groups) || !groups.every(g=>Array.isArray(g)&&g.length) ||
+      groups.flat().length!==parts.length || new Set(groups.flat()).size!==parts.length ||
+      groups.some(g=>g.some(id=>!parts.includes(id)))) {
+    return {supported:false,code:'bad-groups',reason:`${tag}：活动组必须无重复地覆盖全部活动件`,details:{}};
+  }
   if (type === 'hinge') {
     if (!vec3(mech.pivot)) return { supported: false, code: 'no-real-hinge', reason: `${tag}：缺少有效 pivot，无法确定转轴位置`, details: {} };
     // ① 转轴必须落在真实铰接上
@@ -649,9 +706,13 @@ export function inspectJoint(ctx, jointId) {
     let cands = [];
     try { cands = mechCandidates(movingParts, fixedParts, (p) => ctx.cat.parts[p.part]); } catch { cands = []; }
     const matched = cands.filter((c) => {
-      const e = matchMechAxis(mech.pivot, mech.axis, c);
+      const { pivot, axis } = axisForPart(mech, c.moving);
+      const e = matchMechAxis(pivot, axis, c);
       return e.parallel && Number.isFinite(e.dist) && e.dist <= MECH_AXIS_TOL;
     });
+    if (groups.length>1 && groups.some(ids => !matched.some(c => ids.includes(c.moving)))) {
+      return { supported: false, code: 'no-real-hinge', reason: `${tag}：至少一组没有匹配的铰接`, details: {} };
+    }
     if (!matched.length) {
       const near = cands
         .map((c) => ({ c, e: matchMechAxis(mech.pivot, mech.axis, c) }))
@@ -708,7 +769,7 @@ export function inspectJoint(ctx, jointId) {
   for (const id of parts) {
     const pa = ctx.byId.get(id);
     for (const pb of fixedParts) {
-      for (const pr of pairsBetween(ctx, pa, pb, type === 'hinge' ? mech : null)) {
+      for (const pr of pairsBetween(ctx, pa, pb, type === 'hinge' ? jointForPart(mech, id) : null)) {
         if (!pr.axle) {
           const synthetic = pr.kinds.endsWith('~antistud');
           if (synthetic && !(solidOf(id) && solidOf(pb.id))) continue;
@@ -741,7 +802,8 @@ export function inspectJoint(ctx, jointId) {
   }
 
   // ③ 动件组内必须刚性连通（多个零件时）；单个零件天然连通
-  if (parts.length > 1) {
+  for (const parts of groups) {
+    if (parts.length < 2) continue;
     const adj = new Map(parts.map((id) => [id, []]));
     for (let i = 0; i < parts.length; i++) {
       for (let j = i + 1; j < parts.length; j++) {

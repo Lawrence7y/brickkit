@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { classifyShowcaseModel } from './showcase/classifier.js';
 import { createShowcaseDirector } from './showcase/director.js';
 import { getChoreographySpec, createChoreographyRunner } from './showcase/choreography.js';
+import { createIdleCues } from './showcase/idle-cues.js';
 import { createLegoVfxSystem } from './showcase/lego-vfx.js';
 
 function boxCenterOf(boxes, objs, fallback) {
@@ -50,7 +51,7 @@ export function createShowcaseMotion({
   let lastKnockedProp = false;
   let restYawOffset = 0;
   let lightOverrides = []; // [{ mesh, origMat, cloneMat, sideSign }]
-  let mechRestSnapshot = null; // Map<mech, number>
+  let chooseCue = null, cue = null;
   let minifigRigs = []; // [{ legs, torso, head, hat, canopyObjs, torsoC, headC, hatC, canopyHinge }]
   let returnSnapshots = null; // Map<obj, { pos, quat, scale }>
 
@@ -134,32 +135,8 @@ export function createShowcaseMotion({
   }
 
   function restoreMechs() {
-    if (!mechRestSnapshot) return;
-    for (const [mm, val] of mechRestSnapshot.entries()) {
-      mm.cur = val;
-    }
-    mechRestSnapshot = null;
-  }
-
-  function applyMechPulse(amount) {
-    const mechs = modelScene?.S?.mechs;
-    if (!mechs || !mechs.length) return;
-    if (amount <= 1e-4) {
-      restoreMechs();
-      return;
-    }
-    if (!mechRestSnapshot) {
-      mechRestSnapshot = new Map();
-      for (const mm of mechs) mechRestSnapshot.set(mm, mm.cur);
-    }
-    for (let i = 0; i < mechs.length; i++) {
-      const mm = mechs[i];
-      const base = mechRestSnapshot.get(mm) ?? mm.target ?? 0;
-      const range = Number(mm.m?.range) || 45;
-      const sign = i % 2 === 0 ? 1 : -1;
-      const delta = Math.sin(amount * Math.PI) * Math.min(28, Math.abs(range) * 0.45) * sign;
-      mm.cur = base + delta;
-    }
+    cue?.reset();
+    cue = null;
   }
 
   function composeAll() {
@@ -315,9 +292,8 @@ export function createShowcaseMotion({
       }
     }
 
-    // 5. 灯件脉冲、临时机关微动与纯乐高 VFX
+    // 5. 机关由经过行程检查的独立待机动作控制，避免任意叠加到其它姿态。
     applyLightPulse(frame.lightPulse);
-    applyMechPulse(frame.mechPulse || 0);
     if (frame.vfxCommands?.length) vfx.emit(frame.vfxCommands);
 
     composeAll();
@@ -345,7 +321,7 @@ export function createShowcaseMotion({
       o.motionMat.compose(_Pos, _Quat, _Scale);
     }
     restoreLights();
-    restoreMechs();
+    cue?.returning(alpha);
     composeAll();
     onDirty();
   }
@@ -375,11 +351,12 @@ export function createShowcaseMotion({
     restYawOffset = 0;
     minifigRigs = [];
 
+    chooseCue = null;
     const objs = modelScene ? modelScene.S.objs.slice() : [];
     const model = modelScene?.S?.model || null;
     if (!modelScene || !model || !objs.length) {
       configureFromClassification(classifyShowcaseModel({ objs: [], model: null, catalog: cat }));
-      director.stop({ immediate: true });
+      director.stop({ immediate: true, nowMs: performance.now() });
       return;
     }
 
@@ -394,6 +371,7 @@ export function createShowcaseMotion({
 
     const cls = classifyShowcaseModel({ objs, boxes, model, catalog: cat });
     configureFromClassification(cls);
+    chooseCue = createIdleCues(modelScene, cat, cls);
 
     const fwdVec = new THREE.Vector3(cls.fwd.x, cls.fwd.y, cls.fwd.z);
     for (const mg of cls.minifigGroups) {
@@ -410,7 +388,7 @@ export function createShowcaseMotion({
         canopyHinge: canopyHingeOf(boxes, mg.canopyObjs, fwdVec, centerVec),
       });
     }
-    director.stop({ immediate: true });
+    director.stop({ immediate: true, nowMs: performance.now() });
   }
 
   function readBasis() {
@@ -437,6 +415,11 @@ export function createShowcaseMotion({
     if (kind === 'entrance' && activeCls.archetype === 'vehicle' && typeof onAlignFrontView === 'function') {
       onAlignFrontView(activeCls.frontAz);
     }
+    restoreMechs();
+    if (kind === 'idle_cue') cue = chooseCue?.({...opts,restYaw:restYawOffset});
+    const spec=getChoreographySpec(activeCls);
+    director.configure({ ...spec, archetype:activeCls.archetype, bulletTimeEnabled:activeCls.bulletTimeEnabled,
+      ...(cue ? {idleDuration:cue.duration,idleBt:null} : {}) });
     vfx.clear();
     returnSnapshots = null;
     wheelAngle = 0;
@@ -449,7 +432,7 @@ export function createShowcaseMotion({
     });
     const ok = kind === 'idle_cue' ? director.playIdleCue(opts) : director.playEntrance(opts);
     if (ok) {
-      const firstFrame = runner.evaluate({ kind, simT: 0, simDt: 0, btIntensity: 0 });
+      const firstFrame = cue ? cue.frame(0) : runner.evaluate({ kind, simT: 0, simDt: 0, btIntensity: 0 });
       applyChoreographyFrame(firstFrame);
     }
     onDirty();
@@ -467,7 +450,7 @@ export function createShowcaseMotion({
   }
 
   function stop({ immediate = false } = {}) {
-    director.stop({ immediate });
+    director.stop({ immediate, nowMs: performance.now() });
     if (immediate) {
       vfx.clear();
       resetPartTransforms({ keepRestYaw: false });
@@ -492,13 +475,13 @@ export function createShowcaseMotion({
   }
 
   function shouldTriggerIdle(nowMs = performance.now(), canAutoPlay = true) {
-    return director.shouldTriggerIdle(nowMs, canAutoPlay);
+    return director.shouldTriggerIdle(nowMs, canAutoPlay && !modelScene?.S?.mechs?.some(mm=>mm.cur!==mm.target));
   }
 
   function update(dt, { reduceMotion = false, nowMs = performance.now() } = {}) {
     const res = director.step(dt, { reduceMotion, nowMs });
     if (reduceMotion) {
-      if (vfx.getActiveCount() > 0 || restYawOffset !== 0) {
+      if (cue || returnSnapshots || vfx.getActiveCount() > 0 || restYawOffset !== 0 || modelScene?.S?.objs?.some(o=>o.motionActive)) {
         vfx.clear();
         resetPartTransforms({ keepRestYaw: false });
         return true;
@@ -507,7 +490,7 @@ export function createShowcaseMotion({
     }
 
     if (res.phase === 'entrance' || res.phase === 'idle_cue') {
-      const frame = runner.evaluate({
+      const frame = cue ? cue.frame(res.simT) : runner.evaluate({
         kind: res.phase,
         simT: res.simT,
         simDt: res.simDt,
@@ -525,7 +508,7 @@ export function createShowcaseMotion({
     }
 
     if (res.finished) {
-      if (returnSnapshots) {
+      if (returnSnapshots || res.returnAlpha === 0 && cue && res.simT < cue.duration) {
         // Finished smooth returning after interrupt -> full clean reset
         resetPartTransforms({ keepRestYaw: false });
       } else {
@@ -534,7 +517,7 @@ export function createShowcaseMotion({
         const spec = getChoreographySpec(classification);
         const endKind = lastRunKind || 'entrance';
         const endT = endKind === 'idle_cue' ? spec.idleDuration : spec.entranceDuration;
-        const finalFrame = runner.evaluate({ kind: endKind, simT: endT, simDt: 0, btIntensity: 0 });
+        const finalFrame = cue ? cue.frame(cue.duration) : runner.evaluate({ kind: endKind, simT: endT, simDt: 0, btIntensity: 0 });
         applyChoreographyFrame(finalFrame);
         dimLightsInPlace();
         restoreMechs();
@@ -556,6 +539,7 @@ export function createShowcaseMotion({
       active: ds.active,
       running: ds.running,
       phase: ds.phase,
+      stage: cue?.label || '',
       mode: ds.archetype,
       archetype: ds.archetype,
       muted: ds.muted,
@@ -582,6 +566,7 @@ export function createShowcaseMotion({
     rebuild,
     update,
     playEntrance,
+    release: () => { if (cue) { cue.release(); interrupt(); } },
     playIdleCue,
     replay,
     interrupt,

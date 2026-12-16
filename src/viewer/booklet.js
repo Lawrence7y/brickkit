@@ -1,5 +1,7 @@
 // 拼装图纸：用离屏 WebGL 渲染每一步、零件图、子组件图，排成 A4 横版说明书页面（可打印 / 存为 PDF）。
 import * as THREE from 'three';
+import { guidePage } from './guide-page.js';
+import { guideFrame } from '../core/assembly/mounts.js';
 import { createStudioEnvironment } from '../editor/env-light.js';
 import { LineSegments2 } from 'three/examples/jsm/lines/LineSegments2.js';
 import { LineSegmentsGeometry } from 'three/examples/jsm/lines/LineSegmentsGeometry.js';
@@ -7,7 +9,7 @@ import { LineMaterial } from 'three/examples/jsm/lines/LineMaterial.js';
 import { cat, colorOf, luminance, partGeometry, baseMatrix, mechMatrix, mechRange, esc } from './geom.js';
 import { buildPartToRestMap } from '../core/geom/angled-subassembly.js';
 import { homeJointValue } from '../core/mechanism-pose.js';
-import { PLATE, validate } from '../core/core.js';
+import { PLATE, partConnectors, validate } from '../core/core.js';
 import { poseGeometryKey } from '../core/part-pose.js';
 import { providerDistinguishesPose } from './pose-geometry.js';
 
@@ -59,7 +61,15 @@ export function rotationHint(fromAz, toAz) {
 export function isUnderStep(parts) {
   const list = (parts || []).filter((p) => p && typeof p === 'object');
   if (!list.length) return false;
-  if (list.some((p) => p.snap?.under === true)) return true;
+  // Reverse snap selects the child's male connector. Only an upward stud
+  // enters an underside socket from below. Side plates and pins have other paths.
+  if (list.some(p => {
+    if (p.snap?.under !== true) return false;
+    const def = cat.parts[p.part];
+    if (!def || !p.at || !Number.isInteger(p.snap.receptor)) return (p.up || '+y') === '+y';
+    const s = partConnectors(p, def).studs[p.snap.receptor];
+    return s?.dir === '+y' && (s.kind === 'top' || s.kind === 'side');
+  })) return true;
   return list.every((p) => p.up === '-y');
 }
 
@@ -350,7 +360,11 @@ export class Booklet {
       const base = baseMatrix(p, def);
       const subSpec = subRestMap.get(p.id);
       if (subSpec) base.premultiply(mechMatrix(subSpec, subSpec.restAngle, subRestTmp));
-      const o = { p, def, ...this.makeGroup(p.part, p.color, p.pose ?? null), base, rank: idx.get(p.step) ?? 0, sub: plan.partSub.get(p.id) || null, mechs: [] };
+      const shape = this.makeGroup(p.part, p.color, p.pose ?? null);
+      if (shape.geometrySource === 'ldraw' && p.part === '63868' && p.connectorFrame === 'ldraw') {
+        base.multiply(new THREE.Matrix4().makeRotationY(-Math.PI / 2));
+      }
+      const o = { p, def, ...shape, base, rank: idx.get(p.step) ?? 0, sub: plan.partSub.get(p.id) || null, mechs: [] };
       this.root.add(o.group); this.objs.push(o);
     }
     const byId = new Map(this.objs.map((o) => [o.p.id, o]));
@@ -367,7 +381,7 @@ export class Booklet {
       // 显式指定的姿态（如可开合页的 mm.hi）优先；未指定时用模型声明的初始姿态
       // （default > restAngle > range 下界，唯一口径见 core/mechanism-pose），与查看器/静态校验一致。
       // 旧实现退回 mm.lo（range 下界），只有 restAngle 的铰链会在步骤页/封面/整机图上显示在行程端点。
-      for (const mm of o.mechs) M.premultiply(mechMatrix(mm.m, mech[mm.m.id] ?? homeJointValue(mm.m), T));
+      for (const mm of o.mechs) M.premultiply(mechMatrix(mm.m, mech[mm.m.id] ?? homeJointValue(mm.m), T, o.p.id));
       M.premultiply(T.makeTranslation(0, (staged(o) ? -this.subMin.get(o.sub) * PLATE : 0) + lift(o), 0));
       o.group.matrix.copy(M); o.group.matrixWorldNeedsUpdate = true;
       const m = this.mat(o.p.color, !!fade(o)); o.mesh.material = m.solid; if (o.lines) o.lines.material = m.line;
@@ -601,7 +615,8 @@ export class Booklet {
     // 视角策略（任务 B）：先一次性为每一步算出候选视角里可见率最高的那个，再逐页渲染。
     // 只在「本步可见率最高的视角」与「上一页沿用的视角」之间切，且差值 < HYSTERESIS 时沿用
     // 上一页 —— 说明书翻页时镜头不会每页抖一下。没有任何随机量，同样输入必然选出同样的视角。
-    const stepViews = this.pickStepViews(steps, {
+    const guide = model.meta?.buildMode === 'handheld';
+    const stepViews = guide ? steps.map(st=>st.view || VIEW) : this.pickStepViews(steps, {
       showAt: (o, i) => {
         const st = steps[i];
         if (st.sub) return o.sub === st.sub && o.rank <= i;
@@ -615,6 +630,12 @@ export class Booklet {
     for (const [i, st] of steps.entries()) {
       const cur = (o) => o.rank === i;
       const view = stepViews[i] || VIEW;
+      if (guide) {
+        const hint = prevView && !steps[i-1].attach && st.sub === steps[i-1].sub ? stepViewHint(prevView,view) : '';
+        if (!(await emit(guidePage(this,st,i,guideFrame(plan,i),foot,hint)))) return;
+        prevView=view;
+        continue;
+      }
       let box, arrow = null;
       const liftH = st.attach ? Math.max(6, (seriesSub.get(st.attach).max.y - seriesSub.get(st.attach).min.y) * 1.8) : 0;
       if (st.sub) box = this.pose({ show: (o) => o.sub === st.sub && o.rank <= i, staged: () => true, fade: (o) => fade && !cur(o) });
@@ -686,7 +707,7 @@ export class Booklet {
         const range = m.type === 'removable' ? '整体取下' : m.type === 'hinge' ? `可转 ${mm.lo}°–${mm.hi}°` : `可滑动 ${mm.lo}–${mm.hi} 格`;
         return `<figure class="mcard"><div class="mimg"><img src="${url}" alt="${esc(m.label || m.id)} 打开状态"></div><figcaption><b>${esc(m.label || m.id)}</b><span>${MECH_ZH[m.type] || m.type} · ${range} · ${m.parts.length} 个零件</span></figcaption></figure>`;
       }).join('');
-      if (!(await emit(`<article class="page mech"><header class="pg-title"><h3>可开合设计</h3><p>按照片里的打开状态还原</p></header><div class="mech-grid n${Math.min(mechs.length, 3)}">${cards}</div>${foot()}</article>`))) return;
+      if (!(await emit(`<article class="page mech"><header class="pg-title"><h3>可开合设计</h3><p>${guide ? '各机关的数字演示位置' : '按照片里的打开状态还原'}</p></header><div class="mech-grid n${Math.min(mechs.length, 3)}">${cards}</div>${foot()}</article>`))) return;
     }
 
     // 零件清单

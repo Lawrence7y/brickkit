@@ -2,6 +2,8 @@
  * @fileoverview 目录合并与实测口径校验：将 LDraw 外扩几何与手写精选目录按坐标系锚点权威合并。
  */
 
+import { applyConnectorOverlay } from './connector-overlay.js';
+
 // ───────────────────────── 目录合并：唯一权威实现 ─────────────────────────
 //
 // 历史问题：`{ ...ext, ...curated }` 曾被复制到 CLI / 查看器 / tools / 测试共 10 处。
@@ -327,6 +329,14 @@ export function mergeCatalogParts(ext = {}, curated = {}, opts = {}) {
       m.interfacesDroppedFromMeasured = true;
     }
     out[id] = m;
+  }
+
+  // 1b. 只存在于扩展目录的件走的是 `out[id] = e` 快路径，但同样可能缺连接器（官方 .dat
+  //     里用白名单外的轴杆/销/孔图元）。覆盖层在唯一合并入口补齐，CLI / Builder / viewer
+  //     因此拿到同一份定义；用户显式 overrides 在下一步施加，始终优先于本覆盖层。
+  for (const [id, def] of Object.entries(out)) {
+    const overlaid = applyConnectorOverlay(def, id);
+    if (overlaid !== def) out[id] = overlaid;
   }
 
   // 2. 运行时合并 catalog/assets-v1/overrides/

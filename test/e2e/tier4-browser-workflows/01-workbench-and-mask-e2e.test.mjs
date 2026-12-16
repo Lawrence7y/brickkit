@@ -249,3 +249,40 @@ test('T4-2: Live session server + dist/viewer.html HTTP workflow verifies /api/p
     app.tasks?.close?.();
   }
 });
+
+test('T4-keys: 原生空格激活菜单，方向键切换模式；390px 触控按钮足够高', { skip: !chromeExe && 'Chrome/Edge required' }, async () => {
+  const browser = await chromium.launch({
+    executablePath: chromeExe,
+    headless: true,
+    args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
+  });
+  try {
+    const page = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, reducedMotion: 'reduce' });
+    await page.goto(pathToFileURL(DIST_VIEWER).href + '?sample=cottage');
+    await page.waitForFunction(() => document.body.dataset.boot === 'ready' && Boolean(window.brickkit?.state?.objs?.length), null, { timeout: 30000 });
+    const more = page.locator('#btn-more');
+    const build = page.locator('#btn-tab-build');
+    const inspect = page.locator('#btn-tab-inspect');
+    await more.focus();
+    await page.keyboard.press('Space');
+    assert.equal(await more.getAttribute('aria-expanded'), 'true');
+    await page.keyboard.press('Escape');
+    assert.equal(await more.getAttribute('aria-expanded'), 'false');
+    await build.focus();
+    await page.keyboard.press('ArrowRight');
+    assert.equal(await inspect.getAttribute('aria-selected'), 'true');
+    assert.equal(await inspect.evaluate((element) => element === document.activeElement), true);
+    assert.equal(await build.getAttribute('tabindex'), '-1');
+    for (const tab of ['#btn-tab-build', '#btn-tab-inspect', '#btn-tab-book']) {
+      const box = await page.locator(tab).boundingBox();
+      assert.ok(box && box.height >= 44, `${tab} 触控高度：${box?.height}`);
+      // 确认中心没有被其他固定顶栏遮挡。
+      assert.equal(await page.locator(tab).evaluate((element) => {
+        const box = element.getBoundingClientRect();
+        return element.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2));
+      }), true);
+    }
+  } finally {
+    await browser.close();
+  }
+});

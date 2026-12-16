@@ -10,7 +10,7 @@ const modules=[],steps=[],mechanisms=[];
 let module,step;
 function group(id,label,explode){module=id;modules.push({id,label,explode});}
 function stage(title,az=25,el=22){step=steps.length+1;steps.push({n:step,title,view:{az,el}});}
-function base(id,part,color,at,rot=0){return b.add(part,color,{id,at,rot,step,module});}
+function base(id,part,color,[x,y,z],rot=0){return b.add(part,color,{id,at:[x,y+1,z],rot,step,module});}
 const ports=p=>partConnectors(p,catalog.parts[p.part]);
 // Pick the matching socket by its order in the model's world frame, independent of LDraw's local numbering.
 function grid(list,dir){
@@ -40,7 +40,8 @@ function lamp(name,panel,idx,up,foot,metal,lens,rot){
   const elbow=snap(name+'-base','87087',metal,footplate,0,0,up,rot);
   const stem=up[1]==='x'?snap(name+'-ring','4073',metal,elbow,0,0,'+y'):elbow;
   const post=snap(name+'-post','3062b',metal,stem,0,0,'+y');
-  snap(name+'-light',up[1]==='x'?'3024':'4073',lens,post,0,0,'+y');
+  const lensBase=up[1]==='x'?snap(name+'-rim','4073',metal,post,0,0,'+y'):post;
+  snap(name+'-light',up[1]==='x'?'3024':'4073',lens,lensBase,0,0,'+y');
 }
 group('core','机身骨架',[0,0,0]);
 stage('底板与四向扣座');
@@ -85,8 +86,9 @@ for(const front of [true,false]){
   const clips=[-0.5,0.5].map((along,i)=>join(root+'-clip'+i,'63868',(front?[14,4]:[2,1])[i],bar,2,2,'+y',front?180:0,{along}));
   const heel=snap(root+'-block','3001',72,clips[0],0,1,'+y',0,true);
   stage('脚底色条与上盖',az,25);
-  const sole=snap(root+'-sole','3020',front?14:15,heel,front?4:0,front?0:4,'+y',0,true);
+  const sole=snap(root+'-midsole','3020',72,heel,front?4:0,front?0:4,'+y',0,true);
   const row=front?4:0;
+  snap(root+'-sole','3710',front?14:15,sole,row,0,'+y',0,true);
   const toe=snap(root+'-toe','11211',72,sole,row+1,0,'+y',front?0:180);
   for(const edge of [0,3])snap(root+'-end'+edge,'3005',72,sole,row+edge,0,'+y');
   snap(root+'-tip','3068b',0,toe,0,0,dir);
@@ -152,7 +154,7 @@ model.subassemblies=[{id:'lamp-angle',parts:model.parts.filter(p=>p.module==='cr
 // Visible elements are separated from concealed structure and substitute mounts.
 for(const p of model.parts){
   const exposed=/(-wing[01]|-plate|-slope|-panel|-light|-cover|-left|-right|-tile|-tip|^light\d)$/.test(p.id);
-  p.status=exposed?'confirmed':/(-base|-post|-ring|^hub$|^hub-mount$)/.test(p.id)?'uncertain':'inferred';
+  p.status=exposed?'confirmed':/(-base|-post|-ring|-rim|^hub$|^hub-mount$)/.test(p.id)?'uncertain':'inferred';
   if(exposed){
     const frame=p.id.startsWith('light')?'185646':p.module.endsWith('foot')?(p.module.startsWith('front')?'185653':'185707'):p.id.endsWith('-panel')?(p.id==='left-panel'?'185712':'185701'):'185928';
     p.evidence=['MVIMG_20261215_'+frame];

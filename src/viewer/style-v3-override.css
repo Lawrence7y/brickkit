@@ -1743,8 +1743,9 @@ body[data-ui=v3][data-view=display] #wb-panel{
     left:50%;
     transform:translate3d(-50%, 0, 0);
   }
-  body[data-ui=v3] #global-mode-seg{height:32px;padding:2px}
-  body[data-ui=v3] #global-mode-seg button{height:26px;min-width:72px;padding:0 8px;font-size:11.5px}
+  body[data-ui=v3] #global-mode-seg{height:48px;padding:1px}
+  body[data-ui=v3] #global-mode-seg button{height:44px;min-width:72px;padding:0 8px;font-size:12px}
+  body[data-ui=v3] #global-mode-seg button[aria-selected="true"]{transform:none}
 
   body[data-ui=v3] #chrome-top{top:0;left:0;right:0;gap:0}
   body[data-ui=v3]:not([data-view=display]) #display{visibility:hidden;opacity:0;pointer-events:none}

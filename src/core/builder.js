@@ -48,7 +48,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { FORMAT, VERSION, snapPart, partBoxes, partsCollide, validate, partConnectors, partCenter, partsConnected, rotXZ, transformAssembly3D, findMounts, recompute, rotatedSize, connectorPairMatches, studIntrusionFindings, PLATE, UPS, loadCatalogOverrides, convertLduBoxesToCoreGrid } from './core.js';
-import { normalizeKindFilter, STUD_KIND_SET, REC_KIND_SET, normalizeMinEngaged, countConnectionPairs, r6, planAutoSteps } from './builder/step-planner.js';
+import { normalizeKindFilter, STUD_KIND_SET, REC_KIND_SET, normalizeMinEngaged, countConnectionPairs, r6, prepareBuilderSteps } from './builder/step-planner.js';
 import { laddersFor, tileRect, nextInterlockGroup, decomposeExact, crossArmBoxes, coverCells } from './builder/bond-patterns.js';
 import { installBuilderGuards, guardUnhandled, saveGateArgs, loadFullCatalog, normalizeBuilderCatalog } from './builder/mirror-pair.js';
 
@@ -93,6 +93,7 @@ export function createBuilder({ catalog, meta, allowCollision: allowCollisionOpt
   const submodels = Object.create(null);    // 导入的子模型原始定义：{ [id]: { label, anchor, parts } }
   let counter = 0;                          // 自动 id 计数：p001、p002…（只在放置成功后前进）
   let asmCounter = 0;                       // 子组件组编号：asm1、asm2…
+  let guideMode = false;
   let userModules = modules !== undefined ? cloneData(modules) : null;
   let userMechanisms = mechanisms !== undefined ? cloneData(mechanisms) : null;
   let autoStepDefs = steps !== undefined ? cloneData(steps) : null; // b.autoStep() / setSteps() 产出的 steps[]（null = 沿用 assemblies 派生的默认步名）
@@ -270,7 +271,7 @@ export function createBuilder({ catalog, meta, allowCollision: allowCollisionOpt
 
         if (opts.stud === undefined || autoSnap || on === undefined) {
           const candidates = builder.findCandidates(part, {
-            on, rot, up, under: opts.under, near,
+            on, rot, up, under: opts.under, near, connectorFrame: opts.connectorFrame,
             maxDist: opts.maxDist,
             nearCenter: opts.nearCenter,
             avoidStudIntrusion: opts.avoidStudIntrusion ?? (near !== undefined || Boolean(autoSnap)),
@@ -297,7 +298,7 @@ export function createBuilder({ catalog, meta, allowCollision: allowCollisionOpt
           const parent = find(chosen.on);
           placed = snapPart(
             parent, defOf(parent), chosen.stud,
-            { id: pid, part, color, ...(chosen.rot !== undefined ? { rot: chosen.rot } : {}), ...(chosen.up !== undefined ? { up: chosen.up } : {}), ...(pose !== undefined ? { pose } : {}) },
+            { id: pid, part, color, ...(opts.connectorFrame ? { connectorFrame: opts.connectorFrame } : {}), ...(chosen.rot !== undefined ? { rot: chosen.rot } : {}), ...(chosen.up !== undefined ? { up: chosen.up } : {}), ...(pose !== undefined ? { pose } : {}) },
             def, chosen.receptor, { under: Boolean(chosen.under), ...(opts.along !== undefined ? { along: opts.along } : {}) }
           );
           placed.snap = { on: chosen.on, stud: chosen.stud, receptor: chosen.receptor, ...(chosen.under ? { under: true } : {}), ...(opts.along !== undefined ? { along: opts.along } : {}), ...(chosen.rot !== undefined ? { rot: chosen.rot } : {}), ...(chosen.up !== undefined ? { up: chosen.up } : {}) };
@@ -307,7 +308,7 @@ export function createBuilder({ catalog, meta, allowCollision: allowCollisionOpt
           try {
             placed = snapPart(
               parent, defOf(parent), stud,
-              { id: pid, part, color, ...(rot !== undefined ? { rot } : {}), ...(up !== undefined ? { up } : {}), ...(pose !== undefined ? { pose } : {}) },
+              { id: pid, part, color, ...(opts.connectorFrame ? { connectorFrame: opts.connectorFrame } : {}), ...(rot !== undefined ? { rot } : {}), ...(up !== undefined ? { up } : {}), ...(pose !== undefined ? { pose } : {}) },
               def, receptor, { under: Boolean(opts.under), ...(opts.along !== undefined ? { along: opts.along } : {}) }
             );
           } catch (e) {
@@ -345,6 +346,7 @@ export function createBuilder({ catalog, meta, allowCollision: allowCollisionOpt
       // partConnectors 现在按 p.pose 计算姿势后的盒/连接器，builder 摆放时的穿模判定
       // 与 validate 必须用同一份姿势几何，否则「builder 按站姿、validate 按坐姿」会分叉。
       // 站姿（缺省）时该字段不写入，行为逐字节不变。
+      if (opts.connectorFrame) placed.connectorFrame = opts.connectorFrame;
       if (pose !== undefined) placed.pose = pose;
 
       // 严格筛选复核必须在 parts.push 之前：失败要**原子**——模型里不留这颗零件。
@@ -620,7 +622,7 @@ export function createBuilder({ catalog, meta, allowCollision: allowCollisionOpt
               : (AXIAL_KINDS.has(sAnchor.kind) ? UPS : [isBall ? '+y' : sAnchor.dir]);
             for (const rot of rots) {
               for (const up of upList) {
-                const probe = { id: probeId, part, color: 0, at: [0, 0, 0], rot, up, snot: 0, ...(pose !== undefined ? { pose } : {}) };
+                const probe = { id: probeId, part, color: 0, at: [0, 0, 0], rot, up, snot: 0, ...(opts.connectorFrame ? { connectorFrame: opts.connectorFrame } : {}), ...(pose !== undefined ? { pose } : {}) };
                 const cConn = partConnectors(probe, cDef);
                 const receptors = under ? cConn.studs : cConn.receptors;
 
@@ -1823,27 +1825,27 @@ export function createBuilder({ catalog, meta, allowCollision: allowCollisionOpt
      * 自动分步：按「支撑拓扑 → 同类同层对称聚类 → 子组件独立成步」重排 parts[].step，
      * 并写入 model.steps（标题/装配步）。
      *
-     * autoStep({ force = false, maxPerStep = 8, extractSubassemblies = false })
-     *   force=false（默认）尊重既有分步，只在缺 steps[] 时补出元数据；
+     * autoStep({ guide, force, maxPerStep, extractSubassemblies })
+     *   guide=true 按主体和可拆组件规划，默认至多两件。未编排的单步模型（>2 件）自动使用。
+     *   显式 force=false 保留已有步骤，只补缺失的元数据。
      *   force=true 整体重排；
-     *   extractSubassemblies=true（配合 force=true）额外把「细长立柱（≥9 片、截面 ≤2×2）上的
-     *     大顶盖（≥6 件）」提取成独立子组件：先在子步骤里拼好，末尾用一个 attach 步整体扣上。
-     *     默认 false —— 既有调用（例如把 v10 由 81 步压到 20 步）的行为逐位不变。
+     *   extractSubassemblies=true 配合旧式 force=true 可单独提取细柱顶盖。
      * 返回 { steps, changed, stepOrderWarnings, parts, extracted }；重排后 step-order 警告必须为 0，
      * 否则抛中文错误并把冲突零件列在消息里（不会静默产出一份顺序非法的模型）。
      */
     autoStep(opts = {}) {
-      const res = planAutoSteps(builder.model(), catalog, opts);
-      for (const p of parts) {
+      const {res,summary} = prepareBuilderSteps(builder.model(),catalog,opts);
+      guideMode = res.model.meta?.buildMode === 'handheld';
+      for (const [i,p] of parts.entries()) {
         const n = res.stepOf.get(p.id);
         if (Number.isInteger(n)) p.step = n;
+        if (guideMode && res.model.parts[i]?.module) p.module = res.model.parts[i].module;
+      }
+      if (guideMode) {
+        userModules = cloneData(res.model.modules || []);
+        autoExtracted = []; autoExtraModules = [];
       }
       autoStepDefs = res.model.steps || null;
-      if (res.stepOrderWarnings > 0) {
-        const bad = res.warnings.filter((w) => w.code === 'step-order');
-        const head = bad.slice(0, 3).map((w) => `  - ${w.msg}`).join('\n');
-        throw new Error(`autoStep：重排后仍有 ${res.stepOrderWarnings} 条 step-order 警告（支撑顺序非法）：\n${head}${bad.length > 3 ? '\n  …' : ''}`);
-      }
       // extractSubassemblies 会新建模块（subassembly:true）并把成员件的 module 改指过去；
       // 这些必须回写到构建器状态，否则 model() 里模块表与零件归属会不一致。
       if (res.extracted && res.extracted.length) {
@@ -1854,10 +1856,7 @@ export function createBuilder({ catalog, meta, allowCollision: allowCollisionOpt
         ]);
         autoExtraModules = (res.model.modules || []).filter((m) => !knownIds.has(m.id));
       }
-      return {
-        steps: res.steps, changed: res.changed, stepOrderWarnings: res.stepOrderWarnings, parts: res.parts,
-        extracted: (res.extracted || []).map((e) => ({ ...e, parts: [...e.parts], column: [...e.column] })),
-      };
+      return summary;
     },
 
     /**
@@ -1918,6 +1917,7 @@ export function createBuilder({ catalog, meta, allowCollision: allowCollisionOpt
         meta: { name: '未命名模型', ...(meta || {}) },
         parts: parts.map(clonePart),
       };
+      if (guideMode) { out.meta.buildMode = 'handheld'; delete out.meta.guide; }
       if (userModules !== null) out.modules = cloneData(userModules);
       if (userMechanisms !== null) out.mechanisms = cloneData(userMechanisms);
       // 子组件刚体组：模块（subassembly:true）+ 装配步（attach）+ submodels/mounts 关系树

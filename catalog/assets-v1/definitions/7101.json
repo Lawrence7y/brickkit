@@ -1,0 +1,187 @@
+{
+  "schemaVersion": "1.1.0",
+  "partId": "7101",
+  "revision": "r1-extracted",
+  "aliases": [],
+  "name": "Technic Panel Curved  5 x  2 x  1",
+  "nameZh": "",
+  "category": "technic",
+  "source": {
+    "kind": "ldraw-dat",
+    "ref": "catalog/parts-ldraw.json",
+    "sha256": "9eced88861427f39e2d5e250d0568aa434f3b5d9e599f772b1ea95f5bdda7e2a",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://library.ldraw.org/license",
+    "extractor": "assets-v1/build-definition@1",
+    "note": "LDraw Parts Tracker 非官方提交 几何自动提取（Phase33 增量，parts/7101.dat，sha256 6f7fbbdb6e67cd4fe1bc12b1f2694c9f889829ed210d2ecaf5c5f980f67e5dce，文件许可：Licensed under CC BY 4.0 : see CAreadme.txt）"
+  },
+  "canonicalFrame": {
+    "units": "LDU",
+    "lduPerStud": 20,
+    "lduPerPlate": 8,
+    "lduPerBrick": 24,
+    "upAxis": "+y",
+    "frontAxis": "+z",
+    "origin": "bbox-bottom-center",
+    "sourceToCanonical": {
+      "matrix": [
+        [
+          -1,
+          0,
+          0
+        ],
+        [
+          0,
+          1,
+          0
+        ],
+        [
+          0,
+          0,
+          -1
+        ]
+      ],
+      "translationLdu": [
+        0,
+        0,
+        0
+      ],
+      "determinant": 1,
+      "note": "LDraw 正面朝 -z，BrickKit 正面朝 +z；绕 y 轴 180°。det=+1 为纯旋转（无镜像）。若要叠加 ldrawOrigin 平移，由调用方按 ldrawOrigin*20 LDU 另行应用，不并入本矩阵。"
+    }
+  },
+  "geometry": {
+    "kind": "ldraw-mesh",
+    "sizeStud": [
+      1,
+      5
+    ],
+    "heightPlate": 5,
+    "assetRef": {
+      "datFile": "catalog/ldraw/parts/7101.dat",
+      "sha256": "6f7fbbdb6e67cd4fe1bc12b1f2694c9f889829ed210d2ecaf5c5f980f67e5dce",
+      "bytes": 679
+    },
+    "bboxLdu": [
+      0,
+      20,
+      0,
+      40,
+      0,
+      100
+    ]
+  },
+  "collision": {
+    "shape": "boxes",
+    "state": "inferred",
+    "boxes": [
+      [
+        0,
+        20,
+        0,
+        40,
+        0,
+        100
+      ]
+    ],
+    "evidence": {
+      "grade": "inferred",
+      "method": "按 kind/size/h 单盒推导",
+      "recordedAt": "2026-11-21T09:50:44.637Z",
+      "recordedBy": "assets-v1/build-definition"
+    }
+  },
+  "connectorCount": 5,
+  "connectorGroups": [
+    {
+      "t": "axle",
+      "r": "female",
+      "o": 8,
+      "k": "axle",
+      "d": "+z",
+      "mp": "pin-axle-v1",
+      "items": [
+        [
+          10,
+          10,
+          100,
+          1,
+          3
+        ],
+        [
+          10,
+          10,
+          0,
+          1,
+          4
+        ]
+      ],
+      "x": "z"
+    },
+    {
+      "t": "hole",
+      "r": "female",
+      "o": 0,
+      "k": "hole",
+      "d": "+y",
+      "mp": "pin-hole-v1",
+      "items": [
+        [
+          10,
+          0,
+          70,
+          1,
+          0
+        ],
+        [
+          10,
+          0,
+          30,
+          1,
+          1
+        ],
+        [
+          10,
+          0,
+          50,
+          1,
+          2
+        ]
+      ],
+      "x": "y"
+    }
+  ],
+  "capabilities": {
+    "render": {
+      "state": "measured",
+      "geometryKind": "ldraw-mesh",
+      "note": "catalog/ldraw 中存在对应 .dat，渲染可走官方几何"
+    },
+    "collide": {
+      "state": "inferred",
+      "boxCount": 1,
+      "note": "按 kind/size/h 生成的单实心盒；凹形件会高估体积（保守，不产生假阴性穿模，但可能误报）"
+    },
+    "assemble": {
+      "state": "measured",
+      "connectorTypes": [
+        "hole",
+        "axle"
+      ],
+      "placeableConnectorTypes": [],
+      "verifiedConnectorTypes": [],
+      "note": "连接器由 .dat/目录实测生成，尚未跑配对夹具，除已列入 fixture 的类型外不得宣称 verified"
+    }
+  },
+  "provenance": {
+    "grade": "inferred",
+    "method": "LDraw 官方 .dat 自动提取",
+    "evidenceRefs": [
+      "catalog/ldraw/parts/7101.dat"
+    ],
+    "recordedAt": "2026-11-21T09:50:44.637Z",
+    "recordedBy": "assets-v1/build-definition"
+  },
+  "_buildWarnings": [],
+  "contentHash": "81f2feb8c18a85d1fb241ef62f86f149c301b811bb50c142c506b49a94aa6a7a"
+}

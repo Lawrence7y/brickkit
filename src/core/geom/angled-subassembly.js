@@ -2,6 +2,7 @@
  * @fileoverview 静态非 90° 斜装子组件（subassemblies[].restAngle / mechanisms[].restAngle）纯几何变换核。
  * 提供统一的 3×3 旋转矩阵、世界坐标变换、OBB 包围盒变换、连接器位姿变换与 LDraw 矩阵导出变换。
  */
+import { groupAngle, validGroupAxes } from '../group-axes.js';
 import { PLATE, r6 } from './transforms.js';
 import { copyConnectorOwner } from '../connectors/compatibility.js';
 
@@ -37,13 +38,11 @@ export function collectAngledSubassemblies(model) {
   if (!model || typeof model !== 'object') return out;
   for (const m of model.mechanisms || []) {
     if (m && m.type === 'hinge' && isAngledRestSpec(m) && Array.isArray(m.parts) && m.parts.length) {
-      out.push({
-        id: m.id ?? null,
-        type: 'hinge',
-        parts: m.parts,
-        pivot: m.pivot,
-        axis: m.axis,
-        restAngle: m.restAngle,
+      const groups = m.groupAxes && validGroupAxes(m) ? m.groups : [m.parts];
+      groups.forEach((parts, i) => {
+        const { pivot, axis, travel } = groups === m.groups ? m.groupAxes[i] : m;
+        const restAngle = groupAngle(m.range, travel, m.restAngle);
+        if (Math.abs(restAngle) > 1e-4) out.push({ id: m.id ?? null, type: 'hinge', parts, pivot, axis, restAngle });
       });
     }
   }

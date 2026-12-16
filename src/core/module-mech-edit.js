@@ -92,6 +92,7 @@ function sanitizeModuleRecord(raw) {
   if (typeof raw.label === 'string' && raw.label.length > 0) out.label = raw.label;
   if (typeof raw.parent === 'string' && raw.parent.length > 0) out.parent = raw.parent;
   if (Array.isArray(raw.explode) && raw.explode.length === 3) out.explode = raw.explode.map(Number);
+  if (Array.isArray(raw.insertFrom) && raw.insertFrom.length === 3 && raw.insertFrom.every(Number.isFinite)) out.insertFrom = [...raw.insertFrom];
   if (typeof raw.subassembly === 'boolean' && raw.subassembly) out.subassembly = true;
   if (typeof raw.note === 'string' && raw.note.length > 0) out.note = raw.note;
   return out;
@@ -101,6 +102,7 @@ function sanitizeStepRecord(raw) {
   const out = { n: Number(raw.n) };
   if (typeof raw.title === 'string') out.title = raw.title;
   if (typeof raw.note === 'string') out.note = raw.note;
+  if (Number.isFinite(raw.view?.az) && Number.isFinite(raw.view?.el)) out.view = {...raw.view};
   if (typeof raw.attach === 'string' && raw.attach.length > 0) out.attach = raw.attach;
   return out;
 }
@@ -112,6 +114,9 @@ function sanitizeMechRecord(raw) {
     type: String(raw.type),
     parts: raw.parts.map(String),
   };
+  if (Array.isArray(raw.groupAxes)) out.groupAxes = clone(raw.groupAxes);
+  if (Number.isFinite(raw.durationSeconds) && raw.durationSeconds > 0) out.durationSeconds = raw.durationSeconds;
+  if (typeof raw.closedAtMax === 'boolean') out.closedAtMax = raw.closedAtMax;
   if (Array.isArray(raw.groups) && raw.groups.length > 0) {
     out.groups = raw.groups.map((g) => g.map(String));
   }
@@ -207,6 +212,12 @@ export function manageModule(model, catalog, spec = {}, opts = {}) {
       }
     }
 
+    if (spec.insertFrom !== undefined) {
+      if (spec.insertFrom === null) delete entry.insertFrom;
+      else if (Array.isArray(spec.insertFrom) && spec.insertFrom.length===3 && spec.insertFrom.every(Number.isFinite) && spec.insertFrom.filter(Boolean).length===1) {
+        entry.insertFrom = [...spec.insertFrom];
+      } else return {ok:false,error:'insertFrom 需要长度为 3 的单轴非零位移'};
+    }
     if (spec.explode !== undefined) {
       if (spec.explode === null) {
         delete entry.explode;
@@ -840,6 +851,9 @@ export function manageMechanism(model, catalog, spec = {}, opts = {}) {
       type,
       parts: partIds,
       ...(groups ? { groups } : {}),
+      groupAxes: spec.groupAxes,
+      durationSeconds: spec.durationSeconds,
+      closedAtMax: spec.closedAtMax,
       ...(pivot ? { pivot } : {}),
       ...(axis ? { axis } : {}),
       ...(range ? { range } : {}),

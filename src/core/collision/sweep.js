@@ -205,6 +205,8 @@ export function matchMechAxis(pivot, axis, cand) {
  * 坐标系：x/z 单位为格、y 单位为片。offset/axis 的 y 分量同样按片解释（与 m.range 的历史口径一致），
  * 进米制时统一 ×PLATE（与查看器 mechMatrix 同一约定）。
  */
+import { groupAngle } from '../group-axes.js';
+
 function _sweepPoses(m, movingItems) {
   if (!m || !['hinge', 'slide', 'removable'].includes(m.type)) return null;
   const items = (movingItems || []).filter((it) => Array.isArray(it.boxes) && it.boxes.length);
@@ -225,13 +227,41 @@ function _sweepPoses(m, movingItems) {
     if (!(hi > lo)) return null;
     const n = Math.max(8, Math.min(72, Math.ceil((hi - lo) / 5)));
     for (let k = 0; k <= n; k++) params.push(lo + ((hi - lo) * k) / n);
+    // Keep all groups on the same samples, including every start/end of travel.
+    if (Array.isArray(m.groupAxes)) {
+      for (const entry of m.groupAxes) {
+        const path = entry?.travel;
+        if (!Array.isArray(path)) continue;
+        for (const mark of path) {
+          const t = Array.isArray(mark) ? mark[0] : mark;
+          if (Number.isFinite(t) && t > lo && t < hi && !params.includes(t)) params.push(t);
+        }
+      }
+      params.sort((a, b) => a - b);
+      // Fast movement can span many degrees in a short slider interval.
+      // Subdivide for the fastest group so their sweeps retain identical timestamps.
+      if (m.groupAxes.some(g => Array.isArray(g?.travel?.[0]))) {
+        const marks = params.splice(0);
+        params.push(lo);
+        for (let i = 1; i < marks.length; i++) {
+          const a = marks[i - 1], b = marks[i];
+          let divisions = 1;
+          for (const g of m.groupAxes) {
+            const at = t => groupAngle(m.motionRange || m.range, g?.travel, t);
+            divisions = Math.max(divisions, Math.ceil(Math.abs(at(b) - at(a)) / 2));
+          }
+          for (let j = 1; j < divisions; j++) params.push(a + (b - a) * j / divisions);
+          params.push(b);
+        }
+      }
+    }
     if (m.type === 'slide') {
       if (!Array.isArray(m.axis) || m.axis.length !== 3) return null;
       translate = (v) => [m.axis[0] * v, m.axis[1] * v, m.axis[2] * v];
     } else {
       if (!Array.isArray(m.pivot) || !Array.isArray(m.axis)) return null;
       if (!m.axis.some((v) => Math.abs(v) > 1e-9)) return null;
-      rotate = (v) => _rotMat(m.axis, v);
+      rotate = (v) => _rotMat(m.axis, groupAngle(m.motionRange || m.range, m.travel, v));
     }
   }
 
@@ -324,7 +354,7 @@ export function sweepCollision(m, movingItems, staticItems, exempt = () => false
 export function sweepGroupCollision(m, groups, staticItems, exempt = () => false) {
   if (!Array.isArray(groups) || groups.length < 2) return [];
   const gmech = (g) => (g && Array.isArray(g.pivot) && Array.isArray(g.axis))
-    ? { ...m, pivot: g.pivot, axis: g.axis }
+    ? { ...m, pivot: g.pivot, axis: g.axis, travel: g.travel }
     : m;
   const near = (staticItems || []);
   const hits = [], seen = new Set();
@@ -342,7 +372,7 @@ export function sweepGroupCollision(m, groups, staticItems, exempt = () => false
             for (const ob of poses[j].steps[k].obbs) {
               if (oa.id === ob.id) continue;
               if (exempt(oa.id, ob.id)) continue;
-              if (!_obbHit(oa, ob)) continue;
+              if (!_obbHit(oa, ob, m.groupAxes ? 1e-7 : MECH_MOTION_TOL)) continue;
               const key = `${Math.round(v)}°|${oa.id}|${ob.id}`;
               if (!seen.has(key)) { seen.add(key); hits.push({ deg: Math.round(v), v, groupA: i, groupB: j, a: oa.id, b: ob.id }); }
             }

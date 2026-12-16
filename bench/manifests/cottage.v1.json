@@ -62,8 +62,8 @@
     },
     "partsLdraw": {
       "path": "catalog/parts-ldraw.json",
-      "blob": "cb562115a947e2f65a01fa3e400f19b089f293c2",
-      "bytes": 2911023
+      "blob": "c542e525e7fa3774bfe97ff06978cc8e028d94ab",
+      "bytes": 3023908
     },
     "colors": {
       "path": "catalog/colors.json",
@@ -77,8 +77,8 @@
     },
     "ldrawManifest": {
       "path": "catalog/ldraw/manifest.json",
-      "blob": "a0ce5a4df5d962e73fddb1d46bcafce7c296fce1",
-      "bytes": 211203
+      "blob": "046301f163563766676c9de5192ba5593e57a132",
+      "bytes": 457031
     },
     "ldrawRoots": [
       "catalog/ldraw"
@@ -156,8 +156,8 @@
     },
     "core": {
       "path": "src/core/core.js",
-      "blob": "3840f429c394028f2715f4242d3789824882cdf0",
-      "bytes": 91455
+      "blob": "d23cae1aeda6685b522c0a3be925851b1f3c8f1e",
+      "bytes": 94109
     },
     "photoConvert": {
       "path": "src/core/photo-convert.js",
@@ -187,9 +187,9 @@
     },
     "viewerHtml": {
       "path": "src/core/diff/render-session.js",
-      "blob": "ee1c389298668d613f63642f649b8afcca491e36",
+      "blob": "65a8321a97ae5ee6fe7be368932d351f6083fabf",
       "note": "headless ?shot=1 渲染注模与会话契约（解耦 dist/viewer.html 的 UI CSS/模板/样例漂移）",
-      "bytes": 33172
+      "bytes": 33371
     },
     "blobHash": {
       "path": "bench/lib/blob-hash.mjs",
@@ -460,8 +460,22 @@
   ],
   "expectationDigest": "4de1837c1ef456f27cfa5ff01da5643d6af93c22",
   "frozen": {
-    "at": "2026-12-14T07:01:25.873Z",
-    "reason": "补齐评分子模块绑定的正式清单判别：整组删除/整组破损不得降级为未启用；同步 runner 与实现说明文档的代码指纹，判定标准、输入与基准预期未变",
-    "hashAlgorithm": "sha1-git-blob-lf-v1"
+    "at": "2026-12-16T05:50:17.776Z",
+    "reason": "Phase33 有意新增105件已验证零件：catalog/parts-ldraw.json 与 catalog/ldraw/manifest.json 追加105条部件绑定；src/core/core.js 为既有装配支撑/扣合校验改动；src/core/diff/render-session.js 为按模型 localParts 注入改动；判定标准/期望/门禁/负样本/照片未变",
+    "hashAlgorithm": "sha1-git-blob-lf-v1",
+    "acceptedInputChanges": [
+      {
+        "trail": "catalog.partsLdraw",
+        "path": "catalog/parts-ldraw.json",
+        "from": "cb562115a947e2f65a01fa3e400f19b089f293c2",
+        "to": "c542e525e7fa3774bfe97ff06978cc8e028d94ab"
+      },
+      {
+        "trail": "catalog.ldrawManifest",
+        "path": "catalog/ldraw/manifest.json",
+        "from": "a0ce5a4df5d962e73fddb1d46bcafce7c296fce1",
+        "to": "046301f163563766676c9de5192ba5593e57a132"
+      }
+    ]
   }
 }

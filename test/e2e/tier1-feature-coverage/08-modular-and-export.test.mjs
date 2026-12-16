@@ -287,13 +287,18 @@ test('F24-3: Git blob hash computation verifies deterministic cross-platform con
   assert.equal(hashCRLF, hashLF, 'CRLF and LF versions must compute identical git blob hash');
 });
 
-test('F24-4: Official catalog verification artifact confirms zero hard errors across 4609 parts', () => {
+test('F24-4: Official catalog verification artifact covers the live merged catalog with zero hard errors', () => {
   const verifyPath = path.join(REPO_ROOT, 'catalog/ldraw/verification.json');
   assert.ok(fs.existsSync(verifyPath), 'verification.json must exist');
 
   const report = JSON.parse(fs.readFileSync(verifyPath, 'utf8'));
-  assert.equal(report.summary.total, 4609);
-  assert.equal(report.summary.verified, 4609);
+  const extended = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, 'catalog/parts-ldraw.json'), 'utf8'));
+  const mergedIds = Object.keys(mergeCatalogParts(extended.parts, catalogParts)).sort();
+  const resultIds = report.results.map((row) => row.id);
+  assert.deepEqual([...new Set(resultIds)].sort(), mergedIds, 'verification rows must name exactly the live merged ID set');
+  assert.equal(resultIds.length, mergedIds.length, 'verification rows must not duplicate IDs');
+  assert.equal(report.summary.total, mergedIds.length);
+  assert.equal(report.summary.verified, resultIds.length);
   assert.equal(report.summary.missing, 0);
 
   assert.ok(Array.isArray(report.summary.hardErrors));

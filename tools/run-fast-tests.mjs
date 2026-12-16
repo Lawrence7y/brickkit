@@ -51,7 +51,8 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
  *      所以筛选必须按**整文件实测耗时**做，不能按"看起来只是单测"猜）。
  *
  * ── 实测耗时（2026-12-11，Windows / Node 22.22.2，单文件串行）────────────────
- * 收入的文件：0.25–21 s（多数 < 2 s）；全清单（20 文件 / 222 用例）整跑 **68.5 s**。
+ * 收入的文件：单文件耗时从毫秒级到十几秒不等；全清单整跑约 1–2 分钟（文件数/用例数随 Phase 增补而变，
+ * 以 `--list` 输出为准，不在此硬钉数字）。
  * Phase 16 包 B 新增的 `test/phase16-cli-gates-and-model-tier.test.mjs` 占比最大（单文件 12.1 s，
  * 内含两次真实 CPU 渲染 `diff`，已并行）；它守住「CLI 会不会说假话」，不能挪去 `npm test`。**刻意不收**的：
  *   · `test/phase13-low-elevation-visual-hull.test.mjs` **218 s**——8 格端到端
@@ -66,6 +67,10 @@ export const FAST_TESTS = Object.freeze([
   // ── 核心物理与校验（4 大红线：零穿模 / 凸点扣底孔 / 结构审计 / 步骤支撑）──────
   { file: 'test/core.test.mjs', why: '核心校验主干：穿模、悬空、步骤支撑顺序、warning 精确断言' },
   { file: 'test/builder.test.mjs', why: 'builder API 契约（add/on/stud/at 与自动坐标）' },
+  { file: 'test/instruction-motion.test.mjs', why: '主体和分组装配、关节行程、运动覆盖与待机复位' },
+  { file: 'test/flight1215-v5.test.mjs', why: 'Phase 31 装配/动作回归：手持机芯回装路径、双脚锁止与合拢行程连续、四套动作限位与复位' },
+  { file: 'test/flight1215-keyframes.test.mjs', why: 'Phase 31 关键帧运动：双侧镜像独立区间、短时碰撞不可跳过、非法关键帧拒绝' },
+  { file: 'test/paired-hinge.test.mjs', why: 'Phase 31 配对铰链：双轴扣合与反向闭合、缺失/错位轴 fail-closed、等速扫掠碰撞' },
   { file: 'test/builder-guard.test.mjs', why: 'builder 的 fail-closed 护栏（非法件号/颜色/越界）' },
   { file: 'test/builder-mirrored-pair.test.mjs', why: '镜像/手性对替换与左右对称坐标' },
   { file: 'test/defect-gates.test.mjs', why: '缺陷门禁：结构审计码与降级行为' },

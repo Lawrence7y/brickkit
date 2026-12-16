@@ -44,6 +44,10 @@
     "description": {
      "type": "string"
     },
+    "buildMode": {
+     "type": "string",
+     "description": "handheld 表示从手持主体件开始，子组件在独立工位拼好后整体装入"
+    },
     "photoSet": {
      "type": "string",
      "description": "照片清单文件名"
@@ -67,6 +71,11 @@
      },
      "note": {
       "type": "string"
+     },
+     "view": {
+      "type": "object",
+      "properties": {"az": {"type":"number"}, "el": {"type":"number"}},
+      "required": ["az", "el"]
      },
      "attach": {
       "type": "string",
@@ -138,6 +147,11 @@
       "maxItems": 3,
       "description": "“按模块”爆炸时的位移 [x 格, 层(片), z 格]（爆炸 100% 时）；不写则自动按高度排开"
      },
+     "insertFrom": {
+      "type": "array", "minItems": 3, "maxItems": 3,
+      "items": {"type":"number"},
+      "description": "回装起点相对最终位置的单轴位移，单位依次是格、片、格"
+     },
      "subassembly": {
       "type": "boolean",
       "description": "单独拼好再整体装上的子组件；需要一个 steps[].attach 装配步"
@@ -200,6 +214,10 @@
        "-x"
       ],
       "description": "凸点朝向（默认 +y 朝上；SNOT 侧装或倒装可设为 +z/-z/+x/-x/-y）"
+     },
+     "connectorFrame": {
+      "enum": ["ldraw"],
+      "description": "按官方 48336 横杆与 63868 夹口的圆心定位。旧模型不填时维持原坐标。"
      },
      "snot": {
       "type": "integer",
@@ -371,6 +389,28 @@
       },
       "minItems": 1
      },
+     "durationSeconds": {"type":"number","exclusiveMinimum":0,"description":"按固定速率走完滑块行程的秒数。"},
+     "groupAxes": {
+      "type": "array",
+      "minItems": 1,
+      "description": "与合页 groups 一一对应，各组按相同角度绕自己的轴转动。",
+      "items": {
+       "type": "object",
+       "required": ["pivot", "axis"],
+       "properties": {
+        "pivot": {"type":"array","items":{"type":"number"},"minItems":3,"maxItems":3},
+        "axis": {"type":"array","items":{"type":"number"},"minItems":3,"maxItems":3},
+        "travel": {
+         "description":"本组滑块区间，或按顺序给出 [滑块值,本组角度] 关键帧。",
+         "oneOf":[
+          {"type":"array","items":{"type":"number"},"minItems":2,"maxItems":2},
+          {"type":"array","minItems":2,"items":{"type":"array","items":{"type":"number"},"minItems":2,"maxItems":2}}
+         ]
+        }
+       }
+      }
+     },
+     "closedAtMax": {"type":"boolean", "description":"行程上限为合拢状态。"},
      "pivot": {
       "type": "array",
       "items": {

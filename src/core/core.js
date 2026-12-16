@@ -1094,10 +1094,13 @@ export function validate(model, cat, opts = {}) {
   //
   // 与 seamAudit 同一个开关口径（新增 warning code，默认关闭以免打破既有精确断言）。
   // 依赖支撑图 supportAdj（上方已定义），不新增任何碰撞/连接判据。
+  // Handheld instructions use one gripped part as the starting point on each
+  // bench. Final gravity and floating checks still use the actual ground.
+  const handheld = model.meta?.buildMode === 'handheld';
   if (opts.assemblyAudit === true && good.length) {
     const entriesForGround = good.map(({ p }) => ({ id: p.id, box: unionBox(boxesMap.get(p.id)) })).filter((e) => e.box);
     const groundY = entriesForGround.length ? Math.min(...entriesForGround.map((e) => e.box.y0)) : 0;
-    const audit = auditAssembly({ good, boxesMap, connMap, supportAdj, groundY, assemblyAccess: model.assemblyAccess, defOf: (p) => cat.parts[p.part] });
+    const audit = auditAssembly({ good, boxesMap, connMap, supportAdj, groundY, assemblyAccess: model.assemblyAccess, benchPlan: handheld ? plan : null, defOf: (p) => cat.parts[p.part] });
     for (const f of audit.accessErrors) errors.push({ ...f, msg: f.message });
     for (const f of audit.accessInfo) info.push(f);
     // 结构化输出 { code, step, parts, msg }：step 是「哪一步装不进去 / 哪一步会掉」，
@@ -1108,9 +1111,9 @@ export function validate(model, cat, opts = {}) {
 
   // 支撑链推导：从基准面出发。翻面搭建（flip）时基准面是最上层，逐层「向下」走
   // （从第 n 层能挂到第 n-1 层的零件也算支撑——倒装作业时后放的是更靠上的一层）。
-  const reach = (filter, g0 = ground) => {
+  const reach = (filter, g0 = ground, grip = null) => {
     const ok = new Set(), q = [];
-    for (const { p } of good) if (filter(p) && (p.at[1] === g0 || (g0 < 0 && p.at[1] === 0) || groundOutcome.validIds.has(p.id))) { ok.add(p.id); q.push(p.id); }
+    for (const { p } of good) if (filter(p) && (grip ? p.id === grip : (p.at[1] === g0 || (g0 < 0 && p.at[1] === 0) || groundOutcome.validIds.has(p.id)))) { ok.add(p.id); q.push(p.id); }
     while (q.length) { const a = q.pop(); for (const b of supportAdj.get(a)) if (!ok.has(b) && filter(byId.get(b))) { ok.add(b); q.push(b); } }
     if (!flip) return ok;
     // flip：把「已支撑」集合沿支撑图再扩一圈（上下相邻层都算），直到收敛
@@ -1185,11 +1188,13 @@ export function validate(model, cat, opts = {}) {
     }
     return badIds.filter((id) => !seated.has(id));
   };
+  const firstGrip = rows => handheld ? rows.slice().sort((a,b) => a.p.step - b.p.step)[0]?.p.id : null;
+  const mainGrip = firstGrip(good.filter(({p}) => !subOf(p)));
   for (let si = 0; si < steps.length; si++) {
     const s = steps[si];
-    const ok = reach((p) => p.step <= s && (!subOf(p) || attachAt(p) <= s));
+    const ok = reach((p) => p.step <= s && (!subOf(p) || attachAt(p) <= s), ground, mainGrip);
     let bad = good.filter(({ p }) => p.step === s && !subOf(p) && all.has(p.id) && !ok.has(p.id)).map(({ p }) => p.id);
-    if (bad.length) {
+    if (bad.length && !handheld) {
       bad = filterClampedHorizSnot(bad, ok, s, si, steps, () => reach((p) => p.step <= steps[si + 1] && (!subOf(p) || attachAt(p) <= steps[si + 1])));
     }
     if (bad.length) W('step-order', `第 ${s} 步：${bad.join(', ')} 在这一步还没有支撑（支撑它的零件在后面的步骤）`, bad);
@@ -1201,12 +1206,13 @@ export function validate(model, cat, opts = {}) {
       const b = getBoxCached(p.id);
       return b && b.y0 < mn ? b.y0 : mn;
     }, Infinity);
+    const grip = firstGrip(mine);
     const subSteps = [...new Set(mine.map(({ p }) => p.step))].sort((a, b) => a - b);
     for (let si = 0; si < subSteps.length; si++) {
       const s = subSteps[si];
-      const ok = reach((p) => subOf(p) === sub.id && p.step <= s, g0);
+      const ok = reach((p) => subOf(p) === sub.id && p.step <= s, g0, grip);
       let bad = mine.filter(({ p }) => p.step === s && !ok.has(p.id)).map(({ p }) => p.id);
-      if (bad.length) {
+      if (bad.length && !handheld) {
         bad = filterClampedHorizSnot(bad, ok, s, si, subSteps, () => reach((p) => subOf(p) === sub.id && p.step <= subSteps[si + 1], g0), Number.isFinite(subFloorY) ? subFloorY : null);
       }
       if (bad.length) W('step-order', `子组件 ${sub.id} 第 ${s} 步：${bad.join(', ')} 没有连到子组件上`, bad);
@@ -1458,30 +1464,39 @@ export function validate(model, cat, opts = {}) {
     for (const m of model.mechanisms || []) for (const e of m.evidence || []) if (!ids.has(e)) bad.push(`${m.id}→${e}`);
     if (bad.length) W('evidence', `${bad.length} 处证据照片在照片清单里找不到：${bad.slice(0, 8).join(', ')}`);
   }
-  // 连通分量统计与反地摊门禁（submodel / strictAssembly）
-  const compVisited = new Set();
-  const components = [];
-  for (const { p } of good) {
-    if (compVisited.has(p.id)) continue;
-    const comp = [], q = [p.id];
-    compVisited.add(p.id);
-    while (q.length) {
-      const cur = q.pop();
-      comp.push(cur);
-      for (const nxt of supportAdj.get(cur) || []) {
-        if (!compVisited.has(nxt)) { compVisited.add(nxt); q.push(nxt); }
+  // 搁置和登记的摩擦连接可以提供支撑，但不能证明零件扣合。
+  // 保留既有支撑统计的语义，同时分开报告扣合与机构刚性边的连通分量。
+  const componentList = (graph) => {
+    const visited = new Set();
+    const groups = [];
+    for (const id of graph.keys()) {
+      if (visited.has(id)) continue;
+      const group = [], q = [id];
+      visited.add(id);
+      while (q.length) {
+        const cur = q.pop();
+        group.push(cur);
+        for (const next of graph.get(cur)) {
+          if (!visited.has(next)) { visited.add(next); q.push(next); }
+        }
       }
+      groups.push(group);
     }
-    components.push(comp);
-  }
-  components.sort((a, b) => b.length - a.length);
+    return groups.sort((a, b) => b.length - a.length);
+  };
+  const components = componentList(supportAdj);
+  const clutchComponents = componentList(adj);
+  const rigidComponents = componentList(rigidAdj);
   const largestComp = components[0] || [];
-  const largestRatio = good.length ? r6(largestComp.length / good.length) : 1;
+  const largestClutchComp = clutchComponents[0] || [];
+  const componentRatio = (group) => good.length ? r6(group.length / good.length) : 1;
+  const largestRatio = componentRatio(largestComp);
+  const largestClutchRatio = componentRatio(largestClutchComp);
 
   const isSubmodelMode = opts.submodel === true || model.meta?.submodel === true;
-  if (isSubmodelMode && good.length > 1 && components.length > 1) {
-    const detached = components.slice(1).flat();
-    E('submodel-disconnected', `子模型必须 100% 物理扣合成单一连通刚体，当前存在 ${components.length} 个分离连通块（分离零件：${detached.slice(0, 10).join(', ')}）`, detached);
+  if (isSubmodelMode && clutchComponents.length > 1) {
+    const detached = clutchComponents.slice(1).flat();
+    E('submodel-disconnected', `子模型必须物理扣合为一个整体，当前有 ${clutchComponents.length} 个扣合连通块（搁置不算扣合；分离零件：${detached.slice(0, 10).join(', ')}）`, detached);
   }
 
   const isStrictAssembly = opts.strictAssembly === true || model.meta?.strictAssembly === true;
@@ -1490,16 +1505,16 @@ export function validate(model, cat, opts = {}) {
     || Boolean(def?.minifig) || def?.kind === 'minifig';   // 人仔件相对载具/建筑永远是配件（2026-11-01 修复 C3 豁免口径）
   const allowScattered = opts.allowScattered === true || model.meta?.allowScattered === true;
   if (isStrictAssembly && good.length > 1) {
-    const mainCompSet = new Set(largestComp);
+    const mainCompSet = new Set(largestClutchComp);
     const scatteredBody = good
       .filter(({ p, def }) => !mainCompSet.has(p.id) && !isAccessoryPart(p, def))
       .map(({ p }) => p.id);
     const minRatio = opts.minComponentRatio ?? 0.80;
-    if (scatteredBody.length > 0 || largestRatio < minRatio) {
-      const targetParts = scatteredBody.length ? scatteredBody : components.slice(1).flat();
+    if (scatteredBody.length > 0 || largestClutchRatio < minRatio) {
+      const targetParts = scatteredBody.length ? scatteredBody : clutchComponents.slice(1).flat();
       E(
         'scattered-parts-tray',
-        `主干最大连通分量占比仅 ${(largestRatio * 100).toFixed(1)}%（共 ${components.length} 个连通块），发现 ${targetParts.length} 个未装上主体的散落零件（严禁摆地摊充数）：${targetParts.slice(0, 12).join(', ')}${targetParts.length > 12 ? ' …' : ''}`,
+        `主干最大连通分量占比仅 ${(largestClutchRatio * 100).toFixed(1)}%（共 ${clutchComponents.length} 个扣合连通块），发现 ${targetParts.length} 个未装上主体的散落零件（严禁摆地摊充数）：${targetParts.slice(0, 12).join(', ')}${targetParts.length > 12 ? ' …' : ''}`,
         targetParts
       );
     }
@@ -1524,7 +1539,30 @@ export function validate(model, cat, opts = {}) {
     parts: good.length, steps: plan.steps.length, modules: mods.size, subassemblies: plan.subs.size, mechanisms: (model.mechanisms || []).length,
     confirmed: good.length - inferred.length - uncertain.length, inferred: inferred.length, uncertain: uncertain.length,
     connectedComponents: components.length, largestComponentRatio: largestRatio,
+    clutchConnectedComponents: clutchComponents.length, largestClutchComponentRatio: largestClutchRatio,
+    rigidConnectedComponents: rigidComponents.length,
   };
+  if (opts.motionAudit) {
+    // A removable assembly does not exercise a bearing. Flag physically paired
+    // interfaces across rigid components without inventing a hinge or range.
+    const rigid = new Map();
+    rigidComponents.forEach((ids,k)=>ids.forEach(id=>rigid.set(id,k)));
+    const hinges = (model.mechanisms || []).filter(m=>m.type==='hinge' && Array.isArray(m.parts));
+    const unchecked = [];
+    for (const {p,def} of good) {
+      const neighbors = [...adj.get(p.id)].filter(id=>p.id<id && rigid.get(p.id)!==rigid.get(id));
+      if (!neighbors.length && !def.hinge) continue;
+      const candidates = mechCandidates([p],neighbors.map(id=>byId.get(id)),q=>cat.parts[q.part],id=>connMap.get(id));
+      for (const c of candidates) {
+        if (c.source!=='catalog' && c.kinds!=='bar↔clip' && c.kinds!=='pin↔hole') continue;
+        const covered=hinges.some(j=>j.parts.includes(p.id)!==Boolean(c.fixed&&j.parts.includes(c.fixed)));
+        if (!covered) unchecked.push({parts:c.fixed?[p.id,c.fixed]:[p.id],kind:c.kinds||'catalog',pivot:c.pivot,axis:c.axis});
+      }
+    }
+    stats.motionCoverage={declaredHinges:hinges.length,unchecked};
+    if (unchecked.length) info.push({code:'unverified-hinge',parts:[...new Set(unchecked.flatMap(c=>c.parts))],
+      msg:`有 ${unchecked.length} 处铰接候选未被转动声明覆盖。请对照实物确认是否转动。仅检查拔出不能证明可合拢。`});
+  }
   // 已声明的合法贴合重叠：不作为错误，但必须逐条报出来，避免「豁免」变成静默通道
   for (const d of declaredHits) {
     info.push({

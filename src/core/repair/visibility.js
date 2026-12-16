@@ -494,30 +494,32 @@ function buildScreenTriangles(items, project) {
  *
  * 深度用重心坐标线性插值（正交投影下深度对屏幕坐标是仿射的，所以插值是**精确**的，不是近似）。
  */
-function fillTriangles(tris, w, h, cb) {
+function fillTriangles(tris, w, h, cb, offX = 0, offY = 0) {
   const n = tris.length;
+  const xHi = offX + w - 1;
+  const yHi = offY + h - 1;
   for (let o = 0; o + 8 < n; o += 9) {
     const x0 = tris[o], y0 = tris[o + 1], z0 = tris[o + 2];
     const x1 = tris[o + 3], y1 = tris[o + 4], z1 = tris[o + 5];
     const x2 = tris[o + 6], y2 = tris[o + 7], z2 = tris[o + 8];
-    const minPx = Math.max(0, Math.floor(Math.min(x0, x1, x2)));
-    const maxPx = Math.min(w - 1, Math.floor(Math.max(x0, x1, x2)));
-    const minPy = Math.max(0, Math.floor(Math.min(y0, y1, y2)));
-    const maxPy = Math.min(h - 1, Math.floor(Math.max(y0, y1, y2)));
+    const minPx = Math.max(offX, Math.floor(Math.min(x0, x1, x2)));
+    const maxPx = Math.min(xHi, Math.floor(Math.max(x0, x1, x2)));
+    const minPy = Math.max(offY, Math.floor(Math.min(y0, y1, y2)));
+    const maxPy = Math.min(yHi, Math.floor(Math.max(y0, y1, y2)));
     if (minPx > maxPx || minPy > maxPy) continue;
     const det = (x1 - x0) * (y2 - y0) - (y1 - y0) * (x2 - x0);
     if (Math.abs(det) < 1e-9) continue;                 // 退化三角形（零面积件）不产生像素
     const invDet = 1 / det;
     for (let py = minPy; py <= maxPy; py++) {
       const cyP = py + 0.5;
-      const row = py * w;
+      const row = (py - offY) * w;
       for (let px = minPx; px <= maxPx; px++) {
         const cxP = px + 0.5;
         const t0 = ((x1 - cxP) * (y2 - cyP) - (y1 - cyP) * (x2 - cxP)) * invDet;
         const t1 = ((x2 - cxP) * (y0 - cyP) - (y2 - cyP) * (x0 - cxP)) * invDet;
         const t2 = 1 - t0 - t1;
         if (t0 >= -1e-4 && t1 >= -1e-4 && t2 >= -1e-4) {
-          cb(row + px, t0 * z0 + t1 * z1 + t2 * z2);
+          cb(row + (px - offX), t0 * z0 + t1 * z1 + t2 * z2);
         }
       }
     }
@@ -545,44 +547,41 @@ function fillTriangles(tris, w, h, cb) {
  *   `out.mask`   —— `Uint8Array(w*h)`，前景（含并列）= 1。
  *   这两个缓冲**不影响**任何计数，`front/tiePixels/coverage/filled` 与不传时逐字节相同。
  */
-function rasterizeView(items, view, cfg, out = null) {
-  const { w, h } = cfg.resolution;
-  const n = w * h;
-  const front = new Int32Array(items.length);
-  const tiePixels = new Int32Array(items.length);
-  const coverage = new Int32Array(items.length);
+function rasterizeTrianglesOnGrid(tris, depthEps, rw, rh, offX, offY, out = null) {
+  const n = rw * rh;
+  const front = new Int32Array(tris.length);
+  const tiePixels = new Int32Array(tris.length);
+  const coverage = new Int32Array(tris.length);
   const mask = out && out.mask ? out.mask : null;
   const owners = out && out.owners ? out.owners : null;
-
-  const allBoxes = [];
-  for (const it of items) for (const b of it.boxes) allBoxes.push(b);
-  const frame = computeFrame(allBoxes, view, { w, h, pad: cfg.pad });
-  if (!frame) return { front, tiePixels, coverage, filled: 0, degenerate: true, depthEps: 0 };
-
-  const { project, depthEps } = frame;
-  const tris = buildScreenTriangles(items, project);
+  const targetIndex = out && Number.isInteger(out.targetIndex) ? out.targetIndex : -1;
+  const targetTied = out && out.targetTied ? out.targetTied : null;
+  const targetMask = out && out.targetMask ? out.targetMask : null;
+  const groupInternalTie = out && out.groupInternalTie ? out.groupInternalTie : null;
   const maxDepth = new Float32Array(n).fill(-Infinity);
   const achieve = new Int32Array(n);
+  const targetAchieve = targetMask ? new Int32Array(n) : null;
 
   // ① 全局最近深度
   for (const t of tris) {
-    fillTriangles(t, w, h, (i, d) => { if (d > maxDepth[i]) maxDepth[i] = d; });
+    fillTriangles(t, rw, rh, (i, d) => { if (d > maxDepth[i]) maxDepth[i] = d; }, offX, offY);
   }
 
   // ② 每个零件的达成计数 + 投影覆盖（两套 stamp：一套判「这一遍是否已为某件记过」，一套判覆盖）
   const achieveStamp = new Int32Array(n).fill(-1);
   const coverStamp = new Int32Array(n).fill(-1);
   for (let idx = 0; idx < tris.length; idx++) {
-    fillTriangles(tris[idx], w, h, (i, d) => {
+    fillTriangles(tris[idx], rw, rh, (i, d) => {
       if (achieveStamp[i] !== idx && d >= maxDepth[i] - depthEps) {
         achieveStamp[i] = idx;
         achieve[i] += 1;
+        if (targetAchieve && targetMask[idx]) targetAchieve[i] += 1;
       }
       if (coverStamp[i] !== idx) {
         coverStamp[i] = idx;
         coverage[idx] += 1;
       }
-    });
+    }, offX, offY);
   }
 
   // ③ 归属结算：唯一达成者才算「看见」，多方达成一律并列
@@ -595,18 +594,50 @@ function rasterizeView(items, view, cfg, out = null) {
     }
   }
   for (let idx = 0; idx < tris.length; idx++) {
-    fillTriangles(tris[idx], w, h, (i, d) => {
+    fillTriangles(tris[idx], rw, rh, (i, d) => {
       if (settleStamp[i] === idx) return;
       if (d < maxDepth[i] - depthEps) return;
       settleStamp[i] = idx;
       const sole = achieve[i] === 1;
       if (sole) front[idx] += 1;
-      else tiePixels[idx] += 1;
+      else {
+        tiePixels[idx] += 1;
+        if (targetMask) {
+          if (targetMask[idx] && targetAchieve[i] > 0) {
+            if (targetAchieve[i] === achieve[i]) {
+              if (groupInternalTie) groupInternalTie[i] = 1;
+            } else if (targetTied) {
+              targetTied[i] = 1;
+            }
+          }
+        } else if (targetTied && idx === targetIndex) {
+          targetTied[i] = 1;
+        }
+      }
       if (owners) owners[i] = sole ? idx : -2;  // 逐像素归属：唯一件 / 并列
-    });
+    }, offX, offY);
   }
 
   return { front, tiePixels, coverage, filled, degenerate: filled === 0, depthEps };
+}
+
+function rasterizeView(items, view, cfg, out = null) {
+  const { w, h } = cfg.resolution;
+  const allBoxes = [];
+  for (const it of items) for (const b of it.boxes) allBoxes.push(b);
+  const frame = computeFrame(allBoxes, view, { w, h, pad: cfg.pad });
+  if (!frame) {
+    return {
+      front: new Int32Array(items.length),
+      tiePixels: new Int32Array(items.length),
+      coverage: new Int32Array(items.length),
+      filled: 0,
+      degenerate: true,
+      depthEps: 0,
+    };
+  }
+  const tris = buildScreenTriangles(items, frame.project);
+  return rasterizeTrianglesOnGrid(tris, frame.depthEps, w, h, 0, 0, out);
 }
 
 /* ───────────────────────── 主入口 ───────────────────────── */
@@ -878,6 +909,215 @@ export function projectVisibleOwners(model, catalog, opts = {}) {
   }
 
   return { w, h, owners, ids, mask };
+}
+
+/* ───────────────────── 固定基准取景框栅格化（供候选几何残差对比用） ───────────────────── */
+
+const FIXED_FRAME_TAG = Symbol('brickkit.fixedBaselineFrame');
+const MAX_EXPANDED_SIDE = 512;
+
+/**
+ * 以基准模型几何计算一次不可变正交取景框（中心、半宽高、视轴、depthEps 与 `projectVisibleOwners`
+ * 逐字节同源），供同视角下对比候选模型时复用，防止候选件改变包围盒导致旁观零件整体漂移。
+ */
+export function createBaselineProjectionFrame(model, catalog, opts = {}) {
+  if (!model || typeof model !== 'object' || Array.isArray(model)) {
+    throw new TypeError('createBaselineProjectionFrame: model 必须是模型对象（含 parts 数组）');
+  }
+  if (!Array.isArray(model.parts)) {
+    throw new TypeError('createBaselineProjectionFrame: model.parts 必须是数组');
+  }
+  if (opts === null || typeof opts !== 'object' || Array.isArray(opts)) {
+    throw new TypeError('createBaselineProjectionFrame: opts 必须是对象');
+  }
+  const catalogParts = resolveCatalogParts(catalog);
+  const az = opts.az === undefined ? 0 : requireFinite(opts.az, 'az');
+  const el = opts.el === undefined ? 0 : requireFinite(opts.el, 'el');
+  const pad = opts.pad === undefined ? LIMITS.defaultPad : requireFinite(opts.pad, 'pad', { min: 0, max: 0.5 });
+  const { w, h } = normalizePixelSize(opts);
+
+  const { items } = collectGeometry(model, catalogParts);
+  const rasterItems = items.filter((it) => !it.issue);
+  const allBoxes = [];
+  for (const it of rasterItems) for (const b of it.boxes) allBoxes.push(b);
+  const frame = computeFrame(allBoxes, { az, el }, { w, h, pad });
+
+  return Object.freeze({
+    [FIXED_FRAME_TAG]: true,
+    w,
+    h,
+    az,
+    el,
+    pad,
+    frame,
+    ids: Object.freeze(rasterItems.map((it) => it.id)),
+    issues: Object.freeze(items.filter((it) => it.issue).map((it) => Object.freeze({ id: it.id, part: it.part, issue: it.issue }))),
+  });
+}
+
+/**
+ * 在给定的固定基准取景框 `baselineFrame` 上栅格化 `model`，不重算中心、缩放或 `depthEps`。
+ * `allowExpand=true` 时允许在整数偏移扩展栅格（上限 512×512）内保留超出 `[0,w)×[0,h)` 的候选三角形，
+ * 以便上游准确核算越界投影面积而非静默裁切；`[0,w)×[0,h)` 内的浮点采样坐标与 `projectVisibleOwners` 逐位一致。
+ */
+export function projectVisibleOwnersWithFrame(model, catalog, baselineFrame, opts = {}) {
+  if (!baselineFrame || baselineFrame[FIXED_FRAME_TAG] !== true) {
+    throw new TypeError('projectVisibleOwnersWithFrame: baselineFrame 必须由 createBaselineProjectionFrame 生成');
+  }
+  if (!model || typeof model !== 'object' || Array.isArray(model) || !Array.isArray(model.parts)) {
+    throw new TypeError('projectVisibleOwnersWithFrame: model 必须是包含 parts 数组的对象');
+  }
+  if (opts === null || typeof opts !== 'object' || Array.isArray(opts)) {
+    throw new TypeError('projectVisibleOwnersWithFrame: opts 必须是对象');
+  }
+  const catalogParts = resolveCatalogParts(catalog);
+  const allowExpand = opts.allowExpand === true;
+  const targetPartId = typeof opts.targetPartId === 'string' && opts.targetPartId ? opts.targetPartId : null;
+  let targetPartIdSet = null;
+  if (opts.targetPartIds !== undefined && opts.targetPartIds !== null) {
+    if (targetPartId) {
+      throw new TypeError('projectVisibleOwnersWithFrame: targetPartId 与 targetPartIds 不得同时传入');
+    }
+    if (!Array.isArray(opts.targetPartIds) && !(opts.targetPartIds instanceof Set)) {
+      throw new TypeError('projectVisibleOwnersWithFrame: targetPartIds 必须是字符串数组或 Set');
+    }
+    targetPartIdSet = new Set();
+    for (const id of opts.targetPartIds) {
+      if (typeof id !== 'string' || !id) {
+        throw new TypeError('projectVisibleOwnersWithFrame: targetPartIds 仅允许非空字符串');
+      }
+      targetPartIdSet.add(id);
+    }
+  }
+  const { w, h, frame } = baselineFrame;
+
+  const { items } = collectGeometry(model, catalogParts);
+  const rasterItems = items.filter((it) => !it.issue);
+  const ids = rasterItems.map((it) => it.id);
+  const issues = items.filter((it) => it.issue).map((it) => ({ id: it.id, part: it.part, issue: it.issue }));
+  const targetIndex = targetPartId ? ids.indexOf(targetPartId) : -1;
+  let targetMask = null;
+  let hasAnyTarget = targetIndex >= 0;
+  if (targetPartIdSet) {
+    targetMask = new Uint8Array(rasterItems.length);
+    for (let idx = 0; idx < ids.length; idx++) {
+      if (targetPartIdSet.has(ids[idx])) {
+        targetMask[idx] = 1;
+        hasAnyTarget = true;
+      }
+    }
+  }
+
+  if (!frame || !rasterItems.length) {
+    const n = w * h;
+    return {
+      w, h, offX: 0, offY: 0, rw: w, rh: h,
+      owners: new Int32Array(n).fill(-1),
+      mask: new Uint8Array(n),
+      targetTied: hasAnyTarget ? new Uint8Array(n) : null,
+      groupInternalTie: targetMask ? new Uint8Array(n) : null,
+      ids,
+      issues,
+      front: new Int32Array(rasterItems.length),
+      tiePixels: new Int32Array(rasterItems.length),
+      coverage: new Int32Array(rasterItems.length),
+      filled: 0,
+      degenerate: true,
+      rasterBoundsExceeded: false,
+      targetScreenBounds: null,
+      targetMemberScreenBounds: targetMask ? [] : null,
+    };
+  }
+
+  const tris = buildScreenTriangles(rasterItems, frame.project);
+
+  let minTriX = Infinity, maxTriX = -Infinity, minTriY = Infinity, maxTriY = -Infinity;
+  let targetScreenBounds = null;
+  const targetMemberScreenBounds = targetMask ? [] : null;
+  for (let idx = 0; idx < tris.length; idx++) {
+    const t = tris[idx];
+    let pMinX = Infinity, pMaxX = -Infinity, pMinY = Infinity, pMaxY = -Infinity;
+    for (let o = 0; o < t.length; o += 3) {
+      const tx = t[o], ty = t[o + 1];
+      if (tx < pMinX) pMinX = tx;
+      if (tx > pMaxX) pMaxX = tx;
+      if (ty < pMinY) pMinY = ty;
+      if (ty > pMaxY) pMaxY = ty;
+    }
+    if (pMinX < minTriX) minTriX = pMinX;
+    if (pMaxX > maxTriX) maxTriX = pMaxX;
+    if (pMinY < minTriY) minTriY = pMinY;
+    if (pMaxY > maxTriY) maxTriY = pMaxY;
+    if (idx === targetIndex && pMinX <= pMaxX && pMinY <= pMaxY) {
+      targetScreenBounds = { minX: pMinX, maxX: pMaxX, minY: pMinY, maxY: pMaxY };
+    }
+    if (targetMask && targetMask[idx] === 1 && pMinX <= pMaxX && pMinY <= pMaxY) {
+      targetMemberScreenBounds.push({ minX: pMinX, maxX: pMaxX, minY: pMinY, maxY: pMaxY });
+    }
+  }
+
+  let offX = 0, offY = 0, rw = w, rh = h;
+  let rasterBoundsExceeded = false;
+  if (allowExpand && minTriX <= maxTriX && minTriY <= maxTriY) {
+    const wantX0 = Math.min(0, Math.floor(minTriX));
+    const wantX1 = Math.max(w - 1, Math.floor(maxTriX));
+    const wantY0 = Math.min(0, Math.floor(minTriY));
+    const wantY1 = Math.max(h - 1, Math.floor(maxTriY));
+    const wantW = wantX1 - wantX0 + 1;
+    const wantH = wantY1 - wantY0 + 1;
+    if (wantW <= MAX_EXPANDED_SIDE) {
+      offX = wantX0;
+      rw = wantW;
+    } else {
+      rasterBoundsExceeded = true;
+      const availX = Math.max(0, MAX_EXPANDED_SIDE - w);
+      offX = -Math.floor(availX / 2);
+      rw = w + availX;
+    }
+    if (wantH <= MAX_EXPANDED_SIDE) {
+      offY = wantY0;
+      rh = wantH;
+    } else {
+      rasterBoundsExceeded = true;
+      const availY = Math.max(0, MAX_EXPANDED_SIDE - h);
+      offY = -Math.floor(availY / 2);
+      rh = h + availY;
+    }
+  } else if (minTriX <= maxTriX && (Math.floor(minTriX) < 0 || Math.floor(maxTriX) >= w || Math.floor(minTriY) < 0 || Math.floor(maxTriY) >= h)) {
+    rasterBoundsExceeded = true;
+  }
+
+  const n = rw * rh;
+  const owners = new Int32Array(n).fill(-1);
+  const mask = new Uint8Array(n);
+  const targetTied = hasAnyTarget ? new Uint8Array(n) : null;
+  const groupInternalTie = targetMask ? new Uint8Array(n) : null;
+  const r = rasterizeTrianglesOnGrid(tris, frame.depthEps, rw, rh, offX, offY, {
+    owners,
+    mask,
+    targetIndex,
+    targetTied,
+    targetMask,
+    groupInternalTie,
+  });
+
+  return {
+    w, h, offX, offY, rw, rh,
+    owners,
+    mask,
+    targetTied,
+    groupInternalTie,
+    ids,
+    issues,
+    front: r.front,
+    tiePixels: r.tiePixels,
+    coverage: r.coverage,
+    filled: r.filled,
+    degenerate: r.degenerate,
+    rasterBoundsExceeded,
+    targetScreenBounds,
+    targetMemberScreenBounds,
+  };
 }
 
 /* ───────────────────────── 锁定集合 ───────────────────────── */

@@ -16,6 +16,7 @@ import { planAutoSteps } from '../core/builder.js';
 import { editModel } from '../core/model-edit.js';
 import { runDiff, calibratePhoto } from '../core/diff.js';
 import { searchByDimensions } from '../core/dimension-search.js';
+import { searchCatalogParts } from '../core/catalog/search-catalog.mjs';
 import { doorInterfaceReport } from '../core/door-interface-report.mjs';
 import { applyMinifigCavityCalibration } from '../core/minifig-native-interfaces.js';
 import { checkObservations } from '../core/observations.js';
@@ -247,6 +248,8 @@ export function createMcpServer({ rootDir = DEFAULT_ROOT, allowedRoots = [] } = 
         properties: {
           query: { type: 'string' },
           all: { type: 'boolean' },
+          scope: { type: 'string', enum: ['curated', 'recommended', 'all'] },
+          hasConnectors: { type: 'boolean' },
           hasClips: { type: 'boolean' },
           hasBars: { type: 'boolean' },
           hasSideStuds: { type: 'boolean' },
@@ -266,15 +269,22 @@ export function createMcpServer({ rootDir = DEFAULT_ROOT, allowedRoots = [] } = 
         },
       },
       handler: async (args) => {
-        const src = args.all ? cat.parts : cat.curated;
-        const list = searchByDimensions(src, args.query || '', {
-          hasClips: Boolean(args.hasClips),
-          hasBars: Boolean(args.hasBars),
-          hasSideStuds: Boolean(args.hasSideStuds),
-          hasPins: Boolean(args.hasPins),
-          hasHoles: Boolean(args.hasHoles),
-          hasBalls: Boolean(args.hasBalls),
-          hasSockets: Boolean(args.hasSockets),
+        const { rows: list, meta } = searchCatalogParts({
+          curated: cat.curated,
+          merged: cat.parts,
+          query: args.query || '',
+          all: Boolean(args.all),
+          scope: typeof args.scope === 'string' ? args.scope : null,
+          filters: {
+            hasConnectors: Boolean(args.hasConnectors),
+            hasClips: Boolean(args.hasClips),
+            hasBars: Boolean(args.hasBars),
+            hasSideStuds: Boolean(args.hasSideStuds),
+            hasPins: Boolean(args.hasPins),
+            hasHoles: Boolean(args.hasHoles),
+            hasBalls: Boolean(args.hasBalls),
+            hasSockets: Boolean(args.hasSockets),
+          },
         });
         let filtered = list;
         if (args.colorAvailabilityPath) {
@@ -308,7 +318,17 @@ export function createMcpServer({ rootDir = DEFAULT_ROOT, allowedRoots = [] } = 
           ok: true,
           count: filtered.length,
           parts: sliced,
-          source: args.all ? 'curated+ldraw-auto' : 'curated',
+          source: meta.source,
+          scope: meta.scope,
+          exactCount: meta.exactCount,
+          aliasCount: meta.aliasCount,
+          alternativeCount: meta.alternativeCount,
+          relatedCount: meta.relatedCount,
+          ...(meta.notes ? { notes: meta.notes } : {}),
+          ...(meta.recommendation ? { recommendation: meta.recommendation } : {}),
+          ...(meta.provenance ? { provenance: meta.provenance } : {}),
+          ...(meta.metadataVersion ? { metadataVersion: meta.metadataVersion } : {}),
+          ...(args.hasConnectors ? { filters: { hasConnectors: true, semantics: 'engine-modeled-connectors' } } : {}),
         };
         if (args.includeImage !== true || !sliced.length) return payload;
 
@@ -1110,7 +1130,7 @@ export function createMcpServer({ rootDir = DEFAULT_ROOT, allowedRoots = [] } = 
     },
     {
       name: 'auto_step',
-      description: '自动分步重排 parts[].step 并生成 steps[] 元数据。',
+      description: '自动分步。guide 或 force 按主体、子组件、回装重排，默认每步最多两件。保留已有人工步骤时不传这两个参数。',
       inputSchema: {
         type: 'object',
         properties: {
@@ -1118,14 +1138,16 @@ export function createMcpServer({ rootDir = DEFAULT_ROOT, allowedRoots = [] } = 
           model: { type: 'object' },
           outPath: { type: 'string' },
           force: { type: 'boolean' },
-          maxPerStep: { type: 'integer' },
+          guide: { type: 'boolean' },
+          maxPerStep: { type: 'integer', minimum: 1 },
         },
       },
       handler: async (args) => {
         const m = loadModelInput(args);
+        const guide=args.guide ?? (Boolean(args.force) || (!m.steps?.length && m.parts?.length>2));
         const res = planAutoSteps(m, catForModel(m), {
-          force: Boolean(args.force),
-          maxPerStep: Number.isInteger(args.maxPerStep) ? args.maxPerStep : 8,
+          guide, force: Boolean(args.force),
+          maxPerStep: Number.isInteger(args.maxPerStep) ? args.maxPerStep : guide ? 2 : 8,
         });
         if (args.outPath) {
           const op = resolveFile(args.outPath);
@@ -1133,7 +1155,8 @@ export function createMcpServer({ rootDir = DEFAULT_ROOT, allowedRoots = [] } = 
           fs.writeFileSync(op, JSON.stringify(res.model, null, 2) + '\n', 'utf8');
         }
         return {
-          ok: res.stepOrderWarnings === 0,
+          ok: res.stepOrderWarnings === 0 && (!guide || (!res.errors.length && !res.warnings.some(w=>w.code==='insertion-blocked'))),
+          ...(guide ? {guideFallback:res.guideFallback,errors:res.errors,warnings:res.warnings} : {}),
           parts: res.parts, steps: res.steps, changed: res.changed,
           stepOrderWarnings: res.stepOrderWarnings,
           ...(args.outPath ? { file: resolveFile(args.outPath) } : { model: res.model }),
@@ -1987,6 +2010,7 @@ export function createMcpServer({ rootDir = DEFAULT_ROOT, allowedRoots = [] } = 
           name: { type: 'string' },
           parent: { type: 'string' },
           explode: { type: 'array' },
+          insertFrom: { type: 'array', items: {type:'number'}, minItems:3, maxItems:3 },
           subassembly: { type: 'boolean' },
           note: { type: 'string' },
           partIds: { type: 'array' },
@@ -2046,6 +2070,9 @@ export function createMcpServer({ rootDir = DEFAULT_ROOT, allowedRoots = [] } = 
           parts: { type: 'array' },
           module: { type: 'string' },
           groups: { type: 'array' },
+          groupAxes: { type: 'array', items: {type:'object'} },
+          durationSeconds: { type:'number', exclusiveMinimum:0 },
+          closedAtMax: { type:'boolean' },
           pivot: { type: 'array' },
           axis: { type: 'array' },
           range: { type: 'array' },

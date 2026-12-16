@@ -182,8 +182,12 @@ test('目录全量、重建候选、编辑器选件与拼装连接分层：无�
     cwd: ROOT, encoding: 'utf8', maxBuffer: 8 * 1024 * 1024,
   }));
 
-  // ① 全目录与 CLI 可搜索是不同口径：默认精选目录不包含扩展砖 2356；--all 可搜到。
-  assert.equal(cliCatalog('2356').count, 0);
+  // ① 精确件号默认直击合并目录；显式 curated 仍可排除扩展件，--all 保持全目录口径。
+  const defaultExact = cliCatalog('2356');
+  assert.equal(defaultExact.count, 1);
+  assert.equal(defaultExact.exactCount, 1);
+  assert.equal(defaultExact.parts[0].partId, '2356');
+  assert.equal(cliCatalog('2356', '--scope', 'curated').count, 0);
   const allExtension = cliCatalog('2356', '--all');
   assert.equal(allExtension.count, 1);
   assert.equal(allExtension.parts[0].partId, '2356');

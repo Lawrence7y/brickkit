@@ -1471,13 +1471,23 @@ if (useVisualHullBranch) {
   }
   push('');
   push('// ===================== 收尾：校验并落盘 =====================');
+  // A partAccurate fit already carries authoritative assembly-ordered steps: replay
+  // modes (local/structure search incl. accepted-zero, selected hypothesis) and a
+  // plain fitted baseline must keep them byte-exact (replacements inherit the
+  // replaced step, untouched pieces keep theirs, no-op equals the fit). autoStep
+  // force-re-plans and destroys that provenance. A default photo fit only carries
+  // layer-index steps, so fresh >2 fitted builds and templates still get guide;
+  // 1-2 part fits keep their original script.
+  const planGuide = !useVisualHullBranch || (vhParts.length > 2 && opts.partAccurate !== true);
+  if (planGuide) push('const guide = b.autoStep({ guide: true });');
   push('b.assert();');
   push('// --out 覆盖模型落盘路径；--model-out 为等价别名（CLI scaffold 侧同名参数）；默认落在仓库内 out/<name>.brick.json');
   push('const outArg = argOf("model-out") || argOf("out");');
   push('const outFile = outArg ? path.resolve(outArg) : path.resolve(ROOT, ' + JSON.stringify(outRel) + ');');
   push('const saved = b.save(outFile);');
   push('const modelObj = b.model();');
-  push("console.log(JSON.stringify({ ok: true, file: saved, parts: modelObj.parts.length, steps: stepNo, dimensions: SOLVED" + (plan.archetype === 'fuselage-wing' ? ", archetype: 'fuselage-wing'" : '') + ' }));');
+  const stepInfo = planGuide ? 'guide.steps, guideFallback: guide.guideFallback, warnings: guide.warnings' : 'stepNo';
+  push("console.log(JSON.stringify({ ok: true, file: saved, parts: modelObj.parts.length, steps: " + stepInfo + ", dimensions: SOLVED" + (plan.archetype === 'fuselage-wing' ? ", archetype: 'fuselage-wing'" : '') + ' }));');
   push('');
 
   return L.join('\n');

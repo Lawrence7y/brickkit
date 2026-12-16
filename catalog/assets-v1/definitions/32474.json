@@ -9,7 +9,7 @@
   "source": {
     "kind": "ldraw-dat",
     "ref": "catalog/parts-ldraw.json",
-    "sha256": "e22aa3485e2ca3a3e1b852245fa4764604c6d7ef73714ce2bee7069baf8ef1c6",
+    "sha256": "9eced88861427f39e2d5e250d0568aa434f3b5d9e599f772b1ea95f5bdda7e2a",
     "license": "CC BY 2.0",
     "licenseUrl": "https://library.ldraw.org/license",
     "extractor": "assets-v1/build-definition@1",
@@ -86,8 +86,34 @@
       "recordedBy": "assets-v1/build-definition"
     }
   },
-  "connectorCount": 0,
-  "connectorGroups": [],
+  "connectorCount": 2,
+  "connectorGroups": [
+    {
+      "t": "axle",
+      "r": "female",
+      "o": 0,
+      "k": "axle",
+      "d": "+y",
+      "mp": "pin-axle-v1",
+      "items": [
+        [
+          10,
+          4,
+          10,
+          1,
+          0
+        ],
+        [
+          10,
+          19.2,
+          10,
+          1,
+          1
+        ]
+      ],
+      "x": "y"
+    }
+  ],
   "capabilities": {
     "render": {
       "state": "inferred",
@@ -100,11 +126,13 @@
       "note": "按 kind/size/h 生成的单实心盒；凹形件会高估体积（保守，不产生假阴性穿模，但可能误报）"
     },
     "assemble": {
-      "state": "unsupported",
-      "connectorTypes": [],
+      "state": "measured",
+      "connectorTypes": [
+        "axle"
+      ],
       "placeableConnectorTypes": [],
       "verifiedConnectorTypes": [],
-      "note": "未生成任何连接器；该件不能参与装配求解"
+      "note": "连接器由 .dat/目录实测生成，尚未跑配对夹具，除已列入 fixture 的类型外不得宣称 verified"
     }
   },
   "provenance": {
@@ -115,5 +143,5 @@
     "recordedBy": "assets-v1/build-definition"
   },
   "_buildWarnings": [],
-  "contentHash": "25fa57d1cada5470f96ea14fbe84471d555487bf7f679f69eeabb25b2369a337"
+  "contentHash": "402f7b2fa7cd9f414972d48e68f2065d6b9cb6cb93f4242392229e8261f42956"
 }

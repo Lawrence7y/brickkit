@@ -88,8 +88,8 @@ description: 将乐高实物模型的多角度照片转化为可 360° 交互旋
    //   { part: '3023', color: 15, count: 1, step: 2 },           //   第 1 层 → snot 0
    //   { part: '3024', color: 4,  count: 1, step: 3 },           //   第 2 层 → snot 1
    // ], { dir: '+z', module: 'armor' })                          // dir 省略时取核心砖第一个侧凸点方向
-   // b.autoStep()                                                // 自动分步：默认 force:false 尊重既有分步，只在缺 steps[] 时补元数据
-   // b.autoStep({ force: true, maxPerStep: 8 })                  // 整体重排；返回 { steps, changed, stepOrderWarnings, parts }（前三个是数字）
+   // b.autoStep({ guide: true })                                 // 新还原优先。主体起步，组件分拼后整组装回，默认每步至多取两件
+   // b.autoStep({ force: false })                                // 保留已审核的人工分步和回装顺序，只补缺失的元数据
    // 内省查询：b.getFreeStuds(base.id), b.getBounds(), b.findCandidates('3023', { on: base.id })
    b.assert();                                                  // 校验有 errors 即抛错（附前 3 条）
    b.save('examples/model.brick.json');
@@ -128,10 +128,10 @@ description: 将乐高实物模型的多角度照片转化为可 360° 交互旋
    node cli/brickkit.mjs check-photos examples/model.photos.json --dir <照片目录> --pretty
    ```
 
-### 第 2 步：检索 198 种精选零件（合并后 4,609 种）与颜色表
+### 第 2 步：检索 216 种精选零件（合并后 4,714 种）与颜色表
 在动笔写模型前，先用 CLI 查清所需零件编号与真实尺寸（切勿猜测编号）：
 ```bash
-node cli/brickkit.mjs catalog          # 列出 198 种精选零件（--all 含 4,609 种合并零件）
+node cli/brickkit.mjs catalog          # 列出 216 种精选零件（--all 含 4,714 种合并零件）
 node cli/brickkit.mjs catalog 2x4      # 尺寸检索 (2x4, 4x2, 1x2x5p, h=3)
 node cli/brickkit.mjs catalog --has-clips --has-side-studs # 连接器能力检索 (--has-clips/bars/side-studs/pins/holes/balls/sockets)
 node cli/brickkit.mjs catalog snot     # 查侧凸点核心砖 (87087, 4733, 11211, 22885, 99206...)
@@ -146,7 +146,7 @@ node cli/brickkit.mjs catalog-verify   # 用官方 LDraw 几何核对目录尺�
 核对零件真实外形与接口时优先查那里的官方几何，`catalog-fetch` 可重建/更新（详见 `catalog/ldraw/README.md`）。
 **目录几何口径（2026-11-05 实测更新）**：`11211/3307/61678/47457/4740` 这 5 件**历史上曾是目录硬冲突**
 （旧 `parts.json` 的尺寸与 LDraw 官方 .dat 不符，`catalog-verify` 报 hardError）。现已修复并通过核对：
-`node cli/brickkit.mjs catalog-verify` 返回 `hardErrors: []`、`hardErrorsHandWritten: []`、`missingParts: []`（4609 件全部 verified），
+`node cli/brickkit.mjs catalog-verify` 返回 `hardErrors: []`、`hardErrorsHandWritten: []`、`missingParts: []`（当前 4,714 件全部 verified；原 4,609 件基线未丢失，见 docs/phase33-catalog.md），
 `catalog/ldraw/verification.json` 中 5 件均为 `ok: true`，但**偏差类型不同，建模时仍需注意**：
 
 | 零件 | verification 状态 | 目录尺寸 | LDraw 实测 | 剩余风险 |
@@ -211,6 +211,10 @@ node cli/brickkit.mjs render examples/model.brick.json -o out/right.png --az 90 
 肉眼比对后追加数值闭环：`node cli/brickkit.mjs diff examples/model.brick.json --photos examples/model.photos.json --dir <照片目录> --out-dir out/model-diff --pretty`，**双门槛**——`overall.score ≥ 0.6` **且** `structuralGate.passed === true`；不达标按 `report.json` 逐张分数迭代模型后重跑（详见简单路径第 5 步）。
 
 ### 第 6 步：导出单文件 3D 查看器、A4 拼装图纸 PDF 与 LDraw 文件
+
+新还原优先生成一份共用的装配计划。主体从有真实扣位的骨架起步，侧翼、支脚、屋顶等可分离部分在独立工位拼好后回装。普通步骤默认取 1–2 件，整组回装不重复取件。可在生成脚本里用 `b.autoStep({ guide: true })`，或在导出前用 `node cli/brickkit.mjs auto-step examples/model.brick.json --guide -o out/model.planned.brick.json`，后续校验和导出使用同一份计划。已有逐步审核的手工顺序可保留。
+
+检查 `guideFallback`、`step-order`、`insertion-blocked` 和 `step-cantilever`。回退到支撑分步时，逐项核对模块、装入方向和封口顺序。打开 `--assembly-audit` 复核。`validate --motion-audit` 的 `stats.motionCoverage.unchecked` 列出未被转动声明覆盖的候选接口。按拆解照和视频确认是否能动、转轴、行程和联动时序。只声明拆卸无法验证合拢。对照首尾和中间姿态，试播待机、打断与复位。照片分数只反映已评分视角，隐蔽件和缺失细节需另核对。
 ```bash
 node build.mjs
 node cli/brickkit.mjs viewer examples/model.brick.json -o out/model.viewer.html

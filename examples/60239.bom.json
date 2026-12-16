@@ -5,8 +5,10 @@
   "sourceMethod": "pdf-text-layer+visual-check",
   "url": "https://www.lego.com/cdn/product-assets/product.bi.core.pdf/6283855.pdf",
   "fetchedAt": "2026-10-25T11:27:36.205Z",
-  "totalParts": 92,
-  "totalPartsSource": "brickset.com 套装页 Pieces 字段（官方盒内件数 92）；Brickset 库存页自述 90 件",
+  "totalParts": 91,
+  "totalPartsSource": "说明书零件总览页的 parts[].qty 合计",
+  "reportedSetParts": 92,
+  "reportedSetPartsSource": "Brickset 套装页 Pieces 字段；库存页另自述 90 件，差异见 crossCheck",
   "confidence": "medium",
   "confidenceNote": "零件总览页有可提取文字层（数量 + 元素编号），已机器解析并渲染页面图人工复核；仍属说明书快照而非在线目录 API，且与 Brickset 库存存在元素替换差异，故非 high。",
   "parts": [

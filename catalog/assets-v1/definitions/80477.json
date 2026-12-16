@@ -9,7 +9,7 @@
   "source": {
     "kind": "ldraw-dat",
     "ref": "catalog/parts-ldraw.json",
-    "sha256": "e22aa3485e2ca3a3e1b852245fa4764604c6d7ef73714ce2bee7069baf8ef1c6",
+    "sha256": "9eced88861427f39e2d5e250d0568aa434f3b5d9e599f772b1ea95f5bdda7e2a",
     "license": "CC BY 2.0",
     "licenseUrl": "https://library.ldraw.org/license",
     "extractor": "assets-v1/build-definition@1",
@@ -103,8 +103,27 @@
       "recordedBy": "assets-v1/build-definition"
     }
   },
-  "connectorCount": 0,
-  "connectorGroups": [],
+  "connectorCount": 1,
+  "connectorGroups": [
+    {
+      "t": "pin",
+      "r": "male",
+      "o": 16,
+      "k": "pin",
+      "d": "+x",
+      "mp": "pin-hole-v1",
+      "items": [
+        [
+          50,
+          8,
+          10,
+          0,
+          0
+        ]
+      ],
+      "x": "x"
+    }
+  ],
   "capabilities": {
     "render": {
       "state": "inferred",
@@ -117,11 +136,13 @@
       "note": "多盒分解（boxesSource=ldraw-heightmap）；空腔留空由 validate 的 3D 盒检查负责"
     },
     "assemble": {
-      "state": "unsupported",
-      "connectorTypes": [],
+      "state": "measured",
+      "connectorTypes": [
+        "pin"
+      ],
       "placeableConnectorTypes": [],
       "verifiedConnectorTypes": [],
-      "note": "未生成任何连接器；该件不能参与装配求解"
+      "note": "连接器由 .dat/目录实测生成，尚未跑配对夹具，除已列入 fixture 的类型外不得宣称 verified"
     }
   },
   "provenance": {
@@ -132,5 +153,5 @@
     "recordedBy": "assets-v1/build-definition"
   },
   "_buildWarnings": [],
-  "contentHash": "84b6223ff53b851051520bcd8c0316844eac66b1bfc9b2f568cce847ea254902"
+  "contentHash": "f73fa87b126a8aab1150b07bbf98329d42a13c9eeeb37dab2a93aee3585202c0"
 }
