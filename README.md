@@ -14,7 +14,7 @@
 [![License](https://img.shields.io/github/license/Lawrence7y/brickkit?style=flat-square&color=3fb650)](LICENSE)
 [![Stars](https://img.shields.io/github/stars/Lawrence7y/brickkit?style=flat-square&color=f5c518)](https://github.com/Lawrence7y/brickkit/stargazers)
 
-**直接在浏览器里体验**　[林间小屋](https://lawrence7y.github.io/brickkit/) · [拼装图纸](https://lawrence7y.github.io/brickkit/#view=book) · [实拍机甲案例](https://lawrence7y.github.io/brickkit/mecha.html) · [60239 警车](https://lawrence7y.github.io/brickkit/60239.html)
+**直接在浏览器里体验**　[红黄双翼飞行器 V5（默认）](https://lawrence7y.github.io/brickkit/) · [86 步拼装图纸](https://lawrence7y.github.io/brickkit/#view=book) · [四翼机甲 C3 跨缝修复](https://lawrence7y.github.io/brickkit/mecha.html) · [60239 警车](https://lawrence7y.github.io/brickkit/60239.html)
 
 </div>
 
@@ -22,9 +22,9 @@
 
 > 在线演示使用已准备好的模型。处理自己的照片需要本地工具链与人工核对，尤其是被遮挡的内部零件与连接关系。
 
-| 3D 交互演示（林间小屋） | 分层爆炸图 |
+| 3D 交互工作台（红黄双翼飞行器 V5 · 106 件 / 7 处可开合） | 实拍六视角照片 vs 3D 重建对照（比对分 0.8914） |
 |---|---|
-| ![3D 交互演示](docs/images/3d.png) | ![分层爆炸图](docs/images/explode-layer.png) |
+| ![3D 交互工作台](docs/images/3d.png) | ![实拍与 3D 对照](docs/images/compare.jpg) |
 
 ## 如何判断还原效果
 
@@ -60,19 +60,20 @@ node build.mjs
 <summary>更多示例与拼装图纸</summary>
 
 > **在线交互演示（GitHub Pages，`gh-pages` 已同步最新版本）**：
-> - **示例 1 · 林间小屋**：[3D 交互展示](https://lawrence7y.github.io/brickkit/) ｜ [乐高风格拼装图纸（`#view=book`）](https://lawrence7y.github.io/brickkit/#view=book)
-> - **示例 2 · 四翼重装侦察机甲塔（实物照片重建）**：[3D 交互展示](https://lawrence7y.github.io/brickkit/mecha.html) ｜ [乐高风格拼装图纸（`#view=book`）](https://lawrence7y.github.io/brickkit/mecha.html#view=book)
+> - **示例 1 · 红黄双翼飞行器 V5（实拍重建 · 106 件 · 86 步 · 7 处联动机构）**：[3D 交互展示](https://lawrence7y.github.io/brickkit/) ｜ [乐高风格拼装图纸（`#view=book`）](https://lawrence7y.github.io/brickkit/#view=book)
+> - **示例 2 · 四翼机甲 · C3 跨缝修复（实拍重建 · 98 件 · 0 error / 0 warning）**：[3D 交互展示](https://lawrence7y.github.io/brickkit/mecha.html) ｜ [乐高风格拼装图纸（`#view=book`）](https://lawrence7y.github.io/brickkit/mecha.html#view=book)
 > - **示例 3 · 60239 警车（270° 漂移 + 子弹时间 + 乐高胎烟 VFX + 人仔打招呼）**：[3D 交互展示](https://lawrence7y.github.io/brickkit/60239.html) ｜ [乐高风格拼装图纸（`#view=book`）](https://lawrence7y.github.io/brickkit/60239.html#view=book)
+> - **示例 4 · 林间小屋（基础入门示例）**：[3D 交互展示](https://lawrence7y.github.io/brickkit/cottage.html) ｜ [乐高风格拼装图纸（`#view=book`）](https://lawrence7y.github.io/brickkit/cottage.html#view=book)
 
-| 爆炸图 · 按层级 | 爆炸图 · 按模块 |
+| 结构爆炸拆解 | 四套动作演示分镜（起飞巡航 / 倾侧转弯 / 翼面自检 / 收脚悬停） |
 |---|---|
-| ![按层级](docs/images/explode-layer.png) | ![按模块](docs/images/explode-module.png) |
+| ![结构爆炸拆解](docs/images/explode-layer.png) | ![动作演示分镜](docs/images/explode-module.png) |
 
-| 拼装图纸 · 子组件装配页 | 可开合设计 |
+| 拼装图纸 · 整组装回页（Step 47 扣入黄条支柱） | 7 处可开合机构 · 支柱收放与四翼展开 |
 |---|---|
 | ![装配页](docs/images/booklet-attach.png) | ![可开合](docs/images/mechanism.png) |
 
-![拼装图纸 PDF](docs/images/booklet-pages.png)
+![红黄双翼飞行器 V5 · 86 步乐高风格拼装图纸总览](docs/images/booklet-pages.png)
 
 </details>
 
