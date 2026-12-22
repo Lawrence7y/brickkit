@@ -1,6 +1,6 @@
 {
   "name": "brickkit",
-  "version": "0.2.0",
+  "version": "0.3.0-beta.1",
   "description": "乐高实物模型（多角度照片）→ 3D 拼装演示、爆炸图、拼装图纸：数据格式、拍摄规范、校验、查看器与 Harness 命令行",
   "scripts": {
     "test": "node --test --test-concurrency=2 \"test/*.test.mjs\"",

@@ -91,6 +91,10 @@ const BOOL_FLAGS = new Set([
   'white-balance', 'no-white-balance',
   // Phase 16 包 B：`diff` 的关键视角降级豁免拦截（默认关闭，保持既有调用方与历史测试 100% 向后兼容）
   'strict-degraded',
+  // Phase 42 A：review-part-hypotheses 的自动目标与可选附加开关（保持原有参数/输出/退出码默认不变）
+  // Phase 43 A：显式 --disambiguate 候选消歧开关（隐含 fineGeometry:true，不隐含 adaptive）
+  // Phase 46 E：review-structure 的 --extended 扩展诊断开关（默认关闭，旧输出/旧参数边界不变）
+  'auto-targets', 'adaptive', 'fine-geometry', 'disambiguate', 'extended',
 ]);
 const OPTIONAL_VALUE_FLAGS = new Set(['fixtures']);
 const VALUE_FLAGS = new Set([
@@ -101,14 +105,14 @@ const VALUE_FLAGS = new Set([
   'filter-parts', 'photo', 'out-dir', 'mode', 'roll', 'handoff-anchors', 'diff-report', 'reference', 'bands',
   'm', 'name', 'symmetry', 'dims', 'expected-dims', 'base-width', 'base-depth', 'base-height', 'aspect-xy', 'model-out',
   'for', 'view-rect', 'ortho-half', 'state-hash', 'main-root', 'focus-parts',
-  'target', 'dist', 'child', 'task', 'request', 'inventory', 'receipts',
+  'target', 'dist', 'child', 'task', 'request', 'inventory', 'receipts', 'part-numbers',
   'id', 'color', 'at', 'delta', 'on', 'snot', 'module', 'note', 'evidence',
   'rect', 'wb-rect', 'top-k', 'remote-endpoint', 'gt', 'equiv', 'ceilings',
   'write-photos', 'projection', 'fov', 'dims-base', 'archetype', 'color-availability',
   'theme', 'bag', 'format', 'fps', 'unit-scale', 'target-studs-x',
   'observations', 'round', 'max-questions', 'answers',
   'strategy', 'chroma', 'wing-evidence-out',
-  'regions', 'scope', 'max-trials', 'part-id', 'alternatives', 'group-id', 'field-constraints',
+  'regions', 'scope', 'max-trials', 'max-retakes', 'part-id', 'alternatives', 'group-id', 'field-constraints',
 ]);
 const SHORT_ALIASES = new Map([['o', 'o'], ['m', 'm'], ['h', 'help']]);
 const SHORT_FLAG_TOKENS = new Set(['-o', '-m', '-h']);
@@ -391,6 +395,10 @@ const HELP = `brickkit <命令> [参数]
                                                          逐零件视觉证据 + 物理假设复核：串联本地原图完整性、局部证据审计、可选人工色块外观比对、逐 detail 照片细节扫描、逐零件假设审阅与隐藏同姿态试换报告；使用真实零件目录（含 --parts-dir 合并后的目录）。只输出 JSON，不改模型、不确认假设、不改 diff/validate。退出码 0=复核完成（即使有建议动作）/ 1=审计或输入错误（含哈希不匹配）/ 2=用法错误；详见 docs/review-parts.md
   localize-parts <model.brick.json> --photos <photos.json> --dir <照片根目录> [--mask-dir <掩膜根目录>] [--parts-dir <自定义零件库目录>] [--pretty]
                                                          整机多视角零件定位：只接受 exterior/top/bottom 的正常装配整机照片，做路径/哈希/掩膜双重校验与等比帧准备，串接视角登记、可见零件观察与跨视角融合，输出投影假设（非零件身份确认）。不上传、不写回；退出码 0=完成 / 1=输入或处理错误 / 2=用法错误；详见 docs/localize-parts.md
+  review-part-hypotheses <model.brick.json> --photos <photos.json> --dir <目录> (--part-id p1[,p2,p3] | --auto-targets) [--alternatives 3001,3020 单目标才可用] [--max-trials 24] [--max-retakes 3] [--adaptive] [--fine-geometry] [--disambiguate] [--mask-dir <掩膜根目录>] [--parts-dir <自定义零件库目录>] [--observations <obs.json>] [--regions <regions.json>] [--field-constraints <JSON 或 sidecar.json>] [--pretty]
+                                                         只读零件候选复核：新鲜现场 → 物理候选求解 → 同现场视觉排名 → 补拍规划。只给人工复核草稿，不确认身份、不改模型/照片/锁、不当验收；--auto-targets 按整模轮廓几何误差自动定位最可疑的一个实例（与 --part-id/--alternatives 互斥，默认预算 24/3），--adaptive 把 adaptive:true 传给物理求解，--fine-geometry 附加只读 fineGeometry 参考（不提升排名、不推翻物理门禁），--disambiguate 用可靠精细几何消歧并返回 report.disambiguation（隐含 fineGeometry，不隐含 adaptive，原 ranking/fineGeometry 口径不变）；退出码 0=完成（含弃权）/ 1=输入或阶段错误 / 2=用法错误；详见 docs/review-part-hypotheses.md
+  review-structure <model.brick.json> --photos <photos.json> --dir <照片根目录> [--max-trials N] [--mode auto|add|remove|rebuild] [--part-numbers 3005,3004] [--extended] [--pretty]
+                                                         本地只读结构复核：新鲜现场 → 结构证据/提示 → 可回放候选求解 → 同现场排名。默认自动无提示；--mode 可限定 add/remove/rebuild，--part-numbers 可限定新增件号域并在报告中披露；--extended 显式启用扩展结构搜索并附加 camera/colorEvidence 只读诊断（默认关闭，输出与旧版一致）。只给人工复核草稿，不确认身份、不改模型/照片/锁、无 --apply；退出码 0=完成（含弃权）/ 1=输入或阶段错误 / 2=用法错误；详见 docs/review-structure.md
   suggest-corrections <model.brick.json> --photos <photos.json> --dir <照片根目录> [--mask-dir <掩膜根目录>] [--parts-dir <自定义零件库目录>] [--observations <obs.json>] [--regions <regions.json>] [--part-id <实例>] [--alternatives <件号,件号>] [--max-trials 24] [--field-constraints <JSON 或 sidecar.json>] [--pretty]
                                                          只读纠错建议：用新鲜零件复核与整机定位取候选、锁定和已登记视角，再依次做单件试换、同机位轮廓证据比对与排名。--field-constraints 启用逐字段只读搜索边界与 fieldAudit/fieldChecks；未提供时输出与旧版一致。只给人工复核候选，不自动改模型、不确认零件身份、不改变全局评分；退出码 0=完成（含空建议）/ 1=输入或阶段错误 / 2=用法错误；详见 docs/suggest-corrections.md 与 docs/field-constraints.md
   suggest-group-corrections <model.brick.json> --photos <photos.json> --dir <照片根目录> [--mask-dir <掩膜根目录>] [--parts-dir <自定义零件库目录>] [--observations <obs.json>] [--regions <regions.json>] [--group-id <组编号>] [--max-trials 24] [--field-constraints <JSON 或 sidecar.json>] [--pretty]
@@ -1375,6 +1383,337 @@ async function main() {
         });
       } catch (e) {
         await reportError('localize-parts-failed', '定位流程执行失败（内部错误已阻止继续，未生成本地化结果）');
+        return;
+      }
+      await writeJsonAndExit(result, result && result.ok === true ? 0 : 1);
+      break;
+    }
+    case 'review-part-hypotheses': {
+      const RESULT_FORMAT = 'brickkit-review-part-hypotheses/1';
+      const skeleton = () => ({
+        format: RESULT_FORMAT, ok: false, modelSha256: null,
+        errors: [], warnings: [], stats: {},
+        context: { summary: {}, views: [] },
+        physical: { hypotheses: [], stats: { evaluated: 0, truncated: false }, blocked: [] },
+        ranking: { decision: null, bestId: null, ranked: [] },
+        retakes: { suggestions: [] },
+        limitations: [
+          '只生成人工复核草稿：零件候选、视觉排名与补拍建议都不确认零件身份，也不改变模型、照片或锁。',
+          '本命令只读不写回；新鲜现场证据不足或任一阶段失败时失败关闭，不把草稿当验收。',
+        ],
+        applied: 0, identityAccepted: false,
+      });
+      const reportError = async (code, msg) => {
+        const payload = skeleton();
+        payload.errors = [{ code, msg }];
+        await writeJsonAndExit(payload, 1);
+      };
+      if (flag('help')) {
+        const payload = skeleton();
+        payload.ok = true;
+        await writeJsonAndExit({
+          ...payload,
+          command: 'review-part-hypotheses',
+          usage: 'brickkit review-part-hypotheses <model.brick.json> --photos <photos.json> --dir <目录> (--part-id p1[,p2,p3] | --auto-targets) [--alternatives 3001,3020 单目标才可用] [--max-trials 24] [--max-retakes 3] [--mask-dir <掩膜根目录>] [--parts-dir <自定义零件库目录>] [--observations <obs.json>] [--regions <regions.json>] [--field-constraints <JSON 或 sidecar.json>] [--adaptive] [--fine-geometry] [--disambiguate] [--pretty]',
+          args: {
+            '<model.brick.json>': '必需：待复核的 brickbuild 模型文件',
+            '--photos': '必需：照片清单 JSON；整机 exterior/top/bottom 条目用于新鲜现场登记',
+            '--dir': '必需：本地原图根目录；相对路径只在此根内解析，并做防逃逸与 SHA-256 字节校验',
+            '--part-id': '手工目标：1..3 个模型实例编号，逗号分隔；与 --auto-targets 互斥；未用 --auto-targets 时必需',
+            '--alternatives': '可选：逗号分隔替代件号；仅在 --part-id 恰好一个实例时可用（与 --auto-targets 互斥）',
+            '--auto-targets': '可选布尔开关：不显式指定实例，按整模轮廓几何误差自动定位最可疑的 1 个实例作为本次复核目标；与 --part-id 和 --alternatives 互斥；默认 maxTrials=24、maxRetakes=3，不消耗额外预算',
+            '--adaptive': '可选布尔开关：把 adaptive:true 传给物理候选求解（自适应搜索，搜索统计透传在 physical.stats.adaptive）',
+            '--fine-geometry': '可选布尔开关：额外动态加载精细几何证据并紧凑返回 report.fineGeometry；不提升原排名、不推翻物理门禁、不可用或超预算时如实标记',
+            '--disambiguate': '可选布尔开关：显式启用候选消歧（隐含 fineGeometry:true 但不隐含 adaptive），在方盒并列/不可分/不足时用可靠精细证据收窄参考排序并返回 report.disambiguation；不确认身份、不写回、冲突或缺失时保守回退；适用手工与自动目标',
+            '--max-trials': '可选：物理候选求解预算，整数 0..100，默认 24；0 表示不做试换',
+            '--max-retakes': '可选：补拍建议预算，整数 0..5，默认 3；0 表示不生成补拍建议',
+            '--mask-dir': '可选：外部掩膜根目录，沿用 suggest-corrections 的防逃逸与哈希校验',
+            '--parts-dir': '可选：模型专用零件库目录，沿用 CLI 既有目录合并逻辑',
+            '--observations': '可选：观察清单 JSON，参与新鲜复核与物理求解',
+            '--regions': '可选：人工标注的局部色块 JSON 数组',
+            '--field-constraints': '可选：brickkit-field-constraints/1 JSON 对象或 sidecar.json 路径；校验后传给物理求解',
+            '--pretty': '可选：美化 JSON 输出',
+          },
+          exitCodes: {
+            0: '流程完成；弃权、空候选或空建议也如实返回成功',
+            1: '输入校验、阶段错误、协议错误或组件不可用',
+            2: '用法错误（缺参数、参数无值或格式错误）',
+          },
+          output: { format: RESULT_FORMAT, fields: Object.keys(payload) },
+          limitations: [
+            '不确认零件身份，不自动改模型、零件状态、锁或照片清单，也不改 diff / validate 结论。',
+            '阶段错误、证据不足、预算为零或排名并列时如实弃权；这些草稿不构成实物或模型验收。',
+            '不上传照片或模型，不写回任何文件；报告不含原始帧、绝对路径或二进制缓冲。',
+          ],
+          docs: 'docs/review-part-hypotheses.md',
+        }, 0);
+      }
+
+      const modelFile = args[0] || fail('缺少模型文件：review-part-hypotheses <model.brick.json> --photos <photos.json> --dir <目录> --part-id <实例>');
+      const photosRaw = flag('photos');
+      if (!photosRaw || photosRaw === true) fail('缺少 --photos <photos.json>');
+      const dirRaw = flag('dir');
+      if (!dirRaw || dirRaw === true) fail('缺少 --dir <照片根目录>');
+      const autoTargets = flag('auto-targets') === true;
+      const adaptive = flag('adaptive') === true;
+      const fineGeometry = flag('fine-geometry') === true;
+      const disambiguate = flag('disambiguate') === true;
+      const partRaw = flag('part-id');
+      const alternativesRaw = flag('alternatives');
+      if (autoTargets) {
+        if (partRaw !== undefined) fail('--auto-targets 与 --part-id 互斥：二者只能选其一');
+        if (alternativesRaw !== undefined) fail('--auto-targets 与 --alternatives 互斥：自动目标不接收显式替代件');
+      }
+      let partIds = [];
+      if (!autoTargets) {
+        if (!partRaw || partRaw === true) fail('缺少 --part-id <实例>[,<实例>,<实例>]（或改用 --auto-targets）');
+        partIds = String(partRaw).split(',').map((s) => s.trim());
+        if (!partIds.length || partIds.length > 3 || partIds.some((s) => !s || !/^[\w-]+$/.test(s)) || new Set(partIds).size !== partIds.length) {
+          fail('--part-id 必须是 1..3 个合法且不重复的实例编号，逗号分隔');
+        }
+      }
+      const maskRaw = flag('mask-dir');
+      if (maskRaw === true) fail('--mask-dir 缺少路径参数');
+      const obsRaw = flag('observations');
+      if (obsRaw === true) fail('--observations 缺少路径参数');
+      const regionsRaw = flag('regions');
+      if (regionsRaw === true) fail('--regions 缺少路径参数');
+      if (alternativesRaw === true) fail('--alternatives 缺少零件号列表');
+      if (alternativesRaw && partIds.length !== 1) fail('--alternatives 仅在 --part-id 恰好一个实例时可用');
+      const fieldRaw = flag('field-constraints');
+      if (fieldRaw === true) fail('--field-constraints 缺少 JSON 对象或声明文件路径');
+      let fieldConstraints = null;
+      if (fieldRaw !== undefined) {
+        const prepared = parseFieldConstraintsArgument(fieldRaw);
+        if (!prepared.ok) { await reportError(prepared.code, prepared.msg); return; }
+        fieldConstraints = prepared.value;
+      }
+
+      const maxTrialsRaw = flag('max-trials', 24);
+      const maxTrialsStr = String(maxTrialsRaw ?? '');
+      const maxTrials = Number(maxTrialsRaw);
+      if (maxTrialsRaw === true || maxTrialsStr.trim() === '' || !Number.isInteger(maxTrials) || maxTrials < 0 || maxTrials > 100) {
+        fail('--max-trials 必须是 0..100 的整数（默认 24；0 表示不做试换）');
+      }
+      const maxRetakesRaw = flag('max-retakes', 3);
+      const maxRetakesStr = String(maxRetakesRaw ?? '');
+      const maxRetakes = Number(maxRetakesRaw);
+      if (maxRetakesRaw === true || maxRetakesStr.trim() === '' || !Number.isInteger(maxRetakes) || maxRetakes < 0 || maxRetakes > 5) {
+        fail('--max-retakes 必须是 0..5 的整数（默认 3；0 表示不生成补拍建议）');
+      }
+      let alternatives = [];
+      if (alternativesRaw) {
+        alternatives = String(alternativesRaw).split(',').map((s) => s.trim()).filter(Boolean);
+        if (!alternatives.length || alternatives.some((s) => !/^[\w-]+$/.test(s))) {
+          fail('--alternatives 必须是逗号分隔的零件号列表');
+        }
+      }
+
+      if (!fs.existsSync(modelFile) || !fs.statSync(modelFile).isFile()) await reportError('input-model-missing', '找不到模型文件或路径不是普通文件');
+      if (!fs.existsSync(String(photosRaw)) || !fs.statSync(String(photosRaw)).isFile()) await reportError('input-photos-missing', '找不到照片清单或路径不是普通文件');
+      if (!fs.existsSync(String(dirRaw)) || !fs.statSync(String(dirRaw)).isDirectory()) await reportError('input-dir-invalid', '--dir 指向的目录不存在或不是目录');
+      if (maskRaw && (!fs.existsSync(String(maskRaw)) || !fs.statSync(String(maskRaw)).isDirectory())) await reportError('input-mask-dir-invalid', '--mask-dir 指向的目录不存在或不是目录');
+      if (obsRaw && (!fs.existsSync(String(obsRaw)) || !fs.statSync(String(obsRaw)).isFile())) await reportError('input-observations-missing', '找不到 --observations 文件');
+      if (regionsRaw && (!fs.existsSync(String(regionsRaw)) || !fs.statSync(String(regionsRaw)).isFile())) await reportError('input-regions-missing', '找不到 --regions 文件');
+
+      const loadedModel = await readModelWithDigest(modelFile, reportError);
+      if (!loadedModel) return;
+      if (fieldConstraints && !(await bindFieldConstraints(loadedModel.model, loadedModel.modelSha256, fieldConstraints, reportError))) return;
+      let photoSet, observations, regions;
+      try {
+        photoSet = JSON.parse(fs.readFileSync(String(photosRaw), 'utf8'));
+        observations = obsRaw ? JSON.parse(fs.readFileSync(String(obsRaw), 'utf8')) : undefined;
+        regions = regionsRaw ? JSON.parse(fs.readFileSync(String(regionsRaw), 'utf8')) : undefined;
+      } catch {
+        await reportError('input-json-invalid', '模型、照片清单或附加输入不是可读的 UTF-8 JSON');
+        return;
+      }
+
+      let runner;
+      try {
+        runner = await import('../src/core/repair/review-part-hypotheses.js');
+      } catch {
+        await reportError('review-part-hypotheses-unavailable', '零件候选复核组件无法加载');
+        return;
+      }
+      if (typeof runner?.reviewPartHypotheses !== 'function') {
+        await reportError('review-part-hypotheses-missing-export', 'review-part-hypotheses.js 未导出 reviewPartHypotheses');
+        return;
+      }
+
+      let result;
+      try {
+        result = await runner.reviewPartHypotheses(loadedModel.model, photoSet, cat, {
+          dir: path.resolve(String(dirRaw)),
+          ...(maskRaw ? { maskDir: path.resolve(String(maskRaw)) } : {}),
+          ...(obsRaw ? { observations } : {}),
+          ...(regionsRaw ? { regions } : {}),
+          modelSha256: loadedModel.modelSha256,
+          ...(fieldConstraints ? { fieldConstraints } : {}),
+          ...(autoTargets ? { autoTargets: true } : { partIds }),
+          ...(alternatives.length ? { alternatives: { [partIds[0]]: alternatives } } : {}),
+          ...(adaptive ? { adaptive: true } : {}),
+          ...(fineGeometry ? { fineGeometry: true } : {}),
+          ...(disambiguate ? { disambiguate: true } : {}),
+          maxTrials,
+          maxRetakes,
+        });
+      } catch {
+        await reportError('review-part-hypotheses-failed', '零件候选复核流程执行失败（内部错误已阻止继续）');
+        return;
+      }
+      await writeJsonAndExit(result, result && result.ok === true ? 0 : 1);
+      break;
+    }
+    case 'review-structure': {
+      const RESULT_FORMAT = 'brickkit-review-structure/1';
+      const skeleton = () => ({
+        format: RESULT_FORMAT, ok: false, modelSha256: null,
+        errors: [], warnings: [], stats: {},
+        hints: { anchors: [], removeIds: [], groups: [] },
+        hypotheses: [],
+        ranking: { ranked: [], decision: 'insufficient', bestId: null, reasons: [] },
+        limitations: [
+          '只生成供人工复核的结构候选草稿：提示、候选与排名都不确认零件身份，也不改变模型、照片或锁。',
+          '本命令只读不写回、没有 --apply；证据不足、预算为零、截断或多解不可区分时弃权，不给出唯一建议。',
+        ],
+        applied: 0, identityAccepted: false,
+      });
+      const reportError = async (code, msg) => {
+        const payload = skeleton();
+        payload.errors = [{ code, msg }];
+        await writeJsonAndExit(payload, 1);
+      };
+      if (flag('help')) {
+        const payload = skeleton();
+        payload.ok = true;
+        await writeJsonAndExit({
+          ...payload,
+          command: 'review-structure',
+          usage: 'brickkit review-structure <model.brick.json> --photos <photos.json> --dir <照片根目录> [--max-trials N] [--mode auto|add|remove|rebuild] [--part-numbers 3005,3004] [--extended] [--pretty]',
+          args: {
+            '<model.brick.json>': '必需：待复核的 brickbuild 模型文件',
+            '--photos': '必需：照片清单 JSON；整机 exterior/top/bottom 条目用于新鲜现场登记',
+            '--dir': '必需：本地原图根目录；相对路径只在此根内解析，并做防逃逸与 SHA-256 字节校验',
+            '--max-trials': '可选：结构候选求解预算，整数 0..100，默认 24；0 表示不做试换',
+            '--mode': '可选：auto|add|remove|rebuild，默认 auto（无提示自动搜索）',
+            '--part-numbers': '可选：逗号分隔的新增件号域（最多 64 个），限定求解器的新增候选范围并在报告 stats.inputs.partNumbers 披露',
+            '--extended': '可选布尔开关：启用 Phase 46 扩展结构搜索与 camera/colorEvidence 只读诊断；诊断按模块承载上限确定性取样并披露覆盖/省略，默认关闭保持旧输出与旧参数边界',
+            '--pretty': '可选：美化 JSON 输出',
+          },
+          exitCodes: {
+            0: '流程完成；弃权、空候选或空建议也如实返回成功',
+            1: '输入校验、阶段错误、协议错误或组件不可用',
+            2: '用法错误（缺参数、参数无值或格式错误）',
+          },
+          output: { format: RESULT_FORMAT, fields: Object.keys(payload) },
+          limitations: [
+            '不确认零件身份，不自动改模型、零件状态、锁或照片清单，也不改 diff / validate 结论。',
+            '阶段错误、证据不足、预算为零、搜索截断或排名并列时如实弃权；这些草稿不构成实物或模型验收。',
+            '没有 --apply；不上传照片或模型，不写回任何文件；报告不含原始帧、绝对路径或二进制缓冲。',
+            '字段锁、观测、区域与写出参数不在本命令支持范围；接口层若收到这些参数会显式拒绝，不静默丢弃。',
+            '--extended 才输出 camera 与 colorEvidence：只做提示，不重配准、不替换原票、不升级结构结论；诊断截断或协议失败会取消唯一建议；补拍/颜色不代表实拍或身份确认。',
+          ],
+          docs: 'docs/review-structure.md',
+        }, 0);
+      }
+
+      // 本命令独立限定参数：全局已知但本命令不支持的旗标不得被静默吞掉，且在读模型前退出。
+      const allowedFlags = new Set(['photos', 'dir', 'max-trials', 'mode', 'part-numbers', 'extended', 'pretty', 'help']);
+      const localValueFlags = new Set(['photos', 'dir', 'max-trials', 'mode', 'part-numbers']);
+      const rawTail = process.argv.slice(2);
+      const cmdIndex = rawTail.indexOf('review-structure');
+      const tail = cmdIndex >= 0 ? rawTail.slice(cmdIndex + 1) : [];
+      const seenRawFlags = new Set();
+      for (let i = 0; i < tail.length; i += 1) {
+        const tok = tail[i];
+        if (!tok.startsWith('--')) continue;
+        const eq = tok.indexOf('=');
+        const name = eq >= 0 ? tok.slice(2, eq) : tok.slice(2);
+        if (seenRawFlags.has(name)) fail(`--${name} 只能提供一次`);
+        seenRawFlags.add(name);
+        const unsupported = name === 'field-constraints'
+          ? '--field-constraints 不是 review-structure 的受支持参数：当前字段锁接口未贯通，未支持时明确退出 2'
+          : `--${name} 不是 review-structure 的受支持参数`;
+        if (!allowedFlags.has(name)) fail(unsupported);
+        if (name === 'extended' && eq >= 0) fail('--extended 是布尔开关，不接受值（不能写成 --extended=...）');
+        if (eq >= 0 && eq === tok.length - 1) fail(`--${name} 的值不能为空`);
+        if (eq < 0 && localValueFlags.has(name)) {
+          const next = tail[i + 1];
+          if (next === undefined || next === '' || next.startsWith('--')) fail(`--${name} 缺少参数或值为空`);
+        }
+      }
+      for (const name of parsedCli.flags.keys()) {
+        if (!allowedFlags.has(name)) fail(`--${name} 不是 review-structure 的受支持参数`);
+      }
+      if (args.length !== 1 || !String(args[0]).trim()) fail('review-structure 只接受一个非空模型位置参数');
+
+      const modelFile = args[0] || fail('缺少模型文件：review-structure <model.brick.json> --photos <photos.json> --dir <目录>');
+      const photosRaw = flag('photos');
+      if (!photosRaw || photosRaw === true) fail('缺少 --photos <photos.json>');
+      const dirRaw = flag('dir');
+      if (!dirRaw || dirRaw === true) fail('缺少 --dir <照片根目录>');
+      const modeRaw = flag('mode', 'auto');
+      const modeStr = String(modeRaw ?? '');
+      if (modeRaw === true || !['auto', 'add', 'remove', 'rebuild'].includes(modeStr)) {
+        fail('--mode 必须是 auto|add|remove|rebuild');
+      }
+      const maxTrialsRaw = flag('max-trials', 24);
+      const maxTrialsStr = String(maxTrialsRaw ?? '');
+      const maxTrials = Number(maxTrialsRaw);
+      if (maxTrialsRaw === true || maxTrialsStr.trim() === '' || !Number.isInteger(maxTrials) || maxTrials < 0 || maxTrials > 100) {
+        fail('--max-trials 必须是 0..100 的整数（默认 24；0 表示不做试换）');
+      }
+      const partNumbersRaw = flag('part-numbers');
+      let partNumbers;
+      if (partNumbersRaw !== undefined) {
+        if (partNumbersRaw === true || !String(partNumbersRaw).trim()) fail('--part-numbers 缺少件号列表');
+        const values = String(partNumbersRaw).split(',').map((s) => s.trim());
+        if (!values.length || values.length > 64 || values.some((s) => !s || !/^[\w-]+$/.test(s))) {
+          fail('--part-numbers 必须是逗号分隔的合法件号列表（空段不被忽略，最多 64 个）');
+        }
+        partNumbers = [...new Set(values)];
+      }
+      const extended = flag('extended') === true;
+
+      if (!fs.existsSync(modelFile) || !fs.statSync(modelFile).isFile()) await reportError('input-model-missing', '找不到模型文件或路径不是普通文件');
+      if (!fs.existsSync(String(photosRaw)) || !fs.statSync(String(photosRaw)).isFile()) await reportError('input-photos-missing', '找不到照片清单或路径不是普通文件');
+      if (!fs.existsSync(String(dirRaw)) || !fs.statSync(String(dirRaw)).isDirectory()) await reportError('input-dir-invalid', '--dir 指向的目录不存在或不是目录');
+
+      const loadedModel = await readModelWithDigest(modelFile, reportError);
+      if (!loadedModel) return;
+      let photoSet;
+      try {
+        photoSet = JSON.parse(fs.readFileSync(String(photosRaw), 'utf8'));
+      } catch {
+        await reportError('input-json-invalid', '照片清单不是可读的 UTF-8 JSON');
+        return;
+      }
+
+      let runner;
+      try {
+        runner = await import('../src/core/repair/review-structure.js');
+      } catch {
+        await reportError('review-structure-unavailable', '结构复核组件无法加载');
+        return;
+      }
+      if (typeof runner?.reviewStructure !== 'function') {
+        await reportError('review-structure-missing-export', 'review-structure.js 未导出 reviewStructure');
+        return;
+      }
+
+      let result;
+      try {
+        result = await runner.reviewStructure(loadedModel.model, photoSet, cat, {
+          dir: path.resolve(String(dirRaw)),
+          modelSha256: loadedModel.modelSha256,
+          maxTrials,
+          mode: modeStr,
+          ...(partNumbers ? { partNumbers } : {}),
+          ...(extended ? { extended: true } : {}),
+        });
+      } catch {
+        await reportError('review-structure-failed', '结构复核流程执行失败（内部错误已阻止继续）');
         return;
       }
       await writeJsonAndExit(result, result && result.ok === true ? 0 : 1);
@@ -3477,7 +3816,9 @@ function embed(model, baked, geom = 'ldraw') {
     if (mCat !== cat) for (const id of ['73200', '76382', '3626b', '11303', '2432']) {
       if (mCat.parts[id]) patch[id] = mCat.parts[id];
     }
-    catTag = `<script>window.__BRICK_CAT_PATCH__=${JSON.stringify(patch).replace(/</g, '\\u003c')}</script>`;
+    // 叠加而非覆盖：dist 构建期的补丁（assets-v1/overrides 覆盖层 + 人仔校准）是基础层，
+    // 必须保留；此处只把人仔/局部定义叠在其上（后者优先，同键才覆盖）。
+    catTag = `<script>window.__BRICK_CAT_PATCH__=Object.assign(window.__BRICK_CAT_PATCH__||{},${JSON.stringify(patch).replace(/</g, '\\u003c')});</script>`;
   }
   const geomTag = baked ? `<script>window.__LDRAW_GEOM__=${JSON.stringify(baked).replace(/</g, '\\u003c')}</script>` : '';
   const injected = `${catTag}<script>window.__BRICK_MODEL__=${data}</script>${geomTag}<script>window.__GEOM_PARAM__=${geom === 'param'}</script>`;

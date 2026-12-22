@@ -35,8 +35,8 @@ import {
   collectPhotoEvidence, createLoopContext, currentBindings, evaluateDeliveryGate, evaluateExportGate,
   mechanismsDigestOf, readJsonFile, runStage, summarizeSession, writeJsonAtomic,
 } from './photo-loop.mjs';
+import { calibFingerprint, readCalibCache, writeCalibCache } from './photo-loop-calib-cache.mjs';
 
-const ensureDir = (dir) => { fs.mkdirSync(dir, { recursive: true }); return dir; };
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 export const ROOT = path.resolve(HERE, '..');
 const MANIFEST_REL = 'bench/manifests/lantern-gt.v1.json';
@@ -181,43 +181,6 @@ const readJson = (p) => JSON.parse(fs.readFileSync(p, 'utf8'));
  * 命中时明确记 `cacheHit:true` + 来源路径 + 指纹 + 原耗时；**绝不把未执行写成本轮实跑**。
  * 指纹不匹配则真实重跑。
  */
-function calibFingerprint({ modelFile, photoFile, width }) {
-  const h = crypto.createHash('sha256');
-  for (const f of [modelFile, photoFile, path.join(ROOT, 'src', 'core', 'diff.js'), path.join(ROOT, 'src', 'ldraw', 'loader.mjs')]) {
-    h.update(fs.readFileSync(f));
-    h.update(' ');
-  }
-  // 目录（件号集）也影响渲染几何：用 parts.json + parts-ldraw.json 的 sha 代表。
-  for (const f of ['catalog/parts.json', 'catalog/parts-ldraw.json', 'catalog/ldraw/manifest.json']) {
-    h.update(fs.readFileSync(path.join(ROOT, f)));
-    h.update(' ');
-  }
-  h.update(`width=${width}`);
-  return h.digest('hex');
-}
-
-// 缓存放在**跨运行稳定**的目录（`out/photo-loop-delivery-validation/calib-cache/`），
-// 而不是本次带时间戳的 OUT_DIR——否则每次运行都必然 miss，等于没有缓存。
-const CALIB_CACHE_DIR = path.join(ROOT, 'out', 'photo-loop-delivery-validation', 'calib-cache');
-
-function readCalibCache(fingerprint) {
-  const file = path.join(CALIB_CACHE_DIR, `${fingerprint}.json`);
-  if (!fs.existsSync(file)) return null;
-  try {
-    const body = JSON.parse(fs.readFileSync(file, 'utf8'));
-    if (body?.fingerprint !== fingerprint || !body.result?.best) return null;
-    return { file, body };
-  } catch { return null; }
-}
-
-function writeCalibCache(fingerprint, payload) {
-  const dir = ensureDir(CALIB_CACHE_DIR);
-  const file = path.join(dir, `${fingerprint}.json`);
-  fs.writeFileSync(file, `${JSON.stringify({ fingerprint, ...payload }, null, 2)}
-`, 'utf8');
-  return file;
-}
-
 async function calibCheck(logLine) {
   const { calibratePhoto } = await import('../src/core/diff.js');
   const cat = loadCatalog(ROOT);
@@ -232,12 +195,12 @@ async function calibCheck(logLine) {
   if (!fs.existsSync(photoFile)) throw new Error(`照片不存在：${target.file}`);
 
   const modelFile = path.join(ROOT, MODEL_REL);
-  const fingerprint = calibFingerprint({ modelFile, photoFile, width: CALIB_WIDTH });
+  const fingerprint = calibFingerprint({ modelFile, photoFile, width: CALIB_WIDTH, repoRoot: ROOT });
   let res = null;
   let calibrateMs = 0;
   let cacheHit = false;
   let cacheFile = null;
-  const cached = readCalibCache(fingerprint);
+  const cached = readCalibCache(fingerprint, { repoRoot: ROOT });
   if (cached) {
     res = cached.body.result;
     calibrateMs = cached.body.originalMs ?? null;
@@ -257,7 +220,7 @@ async function calibCheck(logLine) {
       photoFile: target.file,
       width: CALIB_WIDTH,
       result: res,
-    })).split(path.sep).join('/');
+    }, { repoRoot: ROOT })).split(path.sep).join('/');
     logLine(`[calib] 完成 ${calibrateMs}ms：az=${res.best.az} el=${res.best.el} roll=${res.best.roll} iou=${res.best.iou}；缓存写入 ${cacheFile}`);
   }
   if (!res?.best || !Number.isFinite(res.best.roll)) throw new Error('calibratePhoto 结果缺少 best.roll');

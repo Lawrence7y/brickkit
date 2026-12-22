@@ -22,8 +22,10 @@
 //   · 只监听回环地址；Host/Origin 只接受回环；不提供任意文件读写。
 //   · 任务执行器是**白名单注入**：默认注入 tools/photo-loop-executors.mjs 的 8 个固定 kind
 //     （photo-inspect / photo-scaffold / photo-validate / photo-diagnose / photo-diff /
-//     photo-revise / photo-export），它们只走 tools/photo-loop.mjs 的固定命令集
-//     （参数数组 + `shell: false`），不执行任意命令、不接受请求体里的命令/argv。
+//     photo-revise / photo-export / photo-optimize），它们只走 tools/photo-loop.mjs 的固定命令集
+//     （参数数组 + `shell: false`），不执行任意命令、不接受请求体里的命令/argv；另注入独立的
+//     photo-part-review 只读执行器（tools/session-part-review.mjs）与 photo-register-retake
+//     补拍登记执行器（tools/session-retake.mjs）：只有后者在受控清单内原子追加一行。
 //     其它 kind 仍然 400 unknown-kind；`--no-executors` 可退回「一个执行器都不注册」。
 //   · 同一会话只允许一个写者进程；第二个进程会因 .session.lock 被占而报 session-locked(409)。
 import path from 'node:path';
@@ -43,8 +45,9 @@ export const USAGE = `用法：node tools/session-serve.mjs --session <会话id>
   --root <dir>     仓库根（默认按本文件位置推导）
   -h, --help       显示本帮助
 
-默认注册 8 个照片闭环执行器（含 optimize 优化入口）（tools/photo-loop-executors.mjs）：它们只运行 tools/photo-loop.mjs 的
-固定命令集（参数数组 + shell:false），不执行请求体里的命令或任意 argv。
+默认注册 8 个照片闭环执行器（含 optimize 优化入口）、1 个独立的只读零件复核执行器
+（tools/photo-loop-executors.mjs、tools/session-part-review.mjs）与 1 个补拍登记执行器
+（tools/session-retake.mjs）：它们只运行固定的本机实现，不执行请求体里的命令或任意 argv。
 同一会话只允许一个写者进程（.session.lock）；第二个进程会明确报 session-locked(409)。
 import 本模块无副作用：不读 argv、不建目录、不 listen、不 exit。`;
 
@@ -101,10 +104,19 @@ export function defaultRoot() {
 /** 加载照片闭环执行器（惰性 import：import 本模块仍然零副作用，也不预加载 3MB 目录）。 */
 async function loadPhotoLoopExecutors() {
   try {
-    const mod = await import('./photo-loop-executors.mjs');
-    return mod.createPhotoLoopExecutors();
+    const [loop, partReview, retake] = await Promise.all([
+      import('./photo-loop-executors.mjs'),
+      import('./session-part-review.mjs'),
+      import('./session-retake.mjs'),
+    ]);
+    // 新 kind 单独注册：保留 createPhotoLoopExecutors 的旧 7 个 stage 协议与数量断言。
+    return {
+      ...loop.createPhotoLoopExecutors(),
+      [partReview.PART_REVIEW_KIND]: partReview.createPartReviewExecutor(),
+      [retake.RETAKE_KIND]: retake.createRetakeExecutor(),
+    };
   } catch (err) {
-    throw new Error(`照片闭环执行器加载失败（${err.message}）：服务不会注册任何 kind；确认 tools/photo-loop.mjs 与 tools/photo-loop-executors.mjs 存在`);
+    throw new Error(`照片闭环 / 零件复核 / 补拍登记执行器加载失败（${err.message}）：服务不会注册任何 kind；确认相关模块存在`);
   }
 }
 

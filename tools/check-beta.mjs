@@ -9,6 +9,8 @@
  *
  *   node tools/check-beta.mjs                       # 默认 --dir out/beta
  *   node tools/check-beta.mjs --dir out/beta --json # 机器可读报告
+ *   node tools/check-beta.mjs --dir out/beta --verify-sources --json
+ *                                                   # 追加严格来源/完整性核验（自洽性）
  *   node tools/check-beta.mjs --browser             # 追加 playwright 无头实测
  *
  * ── 静态检查（默认）─────────────────────────────────────────────────────────
@@ -48,6 +50,16 @@ import {fileURLToPath, pathToFileURL} from 'node:url';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const PDFJS_ENTRY = path.join(ROOT, 'node_modules/pdfjs-dist/legacy/build/pdf.mjs');
 
+/**
+ * P54-15C：报告里的目录只展示安全相对名 —— 仓库内路径转相对路径，外部绝对路径一律占位符。
+ * 与 tools/formal-release-check.mjs / formal-evidence-snapshot.mjs 的 safeDisplay 同口径。
+ */
+const safeDisplayDir = (dir) => {
+  if (!dir) return null;
+  const rel = path.relative(ROOT, path.resolve(dir));
+  return rel && !rel.startsWith('..') && !path.isAbsolute(rel) ? rel.split(path.sep).join('/') : '<external-dir>';
+};
+
 /** A4 纵向尺寸（PDF 点，1pt=1/72in）。横版即宽高互换，允许 ±2.5pt 排版误差。 */
 export const A4 = {width: 595.28, height: 841.89};
 const A4_TOLERANCE = 2.5;
@@ -69,6 +81,9 @@ export const IMAGE_PNGS = [
 ];
 export const PHOTO_JPG = 'images/lantern-photo.jpg';
 const TEXT_EXT = new Set(['.html', '.htm', '.js', '.mjs', '.css', '.json', '.txt', '.svg', '.webmanifest']);
+
+/** 严格模式（--verify-sources）的附加核验模块：动态 import，默认静态验收不加载。 */
+const BETA_INTEGRITY_MODULE = './beta-integrity.mjs';
 
 // ────────────────────────────── 小工具 ──────────────────────────────
 
@@ -1064,12 +1079,35 @@ function checkPrivacy(pkg, report, pdfSemantic = []) {
   verdict(report, 'privacy/no-personal-data', personalProblems, '未含邮箱/手机号等个人数据（PDF 按语义内容核对）');
 }
 
+/**
+ * 严格模式附加检查：来源/完整性核验（\`tools/beta-integrity.mjs\`）。
+ * 只读、不改包；结果并入同一份 Report，并打上 verify 标记便于区分来源。
+ */
+async function verifySourcesFor(pkg, report, {root = ROOT} = {}) {
+  let mod;
+  try {
+    mod = await import(BETA_INTEGRITY_MODULE);
+  } catch (e) {
+    report.fail('verify/available', `无法加载严格核验模块 ${BETA_INTEGRITY_MODULE}：${short(e.message, 160)}`);
+    return;
+  }
+  let summary;
+  try {
+    summary = await mod.verifyBetaSources({dir: pkg, root});
+  } catch (e) {
+    report.fail('verify/available', `严格核验异常：${short(e.stack || e.message, 240)}`);
+    return;
+  }
+  for (const c of summary.checks) report.record(c.id, c.status, c.detail, {verify: true});
+}
+
 /** 静态全套检查（不启动浏览器）。 */
-export async function checkBeta(dir, {browser = false, log = () => {}} = {}) {
-  const pkg = path.resolve(dir);
-  const report = new Report(pkg);
+export async function checkBeta(dir, {browser = false, verifySources = false, log = () => {}, root = ROOT} = {}) {
+  const pkg = path.resolve(root, dir);
+  const displayDir = safeDisplayDir(pkg);
+  const report = new Report(displayDir);
   if (!fs.existsSync(pkg) || !fs.statSync(pkg).isDirectory()) {
-    report.fail('files/required', `发布包目录不存在：${pkg}（先运行 node tools/build-beta.mjs）`);
+    report.fail('files/required', `发布包目录不存在：${displayDir}（先运行 node tools/build-beta.mjs）`);
     return report.summary();
   }
   const started = Date.now();
@@ -1086,6 +1124,10 @@ export async function checkBeta(dir, {browser = false, log = () => {}} = {}) {
   const pdf = await checkPdfs(pkg, report);
   checkOffline(pkg, report);
   checkPrivacy(pkg, report, pdf.semantic);
+  if (verifySources) {
+    log('严格模式：按当前源码重算来源指纹与交付文件 sha256（自洽性校验，不改包）…');
+    await verifySourcesFor(pkg, report, {root});
+  }
   if (browser) {
     log('开始 --browser 实测…');
     await runBrowserChecks(pkg, report);
@@ -1493,7 +1535,10 @@ export async function runBrowserChecks(pkg, report, {timeout = 120000} = {}) {
 // ────────────────────────────── CLI ──────────────────────────────
 
 export function parseArgs(argv) {
-  const opts = {dir: path.join(ROOT, 'out/beta'), browser: false, json: false, quiet: false, timeout: 120000, help: false};
+  const opts = {
+    dir: path.join(ROOT, 'out/beta'), browser: false, json: false, quiet: false, timeout: 120000, help: false,
+    verifySources: false,
+  };
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
     if (arg === '--dir') opts.dir = argv[++i];
@@ -1501,6 +1546,7 @@ export function parseArgs(argv) {
     else if (arg === '--browser') opts.browser = true;
     else if (arg === '--json') opts.json = true;
     else if (arg === '--quiet') opts.quiet = true;
+    else if (arg === '--verify-sources') opts.verifySources = true;
     else if (arg === '--timeout') opts.timeout = Number(argv[++i]);
     else if (arg.startsWith('--timeout=')) opts.timeout = Number(arg.slice(10));
     else if (arg === '--help' || arg === '-h') opts.help = true;
@@ -1511,9 +1557,9 @@ export function parseArgs(argv) {
   return opts;
 }
 
-function printHuman(summary, {quiet}) {
+function printHuman(summary, {quiet, verifySources}) {
   const out = [];
-  out.push(`Beta 离线包验收：${summary.dir}`);
+  out.push(`Beta 离线包验收：${summary.dir}${verifySources ? '（含严格来源核验：自洽性校验，不证明真实性）' : ''}`);
   for (const c of summary.checks) {
     if (quiet && c.status === 'pass') continue;
     const tag = c.status === 'pass' ? 'PASS' : c.status === 'fail' ? 'FAIL' : 'SKIP';
@@ -1531,18 +1577,21 @@ async function main() {
     opts = parseArgs(process.argv.slice(2));
   } catch (e) {
     console.error(`参数错误：${e.message}`);
-    console.error('用法：node tools/check-beta.mjs [--dir out/beta] [--browser] [--json] [--quiet] [--timeout ms]');
+    console.error('用法：node tools/check-beta.mjs [--dir out/beta] [--verify-sources] [--browser] [--json] [--quiet] [--timeout ms]');
     process.exit(2);
   }
   if (opts.help) {
-    console.log(`用法：node tools/check-beta.mjs [--dir <发布包目录>] [--browser] [--json] [--quiet]
+    console.log(`用法：node tools/check-beta.mjs [--dir <发布包目录>] [--verify-sources] [--browser] [--json] [--quiet]
 
   默认验收 out/beta；只读，不修改发布包。
-  --browser  追加 playwright 无头实测（file:// 首页/照片页/#view=book）；浏览器缺失即失败。`);
+  --verify-sources  严格模式：按当前源码重算清单记录的来源指纹与交付文件 sha256，核对固定清单
+                    完整性、候选版本（package.json）与页面源码一致性；这是自洽性校验，不证明真实
+                    性；不重建、不改包，缺字段/错版/缺文件/篡改/源变更一律失败并给出相对路径诊断。
+  --browser         追加 playwright 无头实测（file:// 首页/照片页/#view=book）；浏览器缺失即失败。`);
     return;
   }
   const log = opts.json || opts.quiet ? () => {} : (msg) => console.error(msg);
-  const summary = await checkBeta(opts.dir, {browser: opts.browser, log});
+  const summary = await checkBeta(opts.dir, {browser: opts.browser, verifySources: opts.verifySources, log});
   if (opts.json) console.log(JSON.stringify(summary, null, 2));
   else printHuman(summary, opts);
   process.exit(summary.ok ? 0 : 1);

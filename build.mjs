@@ -67,9 +67,9 @@ const ldrawBakedScript = `<script>window.__LDRAW_BAKED__=${JSON.stringify({ data
 
 let catPatchScript = '';
 try {
-  catPatchScript = buildCatPatchScript(cat, { precision: 4 });
+  catPatchScript = buildCatPatchScript(cat, { precision: 4, rootDir: path.resolve('.') });
 } catch (e) {
-  console.warn(`[build] 人仔腔体校准补丁生成失败：${e.message}`);
+  console.warn(`[build] 目录补丁生成失败：${e.message}`);
 }
 
 /**
@@ -183,6 +183,18 @@ const r = await esbuild.build({
   target: 'es2020',
   loader: { '.json': 'json' },
   legalComments: 'none',
+  // 浏览器专用精确 define：只把 `import.meta.dirname` 置为 undefined。
+  //
+  // 为什么需要：目录覆盖层定位（src/core/catalog/merge.js 的 moduleProjectRoot）用
+  // `import.meta.dirname` 找「与来源模块同源的项目根」。浏览器 bundle 是 IIFE 格式，
+  // esbuild 会把 `import.meta` 置空并打印 `[empty-import-meta]` 警告（构建仍成功、产物正确，
+  // 只是噪声）。这里**精确**定义这一个字段 → 编译成 `void 0`，零警告；
+  // 运行时 `moduleProjectRoot()` 因 `here` 为空直接返回 null（浏览器本来就没有 fs，
+  // 覆盖层加载路径整体短路），语义不变。
+  //
+  // 约束：① 不改 output format（仍是 iife）；② 不静默过滤警告；③ 不替代其他 import.meta 字段
+  // （只定义 `import.meta.dirname` 这一个）；④ Node 侧（不走本 bundle）行为完全不受影响。
+  define: { 'import.meta.dirname': 'undefined' },
 });
 const js = r.outputFiles[0].text.replace(/<\/script/gi, '<\\/script');
 

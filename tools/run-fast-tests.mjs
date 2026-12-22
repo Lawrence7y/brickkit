@@ -102,6 +102,10 @@ export const FAST_TESTS = Object.freeze([
   // ── 构建/导出最小闭环（不需要 dist 与浏览器）──────────────────────────────
   { file: 'test/ldraw.test.mjs', why: 'LDraw 导出坐标/朝向/色号映射' },
   { file: 'test/catalog-merge.test.mjs', why: '精选目录与 LDraw 合并后的件号解析' },
+
+  // ── 说明书图纸真值核对（Phase 56C）──────────────────────────────────────────
+  { file: 'test/phase56-instructions.test.mjs', why: '官方说明书逐步骤真值核对：全命中/错色/错件/件号冲突/多余件/朝向置信分级/范围与整机准确率禁令/缺页越界/来源摘要不符/离线 CLI；不分发 PDF，真实 PDF 仅存在时可选 smoke' },
+  { file: 'test/phase56-31099-main.test.mjs', why: '31099 全册 34 步真值：前9步逐字复用一致性、累计 102 件口径、assumed 件号标记、轮胎近似声明、翻转/镜像/子组件事实、步骤10-13金标、离线与 --pdf 全册对照；不分发 PDF' },
 ]);
 
 function parseArgv(argv) {

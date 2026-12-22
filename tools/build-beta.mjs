@@ -204,6 +204,34 @@ export const ASSET_SPECS = Object.freeze([
 /** 资产清单文件（在目标目录里，dot 开头，避免被静态服务器当页面）。 */
 export const MANIFEST_NAME = '.beta-build.json';
 
+/**
+ * 包的版本信息：来自仓库 `package.json` 的 `name` / `version`（只读，本工具不改它）。
+ * 清单与 `--reuse-assets` 都按这份记录核对，旧执照/错版不复用。
+ * @returns {{name:string, version:string}}
+ */
+export function readPackageVersion(root = ROOT) {
+  const file = path.join(root, 'package.json');
+  let pkg;
+  try { pkg = JSON.parse(fs.readFileSync(file, 'utf8')); } catch (e) {
+    throw new Error(`读不到 package.json（${file}）：${e.message}`);
+  }
+  const name = typeof pkg.name === 'string' ? pkg.name.trim() : '';
+  const version = typeof pkg.version === 'string' ? pkg.version.trim() : '';
+  if (!name || !version) throw new Error('package.json 缺少 name 或 version：无法记录候选版本');
+  return Object.freeze({ name, version });
+}
+
+/** 清单里记录的版本信息是否与当前 package.json 一致（缺字段/错版都不算一致）。 */
+export function versionMatches(manifestVersion, { name, version }) {
+  return Boolean(manifestVersion && typeof manifestVersion === 'object'
+    && manifestVersion.name === name && manifestVersion.version === version);
+}
+
+/** 与指纹绑定、必须当前的版本信息：name + version。 */
+export function buildVersion(root = ROOT) {
+  return readPackageVersion(root);
+}
+
 /** `out/beta` 下允许被本工具写入的全部相对路径（白名单；清单文件另算）。 */
 export function plannedAssetPaths() {
   return ASSET_SPECS.map((s) => s.rel);
@@ -229,6 +257,8 @@ export function parseArgs(argv = []) {
   const out = { out: 'out/beta', assetsOnly: false, reuseAssets: false, help: false };
   const list = Array.isArray(argv) ? argv.map(String) : [];
   const boolFlags = new Map([['--assets-only', 'assetsOnly'], ['--reuse-assets', 'reuseAssets']]);
+  let outExplicit = false;
+  let isolatedSeen = false;
   for (let i = 0; i < list.length; i++) {
     const a = list[i];
     if (a === '--help' || a === '-h') { out.help = true; continue; }
@@ -237,11 +267,23 @@ export function parseArgs(argv = []) {
       const v = list[i + 1];
       if (v === undefined || v.startsWith('-')) throw new Error(`参数 --out 缺少实参（下一个是 ${JSON.stringify(v ?? null)}）`);
       out.out = v;
+      outExplicit = true;
       i++;
       continue;
     }
-    throw new Error(`未知参数 ${JSON.stringify(a)}；可用：--out <路径> --assets-only --reuse-assets --help`);
+    if (a === '--isolated-out') {
+      if (isolatedSeen) throw new Error('参数 --isolated-out 不得重复');
+      const v = list[i + 1];
+      if (v === undefined || v === '' || v.startsWith('-')) throw new Error(`参数 --isolated-out 缺少实参（下一个是 ${JSON.stringify(v ?? null)}）`);
+      out.isolatedOut = v;
+      isolatedSeen = true;
+      i++;
+      continue;
+    }
+    throw new Error(`未知参数 ${JSON.stringify(a)}；可用：--out <路径> --isolated-out <新目录> --assets-only --reuse-assets --help`);
   }
+  if (isolatedSeen && outExplicit) throw new Error('--isolated-out 与 --out 互斥');
+  if (isolatedSeen && out.reuseAssets) throw new Error('--isolated-out 与 --reuse-assets 互斥（隔离构建要求全新目录）');
   return out;
 }
 
@@ -268,6 +310,85 @@ export function resolveTargetDir(root, outArg = 'out/beta') {
 /** 仓库相对路径（统一正斜杠，便于清单与日志）。 */
 export function relFromRoot(root, absPath) {
   return path.relative(root, absPath).split(path.sep).join('/');
+}
+
+/**
+ * 解析显式 `--isolated-out <新目录>`：允许仓库外的全新目录（含系统临时目录），
+ * 拒绝已存在目标、缺失/符号链接父目录、以及经 realpath 指向仓库根 / out / 受保护目录的路径。
+ */
+export function resolveIsolatedTargetDir(root, isolatedArg) {
+  const raw = String(isolatedArg ?? '').trim();
+  if (!raw) throw new Error('--isolated-out 不能为空');
+  const abs = path.resolve(raw);
+  try {
+    fs.lstatSync(abs);
+    throw new Error(`--isolated-out 目标已存在：拒绝覆盖（${raw}）`);
+  } catch (err) {
+    if (err && err.code !== 'ENOENT') throw err;
+  }
+  const parent = path.dirname(abs);
+  let pst;
+  try {
+    pst = fs.lstatSync(parent);
+  } catch {
+    throw new Error('--isolated-out 父目录不存在（不会递归创建父目录）');
+  }
+  if (pst.isSymbolicLink() || !pst.isDirectory()) {
+    throw new Error('--isolated-out 父路径必须是真实存在的普通目录（拒绝符号链接）');
+  }
+  const parentReal = fs.realpathSync(parent);
+  const rootReal = fs.realpathSync(root);
+  const canonical = path.join(parentReal, path.basename(abs));
+  const relToRoot = path.relative(rootReal, canonical);
+  if (!relToRoot || relToRoot === '.') throw new Error('--isolated-out 不能指向仓库根目录');
+  const insideRoot = !relToRoot.startsWith('..') && !path.isAbsolute(relToRoot);
+  if (insideRoot) {
+    const head = relToRoot.split(path.sep)[0];
+    if (head === 'out' || PROTECTED_DIRS.includes(head)) {
+      throw new Error(`--isolated-out 不能指向仓库 ${head}/ 目录`);
+    }
+  }
+  return { abs: canonical, rel: '<isolated-beta>', isolated: true };
+}
+
+/** 创建构建暂存目录；隔离模式下暂存与 _tmp 全部落在目标目录内部，绝不回退到仓库 out/。 */
+export function createBuildStage({ root, target }) {
+  if (target?.isolated) {
+    fs.mkdirSync(target.abs, { recursive: false });
+    try {
+      const stageDir = fs.mkdtempSync(path.join(target.abs, '.beta-stage-'));
+      const tmpDir = path.join(stageDir, '_tmp');
+      fs.mkdirSync(tmpDir, { recursive: true });
+      return {
+        stageDir,
+        tmpDir,
+        cleanup({ succeeded = false } = {}) {
+          fs.rmSync(stageDir, { recursive: true, force: true });
+          if (!succeeded) fs.rmSync(target.abs, { recursive: true, force: true });
+        },
+      };
+    } catch (err) {
+      fs.rmSync(target.abs, { recursive: true, force: true });
+      throw err;
+    }
+  }
+  const outRoot = path.join(root, 'out');
+  fs.mkdirSync(outRoot, { recursive: true });
+  const stageDir = fs.mkdtempSync(path.join(outRoot, '.beta-stage-'));
+  const tmpDir = path.join(stageDir, '_tmp');
+  fs.mkdirSync(tmpDir, { recursive: true });
+  return {
+    stageDir,
+    tmpDir,
+    cleanup() {
+      fs.rmSync(stageDir, { recursive: true, force: true });
+    },
+  };
+}
+
+function cliArgPath(root, absPath) {
+  const rel = relFromRoot(root, absPath);
+  return rel && !rel.startsWith('..') && !path.isAbsolute(rel) ? rel : path.resolve(absPath);
 }
 
 // ── 构建前检查 ───────────────────────────────────────────────────────────────
@@ -452,10 +573,15 @@ export function readManifest(targetDir) {
  * 严格复用判定：三项全对才复用 —— 来源指纹一致、目标文件 sha256 一致、上次校验 ok。
  * 任何一项不满足都只重生成这一条资产，而不是整包回退。
  */
-export function assessAssetReuse({ manifest, spec, fingerprint, currentHash }) {
+export function assessAssetReuse({ manifest, spec, fingerprint, currentHash, version = null }) {
   if (!manifest || manifest.format !== SCHEMA) return { reusable: false, reason: 'manifest-missing' };
+  // 旧版/错版清单整体不复用：版本信息不是当前 package.json 时，指纹再像也不盖章。
+  if (version && !versionMatches(manifest.version, version)) return { reusable: false, reason: 'version-mismatch' };
   const rec = manifest.assets[spec.rel];
   if (!rec) return { reusable: false, reason: 'asset-absent' };
+  // 条目自身版本也必须与当前 package.json 一致：同版本清单里混进一条旧版本资产，
+  // 不能用旧字节冒充新版本（--reuse-assets 的「盖章」必须逐条成立，而不是只看顶层）。
+  if (version && !versionMatches(rec.version, version)) return { reusable: false, reason: 'version-mismatch' };
   if (rec.fingerprint !== fingerprint) return { reusable: false, reason: 'sources-changed' };
   if (!rec.sha256 || rec.sha256 !== currentHash) return { reusable: false, reason: 'artifact-changed' };
   if (!rec.validation || rec.validation.ok !== true) return { reusable: false, reason: 'not-validated' };
@@ -896,7 +1022,7 @@ async function generateAsset({ spec, ctx }) {
       if (!fs.existsSync(modelAbs)) throw new Error(`viewer 依赖的 ${modelRel} 还没生成（计划顺序错了）`);
       const payload = runCli({
         root,
-        argv: ['viewer', relFromRoot(root, modelAbs), '-o', relFromRoot(root, out), '--geom', 'ldraw'],
+        argv: ['viewer', cliArgPath(root, modelAbs), '-o', cliArgPath(root, out), '--geom', 'ldraw'],
         timeoutMs: 300_000,
       });
       if (payload.geom !== 'ldraw') throw new Error(`viewer ${spec.rel} 没有走 ldraw 几何（实际 ${payload.geom}）`);
@@ -926,7 +1052,7 @@ async function generateAsset({ spec, ctx }) {
       const view = spec.view;
       // 1) CLI 渲染：证明 CLI 通道能出图，并用它的输出核对尺寸/非空（不进包）。
       const opaque = path.join(ctx.tmpDir, `${spec.rel.replace(/[/\\]/g, '_')}.cli.png`);
-      const argv = ['render', relFromRoot(root, modelAbs), '-o', relFromRoot(root, opaque),
+      const argv = ['render', cliArgPath(root, modelAbs), '-o', cliArgPath(root, opaque),
         '--az', String(view.az), '--el', String(view.el), '--w', String(view.w), '--h', String(view.h)];
       if (view.explode !== undefined && view.explode !== null) {
         argv.push('--explode', String(view.explode), '--emode', String(view.emode ?? 'module'));
@@ -958,7 +1084,7 @@ async function generateAsset({ spec, ctx }) {
       log(`生成图纸 ${spec.rel}（A4 横版，较慢）…`);
       const payload = runCli({
         root,
-        argv: ['booklet', relFromRoot(root, modelAbs), '-o', relFromRoot(root, out), '--geom', 'ldraw'],
+        argv: ['booklet', cliArgPath(root, modelAbs), '-o', cliArgPath(root, out), '--geom', 'ldraw'],
         timeoutMs: 600_000,
       });
       const report = await inspectPdf(out, { root });
@@ -1006,7 +1132,8 @@ async function generateAsset({ spec, ctx }) {
  *   · 照片：源照片。
  *   · copy-model：源模型。
  */
-function sourcesForAsset(spec, { root, hashCache, dirCache }) {
+/** 每条资产的来源集合（供 check-beta --verify-sources 复用同一规则重算）。 */
+export function sourcesForAsset(spec, { root, hashCache, dirCache }) {
   const cacheHash = (rel) => {
     if (!hashCache.has(rel)) hashCache.set(rel, sha256File(path.join(root, rel)));
     return hashCache.get(rel);
@@ -1066,7 +1193,8 @@ function sourcesForAsset(spec, { root, hashCache, dirCache }) {
 }
 
 /** 与指纹绑定的生成参数（改了参数就必须重生成，即使来源没变）。 */
-function paramsForAsset(spec) {
+/** 与指纹绑定的生成参数（供 check-beta --verify-sources 复用同一规则重算）。 */
+export function paramsForAsset(spec) {
   if (spec.kind === 'render') return { geom: 'ldraw', ...spec.view, transparent: true };
   if (spec.kind === 'viewer') return { geom: 'ldraw' };
   if (spec.kind === 'booklet') return { geom: 'ldraw', page: 'A4-landscape' };
@@ -1097,18 +1225,16 @@ export async function main(argv = process.argv.slice(2)) {
   }
   let target;
   try {
-    target = resolveTargetDir(ROOT, args.out);
+    target = args.isolatedOut ? resolveIsolatedTargetDir(ROOT, args.isolatedOut) : resolveTargetDir(ROOT, args.out);
   } catch (e) {
     console.error(`build-beta: ${e.message}`);
     return 2;
   }
 
   const startedAt = Date.now();
-  const outRoot = path.join(ROOT, 'out');
-  fs.mkdirSync(outRoot, { recursive: true });
-  const stageDir = fs.mkdtempSync(path.join(outRoot, '.beta-stage-'));
-  const tmpDir = path.join(stageDir, '_tmp');
-  fs.mkdirSync(tmpDir, { recursive: true });
+  const stage = createBuildStage({ root: ROOT, target });
+  const { stageDir, tmpDir } = stage;
+  let succeeded = false;
 
   const ctx = {
     root: ROOT, stageDir, tmpDir, log: logLine,
@@ -1138,8 +1264,14 @@ export async function main(argv = process.argv.slice(2)) {
     }
     logLine('输入自检通过（三套精修模型件数/步数与契约一致）');
 
+    const packageVersion = readPackageVersion(ROOT);
     const manifest = args.reuseAssets ? readManifest(target.abs) : null;
-    if (args.reuseAssets) logLine(manifest ? '读取到旧清单：逐条验证来源指纹与产物 sha256' : '没有可用旧清单：全部重新生成');
+    if (args.reuseAssets) {
+      if (!manifest) logLine('没有可用旧清单：全部重新生成');
+      else if (!versionMatches(manifest.version, packageVersion)) {
+        logLine(`旧清单版本 ${JSON.stringify(manifest.version ?? null)} 与当前 package.json ${packageVersion.name}@${packageVersion.version} 不一致：全部重新生成`);
+      } else logLine('读取到同版本旧清单：逐条验证来源指纹与产物 sha256');
+    }
     const hashCache = new Map();
     const dirCache = new Map();
     const records = [];
@@ -1152,7 +1284,7 @@ export async function main(argv = process.argv.slice(2)) {
         const fingerprint = computeFingerprint({ spec, sources, params: paramsForAsset(spec) });
         let currentHash = null;
         try { if (fs.statSync(outAbs).isFile()) currentHash = sha256File(outAbs); } catch { currentHash = null; }
-        const verdict = assessAssetReuse({ manifest, spec, fingerprint, currentHash });
+        const verdict = assessAssetReuse({ manifest, spec, fingerprint, currentHash, version: packageVersion });
         if (verdict.reusable) {
           fs.mkdirSync(path.dirname(stagePath(stageDir, spec.rel)), { recursive: true });
           fs.copyFileSync(outAbs, stagePath(stageDir, spec.rel));
@@ -1163,6 +1295,7 @@ export async function main(argv = process.argv.slice(2)) {
             records.push({
               rel: spec.rel, bytes: fs.statSync(stagePath(stageDir, spec.rel)).size,
               sha256: sha256File(stagePath(stageDir, spec.rel)), fingerprint,
+              version: packageVersion,
               sources, params: paramsForAsset(spec), reused: true,
               // 复检只重算「便宜的那几项」，旧清单里的丰富字段（件数/页数/机位留白）要保留：
               // 合并而不是覆盖，免得一次复用把所有诊断元数据清成最小集。
@@ -1185,7 +1318,7 @@ export async function main(argv = process.argv.slice(2)) {
       const result = await generateAsset({ spec, ctx });
       const sources = sourcesForAsset(spec, { root: ROOT, hashCache, dirCache });
       const fingerprint = computeFingerprint({ spec, sources, params: paramsForAsset(spec) });
-      records.push({ ...result, fingerprint, sources, params: paramsForAsset(spec), reused: false });
+      records.push({ ...result, fingerprint, version: packageVersion, sources, params: paramsForAsset(spec), reused: false });
     }
 
     // 生成期间输入被改过（并发编辑模型/照片）会让指纹与实际产物错位：整批重算一次指纹核对。
@@ -1228,6 +1361,9 @@ export async function main(argv = process.argv.slice(2)) {
     const manifestOut = {
       format: SCHEMA,
       tool: 'tools/build-beta.mjs',
+      // 候选版本：记录本次打包所用 package.json 的 name/version（--reuse-assets 也按它门控）。
+      package: packageVersion,
+      version: packageVersion,
       target: target.rel,
       render: { ...RENDER_VIEW, explode: EXPLODE_VIEW.explode, emode: EXPLODE_VIEW.emode },
       assets: Object.fromEntries(records
@@ -1236,6 +1372,7 @@ export async function main(argv = process.argv.slice(2)) {
         .map((r) => [r.rel, {
           kind: ASSET_SPECS.find((s) => s.rel === r.rel).kind,
           fingerprint: r.fingerprint,
+          version: r.version,
           sources: r.sources,
           params: r.params,
           sha256: r.sha256,
@@ -1256,6 +1393,7 @@ export async function main(argv = process.argv.slice(2)) {
     console.log(JSON.stringify({
       ok: true,
       out: target.rel,
+      version: packageVersion.version,
       assetsOnly: args.assetsOnly,
       assets: records.length,
       site: siteRecords.length,
@@ -1267,16 +1405,17 @@ export async function main(argv = process.argv.slice(2)) {
         ...records.slice().sort((a, b) => (a.rel < b.rel ? -1 : 1)).map((r) => ({ path: r.rel, bytes: r.bytes, reused: r.reused })),
         ...siteRecords.map((r) => ({ path: r.rel, bytes: r.bytes, reused: false })),
       ],
-      manifest: `${target.rel}/${MANIFEST_NAME}`,
+      manifest: target.isolated ? MANIFEST_NAME : `${target.rel}/${MANIFEST_NAME}`,
       note: '离线静态包：不联网、不读历史 out/ 产物、不改 dist/；PNG 为真实 alpha 透明底，PDF 为 A4 横版。',
     }));
+    succeeded = true;
     return 0;
   } catch (e) {
     console.error(`[beta] 失败：${e.message}`);
     return 1;
   } finally {
     if (ctx.browser) await ctx.browser.close().catch(() => {});
-    fs.rmSync(stageDir, { recursive: true, force: true });
+    stage.cleanup({ succeeded });
   }
 }
 

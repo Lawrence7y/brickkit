@@ -7,9 +7,13 @@
 //   node tools/eval-dataset.mjs <dataset.json> --check-inputs <spec.json> [--strict] [--json]
 //   node tools/eval-dataset.mjs <dataset.json> --holdout-status <plan.json> [--report <out.json>] [--json]
 //   node tools/eval-dataset.mjs <dataset.json> --part-f1 <eval-gt报告.json> [--ceilings <夹具>] [--floors a,b,c] [--strict]
+//   node tools/eval-dataset.mjs <dataset.json> --evidence [--report <out.json>] [--json] [--strict]
 //
 //   --strict                 有 error 或 leakage 时退出码 1，否则 0
 //   --json                   只输出 JSON（不混任何人类可读文本）
+//   --evidence               **专属模式**：只输出 {evidence}（报告文件也只含 evidence），不输出 validation /
+//                            leakage / scaleAnchors 等详情；只统计 dev，holdout 内容与路径不输出。
+//                           不能与 optimizer-view / check-inputs / holdout-status / part-f1 等详情模式混用。
 //   --optimizer-view <id>    打印 optimizerView 结果（优化器可见照片 / 被扣留照片 / 精简真值）
 //   --split dev|holdout      optimizer-view 的请求分组，默认 dev
 //   --check-inputs <file>    把「即将喂给优化器的 objectId/photoId/modelPath」拿去跑 holdout 硬拦截
@@ -20,15 +24,16 @@
 //                            **缺上界一律 fail-closed（ceiling-missing）**，绝不"跳过"。
 //   --ceilings <fixture>     Part 级上界夹具（缺省 bench/fixtures/part-f1-ceilings.v1.json）
 //   --floors a,b,c           Part 级绝对下限，顺序 partOnlyMin,partColorMin,connMin（缺省 0.3,0.2,0.1）
-//   --report <file>          把 validation / leakage / coverage / scaleAnchors（含 --holdout-status 时的
-//                            readiness、--part-f1 时的 partF1）写成 JSON 文件，便于 CI 与人工复核留档
+//   --report <file>          普通模式写 validation / leakage / coverage / scaleAnchors（含 readiness / partF1）JSON；
+//                            --evidence 专属模式只写 {generatedAt, evidence}，绝不写 holdout 详情
 //
 // 本工具只读取清单并做纯数据判定，不执行任何外部命令。
 import fs from 'node:fs';
 import path from 'node:path';
-import { DATASET_SCHEMA, SPLITS, detectGroupLeakage, optimizerView, summarizeCoverage, validateDataset, assertOptimizerInputSplit } from '../src/core/optimize/dataset.js';
+import { DATASET_SCHEMA, SPLITS, TRUTH_LEVELS, detectGroupLeakage, optimizerView, summarizeCoverage, validateDataset, assertOptimizerInputSplit } from '../src/core/optimize/dataset.js';
 import { holdoutReadiness, summarizeScaleAnchors, validateHoldoutPlan } from '../src/core/optimize/holdout.js';
 import { evaluatePartF1Gate, pickCeilingEntry, DEFAULT_FLOORS } from './part-f1-gate.mjs';
+import { buildEvidenceReport, EVIDENCE_CLASSES, EVIDENCE_CLASS_LABELS, EVIDENCE_METRIC_LABELS } from '../src/core/optimize/dataset-evidence.js';
 
 const DEFAULT_CEILINGS = 'bench/fixtures/part-f1-ceilings.v1.json';
 
@@ -38,6 +43,7 @@ const USAGE = `用法：
   node tools/eval-dataset.mjs <dataset.json> --check-inputs <spec.json> [--strict] [--json]
   node tools/eval-dataset.mjs <dataset.json> --holdout-status <plan.json> [--report <out.json>] [--json]
   node tools/eval-dataset.mjs <dataset.json> --part-f1 <eval-gt报告.json> [--ceilings <夹具>] [--floors a,b,c] [--strict]
+  node tools/eval-dataset.mjs <dataset.json> --evidence [--report <out.json>] [--json] [--strict]
 
 选项：
   --strict                 有 error 或 leakage 时退出码 1，否则 0
@@ -49,7 +55,12 @@ const USAGE = `用法：
   --part-f1 <report>       对 eval-gt 报告做 Part 级 F1 门禁（缺上界 → ceiling-missing，绝不冒充通过）
   --ceilings <fixture>     Part 级上界夹具，缺省 ${DEFAULT_CEILINGS}
   --floors a,b,c           Part 级绝对下限 partOnlyMin,partColorMin,connMin，缺省 0.3,0.2,0.1
-  --report <file>          把 validation/leakage/coverage/scaleAnchors(/readiness/partF1) 写成 JSON
+  --evidence               开发集证据分级**专属模式**：只输出 {evidence}（或中文证据报告）；
+                           只统计 dev，holdout 内容与路径一律不输出；不得与下面任何详情模式混用：
+                           --optimizer-view / --split / --check-inputs / --holdout-status / --part-f1 / --ceilings / --floors。
+                           --strict 仍按 error/分组泄漏给出退出码 1，但不输出其明细。
+  --report <file>          普通模式写 validation/leakage/coverage/scaleAnchors(/readiness/partF1) JSON；
+                           --evidence 模式只写 {generatedAt, evidence}
   --help                   打印本用法
 
 退出码：
@@ -67,14 +78,20 @@ const USAGE = `用法：
   node tools/eval-dataset.mjs bench/fixtures/dataset.dev.v1.json \\
     --holdout-status bench/fixtures/holdout.plan.v1.json --report out/dataset.status.json --json
   node tools/eval-dataset.mjs bench/fixtures/dataset.dev.v1.json \\
-    --part-f1 out/lantern.eval.json --ceilings bench/fixtures/part-f1-ceilings.v1.json --strict`;
+    --part-f1 out/lantern.eval.json --ceilings bench/fixtures/part-f1-ceilings.v1.json --strict
+  node tools/eval-dataset.mjs bench/fixtures/dataset.dev.v1.json --evidence --json --strict
+  node tools/eval-dataset.mjs bench/fixtures/dataset.dev.v1.json --evidence --report out/dataset.evidence.json`;
 
 const VALUE_FLAGS = new Set(['optimizer-view', 'split', 'check-inputs', 'holdout-status', 'report', 'part-f1', 'ceilings', 'floors']);
-const BOOL_FLAGS = new Set(['json', 'strict', 'help']);
+const BOOL_FLAGS = new Set(['json', 'strict', 'help', 'evidence']);
+const EVIDENCE_CONFLICT_FLAGS = new Set([
+  'optimizer-view', 'split', 'check-inputs', 'holdout-status', 'part-f1', 'ceilings', 'floors',
+]);
 
 const parseArgs = (argv) => {
   const options = {
-    file: null, json: false, strict: false, help: false,
+    file: null, json: false, strict: false, help: false, evidence: false,
+    flags: [],
     optimizerView: null, split: 'dev', checkInputs: null, holdoutStatus: null, report: null,
     partF1: null, ceilings: null, floors: null, unknown: [],
   };
@@ -86,6 +103,7 @@ const parseArgs = (argv) => {
       continue;
     }
     const name = arg.slice(2);
+    options.flags.push(name);
     if (VALUE_FLAGS.has(name)) {
       const value = argv[i + 1];
       if (value === undefined || value.startsWith('--')) {
@@ -170,6 +188,72 @@ const printOptimizerView = (view, objectId, split) => {
   console.log(view.truth ? `透出真值：level=${view.truth.level} source=${view.truth.source}` : '透出真值：null（留出或无真值时不给真值细节）');
 };
 
+const printEvidenceHuman = (evidence) => {
+  const s = evidence.summary;
+  const classLine = EVIDENCE_CLASSES
+    .filter((key) => s.byEvidenceClass[key] > 0)
+    .map((key) => `${EVIDENCE_CLASS_LABELS[key]} ${s.byEvidenceClass[key]}`)
+    .join(' · ') || '无';
+  const truthLine = TRUTH_LEVELS
+    .filter((key) => s.truthLevels[key] > 0)
+    .map((key) => `${key} ${s.truthLevels[key]}`)
+    .join(' · ') || '无';
+  const metricLine = Object.keys(EVIDENCE_METRIC_LABELS)
+    .map((key) => `${EVIDENCE_METRIC_LABELS[key]} ${s.supportedMetrics[key]}`)
+    .join(' · ');
+
+  console.log(`开发集证据报告（仅 dev；holdout 对象 ${s.holdoutObjectsExcluded} 个不进入本报告，内容与路径均不输出）`);
+  console.log(`开发对象 ${s.devObjects} 个：${classLine}`);
+  console.log(`人工掩膜复核：已审 ${s.maskReview.reviewed}/${s.maskReview.scoringPhotos} 张（未审 ${s.maskReview.unreviewed} 张，对象级完成 ${s.maskReview.objectsComplete}/${s.devObjects}）`);
+  console.log(`尺度锚：合法 ${s.scaleAnchors.valid} · 非法 ${s.scaleAnchors.invalid} · 缺失 ${s.scaleAnchors.missing} · 来源未注明 ${s.scaleAnchors.undocumented}`);
+  console.log(`真值等级：${truthLine}`);
+  console.log(`可支持指标：${metricLine}`);
+  console.log('逐个开发对象：');
+  for (const item of evidence.objects) {
+    const supported = Object.keys(EVIDENCE_METRIC_LABELS)
+      .filter((key) => item.supportedMetrics[key])
+      .map((key) => EVIDENCE_METRIC_LABELS[key])
+      .join('/') || '无';
+    const scale = !item.scaleAnchor.present ? '无锚'
+      : !item.scaleAnchor.valid ? '非法'
+        : item.scaleAnchor.provenance === 'documented' ? `合法/${item.scaleAnchor.sourceKind}` : '合法/来源未注明';
+    console.log(`  [${item.evidenceClassLabel}] ${item.objectId}：真值 ${item.truth.level}${item.truth.independent ? '(独立来源)' : ''} · 掩膜 ${item.maskReview.reviewed}/${item.maskReview.scoringPhotos} · 尺度 ${scale} · 支持 ${supported}${item.gapCodes.length ? ` · 缺 ${item.gapCodes.join('、')}` : ''}`);
+  }
+  console.log('汇总缺失项与下一步：');
+  if (s.gaps.length === 0) {
+    console.log('  （无）');
+  } else {
+    for (const gap of s.gaps) console.log(`  - [${gap.code}] ${gap.count} 个对象：${gap.nextStep}`);
+  }
+};
+
+/**
+ * --evidence 专属模式：只产出证据报告，不进入普通模式的任何详情输出。
+ * 错误/泄漏只用于 --strict 退出码，绝不把其明细（可能含 holdout 内容）写到 stdout / report / stderr。
+ */
+const runEvidenceMode = (manifest, options) => {
+  const evidence = buildEvidenceReport(manifest);
+  const validation = validateDataset(manifest);
+  const leakage = detectGroupLeakage(manifest);
+  const blocked = validation.errors.length > 0 || leakage.leaks.length > 0;
+  const payload = { evidence };
+
+  if (options.report) {
+    const reportFile = path.resolve(process.cwd(), options.report);
+    fs.mkdirSync(path.dirname(reportFile), { recursive: true });
+    fs.writeFileSync(reportFile, `${JSON.stringify({ generatedAt: new Date().toISOString(), ...payload }, null, 2)}\n`, 'utf8');
+    if (!options.json) console.log(`报告已写入：${options.report}`);
+  }
+
+  if (options.json) {
+    console.log(JSON.stringify(payload, null, 2));
+  } else {
+    printEvidenceHuman(evidence);
+    console.log(`闸门：${blocked ? '未通过' : '通过'}（error ${validation.errors.length} 条 · 分组泄漏 ${leakage.leaks.length} 条；明细不在证据模式输出）`);
+  }
+  process.exit(options.strict && blocked ? 1 : 0);
+};
+
 const main = () => {
   const options = parseArgs(process.argv.slice(2));
   if (options.help) {
@@ -187,15 +271,27 @@ const main = () => {
     console.error(USAGE);
     process.exit(2);
   }
+  if (options.evidence) {
+    const conflicts = options.flags.filter((flag) => EVIDENCE_CONFLICT_FLAGS.has(flag));
+    if (conflicts.length > 0) {
+      console.error(`--evidence 是专属模式，不能与 ${conflicts.map((flag) => `--${flag}`).join('、')} 混用：这些模式会输出清单详情（可能含 holdout 内容）`);
+      console.error(USAGE);
+      process.exit(2);
+    }
+  }
 
   const file = path.resolve(process.cwd(), options.file);
   let manifest;
   try {
     manifest = JSON.parse(fs.readFileSync(file, 'utf8'));
   } catch (error) {
-    console.error(`读取或解析清单失败：${file}\n  ${error.message}`);
+    // 证据模式不回显清单路径或原始错误：它们可能带上用户本地的留出目录名。
+    if (options.evidence) console.error('读取或解析清单失败：证据模式不回显路径与原始错误');
+    else console.error(`读取或解析清单失败：${file}\n  ${error.message}`);
     process.exit(1);
   }
+
+  if (options.evidence) runEvidenceMode(manifest, options);
 
   if (options.optimizerView !== null) {
     if (!SPLITS.includes(options.split)) {
