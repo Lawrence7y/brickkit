@@ -1,6 +1,8 @@
 # BrickKit P0–P3 Optimization & Verification Readiness (`TEST_READY`)
 
-**Status（本轮唯一数字真源，2026-12-11）:** 继 Phase 5–15 与收口止损合入后，本轮完成 **按零件爆炸图物理连通修复（`193f1dea`）+ Phase 16 双包（`e4a66277` P16-A + `262a92f6` P16-B + `1a6eaaed` 脚手架表头逐字节对齐）** 并跑通全量验证：
+**Status（本轮唯一数字真源，2026-12-22）:** 在 Phase 16 之后，Phase 40–57 的 9 个提交（`6cd4dde1`…`cfc3b2ed` + `92de7eec`）已落地并跑通全量验证：**`npm test` 5,927 项 / 5,919 pass / 4 fail（4 项均因 3020 的 assetLock 旧 contentHash，已在 `92de7eec` 重钉，修复后 `assets-assembly` + `catalog-semantics` 58/58 通过）、`npm run test:e2e` 143/143 pass、`npm run test:fast` 295/295 pass（26 文件）**；`catalog-verify` **4,714 / 4,714（`hardErrors: []`）**，`dist/viewer.html` **10,501 KB / baked parts 120 / SHA-1 `2252c7c7…`**，三份冻结基准 `--only hash` 全 `bench-passed`，`eval-holdout` 仍 **exit 4（0 字节 ledger）**，`--check-fixture` exit 0（4/4 复算匹配），规范三副本 4/4 PASS。下方保留 2026-12-11 Phase 16 及更早的历史记录作对照。
+
+**Status（2026-12-11，上一版唯一数字真源）:** 继 Phase 5–15 与收口止损合入后，本轮完成 **按零件爆炸图物理连通修复（`193f1dea`）+ Phase 16 双包（`e4a66277` P16-A + `262a92f6` P16-B + `1a6eaaed` 脚手架表头逐字节对齐）** 并跑通全量验证：
 - **按零件爆炸图物理连通修复（`193f1dea`）**：修复 `src/viewer/assembly-offsets.js` 中 `multidirExplodeOffsets` 仅按 `snap.on`/`mount` 划分连通块导致显式 `at` 坐标堆叠模型（如灯笼 50/89 件、黄灰小飞船 57/90 件）被误判为 `detachedRoots` 锁死 `Y=0` 粘连重叠的缺陷；改为 Union-Find 物理连通分量（`snap`/`mount` + `partsConnected` + 接触相邻）+ 主体最底层 `mainRank` + 对称径向发散 + 48 轮 3D 零穿模松弛，重建 `dist/viewer.html`（`10,030 KB`，`baked parts: 120`）；`lantern` / `spaceship` / `cottage` / `mecha` / `60239` 展开全部 **0 碰撞重叠**，新增 `test/explode-multidir-offsets.test.mjs`（3 项）。
 - **Phase 16（真实桌面白纸 `subject-ring` 掩膜救援 + 结构化零件形态处方 + 3 项 CLI 假绿/闭环修复 + AI 模型能力分级标准与统一评测工具，`e4a66277` / `262a92f6` / `1a6eaaed`）**：
   - **P16-A（`subject-ring` 低对比度掩膜与结构化处方，`e4a66277` / `1a6eaaed`）**：① 在 `src/core/convert/low-contrast-mask.js` / `photo-io.js` / `vh-diagnose.js` 新增显式 `subject` 框内环形带亮背景救援（`scope: 'subject-ring'`，严守不碰冻结 `mask-extract.js` 且默认逐像素不变）：合成暗桌面白翼恢复 `2,707/2,707` 像素且框外零泄漏；真实桌拍黄灰小飞船 `top_88`（关闭旧白底自动救援时）由 `7,039 → 22,653` 前景像素（`5.15% → 16.58%`，框外 `+0`）；非白纸 14 张图与无框 `60239` 逐位零变化；② 在 `src/core/convert/seam-symmetry.js` 与 `scaffold-plan.js` 为 `|thicknessMismatch| >= 0.18` 等处方生成可执行标准件形态建议 `partSuggestions` 并随脚手架注释输出（`1a6eaaed` 恢复无处方纯朝上模型表头逐字节一致性）。新增 `test/phase16-subject-low-contrast-and-prescriptions.test.mjs`（9 项）。
@@ -82,8 +84,8 @@
 
 | Check | Command | Verified Result |
 |---|---|---|
-| Viewer & Geometry Asset Build | `npm run build`（`node build.mjs`） | exit `0`，`1.8s`；`dist/viewer.html` `10028 KB`，`baked parts: 120`；精选包 `724` 个 `.dat` / `229` 件（`gzip 231 KB`）；按件懒加载清单 `4609` 件（声明 `13792k` 三角形 / `gzip 93.5 MB`）；可添加零件 `3958`（全库 `4609`，剔除 `651`）。`dist/viewer.html` SHA-1：`cf132cdf7fde4d7267728efe16c99ecd29d47535`（合入 3D 展示阶段动画与 `main.js` 模块瘦身后的最新产物） |
-| Catalog Verify | `node cli/brickkit.mjs catalog-verify` | exit `0`：`ok: true`、`total: 4609`、`verified: 4609`、`missing: 0`；`byStatus` `stud-offset: 1134` / `protrudes: 599` / `height-error: 1894` / `match: 430` / `smaller: 552`（与上一版一致，本轮未改目录/几何） |
+| Viewer & Geometry Asset Build | `npm run build`（`node build.mjs`） | exit `0`；`dist/viewer.html` `10501 KB`，`baked parts: 120`；精选包 `724` 个 `.dat` / `229` 件（`gzip 231 KB`）；按件懒加载清单 `4714` 件（声明 `14073k` 三角形 / `gzip 93.7 MB`）；可添加零件 `4079`（全库 `4714`，剔除 `635`）。`dist/viewer.html` SHA-1：`2252c7c7b43dd27405e8ade920c4dce059368251`（2026-12-22 重建，含 assets-v1 overrides 基础覆盖层与 6157 实测五盒） |
+| Catalog Verify | `node cli/brickkit.mjs catalog-verify` | exit `0`：`ok: true`、`total: 4714`、`verified: 4714`、`missing: 0`；`byStatus` `stud-offset: 1145` / `protrudes: 615` / `height-error: 1943` / `match: 443` / `smaller: 568`（Phase 33 扩容 + Phase 40–57 后的现行口径） |
 
 ---
 
@@ -179,6 +181,9 @@ gate 现在会拦住而不是让 diff 面积归一掩盖它。要真正解决需
 
 | Suite | Command | Scope | Pass | Fail | Exit |
 |---|---|---|---|---|---|
+| **2026-12-22 全量复跑（Phase 40–57 落地后，`92de7eec`）** | `npm test`（`node --test --test-concurrency=2 "test/*.test.mjs"`，484 顶层测试文件） | **5,927**（13 suites，66m36s） | **5,919 / 5,927**（4 fail 全部为 `asset-lock-hash-mismatch`：3020 夹具锁旧 contentHash，已在 `92de7eec` 重钉；修复后 `test/assets-assembly.test.mjs` 49/49 + `test/catalog-semantics.test.mjs` → 58/58 通过） | 4 → 0 | 4 → 0 |
+| **2026-12-22 全量 E2E** | `npm run test:e2e`（`node --test --test-concurrency=1 "test/e2e/**/*.test.mjs"`） | **143**（153.9s） | **143 / 143** | 0 | `0` |
+| **2026-12-22 快速入口** | `npm run test:fast`（`node tools/run-fast-tests.mjs`，26 文件） | 295 | **295 / 295**（86.1s，0 fail / 0 skip） | 0 | `0` |
 | Track A 历史全量单测（2026-12-04） | `npm test` | 历史基线 | 1,986 / 1,986 | 0 | `0` |
 | Track B 最新全量单测（2026-12-05 全部改动后） | `npm test`（`node --test --test-concurrency=2 "test/*.test.mjs"`） | **2,060**（含 11 suites，21m18s） | **2,059** + `fix-underside-thumbs` 单跑 **8/8** | 1（并发时间预算抖动，单跑 `0`） | 全量 `1` / 单跑 `0` |
 | Track B 最新全量 E2E Tier 1–5（2026-12-05 全部改动后） | `npm run test:e2e`（`node --test --test-concurrency=1 "test/e2e/**/*.test.mjs"`） | **140**（3m06s） | **140 / 140** | 0 | `0` |
@@ -200,10 +205,10 @@ gate 现在会拦住而不是让 diff 面积归一掩盖它。要真正解决需
 **不能**只传 `test/e2e` 目录——Node 22.22 会把它当模块解析并报 `MODULE_NOT_FOUND`。
 
 **新增快速入口 `npm run test:fast`（Phase 15 包 B，2026-12-11）**：`node tools/run-fast-tests.mjs`，
-挑 **19 个**稳定、无需 Chromium 的核心文件跑一遍——核心物理校验（`core` / `builder*` / `defect-gates` /
+挑 **26 个**（Phase 40–57 后新增 7 个）稳定、无需 Chromium 的核心文件跑一遍——核心物理校验（`core` / `builder*` / `defect-gates` /
 `ground-support`）、F22 模块化、规范三副本一致、去硬编码守卫、照片掩膜边界与碎片化判据、
 Part-F1 冻结上界、Phase 14 屋顶/侧甲对称、Phase 15 快速入口契约。
-**实测 57.7 s（195 pass / 0 fail / 4 skip）**，落在「15–90 秒」目标内。它是**旁挂入口**：
+**实测 86.1 s（295 pass / 0 fail / 0 skip）**（2026-12-22 复跑，26 文件），落在「15–90 秒」目标内。它是**旁挂入口**：
 `test` / `test:e2e` / `test:all` 三条脚本逐字未改，全量门禁仍按上面的 `npm test` 口径执行。
 筛选是按**整文件实测耗时**做的，不是按「看起来像单测」猜——`--test-name-pattern` 只决定跑哪些用例，
 不会省掉模块顶层 import，因此 `phase13-low-elevation-visual-hull`（**218 s**，8 格端到端重建）与
@@ -313,7 +318,7 @@ npm run test:e2e              # 140 / 140，exit 0
 node bench/run-photo-benchmark.mjs --manifest bench/manifests/lantern-gt.v1.json --runs-dir out/_sync_bench_runs
 node bench/run-photo-benchmark.mjs --manifest bench/manifests/cottage.v1.json   --runs-dir out/_sync_bench_runs
 node bench/run-photo-benchmark.mjs --manifest bench/manifests/mecha.v1.json     --runs-dir out/_sync_bench_runs
-node cli/brickkit.mjs catalog-verify                                                    # 4609/4609
+node cli/brickkit.mjs catalog-verify                                                    # 4714/4714（2026-12-22 复跑）
 node tools/eval-holdout.mjs --dataset bench/fixtures/dataset.dev.v1.json \
   --plan bench/fixtures/holdout.plan.v1.json --ledger bench/fixtures/holdout.run.v1.ledger.jsonl   # exit 4
 
