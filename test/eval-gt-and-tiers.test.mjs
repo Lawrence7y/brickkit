@@ -286,7 +286,8 @@ test('P3 eval-holdout 的 pending 路径不会因为「跑过一次」就变成�
     fs.writeFileSync(planPath, JSON.stringify({ schema: 'brickkit-holdout-plan/1', id: 'p', status: 'declared', families: [] }));
 
     const first = await runHoldout({ datasetPath: dsPath, planPath, ledgerPath, reportPath, runId: 'r1', predPath: dsPath });
-    const second = await runHoldout({ datasetPath: dsPath, planPath, ledgerPath, reportPath, runId: 'r1', predPath: dsPath });
+    // 报告契约拒绝覆盖已有文件：第二次待采集调用用另一份新报告。
+    const second = await runHoldout({ datasetPath: dsPath, planPath, ledgerPath, reportPath: path.join(dir, 'report-2.json'), runId: 'r1', predPath: dsPath });
     assert.equal(first.exitCode, 4);
     assert.equal(second.exitCode, 4);
     assert.equal(first.report.verdict, 'holdout-not-collected');

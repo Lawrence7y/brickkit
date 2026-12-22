@@ -364,15 +364,19 @@ test('no silent fallback: 镜像根缺失直接抛 missing-root', () => {
 });
 
 test('no silent fallback: DAT 缺失抛 missing-file 并在信息里点出文件名', () => {
-  // 用一个只含必要文件的临时根：缺 4-4ring3.dat，stud4a 就读不出管口内径
+  // 用一个只含必要文件的临时根：缺 4-4ring3.dat，stud4a 就读不出管口内径。
+  // 夹具素材取自生产默认解析根（createLdrawReader 的 DEFAULT_LDRAW_ROOTS，按 parts/ → p/ 定位），
+  // 不再假设未入库的全量镜像 catalog/ldraw-full 存在。
   const tmp = path.join(OUT, 'fixture-missing-dat');
   fs.rmSync(tmp, { recursive: true, force: true });
   fs.mkdirSync(path.join(tmp, 'catalog/ldraw/parts/s'), { recursive: true });
   fs.mkdirSync(path.join(tmp, 'catalog/ldraw/p'), { recursive: true });
+  const reader = createLdrawReader();
   const copy = (rel) => {
-    const dst = path.join(tmp, 'catalog/ldraw', rel);
+    const rec = reader.load(rel);
+    const dst = path.join(tmp, 'catalog/ldraw', rec.rel.replace(/^catalog\/ldraw(?:-full)?\//, ''));
     fs.mkdirSync(path.dirname(dst), { recursive: true });
-    fs.copyFileSync(path.join(ROOT, 'catalog/ldraw-full', rel), dst);
+    fs.writeFileSync(dst, rec.text);
   };
   for (const f of ['parts/11303.dat', 'parts/s/11303s01.dat', 'p/stud4a.dat', 'p/4-4edge.dat', 'p/4-4cyli.dat']) copy(f);
   assert.throws(

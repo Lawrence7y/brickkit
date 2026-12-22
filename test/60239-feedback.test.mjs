@@ -28,7 +28,7 @@ test('underslung direction follows a turned parent instead of global Y',()=>{
  const parts=[{id:'a',part:'3001',at:[0,0,0],up:'+x'},{id:'b',part:'3020',at:[0,0,0],snap:{on:'a',stud:0,receptor:0,under:true}}];assert.deepEqual(partSeparationDirection(parts[1],c,new Map(parts.map(p=>[p.id,p]))),[-1,0,0]);
 });
 test('step39 hood locks six distinct sockets across all three support heights',()=>{
- const {report}=generateModel({throughStep:40});assert.equal(report.buildError,null);assert.equal(report.failed,0);assert.deepEqual(report.validation.errors,[]);const r=report.late.supports.find(r=>r.id==='hood');assert.equal(r.actualDistinctReceptors,6);assert.equal(r.supports.length,3);assert.ok(r.supports.every(s=>s.pairs.length===2));
+ const {report}=generateModel({throughStep:40,geometryOnly:true});assert.equal(report.buildError,null);assert.equal(report.failed,0);assert.deepEqual(report.validation.errors,[]);const r=report.late.supports.find(r=>r.id==='hood');assert.equal(r.actualDistinctReceptors,6);assert.equal(r.supports.length,3);assert.ok(r.supports.every(s=>s.pairs.length===2));
 });
 
 test('underslung arrival animation starts below and ends at the unchanged assembled pose',()=>{

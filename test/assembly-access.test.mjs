@@ -62,7 +62,7 @@ test('diagonal shortcuts and external ok fields do not authorize a route',()=>{
  const p=plan();p.ok=true;p.insertions[0].path=[[-6,5,0],[0,0,0]];reject(audit(bridge(),[p]),'assembly-access-invalid');
 });
 test('real 60239 route is recomputed from generated geometry, with an integrated audit',()=>{
- const {model}=generateModel({throughStep:41,includeAccessories:false});
+ const {model}=generateModel({throughStep:41,includeAccessories:false,geometryOnly:true});
  const declarations=[{step:41,lift:{parts:['roofRail1','dash','windshield','roofTile1','roofTile2'],distance:12},insertions:['cornerTileNear','cornerTileFar'].map(part=>({part,path:[[-16,3,0],[0,3,0],[0,0,0]]}))}];
  const r=audit(model.parts,declarations);
  fs.mkdirSync('out/continuation-20261112/access-implementation',{recursive:true});

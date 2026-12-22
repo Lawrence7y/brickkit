@@ -53,9 +53,9 @@ test('S06 证据判定：默认不猜对称（无诊断 → symmetry-unproven / 
 });
 
 test('S06 负例：诊断判定非对称（hasHorizontalAsymmetry）时禁止镜像补件', () => {
-  // 真实非对称模型：cottage 的诊断实测 hasHorizontalAsymmetry=true。
+  // 公开模型 + 最小合成诊断：diagnosis 字段由本测试构造，不依赖 out/_probe 的历史产物。
   const cottage = readJSON('examples/cottage.brick.json');
-  const diag = readJSON('out/_probe/diag-norender.json');
+  const diag = mkDiag(0.4);
   assert.equal(diag.symmetryDiagnosis.hasHorizontalAsymmetry, true, '前置：该诊断必须判定非对称');
   const ev = symmetryEvidence(cottage, { diagnosis: diag });
   assert.equal(ev.proven, false);
@@ -108,9 +108,9 @@ test('S06 用户显式对称约束：允许但必须记录「这是假设」', (
   assert.equal(ev.source, 'user-constraint');
   assert.match(ev.reasons.join('；'), /假设而非实测/);
 
-  // 与实测冲突时仍允许（用户说了算），但必须写出冲突。
+  // 与合成的非对称诊断冲突时仍允许（用户说了算），但必须写出冲突。
   const conflict = symmetryEvidence(readJSON('examples/cottage.brick.json'), {
-    diagnosis: readJSON('out/_probe/diag-norender.json'),
+    diagnosis: mkDiag(0.4),
     constraint: { assumeSymmetry: true, axis: 'x' },
   });
   assert.equal(conflict.proven, true);

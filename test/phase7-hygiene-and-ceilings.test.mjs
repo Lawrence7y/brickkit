@@ -488,12 +488,17 @@ test('夹具契约 NEW-2：复现命令删去 synthetic 字样也不能把控制
 test('夹具契约 NEW-3：删除 mecha 或只留 60239 均缺失必含模型', () => {
   const fixture = readJSON(CEILINGS);
   delete fixture.models.mecha;
-  const missingMecha = validateCeilingFixture(fixture, { rootDir: ROOT, recompute: false });
+  // 与本文件其它用例一致：把「忽略判定」注入成恒定 true。夹具里 lantern/cottage 的占据体
+  // 落在被 .gitignore 的 out/ 下，是否被忽略本该由 git 判定——但全新检出没有 .git，
+  // 判定会翻转成「present」并凭空多出「产物不在磁盘上」的错误（那不是本用例要断言的东西，
+  // 也不是任何 checkout 里都能复现的东西）。注入后夹具的必含模型契约与本用例的断言
+  // 在任何检出里都得到同一结果。
+  const missingMecha = validateCeilingFixture(fixture, { rootDir: ROOT, recompute: false, isIgnored: () => true });
   assert.equal(missingMecha.ok, false);
   assert.deepEqual(missingMecha.errors, ['[ceiling-model-missing] 夹具 models 缺少必含模型 mecha']);
 
   fixture.models = { '60239': fixture.models['60239'] };
-  const singleModel = validateCeilingFixture(fixture, { rootDir: ROOT, recompute: false });
+  const singleModel = validateCeilingFixture(fixture, { rootDir: ROOT, recompute: false, isIgnored: () => true });
   assert.equal(singleModel.ok, false);
   assert.equal(singleModel.errors.filter((m) => m.includes('[ceiling-model-missing]')).length, 3);
 });

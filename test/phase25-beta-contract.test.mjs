@@ -474,7 +474,8 @@ test('默认目录就是 out/beta，且目录不存在时如实失败而非崩�
   assert.equal(parseArgs([]).dir, path.join(ROOT, 'out/beta'));
   const res = spawnSync(process.execPath, [CHECKER, '--json'], {cwd: os.tmpdir(), encoding: 'utf8', windowsHide: true, timeout: 120000});
   const report = reportOf(res);
-  assert.equal(report.dir, path.join(ROOT, 'out/beta'));
+  // P54-15C：dir 走安全展示口径（仓库内路径转相对名），不再暴露绝对路径。
+  assert.equal(report.dir, 'out/beta');
   if (!fs.existsSync(path.join(ROOT, 'out/beta'))) {
     assert.equal(res.status, 1);
     assert.match(failureText(report, 'files/required'), /不存在/);

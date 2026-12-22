@@ -1,7 +1,8 @@
 /**
  * 主翼量尺 v2 的**行为自测**：先用已知改动检验量尺，再评实物。
  *
- * 全部用「合成模型 + 注入已冻结标定」的方式跑，因此不依赖浏览器，也不依赖实物照片的掩膜质量。
+ * 全部用「合成模型 + 合成标注/照片 + 注入已冻结标定」的方式跑：模型、照片、标注和照片清单
+ * 都在系统临时目录里生成，不依赖实物照片、用户私有路径或既有 out/ 产物。
  * 六项行为（对应计划四）：
  *   1 单侧主翼向外移动 1 格  → 该侧横向读数变化约 1 格，另一侧稳定
  *   2 单侧主翼沿机身前移 1 格 → 纵向读数变化，横向稳定
@@ -10,21 +11,18 @@
  *   5 改变机尾长度           → 主翼读数不变（不得因整机包围盒变化被重缩放）
  *   6 缺锚点 / 翼根被遮挡     → 报告证据不足，缺测不得算作 0 误差
  */
-import test from 'node:test';
+import test, { after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
+import sharp from 'sharp';
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')), '..');
-const RUN = path.join(ROOT, 'out/photo-fidelity/baseline-local');
 const METRIC = path.join(ROOT, 'tools/photo-fidelity/wing-metrics-v2.mjs');
-const PHOTOS = path.join(RUN, 'photos.verified.json');
-const PHOTO_DIR = 'D:\\bingdown\\黄灰小飞船';
-const ANNO = path.join(RUN, 'annotation/wings.annotation.json');
 
-/** 冻结标定：与真实照片实测一致（凸点自相关 64px/格、−1°、原点=机头标注点） */
+/** 冻结标定：与本测试合成的照片格点、轴系一致（64px/格、−1°、原点=机头标注点）。 */
 const FROZEN_CALIB = {
   source: 'frozen-for-test',
   pxPerStud: 64,
@@ -37,6 +35,68 @@ const FROZEN_CALIB = {
   uncertaintyPx: 10,
   uncertaintyStuds: 0.156,
 };
+
+/** 合成照片与真值标注。关键点坐标是基准合成模型在冻结标定下的已知投影，不是实物标注。 */
+const PHOTO_ID = 'synthetic-top';
+const PHOTO_W = 2048;
+const PHOTO_H = 1280;
+const NOSE_PX = [395, 640];
+const TAIL_PX = [395 + 22 * FROZEN_CALIB.pxPerStud, 640];
+const SYNTHETIC_ANNO = {
+  photoId: PHOTO_ID,
+  readingErrorPx: 5,
+  axis: { noseTipPx: NOSE_PX, tailPx: TAIL_PX },
+  sides: {
+    '-x': {
+      rootMid: [967.5614103741229, 437.97665642209756],
+      tip: [995.6471975771759, 213.4522957010729],
+      polygon: [[930, 180], [1030, 180], [990, 470], [900, 470]],
+      tipLean: 'tail',
+    },
+    '+x': {
+      rootMid: [942.2680082010353, 822.4766483681449],
+      tip: [977.8932349849948, 1029.8864919546813],
+      polygon: [[900, 790], [1020, 790], [1060, 1050], [900, 1050]],
+      tipLean: 'tail',
+    },
+  },
+};
+
+/**
+ * 在系统临时目录里合成：一张带 64px 凸点阵的照片、照片清单、标注和标定。
+ * 凸点阵只用于让缺锚点用例走真实的自相关分支；其余用例显式传冻结标定。
+ */
+async function makeFixtures() {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'bk-wm2-fixture-'));
+  const photoFile = path.join(dir, 'photo.png');
+  const raw = Buffer.alloc(PHOTO_W * PHOTO_H * 4);
+  for (let y = 0; y < PHOTO_H; y++) {
+    for (let x = 0; x < PHOTO_W; x++) {
+      const i = (y * PHOTO_W + x) * 4;
+      let v = (x >= 80 && x <= PHOTO_W - 80 && y >= 80 && y <= PHOTO_H - 80) ? 50 : 245;
+      if (x >= 700 && x <= 1000 && y >= 600 && y <= 730) {
+        const dx = ((x - 700 + 32) % 64) - 32;
+        const dy = ((y - 600 + 32) % 64) - 32;
+        v = (dx * dx + dy * dy <= 14 * 14) ? 225 : 45;
+      }
+      raw[i] = v; raw[i + 1] = v; raw[i + 2] = v; raw[i + 3] = 255;
+    }
+  }
+  await sharp(raw, { raw: { width: PHOTO_W, height: PHOTO_H, channels: 4 } }).png().toFile(photoFile);
+
+  const photosFile = path.join(dir, 'photos.verified.json');
+  fs.writeFileSync(photosFile, JSON.stringify({
+    photos: [{ id: PHOTO_ID, file: 'photo.png', width: PHOTO_W, height: PHOTO_H, kind: 'top' }],
+  }, null, 2));
+  const annoFile = path.join(dir, 'wings.annotation.json');
+  fs.writeFileSync(annoFile, JSON.stringify(SYNTHETIC_ANNO, null, 2));
+  const calibFile = path.join(dir, 'calib.json');
+  fs.writeFileSync(calibFile, JSON.stringify(FROZEN_CALIB, null, 2));
+  return { dir, photosFile, annoFile, calibFile };
+}
+
+const FIXTURE = await makeFixtures();
+after(() => fs.rmSync(FIXTURE.dir, { recursive: true, force: true }));
 
 /**
  * 造一个可控的合成飞船模型（与真实 13×22 同尺寸量级）：
@@ -71,16 +131,22 @@ function makeModel(opts = {}) {
   return { format: 'brickbuild', version: '0.3', meta: { name: 'synthetic', front: '+z' }, parts, steps: [{ n: 1, title: 'all', parts: parts.map((p) => p.id) }] };
 }
 
-function runMetric(model, { annoFile = ANNO, calib = FROZEN_CALIB, tag = 'x' } = {}) {
+function runMetric(model, { annoFile = FIXTURE.annoFile, calib = FROZEN_CALIB, tag = 'x' } = {}) {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'bk-wm2-'));
   const mf = path.join(tmp, `${tag}.brick.json`);
-  const cf = path.join(tmp, 'calib.json');
   fs.writeFileSync(mf, JSON.stringify(model, null, 2));
-  fs.writeFileSync(cf, JSON.stringify(calib, null, 2));
-  const res = spawnSync(process.execPath, [
-    METRIC, '--annotation', annoFile, '--model', mf, '--photos', PHOTOS, '--dir', PHOTO_DIR,
-    '--calib', cf, '--model-label', tag,
-  ], { cwd: ROOT, encoding: 'utf8', timeout: 180000, maxBuffer: 32 * 1024 * 1024 });
+  const args = [
+    METRIC, '--annotation', annoFile, '--model', mf, '--photos', FIXTURE.photosFile,
+    '--dir', FIXTURE.dir, '--model-label', tag,
+  ];
+  if (calib) {
+    const cf = path.join(tmp, 'calib.json');
+    fs.writeFileSync(cf, JSON.stringify(calib, null, 2));
+    args.push('--calib', cf);
+  }
+  const res = spawnSync(process.execPath, args, {
+    cwd: ROOT, encoding: 'utf8', timeout: 180000, maxBuffer: 32 * 1024 * 1024,
+  });
   fs.rmSync(tmp, { recursive: true, force: true });
   const line = (res.stdout || '').trim().split('\n').pop();
   try { return JSON.parse(line); } catch { return { ok: false, parseError: true, stdout: (res.stdout || '').slice(0, 800), stderr: (res.stderr || '').slice(0, 800) }; }
@@ -157,8 +223,7 @@ test('WM2.5: 改变机尾长度 —— 主翼读数不得因整机包围盒变�
 test('WM2.6: 缺锚点 / 翼根被遮挡 —— 报告证据不足，缺测不得算作 0 误差', () => {
   // (a) 去掉机头锚点的标注：标定应失败并给出原因，而不是默认 scale=1
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'bk-wm2-anno-'));
-  const anno = JSON.parse(fs.readFileSync(ANNO, 'utf8'));
-  const noNose = JSON.parse(JSON.stringify(anno));
+  const noNose = JSON.parse(JSON.stringify(SYNTHETIC_ANNO));
   delete noNose.axis.noseTipPx;
   const annoFile = path.join(tmp, 'no-nose.json');
   fs.writeFileSync(annoFile, JSON.stringify(noNose, null, 2));

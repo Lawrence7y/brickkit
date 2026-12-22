@@ -7,7 +7,9 @@
 //      出现计划外的 holdout 对象，状态必须压回 invalid；
 //   3) holdout 只能经 evaluationView + oneShot 凭据消费，缺凭据/非 holdout 一律拒绝；
 //   4) 跨 bench 泄漏（holdout 照片 / 真值模型进了冻结基准）必须报出来；
-//   5) CLI 未采集时 exit 4，报告不得包含任何分数，ledger 不得被写。
+//   5) CLI 未采集时 exit 4，报告不得包含任何分数，ledger 不得被写；
+//   6) 跳过了轮廓对账（--no-diff）就拿不到 blind-test-passed：结论最多是 partial-evaluation
+//      （exit 3），已判定的条件不达时失败原因照旧保留，且这次消耗照常记账、不可重放。
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -504,6 +506,7 @@ async function runCollected({
     runId: 'rubric-run-1',
     // 不跑 diff：本组测的是「口径与尺度/真值」判定，轮廓对账另有既有测试覆盖，
     // 且这里只借真实照片文件证明「文件在盘 → 不因缺文件被拦」。
+    // 注意：--no-diff 跳过轮廓对账 → 结论最高 partial-evaluation（exit 3），不会是 blind-test-passed。
     diff: false,
     // 不扫真实 bench 目录：本组测的是口径，不是跨基准泄漏（那一项另有专门用例）
     benchDir: path.join(dir, 'no-bench'),
@@ -521,20 +524,35 @@ test('缺尺度锚默认判不通过（一次性机会不赌在「没量过」�
   assert.deepEqual(out.report.results[0].scale, { ok: false, skipped: 'expected-dims-missing' });
 });
 
-test('显式 requireScaleAnchor:false 才允许无锚通过，且该选择进 rubricDigest', async () => {
+test('显式 requireScaleAnchor:false 才允许无锚通过已判定的条件，但结论只能是 partial-evaluation，且该选择进 rubricDigest', async () => {
   const strict = await runCollected({ expectedDims: null });
   const relaxed = await runCollected({ expectedDims: null, rubricOverrides: { requireScaleAnchor: false } });
-  assert.equal(relaxed.exitCode, 0, JSON.stringify(relaxed.report.results));
-  assert.equal(relaxed.report.verdict, 'blind-test-passed');
+  // 放宽后对象自身不再因缺锚被判失败（原断言意图），但 --no-diff 跳过了轮廓对账，
+  // 所以结论只能停在 partial-evaluation（exit 3）—— 不得假绿成 blind-test-passed。
+  assert.equal(relaxed.report.results[0].ok, true, JSON.stringify(relaxed.report.results[0].reasons));
+  assert.equal(relaxed.exitCode, 3, JSON.stringify(relaxed.report.results));
+  assert.equal(relaxed.report.verdict, 'partial-evaluation');
+  assert.notEqual(relaxed.report.verdict, 'blind-test-passed', '跳过轮廓对账永远得不到盲测通过');
+  assert.equal(relaxed.report.evaluation.scope, 'partial');
+  assert.deepEqual(relaxed.report.evaluation.missingGates, ['diff']);
   assert.ok(relaxed.report.results[0].notes.includes('expected-dims-missing'), '放宽时必须留痕迹，不能静默通过');
   assert.notEqual(relaxed.report.rubricDigest, strict.report.rubricDigest, '口径变了 digest 必须变（否则事后无法复算）');
+  // strict（缺锚 + 默认口径）仍然是不达标失败，且失败原因可读（不因 partial 被冲掉）。
+  assert.equal(strict.exitCode, 1);
+  assert.ok(strict.report.results[0].reasons.includes('expected-dims-required'));
 });
 
-test('有锚且与产物一致时通过（house 自洽基准 = 真值模型自身）', async () => {
+test('有锚且与产物一致时已判定条件全部达标，但 --no-diff 只能是 partial-evaluation（不能冒充 blind-test-passed）', async () => {
   const out = await runCollected({ expectedDims: { xStuds: 8, zStuds: 8, yPlates: 29 } });
-  assert.equal(out.exitCode, 0, JSON.stringify(out.report.results));
+  assert.equal(out.report.results[0].ok, true, JSON.stringify(out.report.results[0].reasons));
   assert.equal(out.report.results[0].scale.ok, true);
   assert.equal(out.report.results[0].partF1, 1);
+  // 新语义：三项已判定条件全过，但因为跳过了轮廓对账，退出码不能是 0 = 正式成功。
+  assert.equal(out.exitCode, 3, JSON.stringify(out.report.results));
+  assert.equal(out.report.verdict, 'partial-evaluation');
+  assert.equal(out.report.evaluation.diffEnabled, false);
+  assert.deepEqual(out.report.results[0].diff, { score: null, skipped: 'no-diff' });
+  assert.match(out.report.verdictNote, /partial-evaluation/);
 });
 
 test('有锚但与产物不符时判不通过（不给「差不多就行」的空间）', async () => {
@@ -567,9 +585,13 @@ test('缺真值模型默认判不通过；显式 requireTruthModel:false 才放�
   assert.ok(strict.report.results[0].reasons.includes('truth-model-required'));
   const relaxed = await runHoldout({
     ...common, ledgerPath: path.join(dir, 'l2.jsonl'), runId: 'no-model-run-2',
+    reportPath: path.join(dir, 'report-2.json'),
     rubricOverrides: { requireTruthModel: false },
   });
-  assert.equal(relaxed.exitCode, 0, JSON.stringify(relaxed.report.results));
+  // 放开后对象不再因缺真值模型被判失败（原断言意图），但 diff 仍是跳过的 → partial-evaluation。
+  assert.equal(relaxed.report.results[0].ok, true, JSON.stringify(relaxed.report.results[0].reasons));
+  assert.equal(relaxed.exitCode, 3, JSON.stringify(relaxed.report.results));
+  assert.equal(relaxed.report.verdict, 'partial-evaluation');
   fs.rmSync(dir, { recursive: true, force: true });
 });
 

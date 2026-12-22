@@ -24,11 +24,15 @@ import {
 // `readBoundScale` 只经子模块导出：`tools/photo-loop.mjs` 的导出符号数被 M4 预算精确钉死（73），
 // 不为了一个测试内省函数去动那个门面。
 import { readBoundScale } from '../tools/photo-loop/gates.mjs';
+import { calibFingerprint, readCalibCache, writeCalibCache } from '../tools/photo-loop-calib-cache.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const quietLog = { log() {}, warn() {}, error() {} };
 const readJson = (f) => JSON.parse(fs.readFileSync(f, 'utf8'));
 const sha256Of = (b) => crypto.createHash('sha256').update(b).digest('hex');
+
+const CALIB_ENGINE_FILES = ['src/core/diff.js', 'src/ldraw/loader.mjs'];
+const CALIB_CATALOG_FILES = ['catalog/parts.json', 'catalog/parts-ldraw.json', 'catalog/ldraw/manifest.json'];
 
 function tmpRoot(tag = 'deliv') { return fs.mkdtempSync(path.join(os.tmpdir(), `bk-${tag}-`)); }
 
@@ -428,18 +432,78 @@ test('[B5] 不按 model id / 文件名豁免：任意会话 id + 任意模型名
 /* ---------------------------------------------------------------- 校准缓存（可证明复用） */
 
 test('[calib-cache] 缓存只按「模型+照片+引擎+目录+扫描宽度」指纹命中；指纹不符则必须重跑', () => {
-  const cacheDir = path.join(ROOT, 'out', 'photo-loop-delivery-validation', 'calib-cache');
-  const files = fs.existsSync(cacheDir) ? fs.readdirSync(cacheDir).filter((f) => f.endsWith('.json')) : [];
-  if (!files.length) {
-    // 缓存是可选的：没有缓存时本测试只验证「目录约定」，不把「未跑」写成通过。
-    assert.equal(fs.existsSync(cacheDir) && !files.length, true, '缓存目录存在但为空也可以（本轮会真实跑）');
-    return;
-  }
-  for (const f of files) {
-    const body = readJson(path.join(cacheDir, f));
-    assert.match(f, /^[0-9a-f]{64}\.json$/, '缓存文件名必须是 64 位指纹');
-    assert.equal(body.fingerprint, path.basename(f, '.json'), '文件内 fingerprint 必须与文件名一致');
-    assert.ok(body.result?.best && Number.isFinite(body.result.best.roll), '缓存必须含可用的 best.roll');
-    assert.ok(Number.isFinite(body.originalMs), '必须记录原始耗时（不得把未执行当成本轮实跑）');
+  const root = tmpRoot('calib-cache');
+  try {
+    const cacheDir = path.join(root, 'calib-cache');
+    fs.mkdirSync(cacheDir, { recursive: true });
+    const opts = { repoRoot: ROOT, cacheDir };
+
+    // 输入全部来自公开示例；临时副本用来制造失效，不读历史 out/、不读用户私有照片。
+    const manifest = readJson(path.join(ROOT, 'examples', 'lantern.photos.gt.json'));
+    const photoRel = manifest.photos.find((p) => p.file)?.file;
+    assert.ok(photoRel, '公开示例清单必须有照片文件');
+    const modelFile = path.join(ROOT, 'examples', 'lantern.reconstructed.v10.brick.json');
+    const photoFile = path.join(ROOT, 'examples', 'lantern-photos-gt', photoRel);
+    const width = 64;
+    const fingerprint = calibFingerprint({ modelFile, photoFile, width, repoRoot: ROOT });
+    assert.match(fingerprint, /^[0-9a-f]{64}$/, '指纹必须是 64 位 sha256');
+
+    // 真实写入：文件名 = 指纹，文件内 fingerprint 一致，result 可用且记录原耗时。
+    const result = { best: { az: 37, el: 12, roll: 90, iou: 0.912 } };
+    const cacheFile = writeCalibCache(fingerprint, {
+      originalMs: 9876, capturedAt: '2026-01-01T00:00:00.000Z',
+      photoRel, width, result,
+    }, opts);
+    assert.equal(path.basename(cacheFile, '.json'), fingerprint);
+
+    // 命中：同输入必须复用同一份缓存，并读出可用 best.roll 与原耗时。
+    const hit = readCalibCache(fingerprint, opts);
+    assert.ok(hit, '同指纹必须命中缓存');
+    assert.equal(path.basename(hit.file, '.json'), hit.body.fingerprint);
+    assert.ok(Number.isFinite(hit.body.result.best.roll), '命中结果必须含可用 best.roll');
+    assert.ok(Number.isFinite(hit.body.originalMs), '必须记录原始耗时，不得把未执行写成本轮实跑');
+    assert.equal(calibFingerprint({ modelFile, photoFile, width, repoRoot: ROOT }), fingerprint, '重复计算必须稳定');
+
+    // 失效：模型、照片、扫描宽度任一变化都不能命中旧缓存。
+    const changedModel = path.join(root, 'changed-model.brick.json');
+    fs.writeFileSync(changedModel, `${fs.readFileSync(modelFile, 'utf8')}\n// fixture-change\n`);
+    const changedPhoto = path.join(root, `changed${path.extname(photoFile)}`);
+    fs.writeFileSync(changedPhoto, Buffer.concat([fs.readFileSync(photoFile), Buffer.from([0])]));
+    for (const params of [
+      { modelFile: changedModel, photoFile, width },
+      { modelFile, photoFile: changedPhoto, width },
+      { modelFile, photoFile, width: width + 1 },
+    ]) {
+      const missed = calibFingerprint({ ...params, repoRoot: ROOT });
+      assert.notEqual(missed, fingerprint, '输入变化必须改变指纹');
+      assert.equal(readCalibCache(missed, opts), null, '指纹不符必须未命中并重跑');
+    }
+
+    // 引擎与目录件字节变化同样必须失效：复制到临时 repo 后逐项改一个字节。
+    const repoCopy = path.join(root, 'repo');
+    const boundRels = [...CALIB_ENGINE_FILES, ...CALIB_CATALOG_FILES];
+    for (const rel of boundRels) {
+      const dest = path.join(repoCopy, rel);
+      fs.mkdirSync(path.dirname(dest), { recursive: true });
+      fs.copyFileSync(path.join(ROOT, rel), dest);
+    }
+    assert.equal(calibFingerprint({ modelFile, photoFile, width, repoRoot: repoCopy }), fingerprint,
+      '逐字节复制的引擎/目录件必须复现同一指纹');
+    for (const rel of boundRels) {
+      const dest = path.join(repoCopy, rel);
+      fs.appendFileSync(dest, '\n// cache-invalidation-fixture\n');
+      const missed = calibFingerprint({ modelFile, photoFile, width, repoRoot: repoCopy });
+      assert.notEqual(missed, fingerprint, `${rel} 变化必须改变指纹`);
+      assert.equal(readCalibCache(missed, opts), null, `${rel} 变化后不得命中旧缓存`);
+      fs.copyFileSync(path.join(ROOT, rel), dest);
+    }
+
+    // 文件名与内部 fingerprint 不一致的缓存文件也必须被真实 readCalibCache 拒绝。
+    const forgedFp = 'f'.repeat(64);
+    writeCalibCache(forgedFp, hit.body, opts);
+    assert.notEqual(readJson(path.join(cacheDir, `${forgedFp}.json`)).fingerprint, forgedFp);
+    assert.equal(readCalibCache(forgedFp, opts), null, '内部指纹不符的缓存不得命中');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
   }
 });

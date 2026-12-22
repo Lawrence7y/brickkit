@@ -12,7 +12,9 @@
 //       删除 reservation 但保留 run-* → 退出 2。
 //
 // 反例不消耗真实周期：所有端到端用例都把仓库根重定向到 os.tmpdir() 下的 fixture；
-// 真实仓库根会被 resolveRepoRoot 明确拒绝。
+// resolveRepoRoot 只接受系统临时目录之下的沙箱，越界目标一律被明确拒绝——
+// 这条判定只看目标路径本身，与仓库被放在哪里无关（隔离检出时仓库本身就在临时目录之下，
+// 此时「拒绝仓库根」与「只允许临时目录之下」只能二选一，工具选了后者）。
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -56,14 +58,43 @@ test('[SP-1] 参数：不接受 --round / --remedy / --force，只接受 --prefl
   assert.throws(() => parseArgs(['--preflight-report']), /缺少取值/);
 });
 
-test('[SP-2] 沙箱重定向：只允许 os.tmpdir() 之下，真实仓库根被拒绝', () => {
+const tmpRoot = () => path.resolve(os.tmpdir());
+/** 路径是否落在系统临时目录之下（与工具 resolveRepoRoot 的判定口径一致）。 */
+const isUnderTmp = (p) => {
+  const base = tmpRoot();
+  const abs = path.resolve(p);
+  return abs === base || abs.startsWith(base + path.sep);
+};
+/** 造一个**必然在系统临时目录之外**的路径：临时目录的同级兄弟，天然越界。 */
+const outsideTmpPath = () => path.join(
+  path.dirname(tmpRoot()),
+  `bk-60239-sp-outside-${process.pid}-${Date.now().toString(36)}`,
+);
+
+test('[SP-2] 沙箱重定向：只允许 os.tmpdir() 之下，越界目标一律被拒绝（与仓库实际位置无关）', () => {
   const inside = tmp();
   const ok = resolveRepoRoot({ BRICKKIT_60239_SINGLE_PASS_SANDBOX: inside });
   assert.equal(ok.sandboxed, true);
   assert.equal(ok.root, path.resolve(inside));
-  const rejected = resolveRepoRoot({ BRICKKIT_60239_SINGLE_PASS_SANDBOX: ROOT });
+
+  // 越界目标（系统临时目录之外）：必须被拒绝。这条断言不依赖仓库放在哪——
+  // 隔离检出里仓库本身就在系统临时目录之下，那正是下一段要分情况说明的地方。
+  const rejected = resolveRepoRoot({ BRICKKIT_60239_SINGLE_PASS_SANDBOX: outsideTmpPath() });
   assert.equal(rejected.sandboxed, false);
   assert.match(rejected.rejected, /必须位于系统临时目录/);
+
+  // 真实仓库根：它在系统临时目录之外时必须被拒绝；它本身就在系统临时目录之下时
+  // （隔离检出：仓库被整体复制到系统临时目录）按设计被接受——此时「拒绝仓库根」
+  // 与「只允许临时目录之下」这两条规则只能二选一，工具选了后者，这里如实记录。
+  const realRoot = resolveRepoRoot({ BRICKKIT_60239_SINGLE_PASS_SANDBOX: ROOT });
+  if (isUnderTmp(ROOT)) {
+    assert.equal(realRoot.sandboxed, true);
+    assert.equal(realRoot.root, path.resolve(ROOT));
+  } else {
+    assert.equal(realRoot.sandboxed, false);
+    assert.match(realRoot.rejected, /必须位于系统临时目录/);
+  }
+
   const plain = resolveRepoRoot({});
   assert.equal(plain.sandboxed, false);
   assert.equal(plain.root, ROOT);

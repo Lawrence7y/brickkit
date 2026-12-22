@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {generateModel} from '../scripts/gen-60239-manual-v3.mjs';
 import {validate} from '../src/core/core.js';
-const fixture=generateModel({throughStep:51});
+const fixture=generateModel({throughStep:51,geometryOnly:true});
 const audits={seamAudit:true,motionAudit:true,assemblyAudit:true,wheelGroundAudit:true};
 test('complete 91-piece build passes with collision coverage and a real articulated torso',()=>{
  const {model,report}=fixture;

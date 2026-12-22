@@ -15,6 +15,7 @@ import { fileURLToPath } from 'node:url';
 
 import { JOINT_W } from '../src/core/diff.js';
 import { TREND_WEIGHTS } from '../src/viewer/photo-workbench.js';
+import { deriveStaleAwareStatus } from '../src/viewer/session-workflow.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8');
@@ -69,11 +70,54 @@ test('CLI diff 帮助不再把「总分 ≥ 0.6」单独写成通过条件', () 
   assert.match(src, /const pass = report\.overall\.score >= 0\.6 && gatePassed;/);
 });
 
-test('状态页文案（session.js）的正负门槛与 diff 一致：0.6 且 gate.passed', () => {
-  const src = read('src/viewer/session.js');
-  assert.match(src, /score < 0\.6/, '页面必须用同一个 0.6 门槛判「未达 0.6」');
-  assert.match(src, /gatePassed/, '页面必须同时显示结构门禁结论');
-  assert.match(src, /双门槛/);
-  // 不得把趋势分写成验收通过。
-  assert.match(src, /不构成验收|趋势参考/);
+test('状态页对账口径与 diff 一致：0.6 且 gate.passed（调用真实 deriveStaleAwareStatus）', () => {
+  // 旧断言只读 session.js 源码正则；判定已迁入 session-workflow.js，改为调用真实函数验证行为。
+  const view = (diff) => deriveStaleAwareStatus({ status: { diff } }).diff;
+
+  // ① 0.6 门槛：低于 0.6 即使 gatePassed / ok 为真也不得写成通过；0.6 是正例。
+  const low = view({ score: 0.55, gatePassed: true, ok: true });
+  assert.match(low.text, /未达 0\.6/, '低分必须显示「未达 0.6」');
+  assert.doesNotMatch(low.text, /双门槛通过/);
+  const edge = view({ score: 0.6, gatePassed: true, ok: true });
+  assert.match(edge.text, /双门槛通过/, '0.6 且其余齐备必须通过');
+  assert.equal(edge.tone, 'sb-ok');
+
+  // ② 结构门禁：gatePassed=false 即使高分且 ok 为真也不得写成通过。
+  const structure = view({ score: 0.86, gatePassed: false, ok: true });
+  assert.match(structure.text, /结构门禁未过/, '结构失败必须显示对应文案');
+  assert.doesNotMatch(structure.text, /双门槛通过/);
+
+  // ③ 服务端判定：ok=false 即使高分且 gatePassed 为真也不得写成通过。
+  const serverFail = view({ score: 0.86, gatePassed: true, ok: false });
+  assert.match(serverFail.text, /服务端未判通过/, '服务端判失败必须显示对应文案');
+  assert.doesNotMatch(serverFail.text, /双门槛通过/);
+
+  // ④ 双门槛正例 + 趋势不是验收：通过文案仍声明「仍不等于人工确认」，失败文案明示趋势参考。
+  const pass = view({ score: 0.93, gatePassed: true, ok: true });
+  assert.match(pass.text, /双门槛通过/);
+  assert.match(pass.title, /仍不等于人工确认/, '通过也不等于验收');
+  for (const diff of [
+    { score: 0.55, gatePassed: true, ok: false },
+    { score: 0.86, gatePassed: false, ok: true },
+    { score: 0.7, gatePassed: true, ok: false },
+  ]) {
+    const v = view(diff);
+    assert.doesNotMatch(v.text, /双门槛通过/, `${JSON.stringify(diff)} 不得冒充双门槛通过`);
+    assert.match(v.title, /趋势参考/);
+    assert.match(v.title, /不是验收通过/);
+  }
+
+  // 缺字段不误报：缺 ok / 缺 gatePassed 都不得显示通过；缺 score 不冒充分数；仅趋势提示保持。
+  assert.doesNotMatch(view({ score: 0.86, gatePassed: true }).text, /双门槛通过/);
+  assert.doesNotMatch(view({ score: 0.86, ok: true }).text, /双门槛通过/);
+  assert.equal(view({ gatePassed: true, ok: true }).hidden, true);
+  assert.match(view({ note: '仅作趋势参考' }).text, /趋势记录/);
+
+  // 版本失效时旧对账结论整体失效，不受本门槛文案影响。
+  const stale = deriveStaleAwareStatus({
+    status: { diff: { score: 0.93, gatePassed: true, ok: true }, statusModelStale: true },
+    freshness: { expired: true, warning: '模型已更新，旧结论失效' },
+  }).diff;
+  assert.match(stale.text, /旧版结论已失效/);
+  assert.doesNotMatch(stale.text, /双门槛通过/);
 });
