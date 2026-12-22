@@ -56,6 +56,7 @@ import { initialJointValue } from '../mechanism-pose.js';
 import { isAngledRestSpec, obbToAabb, transformBoxesToObbs } from '../geom/angled-subassembly.js';
 import { projectVisibleOwners } from '../repair/visibility.js';
 import { aspectSim } from '../diff/metrics.js';
+import { compareRetakeYaw } from '../repair/retake-registration-guard.js';
 
 export const REGISTER_PAD = 0.08;
 
@@ -564,6 +565,11 @@ function fit2DForRoll(photoSum, modelSum, roll, th, { fine = false } = {}) {
       if (!improved) break;
     }
   }
+  if (1 >= scaleLo && 1 <= scaleHi) {
+    const idCand = { scale: 1, dx: 0, dy: 0, roll };
+    const evId = evalSimilarity(photoSum, modelSum, rotStats, idCand);
+    if (evId.iou > best.iou + 1e-9) best = evId;
+  }
   return { ...best, aspectSim: aSim, rotStats };
 }
 
@@ -1070,6 +1076,31 @@ export function registerViews(model, catalog, frames, opts = {}) {
   if (commonYaw.ambiguous) warnings.push({ code: 'ambiguous-common-yaw', msg: `外景全局偏航偏置存在近似并列峰（竞争偏航 ${commonYaw.competingDeltaAz}°），保持声明方位角` });
   if (commonYaw.conflict) warnings.push({ code: 'conflicting-exterior-yaw', msg: `外景多视角对全局偏航偏置存在冲突（单视角最大回退 ${commonYaw.worstSingleRegression}），保持声明方位角` });
 
+  // Phase 47 H（opt-in）：原片登记隔离。复用同一批已 prepared 帧，不重复解码/登记。
+  // 仅在 loadFreshCorrectionContext 显式下传 opts.retakeIsolation 时启用；默认路径零影响。
+  let retakeYawCheck = null;
+  const isolation = opts?.retakeIsolation;
+  if (isolation && Array.isArray(isolation.retakeIds)) {
+    const retakeSet = new Set(isolation.retakeIds.map((v) => (typeof v === 'string' ? v.trim() : '')).filter(Boolean));
+    const originalVoting = votingExterior.filter((p) => !retakeSet.has(typeof p?.frame?.photoId === 'string' ? p.frame.photoId.trim() : ''));
+    const originalYaw = searchCommonExteriorYaw(geom, originalVoting, th);
+    retakeYawCheck = compareRetakeYaw(originalYaw, commonYaw);
+    if (!retakeYawCheck.ok) {
+      errors.push({ code: retakeYawCheck.code, msg: retakeYawCheck.msg });
+      return {
+        ok: false, errors, warnings,
+        stats: makeStats({
+          totalFrames: safeFrames.length, uncertain: safeFrames.length, commonYawDelta: commonYaw.deltaAz,
+          commonYawApplied: commonYaw.applied, commonYawReason: commonYaw.reason,
+          commonYawAmbiguous: commonYaw.ambiguous, commonYawConflict: commonYaw.conflict,
+          modelParts: model.parts.length, rasterizableParts: geom.rasterizableParts,
+        }),
+        views: safeFrames.map((f) => makeUncertainView(f, [retakeYawCheck.code])),
+        retakeYawCheck,
+      };
+    }
+  }
+
   // Step 3: Per-view full-resolution registration + exact owner reprojection
   const views = new Array(safeFrames.length);
   const completedByKey = new Map();
@@ -1199,5 +1230,6 @@ export function registerViews(model, catalog, frames, opts = {}) {
       meanInitialIoU: validScored ? roundN(sumInitialIoU / validScored, 4) : 0,
     }),
     views,
+    ...(retakeYawCheck ? { retakeYawCheck } : {}),
   };
 }

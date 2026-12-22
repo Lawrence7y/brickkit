@@ -12,6 +12,7 @@
 import { auditLocalEvidence } from '../local-evidence.js';
 import { isTrialGeometrySupported } from '../convert/trial-substitutions.js';
 import { partConnectors } from '../connectors/matching.js';
+import { LOCK_SOURCE } from '../repair/part-hypotheses-locks.js';
 
 const REPORT_FORMAT = 'brickkit-part-review/1';
 const DEFAULT_MAX_TRIALS = 24;
@@ -631,59 +632,78 @@ function detectLocks(model, parts, observations = null) {
   const manual = [];
   const allLocks = [];
   const protectedReasons = new Map();
-  const addProtected = (id, reason) => {
+  const protectedSources = new Map();
+  const addProtected = (id, reason, source) => {
     const partId = cleanId(id);
     if (!partId) return;
     if (!protectedReasons.has(partId)) protectedReasons.set(partId, new Set());
     protectedReasons.get(partId).add(reason);
+    if (typeof source === 'string' && source) {
+      if (!protectedSources.has(partId)) protectedSources.set(partId, new Set());
+      protectedSources.get(partId).add(source);
+    }
   };
 
   // 只有显式列出的模块成员才是依赖保护；part.module  membership 本身不算锁。
   for (const module of Array.isArray(model?.modules) ? model.modules : []) {
-    for (const member of normalizeList(module?.parts)) addProtected(member, `模块 ${cleanId(module?.id) || '?'} 的成员清单`);
+    for (const member of normalizeList(module?.parts)) addProtected(member, `模块 ${cleanId(module?.id) || '?'} 的成员清单`, LOCK_SOURCE.MODULE_MEMBER);
   }
   for (const mechanism of Array.isArray(model?.mechanisms) ? model.mechanisms : []) {
-    for (const member of normalizeList(mechanism?.parts)) addProtected(member, `机构 ${cleanId(mechanism?.id) || '?'} 的运动件`);
+    for (const member of normalizeList(mechanism?.parts)) addProtected(member, `机构 ${cleanId(mechanism?.id) || '?'} 的运动件`, LOCK_SOURCE.MECHANISM);
   }
   for (const listName of ['restSupports', 'groundSupports', 'assemblyAccess']) {
     for (const item of Array.isArray(model?.[listName]) ? model[listName] : []) {
       if (!isRecord(item)) continue;
-      for (const id of normalizeList(item.part ?? item.parts ?? item.on)) addProtected(id, `${listName} 依赖`);
+      for (const id of normalizeList(item.part ?? item.parts ?? item.on)) addProtected(id, `${listName} 依赖`, LOCK_SOURCE.SUPPORT);
     }
   }
   for (const part of parts) {
-    for (const parent of [part.raw?.snap?.on, part.raw?.mount, part.raw?.subassemblyAnchor]) {
-      addProtected(parent, `被 ${part.partId} 依赖`);
+    const dependencies = [
+      [part.raw?.snap?.on, LOCK_SOURCE.SNAP_PARENT],
+      [part.raw?.mount, LOCK_SOURCE.MOUNT_PARENT],
+      [part.raw?.subassemblyAnchor, LOCK_SOURCE.SUBASSEMBLY_ANCHOR_PARENT],
+    ];
+    for (const [parent, source] of dependencies) {
+      addProtected(parent, `被 ${part.partId} 依赖`, source);
     }
   }
   for (const field of ['protectedPartIds', 'protected', 'lockedPartIds']) {
     for (const source of [model?.[field], model?.meta?.[field]]) {
-      for (const id of normalizeList(source)) addProtected(id, `显式 ${field}`);
+      for (const id of normalizeList(source)) addProtected(id, `显式 ${field}`, LOCK_SOURCE.EXPLICIT_PROTECTED);
     }
   }
 
   const manualIds = new Map();
-  const addManual = (id, reason) => {
+  const manualSources = new Map();
+  const addManual = (id, reason, source) => {
     const partId = cleanId(id);
     if (!partId) return;
     if (!manualIds.has(partId)) manualIds.set(partId, new Set());
     manualIds.get(partId).add(reason);
+    if (typeof source === 'string' && source) {
+      if (!manualSources.has(partId)) manualSources.set(partId, new Set());
+      manualSources.get(partId).add(source);
+    }
   };
   for (const field of ['lockedIds', 'locked', 'manualLocks']) {
-    for (const id of normalizeList(model?.[field])) addManual(id, `模型显式 ${field}`);
+    for (const id of normalizeList(model?.[field])) addManual(id, `模型显式 ${field}`, LOCK_SOURCE.MANUAL);
   }
   for (const fact of Array.isArray(observations?.lockedFacts) ? observations.lockedFacts : []) {
     if (!isRecord(fact) || fact.authority !== 'user-confirmed') continue;
     for (const id of normalizeList(fact.partIds)) {
-      addManual(id, `user-confirmed 真值锁 ${cleanId(fact.key) || '?'}`);
+      addManual(id, `user-confirmed 真值锁 ${cleanId(fact.key) || '?'}`, LOCK_SOURCE.USER_CONFIRMED);
     }
   }
 
   for (const part of parts) {
     const raw = part.raw || {};
     const reasons = [];
+    const lockSources = new Set();
     let isManual = manualIds.has(part.partId);
-    if (isManual) reasons.push(...manualIds.get(part.partId));
+    if (isManual) {
+      reasons.push(...manualIds.get(part.partId));
+      for (const source of manualSources.get(part.partId) || []) lockSources.add(source);
+    }
     for (const [field, label] of [
       ['locked', 'locked:true'],
       ['manualLock', 'manualLock:true'],
@@ -694,24 +714,33 @@ function detectLocks(model, parts, observations = null) {
       if (raw[field] === true) {
         isManual = true;
         reasons.push(`显式 ${label}`);
+        lockSources.add(LOCK_SOURCE.MANUAL);
       }
     }
     if (cleanId(raw.lockedBy) || cleanId(raw.lockReason)) {
       isManual = true;
       reasons.push(`锁定说明：${cleanId(raw.lockReason) || cleanId(raw.lockedBy)}`);
+      lockSources.add(LOCK_SOURCE.MANUAL);
     }
 
     const protectedSet = protectedReasons.get(part.partId) || new Set();
     const isProtected = protectedSet.size > 0;
-    if (isProtected) reasons.push(...protectedSet);
+    if (isProtected) {
+      reasons.push(...protectedSet);
+      for (const source of protectedSources.get(part.partId) || []) lockSources.add(source);
+    }
     if (Array.isArray(raw.rootAt) && Array.isArray(raw.at)
       && raw.rootAt.some((value, index) => value !== raw.at[index])) {
       reasons.push('rootAt 与 at 不一致');
     }
     const rootMoved = Array.isArray(raw.rootAt) && Array.isArray(raw.at)
       && raw.rootAt.some((value, index) => value !== raw.at[index]);
+    if (rootMoved) lockSources.add(LOCK_SOURCE.ROOT_OFFSET);
     const isConfirmed = part.status === 'confirmed';
-    if (isConfirmed) reasons.push('status:confirmed');
+    if (isConfirmed) {
+      reasons.push('status:confirmed');
+      lockSources.add(LOCK_SOURCE.CONFIRMED);
+    }
     const effectiveProtected = isProtected || rootMoved;
     const effectiveLocked = isManual || isConfirmed || effectiveProtected;
     const entry = {
@@ -721,6 +750,7 @@ function detectLocks(model, parts, observations = null) {
       confirmed: isConfirmed,
       effectiveLocked,
       reason: uniquePreserve(reasons).join('；') || null,
+      lockSources: [...lockSources].sort(),
     };
     byId.set(part.partId, entry);
     if (isManual) manual.push({ partId: part.partId, reason: entry.reason });
@@ -848,7 +878,8 @@ function buildPartRows(ctx) {
     const auditRow = ctx.audit.parts.get(part.partId) || null;
     const linkedPhotoIds = uniquePreserve((auditRow?.localPhotoIds || []).filter((id) => ctx.photoById.has(id)));
     const lock = ctx.locks.byId.get(part.partId)
-      || { locked: false, protected: false, confirmed: false, effectiveLocked: false, reason: null };
+      || { locked: false, protected: false, confirmed: false, effectiveLocked: false, reason: null, lockSources: [] };
+    const lockSources = Array.isArray(lock.lockSources) ? [...lock.lockSources] : [];
     const row = {
       partId: part.partId,
       part: part.part,
@@ -870,6 +901,7 @@ function buildPartRows(ctx) {
       confirmedLock: lock.confirmed,
       effectiveLocked: lock.effectiveLocked,
       lockReason: lock.reason,
+      lockSources,
       linkedPhotoIds,
       linkOnlyPhotoIds: [],
       independentEvidence: [],

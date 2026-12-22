@@ -6,6 +6,9 @@ import {
   hasFieldOption, loadFieldModules, parseFieldScope, physicalFieldOptions,
   verifyPhysicalFieldGuard, buildScopedFieldAudit, fieldAbstentionWarnings, FIELD_LIMITATION,
 } from './field-report.js';
+import {
+  RETAKE_GUARD_CODES, planRetakeIsolation, validateIsolationCompleteness, buildIsolationSummary,
+} from './retake-registration-guard.js';
 
 export async function loadFreshCorrectionContext(model, photoSet, catalog, options, sink) {
   const { errors, warnings, seen, stats } = sink;
@@ -15,6 +18,22 @@ export async function loadFreshCorrectionContext(model, photoSet, catalog, optio
     stats.repeatedIssues += addIssues(warnings, seen, rows, stage);
   };
   const stop = () => null;
+
+  // Phase 47 H：补拍登记隔离只在 guided:true 且显式提供 retakeIds 时启用。
+  // 未传 retakeIds（含可选字段显式 undefined）表示 guided 仅用于照片引导搜索/二轮，
+  // 走正常一次 fresh、不返回 retakeIsolation；显式 []/null/错误类型仍进入校验并失败关闭。
+  // 其他模式（默认、仅 extended）不改任何结果；E 负责在 CLI/API 层校验并显式传入。
+  let isolationPlan = null;
+  if (opts.guided === true && opts.retakeIds !== undefined) {
+    const plan = planRetakeIsolation(photoSet, opts.retakeIds);
+    if (!plan.ok) {
+      addIssues(errors, seen, [{ code: plan.code, msg: plan.msg, ...(plan.photoId ? { photoId: plan.photoId } : {}) }], 'retake-isolation');
+      return stop();
+    }
+    isolationPlan = plan;
+  }
+  // 传给 localize 的是"原片优先"的新副本；传入清单对象本身绝不修改。
+  const localizedPhotoSet = isolationPlan ? isolationPlan.orderedPhotoSet : photoSet;
 
   const base = await loadModules([
     ['review', '../photos/review-runner.js', 'runPartReview'],
@@ -71,14 +90,16 @@ export async function loadFreshCorrectionContext(model, photoSet, catalog, optio
   const captured = { calls: 0, frames: null, registration: null };
   const wrappedRegisterViews = (m, c, frames) => {
     captured.calls += 1;
-    const result = base.register(m, c, frames);
+    const result = base.register(m, c, frames, isolationPlan
+      ? { retakeIsolation: { retakeIds: isolationPlan.retakeIds } }
+      : undefined);
     if (captured.calls === 1) captured.frames = frames;
     if (captured.calls === 1) captured.registration = result;
     return result;
   };
   let locations;
   try {
-    locations = await base.localize(model, photoSet, catalog, {
+    locations = await base.localize(model, localizedPhotoSet, catalog, {
       dir: opts.dir,
       ...(opts.maskDir ? { maskDir: opts.maskDir } : {}),
       modelSha256: sha,
@@ -120,6 +141,16 @@ export async function loadFreshCorrectionContext(model, photoSet, catalog, optio
     addIssues(errors, seen, [{ code: 'registration-not-captured', msg: '未能取得一次且仅一次的新鲜视角登记结果' }], 'locations');
     return stop();
   }
+  // Phase 47 H：在登记失败判定之前先暴露稳定的偏航隔离码，避免只留下 registration-stage-failed。
+  if (isolationPlan) {
+    const check = captured.registration?.retakeYawCheck;
+    if (!check || check.ok !== true) {
+      const code = check?.code || RETAKE_GUARD_CODES.yawUnconfirmed;
+      const msg = check?.msg || '无法确认原片偏航未被补拍改变';
+      addIssues(errors, seen, [{ code, msg }], 'retake-isolation');
+      return stop();
+    }
+  }
   if (captured.registration.ok !== true) {
     addIssues(errors, seen, [{ code: 'registration-stage-failed', msg: '视角登记未通过' }], 'locations');
     return stop();
@@ -152,7 +183,26 @@ export async function loadFreshCorrectionContext(model, photoSet, catalog, optio
     return stop();
   }
   stats.contexts = contexts.length;
-  return { review, locations, contexts, views, sha, base };
+
+  // Phase 47 H：整机原片/补拍逐项完整登记核对 + 脱敏摘要。失败走既有 sink 与 null。
+  let retakeIsolation = null;
+  if (isolationPlan) {
+    const complete = validateIsolationCompleteness(isolationPlan, contexts);
+    if (!complete.ok) {
+      addIssues(errors, seen, [{ code: complete.code, msg: complete.msg, ...(complete.photoId ? { photoId: complete.photoId } : {}) }], 'retake-isolation');
+      return stop();
+    }
+    retakeIsolation = buildIsolationSummary({
+      yaw: captured.registration.retakeYawCheck,
+      originalViews: complete.originalViews,
+      retakeViews: complete.retakeViews,
+    });
+    if (!retakeIsolation.ok) {
+      addIssues(errors, seen, [{ code: RETAKE_GUARD_CODES.yawUnconfirmed, msg: '无法生成补拍隔离摘要' }], 'retake-isolation');
+      return stop();
+    }
+  }
+  return { review, locations, contexts, views, sha, base, ...(retakeIsolation ? { retakeIsolation } : {}) };
 }
 
 const FORMAT = 'brickkit-corrections/1';

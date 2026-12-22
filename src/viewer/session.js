@@ -12,6 +12,9 @@
 // /api/info 拿不到，整体静默退出，查看器行为与原来一致。
 import { validate } from '../core/core.js';
 import { cat } from './geom.js';
+import { createWorkflowController, analyzeVersionFreshness, deriveStaleAwareStatus } from './session-workflow.js';
+import { createPartReviewController } from './session-part-review.js';
+import { createRetakeController } from './session-retake.js';
 
 const $ = (s) => document.querySelector(s);
 const S = {
@@ -21,6 +24,7 @@ const S = {
   selected: null,                 // 当前选中的零件（来自 bk:select）
   corrections: [],                // /api/corrections 的合并视图（按 seq 升序）
   tasks: [], artifacts: [],       // 来自快照；SSE update 会整体替换
+  executors: null,                // GET /api/tasks 返回的已注册执行器白名单（null 表示未探测或极简服务）
   uploadState: { running: false, done: 0, total: 0, duplicate: 0, failed: [] },
   connection: 'idle',             // 'idle' | 'connecting' | 'live' | 'down'
   lastRefreshAt: null,
@@ -36,7 +40,7 @@ const stageZh = (name) => (typeof name === 'string' && STAGES_ZH[name]) || (type
 const TASK_KIND_ZH = {
   'photo-inspect': '照片与机位检查', 'photo-scaffold': '脚手架', 'photo-validate': '结构校验',
   'photo-diagnose': '诊断', 'photo-diff': '视觉对账', 'photo-revise': '有限自动修订', 'photo-export': '导出',
-  'photo-optimize': '自动优化',
+  'photo-optimize': '自动优化', 'photo-part-review': '零件复核', 'photo-register-retake': '补拍机位登记',
 };
 const ARTIFACT_KIND_ZH = {
   viewer: '3D 网页', booklet: '拼装图纸', ldraw: 'LDraw 文件',
@@ -71,6 +75,20 @@ const ERROR_ZH = {
   'bad-origin': '只允许回环访问，已拒绝该请求。',
   'busy': '本进程已有任务在执行，请等它结束后再试。',
   'internal-error': '服务端内部错误，请查看服务端日志。',
+  'no-photos': '会话目录里没有照片，请先上传照片。',
+  'manifest-missing': '缺少照片清单 photos.json，请先初始化清单并检查。',
+  'manifest-would-lose-pose': '已有已标定机位的照片清单，已拒绝覆盖（保护实测 roll）。',
+  'manifest-unreadable': '照片清单无法解析，请检查 photos.json。',
+  'photo-init-failed': '照片清单初始化失败，请检查照片文件后重试。',
+  'model-missing': '会话里还没有模型初稿（model.brick.json），请先由智能体或脚本写入模型。',
+  'model-unreadable': '会话模型无法解析，请检查 model.brick.json。',
+  'scale-mismatch': '量纲验收未通过，请按尺度差异调整模型后重跑。',
+  'diagnose-failed': '诊断执行失败，请查看运行日志后重试。',
+  'diff-failed': '视觉对账执行失败，请检查照片与清单后重试。',
+  'export-gated': '导出前置条件未满足，已拒绝导出。',
+  'export-command-failed': '导出命令执行失败，已清理半成品，请查看日志后重试。',
+  'task-state-conflict': '任务状态已变化，请刷新后再试。',
+  'network-error': '与本地服务的连接失败，请确认服务仍在运行后刷新恢复。',
 };
 
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -102,7 +120,15 @@ function describeError(res, fallback = '服务端返回错误') {
 }
 
 async function api(path, options) {
-  const r = await fetch(path, { cache: 'no-store', ...options });
+  let r;
+  try {
+    r = await fetch(path, { cache: 'no-store', ...options });
+  } catch (err) {
+    S.connection = 'down';
+    const desc = describeError({ code: 'network-error', details: String(err?.message || err) }, '与本地服务连接失败，请确认服务已启动后刷新恢复');
+    S.lastError = { at: new Date().toISOString(), path, ...desc };
+    return { ok: false, httpStatus: 0, networkError: true, body: {}, ...desc };
+  }
   let body = null;
   try { body = await r.json(); } catch { body = null; }
   if (!r.ok) {
@@ -195,10 +221,24 @@ function ensureBar() {
   return bar;
 }
 
+/** 统一的版本新鲜度 + 旧成功文案失效口径；顶栏、五值状态、交付性质共用，避免各自判 stale。 */
+function currentStatusView() {
+  const st = S.status || {};
+  const freshness = analyzeVersionFreshness({
+    info: S.info || {},
+    status: st,
+    pageModelSha: S.pageModelSha,
+    connection: S.connection,
+    lastError: S.lastError,
+  });
+  return { st, freshness, view: deriveStaleAwareStatus({ status: st, freshness }) };
+}
+
 function paintBar(model) {
   const st = S.status || {};
+  const statusView = currentStatusView();
   // 阶段：status.json 的 loopState 优先（那是处理结论），否则退回 status.stage 文本
-  const stateZh = loopStateView();
+  const stateZh = statusView.view.loop;
   $('#sb-stage').textContent = st.stage
     ? `阶段：${stageZh(st.stage)}`
     : (S.session ? `会话 ${S.session}` : '会话');
@@ -230,25 +270,14 @@ function paintBar(model) {
   if (chk && chk.uncertain > 0) { unc.hidden = false; unc.textContent = `存疑 ${chk.uncertain} 件`; unc.className = 'sb-chip sb-attn'; unc.title = chk.uncertainIds.join(', '); }
   else unc.hidden = true;
 
-  // diff：只认服务端 status.json 的结论；分数本身单列，永远标「趋势 / 未达双门槛」
-  const diff = st.diff || {};
+  // diff：服务端 status.json 的结论；版本过期时旧分数不再冒充当前版本的双门槛通过。
+  const diff = statusView.view.diff;
   const dchip = $('#sb-diff');
-  if (diff.score != null && Number.isFinite(Number(diff.score))) {
-    const score = Number(diff.score);
-    const gatePassed = diff.gatePassed === true || diff.ok === true;
-    const low = score < 0.6;
+  if (!diff.hidden) {
     dchip.hidden = false;
-    dchip.textContent = `对账 ${score.toFixed(3)}${gatePassed ? '（双门槛通过）' : low ? '（未达 0.6）' : '（结构门禁未过）'}`;
-    dchip.className = 'sb-chip ' + (gatePassed ? 'sb-ok' : 'sb-attn');
-    dchip.title = gatePassed
-      ? '服务端对账结论：总分 ≥ 0.6 且单视角结构门禁通过（仍不等于人工确认）'
-      : '分数只是趋势参考，不是验收通过；需要通过需同时满足总分 ≥ 0.6 与单视角结构门禁。';
-  } else if (diff.note) {
-    // 旧 status.json 只有 note（例如含「仅作趋势参考」的说明）：原样显示趋势提示，不冒充分数
-    dchip.hidden = false;
-    dchip.textContent = '对账仅有趋势记录';
-    dchip.className = 'sb-chip sb-attn';
-    dchip.title = String(diff.note);
+    dchip.textContent = diff.text;
+    dchip.className = 'sb-chip ' + diff.tone;
+    dchip.title = diff.title;
   } else dchip.hidden = true;
 
   const mask = st.mask || {};
@@ -280,50 +309,30 @@ function paintBar(model) {
 
 // ------------------------------------------------------------------ 面板：五值状态 + 下一步
 
-function loopStateView() {
-  const st = S.status || {};
-  const state = st.loopState;
-  const reasons = Array.isArray(st.loopReasons) ? st.loopReasons
-    : (Array.isArray(st.exportGate?.reasons) ? st.exportGate.reasons : []);
-  if (!state) return null;
-  const map = {
-    'pose-unknown': { short: '机位待确认', tone: 'sb-attn', label: '机位未标定（待确认）' },
-    'evidence-missing': { short: '证据不全', tone: 'sb-attn', label: '证据不全（待确认）' },
-    'validation-failed': { short: '验证未通过', tone: 'sb-risk', label: '验证未通过' },
-    'pending-confirmation': { short: '待确认', tone: 'sb-attn', label: '待确认（尚未出结论）' },
-    completed: { short: '可导出（当前版本）', tone: 'sb-ok', label: '可导出（当前版本）' },
-  };
-  // 未知取值不把机器码当产品文案：中文兜底，原值只进 title
-  const m = map[state] || { short: '待确认', tone: 'sb-attn', label: '待确认（结论状态未识别）' };
-  return {
-    state, ...m,
-    title: [m.label, ...reasons].join('\n'),
-  };
-}
-
 function renderLoopPanel() {
   const panel = $('#session-loop');
   if (!panel) return;
+  if (!S.active) {
+    panel.hidden = true;
+    return;
+  }
   panel.hidden = false;
-  const st = S.status || {};
-  const view = loopStateView();
+  const { st, view } = currentStatusView();
+  const loopView = view.loop;
   const stateEl = $('#sl-state');
   const noteEl = $('#sl-state-note');
   const reasonsEl = $('#sl-state-reasons');
 
-  if (view) {
-    stateEl.textContent = `闭环状态：${view.label}`;
-    stateEl.dataset.state = view.state;
+  if (loopView) {
+    stateEl.textContent = `闭环状态：${loopView.label}`;
+    stateEl.dataset.state = loopView.state;
     const reasons = Array.isArray(st.loopReasons) ? st.loopReasons : (st.exportGate?.reasons || []);
     if (reasons.length) {
       reasonsEl.hidden = false;
       reasonsEl.innerHTML = reasons.map((r) => `<li>${esc(r)}</li>`).join('');
     } else reasonsEl.hidden = true;
-    // 「可导出」只说明前置齐了；明确它不等于验收通过（docs/photo-loop-ui-copy.md §2.6）
     noteEl.hidden = false;
-    noteEl.textContent = st.loopState === 'completed'
-      ? '「可导出」表示机位、结构校验、视觉对账三项都有当前版本的证据；导出成功不等于验收通过，验证结论另看校验与对账。'
-      : '结论来自本会话最近一次处理结果；没有对应证据时一律按「待确认」显示，不上调为通过。';
+    noteEl.textContent = loopView.note;
   } else {
     stateEl.textContent = '闭环状态：还没有处理结论，待确认。';
     stateEl.dataset.state = 'unknown';
@@ -335,7 +344,7 @@ function renderLoopPanel() {
   // 交付性质（产品完整件性决策）：`status.delivery.formal` 由服务端按
   // 「check-photos.complete === true 且 exportGate 全过」判定。页面必须把它如实显示成
   // 「草稿预览（非正式交付）」——`loopState=completed` 只说明前置齐了，不等于可以正式交付。
-  renderDelivery(st);
+  renderDelivery(view.delivery);
 
   const next = Array.isArray(st.nextActions) ? st.nextActions : [];
   if (next.length) {
@@ -346,15 +355,15 @@ function renderLoopPanel() {
 
   // 可恢复操作：模型与页面内模型不一致 / 状态来自旧模型 / 连接中断
   renderRecovery();
+  workflowController.render(panel);
 }
 
 const DELIVERY_ID = 'sl-delivery';
-function renderDelivery(st) {
+function renderDelivery(deliveryView) {
   const panel = $('#session-loop');
   if (!panel) return;
   let el = document.getElementById(DELIVERY_ID);
-  const delivery = st?.delivery;
-  if (!delivery || typeof delivery.formal !== 'boolean') {
+  if (!deliveryView || !deliveryView.visible) {
     if (el) el.remove();
     return;
   }
@@ -367,16 +376,10 @@ function renderDelivery(st) {
     if (anchor && anchor.parentNode === panel) anchor.insertAdjacentElement('afterend', el);
     else panel.prepend(el);
   }
-  el.dataset.delivery = delivery.formal ? 'formal' : 'draft';
+  el.dataset.delivery = deliveryView.dataset;
   el.hidden = false;
-  if (delivery.formal === true) {
-    el.textContent = '交付性质：正式交付（机位覆盖齐备且结构/视觉门禁全过）。';
-    el.style.color = '';
-  } else {
-    const reasons = Array.isArray(delivery.reasons) ? delivery.reasons : [];
-    el.textContent = `交付性质：草稿预览（非正式交付）${reasons.length ? `——${reasons.slice(0, 3).join('；')}` : ''}`;
-    el.style.color = 'var(--attention-text)';
-  }
+  el.textContent = deliveryView.text;
+  el.style.color = deliveryView.stale || deliveryView.dataset === 'draft' ? 'var(--attention-text)' : '';
 }
 
 function renderRecovery() {
@@ -411,19 +414,21 @@ function renderRecovery() {
  */
 export function composeRecoveryRows({ status = {}, info = {}, state = {} } = {}) {
   const rows = [];
-  const statusStale = status.statusModelStale === true
-    || info?.statusModelStale === true
-    || status._meta?.modelStale === true;
+  const freshness = analyzeVersionFreshness({
+    info: info || {},
+    status: status || {},
+    pageModelSha: state?.pageModelSha ?? null,
+    connection: state?.connection ?? 'live',
+    lastError: state?.lastError ?? null,
+  });
+  const statusStale = freshness.modelStale;
   if (statusStale) rows.push('当前显示的状态对应旧版模型，请刷新后再判断结论。');
-  const modelShaNow = info.modelVersion?.sha ?? null;
-  const pageModelSha = state?.pageModelSha ?? null;
   let reloadVisible = false;
-  if ((pageModelSha && modelShaNow && pageModelSha !== modelShaNow)
-    || (state?.lastError?.path === '/api/model' && info?.hasModel !== false)) {
+  if (freshness.pageMismatch) {
     rows.push('页面里显示的模型不是会话当前版本，可点「重新载入当前模型」。');
     reloadVisible = true;
   }
-  if (state?.connection === 'down') rows.push('与本地服务的连接已断开；当前显示的内容可能已过期，请刷新页面后核对版本。');
+  if (freshness.connectionDown) rows.push('与本地服务的连接已断开；当前显示的内容可能已过期，请刷新页面后核对版本。');
   // 中文短句在前；机器码只作附录（title），不当产品文案（docs/photo-loop-ui-copy.md §1.2）
   if (state?.lastError) rows.push(`最近一次请求失败：${state.lastError.text}`);
   return { rows, text: rows.join('\n'), reloadVisible, statusStale };
@@ -504,19 +509,25 @@ function renderPhotos() {
   } else msg.hidden = true;
 }
 
-/** 机位：页面已有照片时按本地字段判定（缺 roll = assumed）；否则按 status.json 的 pose 结论。 */
+/** 机位：页面已有照片时按本地字段判定（缺 roll = assumed），并合并服务端已标定字段；否则按 status.json 的 pose 结论。 */
 function poseView() {
   const statusPose = S.status?.pose;
   const pagePhotos = window.brickkit?.photoState?.photos || [];
+  const serverPhotos = Array.isArray(S.info?.photos) ? S.info.photos : [];
   if (Array.isArray(pagePhotos) && pagePhotos.length) {
     const rows = pagePhotos.map((p) => {
-      const kind = p.kind || 'exterior';
+      const sp = serverPhotos.find((x) => x && (x.file === p.file || x.file === p.name || (x.id && x.id === p.id))) || null;
+      const calibrated = sp && Number.isFinite(sp.roll);
+      const kind = (calibrated && sp.kind) ? sp.kind : (p.kind || 'exterior');
       const critical = kind === 'exterior' || kind === 'bottom';
-      const hasAz = Number.isFinite(p.azimuth);
-      const hasEl = Number.isFinite(p.elevation);
-      const hasRoll = Number.isFinite(p.roll);
+      const azimuth = calibrated && Number.isFinite(sp.azimuth) ? sp.azimuth : p.azimuth;
+      const elevation = calibrated && Number.isFinite(sp.elevation) ? sp.elevation : p.elevation;
+      const roll = calibrated ? sp.roll : p.roll;
+      const hasAz = Number.isFinite(azimuth);
+      const hasEl = Number.isFinite(elevation);
+      const hasRoll = Number.isFinite(roll);
       const source = !hasAz || !hasEl ? 'unknown' : hasRoll ? 'measured' : 'assumed';
-      return { id: p.id, file: p.file || p.name, kind, critical, source, azimuth: p.azimuth, elevation: p.elevation, roll: p.roll };
+      return { id: p.id, file: p.file || p.name, kind, critical, source, azimuth, elevation, roll };
     });
     const critical = rows.filter((r) => r.critical);
     const unmeasured = critical.filter((r) => r.source !== 'measured');
@@ -884,6 +895,8 @@ function renderAll(model) {
   paintBar(model ?? S.model);
   renderLoopPanel();
   renderOptimize();
+  partReviewController.render();
+  retakeController.render();
   renderPhotos();
   renderPose();
   renderCorrections();
@@ -943,6 +956,16 @@ async function pullCorrections() {
   correctionsApplied = seq;
   S.corrections = Array.isArray(r.body.corrections) ? r.body.corrections : [];
   if (r.body.summary) S.info.corrections = r.body.summary;
+}
+
+/** 软探测服务端已注册的执行器白名单：极简桩服务若未实现 GET /api/tasks，静默跳过不写 lastError。 */
+async function pullTasksMeta() {
+  try {
+    const r = await fetch('/api/tasks', { cache: 'no-store' });
+    if (!r.ok) return;
+    const body = await r.json().catch(() => null);
+    if (body && Array.isArray(body.executors)) S.executors = body.executors;
+  } catch { /* ignore */ }
 }
 
 let pullModelGen = 0;
@@ -1014,9 +1037,14 @@ async function pullModel(reason) {
 }
 
 /** 刷新 = 重新拉 info/status/corrections（可选重载模型）。恢复语义：不重试、不重跑，只核对版本。 */
-async function refreshAll({ reloadModel = false } = {}) {
+async function refreshAll({ reloadModel = false, reconnect = false } = {}) {
+  const wasDown = S.connection === 'down';
   const ok = await pullInfo();
-  await Promise.all([pullStatus(), pullCorrections()]);
+  await Promise.all([pullStatus(), pullCorrections(), pullTasksMeta()]);
+  if (ok && (wasDown || reconnect)) {
+    if (typeof EventSource === 'function') connectEvents();
+    else setConnection('live');
+  }
   if (reloadModel && S.info.hasModel) await pullModel('init');
   else if (reloadModel) renderAll(null);
   else renderAll();
@@ -1138,10 +1166,14 @@ function explainImport(detail) {
 
 // ------------------------------------------------------------------ 任务动作（执行 / 取消）
 
+async function runTaskRequest(id) {
+  return api(`/api/tasks/${encodeURIComponent(id)}/run`, { method: 'POST' });
+}
+
 async function runTask(id, btn) {
   if (!id) return;
   if (btn) { btn.disabled = true; btn.textContent = '执行中…'; }
-  const r = await api(`/api/tasks/${encodeURIComponent(id)}/run`, { method: 'POST' });
+  const r = await runTaskRequest(id);
   const toast = window.brickkit?.toast;
   if (!r.ok) {
     if (toast) toast(`未能执行 ${id}：${r.text}`, true);
@@ -1151,6 +1183,82 @@ async function runTask(id, btn) {
   }
   await refreshAll();
 }
+
+const workflowController = createWorkflowController({
+  getState: () => ({
+    active: S.active,
+    info: S.info,
+    status: S.status,
+    model: S.model,
+    pageModelSha: S.pageModelSha,
+    tasks: S.tasks,
+    corrections: S.corrections,
+    artifacts: S.artifacts,
+    connection: S.connection,
+    lastError: S.lastError,
+    uploadState: S.uploadState,
+    executors: S.executors,
+  }),
+  apiFetch: api,
+  runTaskById: runTaskRequest,
+  cancelTaskById: async (id) => api(`/api/tasks/${encodeURIComponent(id)}/cancel`, { method: 'POST' }),
+  refreshAll,
+  pullModel,
+  triggerUpload: () => {
+    const photoInput = $('#photo-files') || $('#sb-file');
+    photoInput?.click();
+  },
+  focusCorrections: () => {
+    const target = $('#sl-corrections [data-correction-redo]') || $('#sl-corrections') || $('#sl-corr-msg');
+    target?.scrollIntoView?.({ behavior: 'smooth', block: 'center' });
+    if (target && typeof target.focus === 'function') target.focus({ preventScroll: true });
+  },
+  focusArtifacts: () => {
+    const target = $('#sl-artifacts a.sl-link') || $('#sl-artifacts');
+    target?.scrollIntoView?.({ behavior: 'smooth', block: 'center' });
+    if (target && typeof target.focus === 'function') target.focus({ preventScroll: true });
+  },
+  onRender: () => renderAll(),
+  onToast: (msg, isErr) => window.brickkit?.toast?.(msg, Boolean(isErr)),
+});
+
+/** 零件复核面板：只读白名单任务 + 候选前后对比，绝不自动应用候选。 */
+const partReviewController = createPartReviewController({
+  getState: () => ({
+    active: S.active,
+    session: S.session,
+    info: S.info,
+    tasks: S.tasks,
+    executors: S.executors,
+    connection: S.connection,
+    pageModelSha: S.pageModelSha,
+  }),
+  apiFetch: api,
+  runTaskById: (id) => api(`/api/tasks/${encodeURIComponent(id)}/run`, { method: 'POST' }),
+  refreshAll,
+  onToast: (msg, isErr) => window.brickkit?.toast?.(msg, Boolean(isErr)),
+  selectPart: (id) => window.brickkit?.selectPart?.(id),
+});
+
+/** 补拍登记：复用原 /api/photos，登记与重新复核各起一个白名单任务；不写模型/清单重建。 */
+const retakeController = createRetakeController({
+  getState: () => ({
+    active: S.active,
+    session: S.session,
+    info: S.info,
+    tasks: S.tasks,
+    executors: S.executors,
+    connection: S.connection,
+    pageModelSha: S.pageModelSha,
+  }),
+  apiFetch: api,
+  runTaskById: runTaskRequest,
+  refreshAll,
+  onToast: (msg, isErr) => window.brickkit?.toast?.(msg, Boolean(isErr)),
+  getReviewSnapshot: () => partReviewController.currentSnapshot(),
+  suppressReview: (reason) => partReviewController.setExternalInvalid(reason),
+  adoptReviewTask: (task) => partReviewController.adoptTask(task),
+});
 
 async function cancelTask(id, btn) {
   if (!id) return;
@@ -1227,7 +1335,7 @@ export async function initSession() {
   ensureBar();
   const hint = $('#photo-sync-hint');
   if (hint) hint.hidden = false;
-  await Promise.all([pullStatus(), pullCorrections()]);
+  await Promise.all([pullStatus(), pullCorrections(), pullTasksMeta()]);
   if (info.hasModel) await pullModel('init'); else renderAll(null);
   renderAll();
   wirePanel();
@@ -1255,6 +1363,9 @@ function wirePanel() {
   // 行为 = 选中该零件（抬起信息卡上的纠正表单）+ 给输入框一个提示前缀，用户改完再提交。
   // 新提交会生成新的 correctionKey；旧 applied 行保留为历史（append-only），不会被改写。
   const panel = $('#session-loop');
+  workflowController.wire(panel);
+  partReviewController.wire(panel);
+  retakeController.wire(panel);
   if (panel && panel.dataset.redoWired !== '1') {
     panel.dataset.redoWired = '1';
     panel.addEventListener('click', async (e) => {

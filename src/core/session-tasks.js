@@ -34,6 +34,10 @@ export const MAX_TASKS = 500;
 // 状态只能单向前进：queued(0) → running(1) → 终态(2)。合并磁盘时用它判断谁更新。
 const STATUS_RANK = { queued: 0, running: 1, ok: 2, failed: 2, cancelled: 2, interrupted: 2, stale: 2 };
 
+// 只读零件复核的存盘合同。这里只放字面量，避免任务层反向 import 执行器形成依赖环。
+const PART_REVIEW_TASK_KIND = 'photo-part-review';
+const PART_REVIEW_RESULT_FORMAT = 'brickkit-session-part-review/1';
+
 const TASK_ID_RE = /^task-[a-z0-9][a-z0-9._-]{0,95}$/i;
 const KIND_RE = /^[a-z0-9][a-z0-9._-]{0,31}$/i;
 const IDEM_RE = /^[A-Za-z0-9._:-]{1,128}$/;
@@ -663,7 +667,7 @@ export function createTaskManager({ store, executors = {}, now = () => new Date(
 
     const after = currentVersionTuple();
     task.superseded = after.modelSha !== task.inputVersion.modelSha || after.photoHash !== task.inputVersion.photoHash;
-    task.result = result && typeof result === 'object' ? summarizeResult(result) : { value: result ?? null };
+    task.result = result && typeof result === 'object' ? summarizeResult(result, task) : { value: result ?? null };
     task.artifacts = registerTaskArtifacts(task, result?.artifacts);
     const resolved = applyCorrectionResults(task, result?.corrections, {
       modelShaBefore: task.inputVersion.modelSha,
@@ -708,8 +712,66 @@ export function createTaskManager({ store, executors = {}, now = () => new Date(
     return null;   // 函数/undefined 等不可序列化值
   }
 
-  function summarizeResult(result) {
+  function boundedReviewArray(value, maxItems, maxChars) {
+    if (!Array.isArray(value)) return [];
+    return value.slice(0, maxItems).map((v) => {
+      if (v === null || typeof v === 'number' || typeof v === 'boolean') return v;
+      return typeof v === 'string' ? v.slice(0, maxChars) : null;
+    });
+  }
+
+  /**
+   * 只给 photo-part-review 使用的有界行摘要：网页依赖 suspects[].reasons、retakes[].partIds，
+   * 默认 shrinkValue 会把这两类行数组整体压成 {count}；candidateChanges 是 12×3 的扁平合同，
+   * 也超过默认扁平行上限 16。这里只保留白名单字段和有限长度，绝不扩大其它任务的限制。
+   */
+  function shrinkPartReviewRows(rows, keys, arrayKeys, maxRows, maxChars = 400) {
+    if (!Array.isArray(rows)) return shrinkValue(rows);
+    return rows.slice(0, maxRows).map((row) => {
+      if (!row || typeof row !== 'object' || Array.isArray(row)) return null;
+      const out = {};
+      for (const key of keys) {
+        if (!Object.prototype.hasOwnProperty.call(row, key)) continue;
+        const v = row[key];
+        if (Object.prototype.hasOwnProperty.call(arrayKeys, key)) {
+          out[key] = boundedReviewArray(v, arrayKeys[key], maxChars);
+        } else if (v === null || SCALAR.has(typeof v)) {
+          out[key] = typeof v === 'string' ? v.slice(0, maxChars) : v;
+        }
+      }
+      return out;
+    });
+  }
+
+  function isPartReviewResult(result, task) {
+    return task?.kind === PART_REVIEW_TASK_KIND
+      && result?.format === PART_REVIEW_RESULT_FORMAT
+      && result?.stage === PART_REVIEW_TASK_KIND;
+  }
+
+  function summarizePartReviewResult(result) {
+    const out = {};
+    for (const [k, v] of Object.entries(result)) {
+      if (k === 'artifacts' || k === 'corrections') continue;
+      if (k === 'suspects') {
+        out[k] = shrinkPartReviewRows(v, ['partId', 'score', 'views', 'reasons'], { reasons: 4 }, 12);
+      } else if (k === 'retakes') {
+        out[k] = shrinkPartReviewRows(v, ['kind', 'partIds', 'azimuth', 'elevation', 'reason'], { partIds: 3 }, 4);
+      } else if (k === 'candidateChanges') {
+        out[k] = shrinkPartReviewRows(v, [
+          'candidateId', 'partId', 'beforePart', 'afterPart', 'beforeAt', 'afterAt',
+          'beforeRot', 'afterRot', 'beforeUp', 'afterUp', 'beforeSnot', 'afterSnot', 'color',
+        ], {}, 36);
+      } else {
+        out[k] = shrinkValue(v);
+      }
+    }
+    return out;
+  }
+
+  function summarizeResult(result, task = null) {
     if (!result || typeof result !== 'object') return { value: result ?? null };
+    if (isPartReviewResult(result, task)) return summarizePartReviewResult(result);
     const out = {};
     for (const [k, v] of Object.entries(result)) {
       if (k === 'artifacts' || k === 'corrections') continue;

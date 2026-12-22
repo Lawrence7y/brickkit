@@ -176,18 +176,91 @@ export function convertLduBoxesToCoreGrid(boxesLdu, size) {
     return [x0, x1, y0, y1, z0, z1];
   });
 }
+/**
+ * 覆盖层目录相对项目根的固定路径
+ */
+const OVERRIDES_REL = ['catalog', 'assets-v1', 'overrides'];
 
-function findOverridesDir(fs, path, customDir) {
-  if (customDir) return customDir;
-  let cur = process.cwd();
+/**
+ * ② 模块自身的项目根：本文件位于 `<root>/src/core/catalog/merge.js`，向上找最近的、含
+ * `catalog/parts.json` 的目录 —— 与**本次运行的代码同源**，不受调用方 cwd 影响。
+ *
+ * Node（仓库要求 node >= 22.13）里 `import.meta.dirname` 就是本模块所在目录；
+ * 浏览器 bundle 里 esbuild 用 `define: { 'import.meta.dirname': 'undefined' }` 把它置空
+ * （见 build.mjs），于是 `here` 为空 → 直接返回 null（自然跳过该优先级）。
+ * 不用 try/catch 包裹：路径解析出错应当显式抛出，而不是被空 catch 吞掉。
+ */
+function moduleProjectRoot(fs, path) {
+  const here = import.meta.dirname;
+  if (!here) return null;
+  let cur = here;
+  for (let i = 0; i < 8; i++) {
+    if (fs.existsSync(path.join(cur, 'catalog', 'parts.json'))) return cur;
+    const parent = path.dirname(cur);
+    if (parent === cur) return null;
+    cur = parent;
+  }
+  return null;
+}
+
+/** ③ `BRICKKIT_ROOT`：明确的外部项目根（模块根不可用时的兜底） */
+function envProjectRoot(path) {
+  const env = typeof process !== 'undefined' && process.env ? process.env.BRICKKIT_ROOT : null;
+  if (typeof env !== 'string' || !env.trim()) return null;
+  return path.resolve(env.trim());
+}
+
+/** ④ cwd 向上回溯（**仅当上面都没有可信根时**才用的兜底） */
+function cwdRoots(path) {
+  const roots = [];
+  const cwd = typeof process !== 'undefined' && typeof process.cwd === 'function' ? process.cwd() : null;
+  if (!cwd) return roots;
+  let cur = cwd;
   for (let i = 0; i < 4; i++) {
-    const candidate = path.join(cur, 'catalog/assets-v1/overrides');
-    if (fs.existsSync(candidate)) return candidate;
+    roots.push(cur);
     const parent = path.dirname(cur);
     if (parent === cur) break;
     cur = parent;
   }
-  return path.resolve(process.cwd(), 'catalog/assets-v1/overrides');
+  return roots;
+}
+
+/**
+ * 覆盖层目录定位：**按优先级找到第一个实际存在的目录就返回**。
+ *
+ * 背景（57H 实测）：旧实现只从 `process.cwd()` 向上找 4 层 `catalog/assets-v1/overrides`，
+ * 于是**从仓库外的 cwd 调用 CLI / 脚本时读不到覆盖层**——6157 会静默退回扩展目录的旧三盒，
+ * 60249 底盘随即报出假穿模（`cli/brickkit.mjs validate` 在临时 cwd 下 → `ok:false` + overlap）。
+ * 更糟的是：临时 cwd 里若恰好有同名 `catalog/assets-v1/overrides`，它会**冒充**真覆盖层。
+ *
+ * 定位顺序（显式优先权不变）：
+ *   ① `opts.overridesDir`（显式指定，最高优先）
+ *   ② **模块自身的项目根**（与来源代码同源，不受调用方 cwd 影响）
+ *   ③ `BRICKKIT_ROOT`（明确的外部根）
+ *   ④ `process.cwd()` 向上回溯（**仅当上面都没有可信根时**才用，避免无关 cwd 覆盖正确资产）
+ *
+ * 命中 ②/③ 的有效目录后**立即返回**，不再去看 cwd —— 无关 cwd 不得覆盖正确资产。
+ * 浏览器打包：`getBuiltinFs()` 返回 null → 整个加载路径短路（与旧行为一致），
+ * 不新增任何无条件 node 模块导入。
+ */
+function findOverridesDir(fs, path, customDir) {
+  if (customDir) return customDir;                                   // ① 显式目录
+  const moduleRoot = moduleProjectRoot(fs, path);                    // ② 模块项目根
+  if (moduleRoot) {
+    const dir = path.join(moduleRoot, ...OVERRIDES_REL);
+    if (fs.existsSync(dir)) return dir;                              // 命中即返回
+  }
+  const envRoot = envProjectRoot(path);                              // ③ BRICKKIT_ROOT
+  if (envRoot) {
+    const dir = path.join(envRoot, ...OVERRIDES_REL);
+    if (fs.existsSync(dir)) return dir;
+  }
+  for (const root of cwdRoots(path)) {                               // ④ cwd 回溯（兜底）
+    const dir = path.join(root, ...OVERRIDES_REL);
+    if (fs.existsSync(dir)) return dir;
+  }
+  const cwd = typeof process !== 'undefined' && typeof process.cwd === 'function' ? process.cwd() : '.';
+  return path.resolve(cwd, ...OVERRIDES_REL);                        // 都不存在 → 调用方会因不存在而返回 {}
 }
 
 /**
