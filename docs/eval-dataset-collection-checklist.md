@@ -155,7 +155,7 @@
 | objectId / photos / truth（件号、连接、modelPath） | **独立的** holdout 清单（如 `bench/fixtures/dataset.holdout.v1.json`），或 dev 清单里新增 dev 对象 | dataset/1 的对象字段 | `validateDataset` + `detectGroupLeakage` |
 | 绝对尺度（标尺同框照 / 真值模型实测） | **同一份** dataset 的对象上 | `expectedDims` + `scaleReferenceNote` | `validateDataset`（形状）+ `evaluateScaleGate`（逐轴 ±15% / 体积比 0.55） |
 | 一次性评估的结果与消耗记录 | `bench/fixtures/holdout.run.v1.ledger.jsonl`（append-only） | `runId` / `familyIds` / `verdict` / `rubricDigest` / `modelDigest` | `tools/eval-holdout.mjs` 的消费检查（同 runId / family 二次运行 exit 2） |
-| 每次评估的完整报告 | `out/holdout-report.json`（或 `--report` 指定路径） | `verdict` / `readiness` / `scaleAnchors` / `results` | 报告 `verdict=holdout-not-collected` 时**不得**含任何分数 |
+| 每次评估的完整报告 | `--report` 显式指定的仓库外新文件（无默认路径，**不再默认写** `out/holdout-report.json`） | `verdict` / `readiness` / `scaleAnchors` / `results` | 报告 `verdict=holdout-not-collected` 时**不得**含任何分数 |
 
 `bench/fixtures/holdout.run.v1.ledger.jsonl` 由 `tools/eval-holdout.mjs` 追加写入，**人工不得编辑**：
 它的全部价值在于「一行 = 一次已完成的评估」，手改等于伪造盲测记录。
@@ -213,3 +213,99 @@
 | `examples/trex.reconstructed.brick.json` | ✅ `ok: true` / 0 error / 0 warning | 零警告通过 |
 | `examples/cottage.brick.json` | ✅ `ok: true` / 0 error / 1 warning (`collision-incomplete`) | 门销剩余 0.05 格保守代理提示，不改动 |
 | `examples/31062-bird.brick.json` | ✅ `ok: true` / 0 error / 3 warnings (`vertical-through-seam`, `stud-intrusion`×2) | 待补充 `31062_book3of3_p25` 实物资料重核，禁止盲改破坏原构型 |
+
+## 9. 开发集证据分级 `--evidence`（40B）
+
+```bash
+node tools/eval-dataset.mjs bench/fixtures/dataset.dev.v1.json --evidence --json --strict
+node tools/eval-dataset.mjs bench/fixtures/dataset.dev.v1.json --evidence --report out/dataset.evidence.json
+```
+
+`--evidence` 是**专属输出模式**：stdout 只给 `{ "evidence": ... }`（中文模式只给证据报告），
+`--report` 文件只给 `{ generatedAt, evidence }`。它不会输出 `validation` / `leakage` /
+`coverage` / `scaleAnchors` / `holdout` 等普通模式详情，因此混合清单里 holdout 的 objectId、
+照片路径、真值说明、尺度说明都不会经 stdout / 报告 / stderr 外泄；错误与泄漏明细也不回显，
+只贡献 `--strict` 的退出码 1。`--strict` 的 error / 分组泄漏语义与普通模式一致，不加 `--strict`
+时永远退出 0。没有 `--evidence` 时普通模式行为完全不变。
+
+不得与详情模式混用：`--optimizer-view`、`--split`、`--check-inputs`、`--holdout-status`、
+`--part-f1`、`--ceilings`、`--floors` 同时出现时按用法错误退出 2（错误只列参数名，不回显清单内容）。
+
+这是**只读报告**，不改变任何清单字段，也不跑盲测、不替代 §5.1 的 holdout 门禁：
+
+- 只统计 `split: dev` 的对象。holdout 对象的内容、照片路径、真值来源、尺度说明**一律不读进报告**；
+  汇总里只有一个计数 `holdoutObjectsExcluded`。不要把这份报告当成留出集已采集的证据。
+- 每个对象给出：证据类别、真值等级/来源、人工掩膜复核进度（`maskReviewed` 只按参与打分的
+  `kind ∈ exterior/bottom/detail/manual` 统计，且只算 split=dev 的照片）、合法 `expectedDims` 与
+  `scaleReferenceNote` 的来源口径、可支持指标、缺失项与下一步；汇总按类别/等级/指标聚合。
+- 证据类别口径：
+  - `synthetic-reference`（合成参考）：`sourceType=synthetic-render`，真值来自已知模型，
+    **只支撑几何回归**，不能证明真实照片还原能力；
+  - `real-appearance-only`（实拍仅外观）：`real-photo`/`real-manual` 且 `truth.level` 为
+    `none`/`appearance-only`，只能报外观与过程指标，不能报件号/连接/拼搭正确率；
+  - `independent-evidence`（独立实物证据）：真实来源且 `truth.level ≥ part-bom`，并且
+    `truth.source` **命中显式正向约定**（见下）。`truth.modelPath` 即使存在也只是模型文件引用，
+    **不作为独立实物真值证据**，报告只输出 `modelPathReferenced` 布尔值，不输出路径本身。
+  - `constructed-fixture` / `unknown`：协议回归或来源非法，同样不能支撑真实照片还原。
+- **独立来源正向约定**（保守判定，模糊或否定一律不升级，不用宽泛 `contains`）：
+  - 英文显式前缀：`manual-count-from-physical-object`、
+    `manual-count-and-connection-map-from-physical-object`、`physical-inventory`、
+    `physical-measure`、`human-counted`、`measured-from-physical-object`、`build-verified-from-physical`；
+  - 中文显式前缀：`实物清点`、`实物实测`、`人工清点`、`人工实测`、`拆解核对`、`拆解清点`；
+  - 反例：`unverified`（含 `verified` 但不是清点）、`manual-photo-set-without-part-bom`
+    （只说照片，还明确否定了 part-bom）、`未经实物清点`（明确否定）、空字符串 / `x` 等待办说明、
+    `synthetic-render-of-known-model` / `reconstructed-from-...` / `derived-from-model`。
+  - **来源语义优先于前缀**：只要含重建 / 渲染 / 合成 / 模型推导 / 反推语义，即便写成
+    `manual-count-from-reconstructed-model` 或 `人工清点渲染图`，也不升级；报告给
+    `independent-truth-source-missing`（不按具体模型名或样例名匹配）。
+- 可支持指标按 §3.3 的真值等级单调映射：`appearance`（≥appearance-only 且有 appearance 照片）、
+  `perPart`（≥part-bom）、`connection`（≥connection-graph）、`physicalBuild`（≥physical-build）。
+  `scale` 要求合法 `expectedDims`：合成参考可用模型推导锚做几何回归；**真实对象的尺度指标必须有
+  明确的实物尺度来源**（`scaleReferenceNote` 命中 `1×2 标尺同框照` / `人工实测` / `实测三轴` /
+  `caliper` 等正向口径）。`synthetic-render-of-known-model`、未注明（空说明）或不明来源一律不算。
+  **否定/待测语义一票否决**：`尚未人工实测`、`未经标尺同框`、`待测三轴`、`标尺同框待测`、
+  `pending manual measure` 即使含正向词也不算实物实测，给 `scale-source-not-physical`。
+  缺口 `scale-source-not-physical` / `scale-anchor-undocumented` 会写明原因。`realPhotoRestoration`
+  门槛最高：独立实物真值 + 掩膜复核完成 + 明确实物尺度来源 + appearance 照片；未满足时准确输出
+  `false`，不会用合成、重建或未核实的尺度冒充。
+
+### 9.1 `v10` 是重建参考，不是独立实物真值
+
+`examples/lantern.reconstructed.v10.brick.json`（以及字节相同的副本
+`examples/lantern.reconstructed.brick.json`）是依据 `lantern` 照片**重建**出来的模型，
+不是从实物拆解、清点、实测得到的 BOM/连接记录。因此：
+
+- 把 `truth.modelPath` 指向 `v10`，**不会**把 `lantern-real-gt4` 从 `appearance-only` 升级；
+- 把 `truth.level` 写成 `part-bom` 但 `truth.source` 仍写「重建 / 渲染 / 模型推导」，或写
+  `unverified` / `未经实物清点` / `manual-photo-set-without-part-bom`，都**不会**被判为
+  `independent-evidence`——报告会给 `independent-truth-source-missing`。
+- 用 `v10` 的尺寸（`scaleReferenceNote: synthetic-render-of-known-model`）当实物尺度锚，
+  即使对象已判 `independent-evidence`，也**不会**给出 `scale` / `realPhotoRestoration`；
+  报告会给 `scale-source-not-physical` 并说明需要实物标尺或实测。
+- `v10` 的 `validate ok` 只能证明模型文件内部自洽（0 error / 0 warning），
+  **不能**替代实物件的件号、颜色、数量与连接验证。
+
+### 9.2 怎么把「实拍仅外观」补成独立实物证据
+
+按现有 schema 补齐，每完成一步就更新清单并重跑 `--evidence`（不要只改文档打勾）：
+
+1. **掩膜逐张复核**（§3）：4 张 lantern 照片现在全部 `maskReviewed: false`；逐张确认主体框、
+   背景、细件、标尺四项都过，才把 `maskReviewed` 置 `true` 并留审核日志。未审直接写 `true` 是伪造确认。
+2. **独立 BOM**（§4.1）：按实物清点件号/颜色/数量，写在实物目录下的 `truth.parts.json`（或等价表格），
+   `truth.source` 写成显式正向约定（如 `manual-count-from-physical-object` / `实物清点`），
+   再把 `truth.level` 升到 `part-bom`。不要拿 `v10` 的零件表倒推；`unverified`、
+   `manual-photo-set-without-part-bom`、`未经实物清点` 都不算。
+3. **连接图与拆解照**（§4.2 / §1.3）：从外到内逐层拆拍，补 `edges/subAssembly/movable` 并写清连接依据，
+   升到 `connection-graph`。
+4. **实物拼搭验证**（§4.3）：真的按步骤拼过一遍、机关行程与稳定性都核实，才写 `physical-build`；
+   没拼过不能升。
+5. **独立尺度锚**（§2 / §3.4）：补同框 1×2 标尺照或人工实测三轴，写 `expectedDims` 和
+   `scaleReferenceNote`（写明来源是标尺同框照还是人工测量）。当前 `lantern-real-gt4` 故意不写，
+   凭印象填 `10×10×36` 会把未核验尺寸写成真值。
+6. **留出集**（§5.1 / §7）：整族封存一个 familyId 作为 holdout，采集者以外的角色不参与调参；
+   写 plan（`status: collected`）+ 独立 holdout 清单，再跑 `node tools/eval-holdout.mjs`。
+   `--evidence` 永远不会输出留出对象的内容或路径，也不会把 holdout 当 dev 证据计数。
+
+`--evidence` 的 `gaps` / `nextStep` 是按上述口径自动生成的；例如当前默认夹具会如实报出
+lantern 的 `mask-review-incomplete`（0/4）、`scale-anchor-missing`、`truth-bom-missing`，
+以及两个合成对象的 `real-photo-evidence-missing`——这些都是**待采集项**，不是已经通过的证据。
