@@ -1,0 +1,179 @@
+{
+  "model": {
+    "format": "brickbuild",
+    "version": "0.2",
+    "meta": {
+      "name": "fam-tower-i10-s3"
+    },
+    "parts": [
+      {
+        "id": "p001",
+        "part": "3020",
+        "color": 0,
+        "at": [
+          0,
+          0,
+          0
+        ],
+        "rot": 0,
+        "up": "+y",
+        "snot": 0,
+        "step": 1
+      },
+      {
+        "id": "p002",
+        "part": "3020",
+        "color": 0,
+        "at": [
+          0,
+          0,
+          2
+        ],
+        "rot": 0,
+        "up": "+y",
+        "snot": 0,
+        "step": 2
+      },
+      {
+        "id": "p003",
+        "part": "3001",
+        "color": 1,
+        "at": [
+          0,
+          1,
+          0
+        ],
+        "rot": 0,
+        "up": "+y",
+        "snot": 0,
+        "step": 3
+      }
+    ]
+  },
+  "inventory": [
+    {
+      "token": "tok-fam-tower-i10-000",
+      "partId": "3020",
+      "colorId": 0,
+      "color": 0,
+      "state": "consumed",
+      "consumedBy": "p001",
+      "consumedAt": "transaction"
+    },
+    {
+      "token": "tok-fam-tower-i10-001",
+      "partId": "3020",
+      "colorId": 0,
+      "color": 0,
+      "state": "consumed",
+      "consumedBy": "p002",
+      "consumedAt": "transaction"
+    },
+    {
+      "token": "tok-fam-tower-i10-002",
+      "partId": "3001",
+      "colorId": 1,
+      "color": 1,
+      "state": "consumed",
+      "consumedBy": "p003",
+      "consumedAt": "transaction"
+    },
+    {
+      "token": "tok-fam-tower-i10-003",
+      "partId": "3001",
+      "colorId": 15,
+      "color": 15,
+      "state": "available"
+    },
+    {
+      "token": "tok-fam-tower-i10-004",
+      "partId": "3001",
+      "colorId": 15,
+      "color": 15,
+      "state": "available"
+    },
+    {
+      "token": "tok-fam-tower-i10-005",
+      "partId": "3001",
+      "colorId": 1,
+      "color": 1,
+      "state": "available"
+    },
+    {
+      "token": "tok-fam-tower-i10-006",
+      "partId": "3001",
+      "colorId": 1,
+      "color": 1,
+      "state": "available"
+    },
+    {
+      "token": "tok-fam-tower-i10-007",
+      "partId": "3001",
+      "colorId": 15,
+      "color": 15,
+      "state": "available"
+    },
+    {
+      "token": "tok-fam-tower-i10-008",
+      "partId": "3020",
+      "colorId": 0,
+      "color": 0,
+      "state": "available"
+    },
+    {
+      "token": "tok-fam-tower-i10-009",
+      "partId": "3020",
+      "colorId": 0,
+      "color": 0,
+      "state": "available"
+    },
+    {
+      "token": "tok-fam-tower-i10-010",
+      "partId": "3005",
+      "colorId": 71,
+      "color": 71,
+      "state": "available"
+    },
+    {
+      "token": "tok-fam-tower-i10-011",
+      "partId": "3005",
+      "colorId": 71,
+      "color": 71,
+      "state": "available"
+    },
+    {
+      "token": "tok-fam-tower-i10-012",
+      "partId": "3005",
+      "colorId": 71,
+      "color": 71,
+      "state": "available"
+    },
+    {
+      "token": "tok-fam-tower-i10-013",
+      "partId": "3005",
+      "colorId": 71,
+      "color": 71,
+      "state": "available"
+    },
+    {
+      "token": "tok-fam-tower-i10-014",
+      "partId": "3062b",
+      "colorId": 1,
+      "color": 1,
+      "state": "available"
+    },
+    {
+      "token": "tok-fam-tower-i10-015",
+      "partId": "4073",
+      "colorId": 15,
+      "color": 15,
+      "state": "available"
+    }
+  ],
+  "stateHash": "66c4df9e191b8a262bde6d6259d96c32c288a932c918a4be452fe64d258b628f",
+  "validation": {
+    "ok": true,
+    "errors": 0,
+    "warnings": 0
+  }
+}

@@ -1,0 +1,131 @@
+{
+  "model": {
+    "format": "brickbuild",
+    "version": "0.2",
+    "meta": {
+      "name": "fam-cargoer-i12-s0"
+    },
+    "parts": [
+      {
+        "id": "p001",
+        "part": "3795",
+        "color": 15,
+        "at": [
+          0,
+          0,
+          0
+        ],
+        "rot": 90,
+        "up": "+y",
+        "snot": 0,
+        "step": 1
+      }
+    ]
+  },
+  "inventory": [
+    {
+      "token": "tok-fam-cargoer-i12-000",
+      "partId": "3795",
+      "colorId": 15,
+      "color": 15,
+      "state": "available"
+    },
+    {
+      "token": "tok-fam-cargoer-i12-001",
+      "partId": "3795",
+      "colorId": 15,
+      "color": 15,
+      "state": "available"
+    },
+    {
+      "token": "tok-fam-cargoer-i12-002",
+      "partId": "3003",
+      "colorId": 70,
+      "color": 70,
+      "state": "available"
+    },
+    {
+      "token": "tok-fam-cargoer-i12-003",
+      "partId": "3003",
+      "colorId": 70,
+      "color": 70,
+      "state": "available"
+    },
+    {
+      "token": "tok-fam-cargoer-i12-004",
+      "partId": "3004",
+      "colorId": 2,
+      "color": 2,
+      "state": "available"
+    },
+    {
+      "token": "tok-fam-cargoer-i12-005",
+      "partId": "3004",
+      "colorId": 2,
+      "color": 2,
+      "state": "available"
+    },
+    {
+      "token": "tok-fam-cargoer-i12-006",
+      "partId": "3020",
+      "colorId": 71,
+      "color": 71,
+      "state": "available"
+    },
+    {
+      "token": "tok-fam-cargoer-i12-007",
+      "partId": "3004",
+      "colorId": 2,
+      "color": 2,
+      "state": "available"
+    },
+    {
+      "token": "tok-fam-cargoer-i12-008",
+      "partId": "3004",
+      "colorId": 2,
+      "color": 2,
+      "state": "available"
+    },
+    {
+      "token": "tok-fam-cargoer-i12-009",
+      "partId": "3004",
+      "colorId": 2,
+      "color": 2,
+      "state": "available"
+    },
+    {
+      "token": "tok-fam-cargoer-i12-010",
+      "partId": "3004",
+      "colorId": 2,
+      "color": 2,
+      "state": "available"
+    },
+    {
+      "token": "tok-fam-cargoer-i12-011",
+      "partId": "3068b",
+      "colorId": 71,
+      "color": 71,
+      "state": "available"
+    },
+    {
+      "token": "tok-fam-cargoer-i12-012",
+      "partId": "3023",
+      "colorId": 15,
+      "color": 15,
+      "state": "available"
+    },
+    {
+      "token": "tok-fam-cargoer-i12-013",
+      "partId": "3005",
+      "colorId": 70,
+      "color": 70,
+      "state": "available"
+    }
+  ],
+  "stateHash": "9ff6a6aaf8f55b97de288547d38a7aa7e3cf9d34855513c1a50b69e45d98e7a3",
+  "validation": {
+    "ok": true,
+    "errors": 0,
+    "warnings": 0
+  }
+}

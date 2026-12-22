@@ -1,0 +1,610 @@
+{
+  "format": "brickbuild",
+  "version": "0.2",
+  "meta": {
+    "name": "60239 Police Patrol Car (manual v2)",
+    "front": "+x",
+    "status": "baseline-partial",
+    "incomplete": true
+  },
+  "parts": [
+    {
+      "id": "chassis",
+      "part": "28324",
+      "color": 15,
+      "at": [
+        0,
+        0,
+        0
+      ],
+      "rootAt": [
+        0,
+        0,
+        0
+      ],
+      "snot": 0,
+      "step": 1,
+      "note": "底盘@1"
+    },
+    {
+      "id": "railLow",
+      "part": "3710",
+      "color": 272,
+      "rot": 0,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        4,
+        1.5,
+        0
+      ],
+      "snap": {
+        "on": "chassis",
+        "stud": 8,
+        "receptor": 0,
+        "rot": 0,
+        "up": "+y"
+      },
+      "step": 2,
+      "note": "低台 1×4 板 1@step2",
+      "evidence": [
+        "page-06"
+      ]
+    },
+    {
+      "id": "railHigh",
+      "part": "3710",
+      "color": 272,
+      "rot": 0,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        4,
+        1.5,
+        5
+      ],
+      "snap": {
+        "on": "chassis",
+        "stud": 13,
+        "receptor": 0,
+        "rot": 0,
+        "up": "+y"
+      },
+      "step": 2,
+      "note": "低台 1×4 板 2@step2",
+      "evidence": [
+        "page-06"
+      ]
+    },
+    {
+      "id": "redDeck",
+      "part": "3021",
+      "color": 4,
+      "rot": 0,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        9,
+        2.5,
+        2
+      ],
+      "snap": {
+        "on": "chassis",
+        "stud": 34,
+        "receptor": 0,
+        "rot": 0,
+        "up": "+y"
+      },
+      "step": 3,
+      "note": "红色 2×3 板@step3",
+      "evidence": [
+        "page-07"
+      ]
+    },
+    {
+      "id": "bluePlate",
+      "part": "3023b",
+      "color": 272,
+      "rot": 90,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        8,
+        2.5,
+        2
+      ],
+      "snap": {
+        "on": "chassis",
+        "stud": 32,
+        "receptor": 1,
+        "rot": 90,
+        "up": "+y"
+      },
+      "step": 3,
+      "note": "深蓝 1×2 板@step3",
+      "evidence": [
+        "page-07"
+      ]
+    },
+    {
+      "id": "redKnob",
+      "part": "52107",
+      "color": 4,
+      "rot": 0,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        9,
+        3.5,
+        2
+      ],
+      "snap": {
+        "on": "redDeck",
+        "stud": 0,
+        "receptor": 0,
+        "rot": 0,
+        "up": "+y"
+      },
+      "step": 4,
+      "note": "红色四凸点砖@step4",
+      "evidence": [
+        "page-07"
+      ]
+    },
+    {
+      "id": "steering",
+      "part": "73081",
+      "color": 14,
+      "rot": 90,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        4,
+        0.5,
+        2
+      ],
+      "snap": {
+        "on": "chassis",
+        "stud": 10,
+        "receptor": 1,
+        "rot": 90,
+        "up": "+y"
+      },
+      "step": 5,
+      "note": "黄色方向盘台@step5",
+      "evidence": [
+        "page-08"
+      ]
+    },
+    {
+      "id": "steerGuard",
+      "part": "2432",
+      "color": 14,
+      "rot": 0,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        6,
+        0.5,
+        2
+      ],
+      "snap": {
+        "on": "chassis",
+        "stud": 22,
+        "receptor": 0,
+        "rot": 0,
+        "up": "+y"
+      },
+      "step": 5,
+      "note": "黄色 1×2 带把手光板@step5",
+      "evidence": [
+        "page-08"
+      ]
+    },
+    {
+      "id": "sandBrick",
+      "part": "3002",
+      "color": 19,
+      "rot": 0,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        1,
+        2.5,
+        2
+      ],
+      "snap": {
+        "on": "chassis",
+        "stud": 2,
+        "receptor": 0,
+        "rot": 0,
+        "up": "+y"
+      },
+      "step": 6,
+      "note": "沙色 2×3 砖@step6",
+      "evidence": [
+        "page-09"
+      ]
+    },
+    {
+      "id": "snotBrick",
+      "part": "30414",
+      "color": 71,
+      "rot": 270,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        0,
+        2.5,
+        1
+      ],
+      "snap": {
+        "on": "chassis",
+        "stud": 0,
+        "receptor": 1,
+        "rot": 270,
+        "up": "+y"
+      },
+      "step": 6,
+      "note": "浅灰 1×4 侧凸点砖@step6",
+      "evidence": [
+        "page-09"
+      ]
+    },
+    {
+      "id": "sideWall1",
+      "part": "22889",
+      "color": 1,
+      "rot": 90,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        3,
+        2.5,
+        4
+      ],
+      "snap": {
+        "on": "chassis",
+        "stud": 12,
+        "receptor": 4,
+        "rot": 90,
+        "up": "+y"
+      },
+      "step": 7,
+      "note": "侧围 6×2 倒斜 1@step7",
+      "evidence": [
+        "page-09"
+      ]
+    },
+    {
+      "id": "sideWall2",
+      "part": "22889",
+      "color": 1,
+      "rot": 90,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        3,
+        2.5,
+        0
+      ],
+      "snap": {
+        "on": "chassis",
+        "stud": 9,
+        "receptor": 0,
+        "rot": 90,
+        "up": "+y"
+      },
+      "step": 7,
+      "note": "侧围 6×2 倒斜 2@step7",
+      "evidence": [
+        "page-09"
+      ]
+    },
+    {
+      "id": "axleFront",
+      "part": "18892",
+      "color": 0,
+      "rot": 90,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        0,
+        -1.5,
+        0
+      ],
+      "snap": {
+        "on": "chassis",
+        "stud": 1,
+        "receptor": 0,
+        "under": true,
+        "rot": 90,
+        "up": "+y"
+      },
+      "step": 8,
+      "note": "前轮轴砖@step8",
+      "evidence": [
+        "page-10"
+      ]
+    },
+    {
+      "id": "axleRear",
+      "part": "18892",
+      "color": 0,
+      "rot": 90,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        10,
+        0.5,
+        1
+      ],
+      "snap": {
+        "on": "chassis",
+        "stud": 20,
+        "receptor": 4,
+        "under": true,
+        "rot": 90,
+        "up": "+y"
+      },
+      "step": 8,
+      "note": "后轮轴砖@step8",
+      "evidence": [
+        "page-10"
+      ]
+    },
+    {
+      "id": "redDeck2",
+      "part": "3021",
+      "color": 4,
+      "rot": 90,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        9,
+        6.5,
+        0
+      ],
+      "snap": {
+        "on": "redKnob",
+        "stud": 0,
+        "receptor": 0,
+        "rot": 90,
+        "up": "+y"
+      },
+      "step": 9,
+      "note": "红色 2×3 板（第二块）@step9",
+      "evidence": [
+        "page-11"
+      ]
+    },
+    {
+      "id": "wallTop1",
+      "part": "15207",
+      "color": 72,
+      "rot": 0,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        4,
+        3.5,
+        4
+      ],
+      "snap": {
+        "on": "sideWall1",
+        "stud": 7,
+        "receptor": 0,
+        "rot": 0,
+        "up": "+y"
+      },
+      "step": 10,
+      "note": "薄壁护板 1@step10",
+      "evidence": [
+        "page-11"
+      ]
+    },
+    {
+      "id": "wallTop2",
+      "part": "15207",
+      "color": 72,
+      "rot": 0,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        4,
+        3.5,
+        0
+      ],
+      "snap": {
+        "on": "sideWall2",
+        "stud": 7,
+        "receptor": 0,
+        "rot": 0,
+        "up": "+y"
+      },
+      "step": 10,
+      "note": "薄壁护板 2@step10",
+      "evidence": [
+        "page-11"
+      ]
+    },
+    {
+      "id": "police1",
+      "part": "3010",
+      "color": 1,
+      "rot": 0,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        4,
+        3.5,
+        5
+      ],
+      "snap": {
+        "on": "sideWall1",
+        "stud": 1,
+        "receptor": 0,
+        "rot": 0,
+        "up": "+y"
+      },
+      "step": 11,
+      "note": "POLICE 1×4 砖 1@step11",
+      "evidence": [
+        "page-12"
+      ]
+    },
+    {
+      "id": "police2",
+      "part": "3010",
+      "color": 1,
+      "rot": 0,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        4,
+        3.5,
+        1
+      ],
+      "snap": {
+        "on": "sideWall2",
+        "stud": 1,
+        "receptor": 0,
+        "rot": 0,
+        "up": "+y"
+      },
+      "step": 12,
+      "note": "POLICE 1×4 砖 2（镜像）@step12",
+      "evidence": [
+        "page-13"
+      ]
+    },
+    {
+      "id": "roofRail1",
+      "part": "3666",
+      "color": 1,
+      "rot": 0,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        2,
+        6.5,
+        5
+      ],
+      "snap": {
+        "on": "police1",
+        "stud": 0,
+        "receptor": 2,
+        "rot": 0,
+        "up": "+y"
+      },
+      "step": 13,
+      "note": "1×6 车顶边梁 1@step13",
+      "evidence": [
+        "page-14"
+      ]
+    },
+    {
+      "id": "roofRail2",
+      "part": "3666",
+      "color": 1,
+      "rot": 0,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        2,
+        6.5,
+        1
+      ],
+      "snap": {
+        "on": "police2",
+        "stud": 0,
+        "receptor": 2,
+        "rot": 0,
+        "up": "+y"
+      },
+      "step": 13,
+      "note": "1×6 车顶边梁 2@step13",
+      "evidence": [
+        "page-14"
+      ]
+    },
+    {
+      "id": "arch1",
+      "part": "50745",
+      "color": 15,
+      "rot": 90,
+      "up": "-x",
+      "snot": 0,
+      "at": [
+        0.8,
+        3,
+        0
+      ],
+      "snap": {
+        "on": "snotBrick",
+        "stud": 4,
+        "receptor": 1,
+        "rot": 90,
+        "up": "-x"
+      },
+      "mount": "snotBrick",
+      "step": 14,
+      "note": "轮拱 1@step14",
+      "evidence": [
+        "page-15"
+      ]
+    },
+    {
+      "id": "arch2",
+      "part": "50745",
+      "color": 15,
+      "rot": 270,
+      "up": "-x",
+      "snot": 0,
+      "at": [
+        0.8,
+        0.5,
+        2
+      ],
+      "snap": {
+        "on": "snotBrick",
+        "stud": 6,
+        "receptor": 0,
+        "rot": 270,
+        "up": "-x"
+      },
+      "mount": "snotBrick",
+      "step": 14,
+      "note": "轮拱 2@step14",
+      "evidence": [
+        "page-15"
+      ]
+    },
+    {
+      "id": "arch3",
+      "part": "50745",
+      "color": 15,
+      "rot": 180,
+      "up": "+z",
+      "snot": 0,
+      "at": [
+        8,
+        4,
+        2.2
+      ],
+      "snap": {
+        "on": "redKnob",
+        "stud": 2,
+        "receptor": 1,
+        "rot": 180,
+        "up": "+z"
+      },
+      "mount": "redKnob",
+      "step": 14,
+      "note": "轮拱 3@step14",
+      "evidence": [
+        "page-15"
+      ]
+    }
+  ]
+}

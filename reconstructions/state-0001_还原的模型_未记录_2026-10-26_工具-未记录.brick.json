@@ -1,0 +1,105 @@
+{
+  "model": {
+    "format": "brickbuild",
+    "version": "0.2",
+    "meta": {
+      "name": "fam-arch-i01-s1"
+    },
+    "parts": [
+      {
+        "id": "p001",
+        "part": "3005",
+        "color": 71,
+        "at": [
+          0,
+          0,
+          0
+        ],
+        "rot": 0,
+        "up": "+y",
+        "snot": 0,
+        "step": 1
+      }
+    ]
+  },
+  "inventory": [
+    {
+      "token": "tok-fam-arch-i01-000",
+      "partId": "3005",
+      "colorId": 71,
+      "color": 71,
+      "state": "consumed",
+      "consumedBy": "p001",
+      "consumedAt": "transaction"
+    },
+    {
+      "token": "tok-fam-arch-i01-001",
+      "partId": "3005",
+      "colorId": 72,
+      "color": 72,
+      "state": "available"
+    },
+    {
+      "token": "tok-fam-arch-i01-002",
+      "partId": "3005",
+      "colorId": 72,
+      "color": 72,
+      "state": "available"
+    },
+    {
+      "token": "tok-fam-arch-i01-003",
+      "partId": "3005",
+      "colorId": 71,
+      "color": 71,
+      "state": "available"
+    },
+    {
+      "token": "tok-fam-arch-i01-004",
+      "partId": "3010",
+      "colorId": 15,
+      "color": 15,
+      "state": "available"
+    },
+    {
+      "token": "tok-fam-arch-i01-005",
+      "partId": "3024",
+      "colorId": 15,
+      "color": 15,
+      "state": "available"
+    },
+    {
+      "token": "tok-fam-arch-i01-006",
+      "partId": "3003",
+      "colorId": 0,
+      "color": 0,
+      "state": "available"
+    },
+    {
+      "token": "tok-fam-arch-i01-007",
+      "partId": "3024",
+      "colorId": 72,
+      "color": 72,
+      "state": "available"
+    },
+    {
+      "token": "tok-fam-arch-i01-008",
+      "partId": "3024",
+      "colorId": 72,
+      "color": 72,
+      "state": "available"
+    },
+    {
+      "token": "tok-fam-arch-i01-009",
+      "partId": "2412b",
+      "colorId": 0,
+      "color": 0,
+      "state": "available"
+    }
+  ],
+  "stateHash": "af2814587d4f69fdf11035f0af77c57d1ce564396f7d078b381cf15f0bd258f1",
+  "validation": {
+    "ok": true,
+    "errors": 0,
+    "warnings": 0
+  }
+}

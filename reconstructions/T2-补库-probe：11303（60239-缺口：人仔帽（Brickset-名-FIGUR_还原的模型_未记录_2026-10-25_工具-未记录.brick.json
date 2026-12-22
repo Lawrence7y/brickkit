@@ -1,0 +1,22 @@
+{
+  "format": "brickbuild",
+  "version": "0.2",
+  "meta": {
+    "name": "T2 补库 probe：11303（60239 缺口：人仔帽（Brickset 名 FIGUR HEAD CLOTHING NO 6））",
+    "front": "+z"
+  },
+  "parts": [
+    {
+      "id": "p001",
+      "part": "11303",
+      "color": 272,
+      "at": [
+        0,
+        0,
+        0
+      ],
+      "snot": 0,
+      "step": 1
+    }
+  ]
+}

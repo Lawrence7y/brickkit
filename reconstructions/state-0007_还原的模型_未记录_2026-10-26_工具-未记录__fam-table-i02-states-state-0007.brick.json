@@ -1,0 +1,250 @@
+{
+  "model": {
+    "format": "brickbuild",
+    "version": "0.2",
+    "meta": {
+      "name": "fam-table-i02-s7"
+    },
+    "parts": [
+      {
+        "id": "p001",
+        "part": "3004",
+        "color": 1,
+        "at": [
+          0,
+          0,
+          0
+        ],
+        "rot": 90,
+        "up": "+y",
+        "snot": 0,
+        "step": 1
+      },
+      {
+        "id": "p002",
+        "part": "3004",
+        "color": 1,
+        "at": [
+          0,
+          0,
+          5
+        ],
+        "rot": 90,
+        "up": "+y",
+        "snot": 0,
+        "step": 2
+      },
+      {
+        "id": "p003",
+        "part": "3004",
+        "color": 1,
+        "at": [
+          3,
+          0,
+          0
+        ],
+        "rot": 90,
+        "up": "+y",
+        "snot": 0,
+        "step": 3
+      },
+      {
+        "id": "p004",
+        "part": "3004",
+        "color": 1,
+        "at": [
+          3,
+          0,
+          5
+        ],
+        "rot": 90,
+        "up": "+y",
+        "snot": 0,
+        "step": 4
+      },
+      {
+        "id": "p005",
+        "part": "3004",
+        "color": 15,
+        "at": [
+          0,
+          3,
+          0
+        ],
+        "rot": 90,
+        "up": "+y",
+        "snot": 0,
+        "step": 5
+      },
+      {
+        "id": "p006",
+        "part": "3004",
+        "color": 15,
+        "at": [
+          0,
+          3,
+          5
+        ],
+        "rot": 90,
+        "up": "+y",
+        "snot": 0,
+        "step": 6
+      },
+      {
+        "id": "p007",
+        "part": "3004",
+        "color": 15,
+        "at": [
+          3,
+          3,
+          0
+        ],
+        "rot": 90,
+        "up": "+y",
+        "snot": 0,
+        "step": 7
+      }
+    ]
+  },
+  "inventory": [
+    {
+      "token": "tok-fam-table-i02-000",
+      "partId": "3004",
+      "colorId": 1,
+      "color": 1,
+      "state": "consumed",
+      "consumedBy": "p001",
+      "consumedAt": "transaction"
+    },
+    {
+      "token": "tok-fam-table-i02-001",
+      "partId": "3004",
+      "colorId": 1,
+      "color": 1,
+      "state": "consumed",
+      "consumedBy": "p002",
+      "consumedAt": "transaction"
+    },
+    {
+      "token": "tok-fam-table-i02-002",
+      "partId": "3004",
+      "colorId": 1,
+      "color": 1,
+      "state": "consumed",
+      "consumedBy": "p003",
+      "consumedAt": "transaction"
+    },
+    {
+      "token": "tok-fam-table-i02-003",
+      "partId": "3004",
+      "colorId": 1,
+      "color": 1,
+      "state": "consumed",
+      "consumedBy": "p004",
+      "consumedAt": "transaction"
+    },
+    {
+      "token": "tok-fam-table-i02-004",
+      "partId": "3004",
+      "colorId": 15,
+      "color": 15,
+      "state": "consumed",
+      "consumedBy": "p005",
+      "consumedAt": "transaction"
+    },
+    {
+      "token": "tok-fam-table-i02-005",
+      "partId": "3004",
+      "colorId": 15,
+      "color": 15,
+      "state": "consumed",
+      "consumedBy": "p006",
+      "consumedAt": "transaction"
+    },
+    {
+      "token": "tok-fam-table-i02-006",
+      "partId": "3004",
+      "colorId": 15,
+      "color": 15,
+      "state": "consumed",
+      "consumedBy": "p007",
+      "consumedAt": "transaction"
+    },
+    {
+      "token": "tok-fam-table-i02-007",
+      "partId": "3004",
+      "colorId": 15,
+      "color": 15,
+      "state": "available"
+    },
+    {
+      "token": "tok-fam-table-i02-008",
+      "partId": "3020",
+      "colorId": 0,
+      "color": 0,
+      "state": "available"
+    },
+    {
+      "token": "tok-fam-table-i02-009",
+      "partId": "3020",
+      "colorId": 0,
+      "color": 0,
+      "state": "available"
+    },
+    {
+      "token": "tok-fam-table-i02-010",
+      "partId": "3020",
+      "colorId": 71,
+      "color": 71,
+      "state": "available"
+    },
+    {
+      "token": "tok-fam-table-i02-011",
+      "partId": "3020",
+      "colorId": 71,
+      "color": 71,
+      "state": "available"
+    },
+    {
+      "token": "tok-fam-table-i02-012",
+      "partId": "2431",
+      "colorId": 15,
+      "color": 15,
+      "state": "available"
+    },
+    {
+      "token": "tok-fam-table-i02-013",
+      "partId": "3003",
+      "colorId": 71,
+      "color": 71,
+      "state": "available"
+    },
+    {
+      "token": "tok-fam-table-i02-014",
+      "partId": "3062b",
+      "colorId": 1,
+      "color": 1,
+      "state": "available"
+    },
+    {
+      "token": "tok-fam-table-i02-015",
+      "partId": "4073",
+      "colorId": 0,
+      "color": 0,
+      "state": "available"
+    },
+    {
+      "token": "tok-fam-table-i02-016",
+      "partId": "3024",
+      "colorId": 0,
+      "color": 0,
+      "state": "available"
+    }
+  ],
+  "stateHash": "848a82045434da2c5639f62406b75d57b477d007c0dae4ea024c8175349fef34",
+  "validation": {
+    "ok": true,
+    "errors": 0,
+    "warnings": 0
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "format": "brickbuild",
+  "version": "0.2",
+  "meta": {
+    "name": "c14_t",
+    "front": "+z"
+  },
+  "parts": [
+    {
+      "id": "p001",
+      "part": "3001",
+      "color": 14,
+      "at": [
+        0,
+        0,
+        0
+      ],
+      "rootAt": [
+        0,
+        0,
+        0
+      ],
+      "snot": 0,
+      "step": 1
+    }
+  ]
+}

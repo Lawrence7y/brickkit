@@ -1,0 +1,280 @@
+{
+  "format": "brickbuild",
+  "version": "0.2",
+  "meta": {
+    "name": "60239 rear body, official steps22..26",
+    "front": "-x"
+  },
+  "parts": [
+    {
+      "id": "cowl",
+      "part": "32059",
+      "color": 1,
+      "at": [
+        0,
+        0,
+        0
+      ],
+      "rootAt": [
+        0,
+        0,
+        0
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 22
+    },
+    {
+      "id": "jumperL",
+      "part": "34103",
+      "color": 0,
+      "rot": 0,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        1,
+        1,
+        2
+      ],
+      "snap": {
+        "on": "cowl",
+        "stud": 11,
+        "receptor": 0,
+        "rot": 0,
+        "up": "+y"
+      },
+      "step": 23,
+      "note": "Official standalone rear-body subassembly; inferred grid, snap solved",
+      "evidence": [
+        "page-19"
+      ]
+    },
+    {
+      "id": "jumperR",
+      "part": "34103",
+      "color": 0,
+      "rot": 0,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        1,
+        1,
+        3
+      ],
+      "snap": {
+        "on": "cowl",
+        "stud": 7,
+        "receptor": 0,
+        "rot": 0,
+        "up": "+y"
+      },
+      "step": 23,
+      "note": "Official standalone rear-body subassembly; inferred grid, snap solved",
+      "evidence": [
+        "page-19"
+      ]
+    },
+    {
+      "id": "wingL",
+      "part": "43723a",
+      "color": 15,
+      "rot": 90,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        1,
+        1,
+        0
+      ],
+      "snap": {
+        "on": "cowl",
+        "stud": 15,
+        "receptor": 0,
+        "rot": 90,
+        "up": "+y"
+      },
+      "step": 24,
+      "note": "Official standalone rear-body subassembly; inferred grid, snap solved",
+      "evidence": [
+        "page-20"
+      ]
+    },
+    {
+      "id": "wingR",
+      "part": "43722a",
+      "color": 15,
+      "rot": 90,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        1,
+        1,
+        4
+      ],
+      "snap": {
+        "on": "cowl",
+        "stud": 1,
+        "receptor": 0,
+        "rot": 90,
+        "up": "+y"
+      },
+      "step": 24,
+      "note": "Official standalone rear-body subassembly; inferred grid, snap solved",
+      "evidence": [
+        "page-20"
+      ]
+    },
+    {
+      "id": "wingBase1",
+      "part": "3023b",
+      "color": 15,
+      "rot": 0,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        -1,
+        1,
+        1
+      ],
+      "snap": {
+        "on": "cowl",
+        "stud": 14,
+        "receptor": 1,
+        "rot": 0,
+        "up": "+y"
+      },
+      "step": 24,
+      "note": "Official standalone rear-body subassembly; inferred grid, snap solved",
+      "evidence": [
+        "page-20"
+      ]
+    },
+    {
+      "id": "wingBase2",
+      "part": "3023b",
+      "color": 15,
+      "rot": 0,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        -1,
+        1,
+        4
+      ],
+      "snap": {
+        "on": "cowl",
+        "stud": 2,
+        "receptor": 1,
+        "rot": 0,
+        "up": "+y"
+      },
+      "step": 24,
+      "note": "Official standalone rear-body subassembly; inferred grid, snap solved",
+      "evidence": [
+        "page-20"
+      ]
+    },
+    {
+      "id": "rearWindow",
+      "part": "47456",
+      "color": 0,
+      "rot": 90,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        0.5,
+        2,
+        2
+      ],
+      "snap": {
+        "on": "jumperL",
+        "stud": 0,
+        "receptor": 4,
+        "rot": 90,
+        "up": "+y"
+      },
+      "mount": "jumperL",
+      "step": 25,
+      "note": "Official standalone rear-body subassembly; inferred grid, snap solved",
+      "evidence": [
+        "page-20"
+      ]
+    },
+    {
+      "id": "rearGlass",
+      "part": "3069b",
+      "color": 43,
+      "rot": 90,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        0.5,
+        4,
+        2
+      ],
+      "snap": {
+        "on": "rearWindow",
+        "stud": 0,
+        "receptor": 0,
+        "rot": 90,
+        "up": "+y"
+      },
+      "mount": "rearWindow",
+      "step": 25,
+      "note": "Official standalone rear-body subassembly; inferred grid, snap solved",
+      "evidence": [
+        "page-20"
+      ]
+    },
+    {
+      "id": "rearSlope1",
+      "part": "60477",
+      "color": 15,
+      "rot": 90,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        -1,
+        2,
+        1
+      ],
+      "snap": {
+        "on": "wingBase1",
+        "stud": 0,
+        "receptor": 0,
+        "rot": 90,
+        "up": "+y"
+      },
+      "step": 26,
+      "note": "Official standalone rear-body subassembly; inferred grid, snap solved",
+      "evidence": [
+        "page-21"
+      ]
+    },
+    {
+      "id": "rearSlope2",
+      "part": "60477",
+      "color": 15,
+      "rot": 90,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        -1,
+        2,
+        4
+      ],
+      "snap": {
+        "on": "wingBase2",
+        "stud": 0,
+        "receptor": 0,
+        "rot": 90,
+        "up": "+y"
+      },
+      "step": 26,
+      "note": "Official standalone rear-body subassembly; inferred grid, snap solved",
+      "evidence": [
+        "page-21"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "format": "brickbuild",
+  "version": "0.2",
+  "meta": {
+    "name": "T2 补库 probe：73081（60239 缺口：方向盘底座 CONSOLE W/ST WHEEL）",
+    "front": "+z"
+  },
+  "parts": [
+    {
+      "id": "p001",
+      "part": "73081",
+      "color": 14,
+      "at": [
+        0,
+        0,
+        0
+      ],
+      "snot": 0,
+      "step": 1
+    }
+  ]
+}

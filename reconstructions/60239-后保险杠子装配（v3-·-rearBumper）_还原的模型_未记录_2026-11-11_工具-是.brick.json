@@ -1,0 +1,128 @@
+{
+  "format": "brickbuild",
+  "version": "0.2",
+  "meta": {
+    "name": "60239 后保险杠子装配（v3 · rearBumper）",
+    "front": "-x",
+    "submodel": true,
+    "subassembly": "rearBumper",
+    "attachStep": 21,
+    "generator": "scripts/60239-v3-rear-bumper.mjs"
+  },
+  "parts": [
+    {
+      "id": "endPlateL",
+      "part": "3023b",
+      "color": 15,
+      "at": [
+        0,
+        0,
+        0
+      ],
+      "rootAt": [
+        0,
+        0,
+        0
+      ],
+      "snot": 0,
+      "step": 19,
+      "module": "rearBumper",
+      "note": "尾面左端 1×2 白板（第 19 步 3023b/85984，按 BOM 取 3023b）"
+    },
+    {
+      "id": "handle",
+      "part": "35480",
+      "color": 71,
+      "at": [
+        2,
+        0,
+        0
+      ],
+      "rootAt": [
+        2,
+        0,
+        0
+      ],
+      "snot": 0,
+      "step": 19,
+      "module": "rearBumper",
+      "note": "第 19 步 浅灰 1×2 圆端双凸点板，嵌在正中"
+    },
+    {
+      "id": "endPlateR",
+      "part": "3023b",
+      "color": 15,
+      "at": [
+        4,
+        0,
+        0
+      ],
+      "rootAt": [
+        4,
+        0,
+        0
+      ],
+      "snot": 0,
+      "step": 19,
+      "module": "rearBumper",
+      "note": "尾面右端 1×2 白板"
+    },
+    {
+      "id": "plate",
+      "part": "2431",
+      "color": 15,
+      "at": [
+        1,
+        1,
+        0
+      ],
+      "rootAt": [
+        1,
+        1,
+        0
+      ],
+      "snot": 0,
+      "step": 20,
+      "module": "rearBumper",
+      "note": "第 20 步 白色 1×4 光板（PN60239 贴纸 3），压正中 4 格，左右各留 1 格"
+    },
+    {
+      "id": "tailLightL",
+      "part": "54200",
+      "color": 36,
+      "at": [
+        0,
+        1,
+        0
+      ],
+      "rootAt": [
+        0,
+        1,
+        0
+      ],
+      "snot": 0,
+      "step": 18,
+      "module": "rearBumper",
+      "note": "第 18 步 透明红 1×1×⅔ 斜坡（左尾灯）"
+    },
+    {
+      "id": "tailLightR",
+      "part": "54200",
+      "color": 36,
+      "at": [
+        5,
+        1,
+        0
+      ],
+      "rootAt": [
+        5,
+        1,
+        0
+      ],
+      "snot": 0,
+      "step": 18,
+      "module": "rearBumper",
+      "note": "第 18 步 透明红 1×1×⅔ 斜坡（右尾灯）"
+    }
+  ]
+}

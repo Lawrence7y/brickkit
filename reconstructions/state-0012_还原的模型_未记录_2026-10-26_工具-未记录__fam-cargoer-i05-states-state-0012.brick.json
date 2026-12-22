@@ -1,0 +1,309 @@
+{
+  "model": {
+    "format": "brickbuild",
+    "version": "0.2",
+    "meta": {
+      "name": "fam-cargoer-i05-s12"
+    },
+    "parts": [
+      {
+        "id": "p001",
+        "part": "3795",
+        "color": 71,
+        "at": [
+          0,
+          0,
+          0
+        ],
+        "rot": 90,
+        "up": "+y",
+        "snot": 0,
+        "step": 1
+      },
+      {
+        "id": "p002",
+        "part": "3795",
+        "color": 71,
+        "at": [
+          2,
+          0,
+          0
+        ],
+        "rot": 90,
+        "up": "+y",
+        "snot": 0,
+        "step": 2
+      },
+      {
+        "id": "p003",
+        "part": "3003",
+        "color": 70,
+        "at": [
+          0,
+          1,
+          0
+        ],
+        "rot": 0,
+        "up": "+y",
+        "snot": 0,
+        "step": 3
+      },
+      {
+        "id": "p004",
+        "part": "3003",
+        "color": 70,
+        "at": [
+          2,
+          1,
+          0
+        ],
+        "rot": 0,
+        "up": "+y",
+        "snot": 0,
+        "step": 4
+      },
+      {
+        "id": "p005",
+        "part": "3004",
+        "color": 14,
+        "at": [
+          0,
+          4,
+          0
+        ],
+        "rot": 0,
+        "up": "+y",
+        "snot": 0,
+        "step": 5
+      },
+      {
+        "id": "p006",
+        "part": "3004",
+        "color": 14,
+        "at": [
+          2,
+          4,
+          0
+        ],
+        "rot": 0,
+        "up": "+y",
+        "snot": 0,
+        "step": 6
+      },
+      {
+        "id": "p007",
+        "part": "3020",
+        "color": 0,
+        "at": [
+          0,
+          7,
+          0
+        ],
+        "rot": 0,
+        "up": "+y",
+        "snot": 0,
+        "step": 7
+      },
+      {
+        "id": "p008",
+        "part": "3004",
+        "color": 14,
+        "at": [
+          0,
+          1,
+          2
+        ],
+        "rot": 90,
+        "up": "+y",
+        "snot": 0,
+        "step": 8
+      },
+      {
+        "id": "p009",
+        "part": "3004",
+        "color": 14,
+        "at": [
+          0,
+          1,
+          4
+        ],
+        "rot": 90,
+        "up": "+y",
+        "snot": 0,
+        "step": 9
+      },
+      {
+        "id": "p010",
+        "part": "3004",
+        "color": 14,
+        "at": [
+          3,
+          1,
+          2
+        ],
+        "rot": 90,
+        "up": "+y",
+        "snot": 0,
+        "step": 10
+      },
+      {
+        "id": "p011",
+        "part": "3004",
+        "color": 14,
+        "at": [
+          3,
+          1,
+          4
+        ],
+        "rot": 90,
+        "up": "+y",
+        "snot": 0,
+        "step": 11
+      },
+      {
+        "id": "p012",
+        "part": "3068b",
+        "color": 0,
+        "at": [
+          1,
+          1,
+          2
+        ],
+        "rot": 0,
+        "up": "+y",
+        "snot": 0,
+        "step": 12
+      }
+    ]
+  },
+  "inventory": [
+    {
+      "token": "tok-fam-cargoer-i05-000",
+      "partId": "3795",
+      "colorId": 71,
+      "color": 71,
+      "state": "consumed",
+      "consumedBy": "p001",
+      "consumedAt": "transaction"
+    },
+    {
+      "token": "tok-fam-cargoer-i05-001",
+      "partId": "3795",
+      "colorId": 71,
+      "color": 71,
+      "state": "consumed",
+      "consumedBy": "p002",
+      "consumedAt": "transaction"
+    },
+    {
+      "token": "tok-fam-cargoer-i05-002",
+      "partId": "3003",
+      "colorId": 70,
+      "color": 70,
+      "state": "consumed",
+      "consumedBy": "p003",
+      "consumedAt": "transaction"
+    },
+    {
+      "token": "tok-fam-cargoer-i05-003",
+      "partId": "3003",
+      "colorId": 70,
+      "color": 70,
+      "state": "consumed",
+      "consumedBy": "p004",
+      "consumedAt": "transaction"
+    },
+    {
+      "token": "tok-fam-cargoer-i05-004",
+      "partId": "3004",
+      "colorId": 14,
+      "color": 14,
+      "state": "consumed",
+      "consumedBy": "p005",
+      "consumedAt": "transaction"
+    },
+    {
+      "token": "tok-fam-cargoer-i05-005",
+      "partId": "3004",
+      "colorId": 14,
+      "color": 14,
+      "state": "consumed",
+      "consumedBy": "p006",
+      "consumedAt": "transaction"
+    },
+    {
+      "token": "tok-fam-cargoer-i05-006",
+      "partId": "3020",
+      "colorId": 0,
+      "color": 0,
+      "state": "consumed",
+      "consumedBy": "p007",
+      "consumedAt": "transaction"
+    },
+    {
+      "token": "tok-fam-cargoer-i05-007",
+      "partId": "3004",
+      "colorId": 14,
+      "color": 14,
+      "state": "consumed",
+      "consumedBy": "p008",
+      "consumedAt": "transaction"
+    },
+    {
+      "token": "tok-fam-cargoer-i05-008",
+      "partId": "3004",
+      "colorId": 14,
+      "color": 14,
+      "state": "consumed",
+      "consumedBy": "p009",
+      "consumedAt": "transaction"
+    },
+    {
+      "token": "tok-fam-cargoer-i05-009",
+      "partId": "3004",
+      "colorId": 14,
+      "color": 14,
+      "state": "consumed",
+      "consumedBy": "p010",
+      "consumedAt": "transaction"
+    },
+    {
+      "token": "tok-fam-cargoer-i05-010",
+      "partId": "3004",
+      "colorId": 14,
+      "color": 14,
+      "state": "consumed",
+      "consumedBy": "p011",
+      "consumedAt": "transaction"
+    },
+    {
+      "token": "tok-fam-cargoer-i05-011",
+      "partId": "3068b",
+      "colorId": 0,
+      "color": 0,
+      "state": "consumed",
+      "consumedBy": "p012",
+      "consumedAt": "transaction"
+    },
+    {
+      "token": "tok-fam-cargoer-i05-012",
+      "partId": "3023",
+      "colorId": 71,
+      "color": 71,
+      "state": "available"
+    },
+    {
+      "token": "tok-fam-cargoer-i05-013",
+      "partId": "3005",
+      "colorId": 70,
+      "color": 70,
+      "state": "available"
+    }
+  ],
+  "stateHash": "5082ee447083e4ff775d74a2bb1a4a6114869879649ab3434c4c0d715bb9d0d0",
+  "validation": {
+    "ok": true,
+    "errors": 0,
+    "warnings": 0
+  }
+}

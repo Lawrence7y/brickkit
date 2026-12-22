@@ -1,0 +1,150 @@
+{
+  "format": "brickbuild",
+  "version": "0.2",
+  "meta": {
+    "name": "c13_next",
+    "front": "+z"
+  },
+  "parts": [
+    {
+      "id": "p001",
+      "part": "3001",
+      "color": 1,
+      "at": [
+        0,
+        0,
+        0
+      ],
+      "rootAt": [
+        0,
+        0,
+        0
+      ],
+      "snot": 0,
+      "step": 1
+    },
+    {
+      "id": "h1",
+      "part": "48336",
+      "color": 0,
+      "at": [
+        0,
+        3,
+        0
+      ],
+      "rootAt": [
+        10,
+        0,
+        0
+      ],
+      "snot": 0,
+      "step": 2,
+      "rot": 0,
+      "up": "+y",
+      "subassembly": "asm1",
+      "subassemblyAnchor": "h1",
+      "module": "asm1"
+    },
+    {
+      "id": "h2",
+      "part": "60478",
+      "color": 14,
+      "up": "+y",
+      "rot": 0,
+      "snot": 0,
+      "at": [
+        0,
+        4,
+        0
+      ],
+      "snap": {
+        "on": "h1",
+        "stud": 0,
+        "receptor": 0
+      },
+      "step": 2,
+      "subassembly": "asm1",
+      "subassemblyAnchor": "h1",
+      "module": "asm1"
+    }
+  ],
+  "modules": [
+    {
+      "id": "asm1",
+      "label": "hinge",
+      "subassembly": true
+    }
+  ],
+  "steps": [
+    {
+      "n": 1,
+      "title": "第 1 步"
+    },
+    {
+      "n": 2,
+      "title": "第 2 步"
+    },
+    {
+      "n": 3,
+      "title": "装上hinge",
+      "attach": "asm1"
+    }
+  ],
+  "submodels": {
+    "asm1": {
+      "label": "hinge",
+      "anchor": "h1",
+      "parts": [
+        {
+          "id": "h1",
+          "part": "48336",
+          "color": 0,
+          "at": [
+            10,
+            0,
+            0
+          ],
+          "rootAt": [
+            10,
+            0,
+            0
+          ],
+          "snot": 0,
+          "step": 2
+        },
+        {
+          "id": "h2",
+          "part": "60478",
+          "color": 14,
+          "up": "+y",
+          "rot": 0,
+          "snot": 0,
+          "at": [
+            10,
+            1,
+            0
+          ],
+          "snap": {
+            "on": "h1",
+            "stud": 0,
+            "receptor": 0
+          },
+          "step": 2
+        }
+      ]
+    }
+  },
+  "mounts": [
+    {
+      "id": "asm1",
+      "submodel": "asm1",
+      "on": "p001",
+      "stud": 0,
+      "anchor": "h1",
+      "anchorReceptor": 0,
+      "rot": 0,
+      "step": 3,
+      "label": "hinge"
+    }
+  ]
+}

@@ -1,0 +1,343 @@
+{
+  "model": {
+    "format": "brickbuild",
+    "version": "0.2",
+    "meta": {
+      "name": "fam-snotwall-i02-s14"
+    },
+    "parts": [
+      {
+        "id": "p001",
+        "part": "3795",
+        "color": 15,
+        "at": [
+          0,
+          0,
+          0
+        ],
+        "rot": 0,
+        "up": "+y",
+        "snot": 0,
+        "step": 1
+      },
+      {
+        "id": "p002",
+        "part": "3004",
+        "color": 1,
+        "at": [
+          0,
+          1,
+          0
+        ],
+        "rot": 0,
+        "up": "+y",
+        "snot": 0,
+        "step": 2
+      },
+      {
+        "id": "p003",
+        "part": "87087",
+        "color": 71,
+        "at": [
+          2,
+          1,
+          0
+        ],
+        "rot": 0,
+        "up": "+y",
+        "snot": 0,
+        "step": 3
+      },
+      {
+        "id": "p004",
+        "part": "3004",
+        "color": 1,
+        "at": [
+          3,
+          1,
+          0
+        ],
+        "rot": 0,
+        "up": "+y",
+        "snot": 0,
+        "step": 4
+      },
+      {
+        "id": "p005",
+        "part": "4733",
+        "color": 0,
+        "at": [
+          5,
+          1,
+          0
+        ],
+        "rot": 0,
+        "up": "+y",
+        "snot": 0,
+        "step": 5
+      },
+      {
+        "id": "p006",
+        "part": "3004",
+        "color": 15,
+        "at": [
+          0,
+          4,
+          0
+        ],
+        "rot": 0,
+        "up": "+y",
+        "snot": 0,
+        "step": 6
+      },
+      {
+        "id": "p007",
+        "part": "11211",
+        "color": 71,
+        "at": [
+          2,
+          4,
+          0
+        ],
+        "rot": 0,
+        "up": "+y",
+        "snot": 0,
+        "step": 7
+      },
+      {
+        "id": "p008",
+        "part": "3004",
+        "color": 15,
+        "at": [
+          4,
+          4,
+          0
+        ],
+        "rot": 0,
+        "up": "+y",
+        "snot": 0,
+        "step": 8
+      },
+      {
+        "id": "p009",
+        "part": "3024",
+        "color": 0,
+        "at": [
+          2,
+          1.5,
+          1
+        ],
+        "rot": 0,
+        "up": "+z",
+        "snot": 0,
+        "step": 9
+      },
+      {
+        "id": "p010",
+        "part": "3024",
+        "color": 1,
+        "at": [
+          5,
+          1.5,
+          0
+        ],
+        "rot": 0,
+        "up": "-z",
+        "snot": 0,
+        "step": 10
+      },
+      {
+        "id": "p011",
+        "part": "2412b",
+        "color": 71,
+        "at": [
+          2,
+          4,
+          1
+        ],
+        "rot": 0,
+        "up": "+z",
+        "snot": 0,
+        "step": 11
+      },
+      {
+        "id": "p012",
+        "part": "3024",
+        "color": 15,
+        "at": [
+          5,
+          1.5,
+          1
+        ],
+        "rot": 0,
+        "up": "+z",
+        "snot": 0,
+        "step": 12
+      },
+      {
+        "id": "p013",
+        "part": "3023",
+        "color": 15,
+        "at": [
+          2,
+          1.5,
+          1.4
+        ],
+        "rot": 0,
+        "up": "+z",
+        "snot": 0,
+        "mount": "p009",
+        "step": 13
+      },
+      {
+        "id": "p014",
+        "part": "3023",
+        "color": 71,
+        "at": [
+          5,
+          1.5,
+          -0.4
+        ],
+        "rot": 0,
+        "up": "-z",
+        "snot": 0,
+        "mount": "p010",
+        "step": 14
+      }
+    ]
+  },
+  "inventory": [
+    {
+      "token": "tok-fam-snotwall-i02-000",
+      "partId": "3795",
+      "colorId": 15,
+      "color": 15,
+      "state": "consumed",
+      "consumedBy": "p001",
+      "consumedAt": "transaction"
+    },
+    {
+      "token": "tok-fam-snotwall-i02-001",
+      "partId": "3004",
+      "colorId": 1,
+      "color": 1,
+      "state": "consumed",
+      "consumedBy": "p002",
+      "consumedAt": "transaction"
+    },
+    {
+      "token": "tok-fam-snotwall-i02-002",
+      "partId": "87087",
+      "colorId": 71,
+      "color": 71,
+      "state": "consumed",
+      "consumedBy": "p003",
+      "consumedAt": "transaction"
+    },
+    {
+      "token": "tok-fam-snotwall-i02-003",
+      "partId": "3004",
+      "colorId": 1,
+      "color": 1,
+      "state": "consumed",
+      "consumedBy": "p004",
+      "consumedAt": "transaction"
+    },
+    {
+      "token": "tok-fam-snotwall-i02-004",
+      "partId": "4733",
+      "colorId": 0,
+      "color": 0,
+      "state": "consumed",
+      "consumedBy": "p005",
+      "consumedAt": "transaction"
+    },
+    {
+      "token": "tok-fam-snotwall-i02-005",
+      "partId": "3004",
+      "colorId": 15,
+      "color": 15,
+      "state": "consumed",
+      "consumedBy": "p006",
+      "consumedAt": "transaction"
+    },
+    {
+      "token": "tok-fam-snotwall-i02-006",
+      "partId": "11211",
+      "colorId": 71,
+      "color": 71,
+      "state": "consumed",
+      "consumedBy": "p007",
+      "consumedAt": "transaction"
+    },
+    {
+      "token": "tok-fam-snotwall-i02-007",
+      "partId": "3004",
+      "colorId": 15,
+      "color": 15,
+      "state": "consumed",
+      "consumedBy": "p008",
+      "consumedAt": "transaction"
+    },
+    {
+      "token": "tok-fam-snotwall-i02-008",
+      "partId": "3024",
+      "colorId": 0,
+      "color": 0,
+      "state": "consumed",
+      "consumedBy": "p009",
+      "consumedAt": "transaction"
+    },
+    {
+      "token": "tok-fam-snotwall-i02-009",
+      "partId": "3024",
+      "colorId": 1,
+      "color": 1,
+      "state": "consumed",
+      "consumedBy": "p010",
+      "consumedAt": "transaction"
+    },
+    {
+      "token": "tok-fam-snotwall-i02-010",
+      "partId": "2412b",
+      "colorId": 71,
+      "color": 71,
+      "state": "consumed",
+      "consumedBy": "p011",
+      "consumedAt": "transaction"
+    },
+    {
+      "token": "tok-fam-snotwall-i02-011",
+      "partId": "3024",
+      "colorId": 15,
+      "color": 15,
+      "state": "consumed",
+      "consumedBy": "p012",
+      "consumedAt": "transaction"
+    },
+    {
+      "token": "tok-fam-snotwall-i02-012",
+      "partId": "3023",
+      "colorId": 15,
+      "color": 15,
+      "state": "consumed",
+      "consumedBy": "p013",
+      "consumedAt": "transaction"
+    },
+    {
+      "token": "tok-fam-snotwall-i02-013",
+      "partId": "3023",
+      "colorId": 71,
+      "color": 71,
+      "state": "consumed",
+      "consumedBy": "p014",
+      "consumedAt": "transaction"
+    }
+  ],
+  "stateHash": "ed5d6ed1cf2cf274808415cd18e68302ad15e262bc1dd6f66c1ea9c8f4462537",
+  "validation": {
+    "ok": true,
+    "errors": 0,
+    "warnings": 0
+  }
+}

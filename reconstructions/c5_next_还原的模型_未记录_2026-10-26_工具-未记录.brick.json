@@ -1,0 +1,46 @@
+{
+  "format": "brickbuild",
+  "version": "0.2",
+  "meta": {
+    "name": "c5_next",
+    "front": "+z"
+  },
+  "parts": [
+    {
+      "id": "p001",
+      "part": "3795",
+      "color": 71,
+      "at": [
+        0,
+        0,
+        0
+      ],
+      "rootAt": [
+        0,
+        0,
+        0
+      ],
+      "snot": 0,
+      "step": 1
+    },
+    {
+      "id": "p002",
+      "part": "3023",
+      "color": 0,
+      "up": "+y",
+      "rot": 0,
+      "snot": 0,
+      "at": [
+        3,
+        1,
+        0
+      ],
+      "snap": {
+        "on": "p001",
+        "stud": 6,
+        "receptor": 0
+      },
+      "step": 2
+    }
+  ]
+}

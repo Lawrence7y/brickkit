@@ -1,0 +1,460 @@
+{
+  "model": {
+    "format": "brickbuild",
+    "version": "0.2",
+    "meta": {
+      "name": "fam-twintower-i25-p03-misaligned"
+    },
+    "parts": [
+      {
+        "id": "p001",
+        "part": "3020",
+        "color": 0,
+        "at": [
+          0,
+          0,
+          0
+        ],
+        "rot": 0,
+        "up": "+y",
+        "snot": 0,
+        "step": 1
+      },
+      {
+        "id": "p002",
+        "part": "3020",
+        "color": 0,
+        "at": [
+          0,
+          0,
+          2
+        ],
+        "rot": 0,
+        "up": "+y",
+        "snot": 0,
+        "step": 2
+      },
+      {
+        "id": "p003",
+        "part": "3003",
+        "color": 71,
+        "at": [
+          1,
+          14,
+          1
+        ],
+        "rot": 0,
+        "up": "+y",
+        "snot": 0,
+        "step": 16
+      },
+      {
+        "id": "p004",
+        "part": "3003",
+        "color": 72,
+        "at": [
+          2,
+          1,
+          0
+        ],
+        "rot": 0,
+        "up": "+y",
+        "snot": 0,
+        "step": 3
+      },
+      {
+        "id": "p005",
+        "part": "3003",
+        "color": 72,
+        "at": [
+          0,
+          4,
+          0
+        ],
+        "rot": 0,
+        "up": "+y",
+        "snot": 0,
+        "step": 10
+      },
+      {
+        "id": "p006",
+        "part": "3003",
+        "color": 71,
+        "at": [
+          2,
+          4,
+          0
+        ],
+        "rot": 0,
+        "up": "+y",
+        "snot": 0,
+        "step": 4
+      },
+      {
+        "id": "p007",
+        "part": "3003",
+        "color": 71,
+        "at": [
+          0,
+          7,
+          0
+        ],
+        "rot": 0,
+        "up": "+y",
+        "snot": 0,
+        "step": 9
+      },
+      {
+        "id": "p008",
+        "part": "3003",
+        "color": 72,
+        "at": [
+          2,
+          7,
+          0
+        ],
+        "rot": 0,
+        "up": "+y",
+        "snot": 0,
+        "step": 5
+      },
+      {
+        "id": "p009",
+        "part": "3039",
+        "color": 71,
+        "at": [
+          0,
+          10,
+          0
+        ],
+        "rot": 0,
+        "up": "+y",
+        "snot": 0,
+        "step": 8
+      },
+      {
+        "id": "p010",
+        "part": "3039",
+        "color": 72,
+        "at": [
+          2,
+          10,
+          0
+        ],
+        "rot": 0,
+        "up": "+y",
+        "snot": 0,
+        "step": 6
+      },
+      {
+        "id": "p011",
+        "part": "3020",
+        "color": 4,
+        "at": [
+          0,
+          13,
+          0
+        ],
+        "rot": 0,
+        "up": "+y",
+        "snot": 0,
+        "step": 7
+      },
+      {
+        "id": "p012",
+        "part": "3062b",
+        "color": 71,
+        "at": [
+          0,
+          14,
+          0
+        ],
+        "rot": 0,
+        "up": "+y",
+        "snot": 0,
+        "step": 11
+      },
+      {
+        "id": "p013",
+        "part": "3062b",
+        "color": 72,
+        "at": [
+          3,
+          14,
+          0
+        ],
+        "rot": 0,
+        "up": "+y",
+        "snot": 0,
+        "step": 12
+      },
+      {
+        "id": "p014",
+        "part": "2431",
+        "color": 14,
+        "at": [
+          0,
+          1,
+          2
+        ],
+        "rot": 0,
+        "up": "+y",
+        "snot": 0,
+        "step": 13
+      },
+      {
+        "id": "p015",
+        "part": "3062b",
+        "color": 14,
+        "at": [
+          1,
+          1,
+          3
+        ],
+        "rot": 0,
+        "up": "+y",
+        "snot": 0,
+        "step": 14
+      },
+      {
+        "id": "p016",
+        "part": "4073",
+        "color": 0,
+        "at": [
+          1,
+          4,
+          3
+        ],
+        "rot": 0,
+        "up": "+y",
+        "snot": 0,
+        "step": 15
+      }
+    ]
+  },
+  "role": "perturbed",
+  "instanceId": "fam-twintower-i25",
+  "perturbationType": "misaligned",
+  "pertMeta": {
+    "movedPartId": "p003",
+    "candidateId": "cand-61d79f7d859d"
+  },
+  "stateHash": "2845dc3ed8c0cd3860515f581b96199d89aabb20ea436804721080fe44a5d18e",
+  "modelOnlyStateHash": "5a94616b74e46847a0cd63b7e7a0247041ada81459bdc1429af84a485b2cc2b5",
+  "inventory": [
+    {
+      "token": "tok-fam-twintower-i25-000",
+      "partId": "3020",
+      "colorId": 0,
+      "color": 0,
+      "instanceId": "p001",
+      "state": "consumed",
+      "consumedBy": "p001",
+      "consumedAt": "transaction"
+    },
+    {
+      "token": "tok-fam-twintower-i25-001",
+      "partId": "3020",
+      "colorId": 0,
+      "color": 0,
+      "instanceId": "p002",
+      "state": "consumed",
+      "consumedBy": "p002",
+      "consumedAt": "transaction"
+    },
+    {
+      "token": "tok-fam-twintower-i25-002",
+      "partId": "3003",
+      "colorId": 71,
+      "color": 71,
+      "instanceId": "p003",
+      "state": "consumed",
+      "consumedBy": "p003",
+      "consumedAt": "transaction"
+    },
+    {
+      "token": "tok-fam-twintower-i25-003",
+      "partId": "3003",
+      "colorId": 72,
+      "color": 72,
+      "instanceId": "p004",
+      "state": "consumed",
+      "consumedBy": "p004",
+      "consumedAt": "transaction"
+    },
+    {
+      "token": "tok-fam-twintower-i25-004",
+      "partId": "3003",
+      "colorId": 72,
+      "color": 72,
+      "instanceId": "p005",
+      "state": "consumed",
+      "consumedBy": "p005",
+      "consumedAt": "transaction"
+    },
+    {
+      "token": "tok-fam-twintower-i25-005",
+      "partId": "3003",
+      "colorId": 71,
+      "color": 71,
+      "instanceId": "p006",
+      "state": "consumed",
+      "consumedBy": "p006",
+      "consumedAt": "transaction"
+    },
+    {
+      "token": "tok-fam-twintower-i25-006",
+      "partId": "3003",
+      "colorId": 71,
+      "color": 71,
+      "instanceId": "p007",
+      "state": "consumed",
+      "consumedBy": "p007",
+      "consumedAt": "transaction"
+    },
+    {
+      "token": "tok-fam-twintower-i25-007",
+      "partId": "3003",
+      "colorId": 72,
+      "color": 72,
+      "instanceId": "p008",
+      "state": "consumed",
+      "consumedBy": "p008",
+      "consumedAt": "transaction"
+    },
+    {
+      "token": "tok-fam-twintower-i25-008",
+      "partId": "3039",
+      "colorId": 71,
+      "color": 71,
+      "instanceId": "p009",
+      "state": "consumed",
+      "consumedBy": "p009",
+      "consumedAt": "transaction"
+    },
+    {
+      "token": "tok-fam-twintower-i25-009",
+      "partId": "3039",
+      "colorId": 72,
+      "color": 72,
+      "instanceId": "p010",
+      "state": "consumed",
+      "consumedBy": "p010",
+      "consumedAt": "transaction"
+    },
+    {
+      "token": "tok-fam-twintower-i25-010",
+      "partId": "3020",
+      "colorId": 4,
+      "color": 4,
+      "instanceId": "p011",
+      "state": "consumed",
+      "consumedBy": "p011",
+      "consumedAt": "transaction"
+    },
+    {
+      "token": "tok-fam-twintower-i25-011",
+      "partId": "3062b",
+      "colorId": 71,
+      "color": 71,
+      "instanceId": "p012",
+      "state": "consumed",
+      "consumedBy": "p012",
+      "consumedAt": "transaction"
+    },
+    {
+      "token": "tok-fam-twintower-i25-012",
+      "partId": "3062b",
+      "colorId": 72,
+      "color": 72,
+      "instanceId": "p013",
+      "state": "consumed",
+      "consumedBy": "p013",
+      "consumedAt": "transaction"
+    },
+    {
+      "token": "tok-fam-twintower-i25-013",
+      "partId": "2431",
+      "colorId": 14,
+      "color": 14,
+      "instanceId": "p014",
+      "state": "consumed",
+      "consumedBy": "p014",
+      "consumedAt": "transaction"
+    },
+    {
+      "token": "tok-fam-twintower-i25-014",
+      "partId": "3062b",
+      "colorId": 14,
+      "color": 14,
+      "instanceId": "p015",
+      "state": "consumed",
+      "consumedBy": "p015",
+      "consumedAt": "transaction"
+    },
+    {
+      "token": "tok-fam-twintower-i25-015",
+      "partId": "4073",
+      "colorId": 0,
+      "color": 0,
+      "instanceId": "p016",
+      "state": "consumed",
+      "consumedBy": "p016",
+      "consumedAt": "transaction"
+    },
+    {
+      "token": "tok-fam-twintower-i25-spare-2431",
+      "partId": "2431",
+      "colorId": 14,
+      "color": 14,
+      "spare": true,
+      "state": "available"
+    },
+    {
+      "token": "tok-fam-twintower-i25-spare-3003",
+      "partId": "3003",
+      "colorId": 71,
+      "color": 71,
+      "spare": true,
+      "state": "available"
+    },
+    {
+      "token": "tok-fam-twintower-i25-spare-3020",
+      "partId": "3020",
+      "colorId": 0,
+      "color": 0,
+      "spare": true,
+      "state": "available"
+    },
+    {
+      "token": "tok-fam-twintower-i25-spare-3039",
+      "partId": "3039",
+      "colorId": 71,
+      "color": 71,
+      "spare": true,
+      "state": "available"
+    },
+    {
+      "token": "tok-fam-twintower-i25-spare-3062b",
+      "partId": "3062b",
+      "colorId": 71,
+      "color": 71,
+      "spare": true,
+      "state": "available"
+    },
+    {
+      "token": "tok-fam-twintower-i25-spare-4073",
+      "partId": "4073",
+      "colorId": 0,
+      "color": 0,
+      "spare": true,
+      "state": "available"
+    }
+  ],
+  "validation": {
+    "ok": true,
+    "errors": 0,
+    "warnings": 0
+  },
+  "derivation": "engine enumerateCandidates 真实落位（wrong-but-plausible）"
+}

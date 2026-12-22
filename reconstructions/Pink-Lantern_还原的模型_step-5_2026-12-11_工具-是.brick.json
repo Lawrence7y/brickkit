@@ -1,0 +1,2048 @@
+{
+  "format": "brickbuild",
+  "version": "0.2",
+  "meta": {
+    "name": "Pink Lantern",
+    "front": "+z"
+  },
+  "parts": [
+    {
+      "id": "p001",
+      "part": "3003",
+      "color": 272,
+      "at": [
+        3,
+        0,
+        3
+      ],
+      "rootAt": [
+        3,
+        0,
+        3
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 1,
+      "module": "base-frame",
+      "note": "photo reconstruction",
+      "status": "inferred"
+    },
+    {
+      "id": "p002",
+      "part": "3003",
+      "color": 272,
+      "at": [
+        5,
+        0,
+        3
+      ],
+      "rootAt": [
+        5,
+        0,
+        3
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 1,
+      "module": "base-frame",
+      "note": "photo reconstruction",
+      "status": "inferred"
+    },
+    {
+      "id": "p003",
+      "part": "3003",
+      "color": 272,
+      "at": [
+        3,
+        0,
+        5
+      ],
+      "rootAt": [
+        3,
+        0,
+        5
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 1,
+      "module": "base-frame",
+      "note": "photo reconstruction",
+      "status": "inferred"
+    },
+    {
+      "id": "p004",
+      "part": "3003",
+      "color": 272,
+      "at": [
+        5,
+        0,
+        5
+      ],
+      "rootAt": [
+        5,
+        0,
+        5
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 1,
+      "module": "base-frame",
+      "note": "photo reconstruction",
+      "status": "inferred"
+    },
+    {
+      "id": "p005",
+      "part": "3004",
+      "color": 272,
+      "at": [
+        1,
+        0,
+        4
+      ],
+      "rootAt": [
+        1,
+        0,
+        4
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 1,
+      "module": "base-frame",
+      "note": "photo reconstruction",
+      "status": "inferred"
+    },
+    {
+      "id": "p006",
+      "part": "3004",
+      "color": 272,
+      "at": [
+        7,
+        0,
+        5
+      ],
+      "rootAt": [
+        7,
+        0,
+        5
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 1,
+      "module": "base-frame",
+      "note": "photo reconstruction",
+      "status": "inferred"
+    },
+    {
+      "id": "p007",
+      "part": "3004",
+      "color": 272,
+      "at": [
+        4,
+        0,
+        1
+      ],
+      "rootAt": [
+        4,
+        0,
+        1
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 1,
+      "module": "base-frame",
+      "note": "photo reconstruction",
+      "status": "inferred"
+    },
+    {
+      "id": "p008",
+      "part": "3004",
+      "color": 272,
+      "at": [
+        5,
+        0,
+        7
+      ],
+      "rootAt": [
+        5,
+        0,
+        7
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 1,
+      "module": "base-frame",
+      "note": "photo reconstruction",
+      "status": "inferred"
+    },
+    {
+      "id": "p009",
+      "part": "3941",
+      "color": 4,
+      "at": [
+        4,
+        6,
+        4
+      ],
+      "rootAt": [
+        4,
+        6,
+        4
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 7,
+      "module": "axle",
+      "note": "photo reconstruction",
+      "status": "inferred"
+    },
+    {
+      "id": "p010",
+      "part": "3941",
+      "color": 4,
+      "at": [
+        4,
+        9,
+        4
+      ],
+      "rootAt": [
+        4,
+        9,
+        4
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 8,
+      "module": "axle",
+      "note": "photo reconstruction",
+      "status": "inferred"
+    },
+    {
+      "id": "p011",
+      "part": "3941",
+      "color": 4,
+      "at": [
+        4,
+        12,
+        4
+      ],
+      "rootAt": [
+        4,
+        12,
+        4
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 9,
+      "module": "axle",
+      "note": "photo reconstruction",
+      "status": "inferred"
+    },
+    {
+      "id": "p012",
+      "part": "3941",
+      "color": 4,
+      "at": [
+        4,
+        15,
+        4
+      ],
+      "rootAt": [
+        4,
+        15,
+        4
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 10,
+      "module": "axle",
+      "note": "photo reconstruction",
+      "status": "inferred"
+    },
+    {
+      "id": "p013",
+      "part": "3941",
+      "color": 4,
+      "at": [
+        4,
+        18,
+        4
+      ],
+      "rootAt": [
+        4,
+        18,
+        4
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 11,
+      "module": "axle",
+      "note": "photo reconstruction",
+      "status": "inferred"
+    },
+    {
+      "id": "p014",
+      "part": "3941",
+      "color": 4,
+      "at": [
+        4,
+        21,
+        4
+      ],
+      "rootAt": [
+        4,
+        21,
+        4
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 12,
+      "module": "axle",
+      "note": "photo reconstruction",
+      "status": "inferred"
+    },
+    {
+      "id": "p015",
+      "part": "3941",
+      "color": 4,
+      "at": [
+        4,
+        24,
+        4
+      ],
+      "rootAt": [
+        4,
+        24,
+        4
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 13,
+      "module": "axle",
+      "note": "photo reconstruction",
+      "status": "inferred"
+    },
+    {
+      "id": "p016",
+      "part": "4032",
+      "color": 29,
+      "at": [
+        4,
+        27,
+        4
+      ],
+      "rootAt": [
+        4,
+        27,
+        4
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 14,
+      "module": "axle",
+      "note": "photo reconstruction",
+      "status": "inferred"
+    },
+    {
+      "id": "p017",
+      "part": "4032",
+      "color": 4,
+      "at": [
+        4,
+        28,
+        4
+      ],
+      "rootAt": [
+        4,
+        28,
+        4
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 15,
+      "module": "axle",
+      "note": "photo reconstruction",
+      "status": "inferred"
+    },
+    {
+      "id": "p018",
+      "part": "4032",
+      "color": 4,
+      "at": [
+        4,
+        29,
+        4
+      ],
+      "rootAt": [
+        4,
+        29,
+        4
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 15,
+      "module": "axle",
+      "note": "photo reconstruction",
+      "status": "inferred"
+    },
+    {
+      "id": "p019",
+      "part": "3005",
+      "color": 29,
+      "at": [
+        0,
+        6,
+        4
+      ],
+      "rootAt": [
+        0,
+        6,
+        4
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 1,
+      "module": "columns",
+      "note": "photo reconstruction",
+      "status": "inferred"
+    },
+    {
+      "id": "p020",
+      "part": "3005",
+      "color": 29,
+      "at": [
+        0,
+        9,
+        4
+      ],
+      "rootAt": [
+        0,
+        9,
+        4
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 2,
+      "module": "columns",
+      "note": "photo reconstruction",
+      "status": "inferred"
+    },
+    {
+      "id": "p021",
+      "part": "3005",
+      "color": 29,
+      "at": [
+        0,
+        12,
+        4
+      ],
+      "rootAt": [
+        0,
+        12,
+        4
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 3,
+      "module": "columns",
+      "note": "photo reconstruction",
+      "status": "inferred"
+    },
+    {
+      "id": "p022",
+      "part": "3005",
+      "color": 29,
+      "at": [
+        0,
+        15,
+        4
+      ],
+      "rootAt": [
+        0,
+        15,
+        4
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 4,
+      "module": "columns",
+      "note": "photo reconstruction",
+      "status": "inferred"
+    },
+    {
+      "id": "p023",
+      "part": "3005",
+      "color": 29,
+      "at": [
+        0,
+        18,
+        4
+      ],
+      "rootAt": [
+        0,
+        18,
+        4
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 5,
+      "module": "columns",
+      "note": "photo reconstruction",
+      "status": "inferred"
+    },
+    {
+      "id": "p024",
+      "part": "3005",
+      "color": 29,
+      "at": [
+        0,
+        21,
+        4
+      ],
+      "rootAt": [
+        0,
+        21,
+        4
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 6,
+      "module": "columns",
+      "note": "photo reconstruction",
+      "status": "inferred"
+    },
+    {
+      "id": "p025",
+      "part": "3005",
+      "color": 29,
+      "at": [
+        0,
+        24,
+        4
+      ],
+      "rootAt": [
+        0,
+        24,
+        4
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 7,
+      "module": "columns",
+      "note": "photo reconstruction",
+      "status": "inferred"
+    },
+    {
+      "id": "p026",
+      "part": "3005",
+      "color": 29,
+      "at": [
+        0,
+        27,
+        4
+      ],
+      "rootAt": [
+        0,
+        27,
+        4
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 8,
+      "module": "columns",
+      "note": "photo reconstruction",
+      "status": "inferred"
+    },
+    {
+      "id": "p027",
+      "part": "3005",
+      "color": 29,
+      "at": [
+        0,
+        30,
+        4
+      ],
+      "rootAt": [
+        0,
+        30,
+        4
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 9,
+      "module": "columns",
+      "note": "photo reconstruction",
+      "status": "inferred"
+    },
+    {
+      "id": "p028",
+      "part": "4032",
+      "color": 29,
+      "at": [
+        0,
+        33,
+        4
+      ],
+      "rootAt": [
+        0,
+        33,
+        4
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 15,
+      "module": "columns",
+      "note": "photo reconstruction",
+      "status": "inferred"
+    },
+    {
+      "id": "p029",
+      "part": "3005",
+      "color": 29,
+      "at": [
+        9,
+        6,
+        5
+      ],
+      "rootAt": [
+        9,
+        6,
+        5
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 1,
+      "module": "columns",
+      "note": "photo reconstruction",
+      "status": "inferred"
+    },
+    {
+      "id": "p030",
+      "part": "3005",
+      "color": 29,
+      "at": [
+        9,
+        9,
+        5
+      ],
+      "rootAt": [
+        9,
+        9,
+        5
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 2,
+      "module": "columns",
+      "note": "photo reconstruction",
+      "status": "inferred"
+    },
+    {
+      "id": "p031",
+      "part": "3005",
+      "color": 29,
+      "at": [
+        9,
+        12,
+        5
+      ],
+      "rootAt": [
+        9,
+        12,
+        5
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 3,
+      "module": "columns",
+      "note": "photo reconstruction",
+      "status": "inferred"
+    },
+    {
+      "id": "p032",
+      "part": "3005",
+      "color": 29,
+      "at": [
+        9,
+        15,
+        5
+      ],
+      "rootAt": [
+        9,
+        15,
+        5
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 4,
+      "module": "columns",
+      "note": "photo reconstruction",
+      "status": "inferred"
+    },
+    {
+      "id": "p033",
+      "part": "3005",
+      "color": 29,
+      "at": [
+        9,
+        18,
+        5
+      ],
+      "rootAt": [
+        9,
+        18,
+        5
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 5,
+      "module": "columns",
+      "note": "photo reconstruction",
+      "status": "inferred"
+    },
+    {
+      "id": "p034",
+      "part": "3005",
+      "color": 29,
+      "at": [
+        9,
+        21,
+        5
+      ],
+      "rootAt": [
+        9,
+        21,
+        5
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 6,
+      "module": "columns",
+      "note": "photo reconstruction",
+      "status": "inferred"
+    },
+    {
+      "id": "p035",
+      "part": "3005",
+      "color": 29,
+      "at": [
+        9,
+        24,
+        5
+      ],
+      "rootAt": [
+        9,
+        24,
+        5
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 7,
+      "module": "columns",
+      "note": "photo reconstruction",
+      "status": "inferred"
+    },
+    {
+      "id": "p036",
+      "part": "3005",
+      "color": 29,
+      "at": [
+        9,
+        27,
+        5
+      ],
+      "rootAt": [
+        9,
+        27,
+        5
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 8,
+      "module": "columns",
+      "note": "photo reconstruction",
+      "status": "inferred"
+    },
+    {
+      "id": "p037",
+      "part": "3005",
+      "color": 29,
+      "at": [
+        9,
+        30,
+        5
+      ],
+      "rootAt": [
+        9,
+        30,
+        5
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 9,
+      "module": "columns",
+      "note": "photo reconstruction",
+      "status": "inferred"
+    },
+    {
+      "id": "p038",
+      "part": "4032",
+      "color": 29,
+      "at": [
+        8,
+        33,
+        5
+      ],
+      "rootAt": [
+        8,
+        33,
+        5
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 15,
+      "module": "columns",
+      "note": "photo reconstruction",
+      "status": "inferred"
+    },
+    {
+      "id": "p039",
+      "part": "3005",
+      "color": 29,
+      "at": [
+        4,
+        6,
+        0
+      ],
+      "rootAt": [
+        4,
+        6,
+        0
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 1,
+      "module": "columns",
+      "note": "photo reconstruction",
+      "status": "inferred"
+    },
+    {
+      "id": "p040",
+      "part": "3005",
+      "color": 29,
+      "at": [
+        4,
+        9,
+        0
+      ],
+      "rootAt": [
+        4,
+        9,
+        0
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 2,
+      "module": "columns",
+      "note": "photo reconstruction",
+      "status": "inferred"
+    },
+    {
+      "id": "p041",
+      "part": "3005",
+      "color": 29,
+      "at": [
+        4,
+        12,
+        0
+      ],
+      "rootAt": [
+        4,
+        12,
+        0
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 3,
+      "module": "columns",
+      "note": "photo reconstruction",
+      "status": "inferred"
+    },
+    {
+      "id": "p042",
+      "part": "3005",
+      "color": 29,
+      "at": [
+        4,
+        15,
+        0
+      ],
+      "rootAt": [
+        4,
+        15,
+        0
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 4,
+      "module": "columns",
+      "note": "photo reconstruction",
+      "status": "inferred"
+    },
+    {
+      "id": "p043",
+      "part": "3005",
+      "color": 29,
+      "at": [
+        4,
+        18,
+        0
+      ],
+      "rootAt": [
+        4,
+        18,
+        0
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 5,
+      "module": "columns",
+      "note": "photo reconstruction",
+      "status": "inferred"
+    },
+    {
+      "id": "p044",
+      "part": "3005",
+      "color": 29,
+      "at": [
+        4,
+        21,
+        0
+      ],
+      "rootAt": [
+        4,
+        21,
+        0
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 6,
+      "module": "columns",
+      "note": "photo reconstruction",
+      "status": "inferred"
+    },
+    {
+      "id": "p045",
+      "part": "3005",
+      "color": 29,
+      "at": [
+        4,
+        24,
+        0
+      ],
+      "rootAt": [
+        4,
+        24,
+        0
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 7,
+      "module": "columns",
+      "note": "photo reconstruction",
+      "status": "inferred"
+    },
+    {
+      "id": "p046",
+      "part": "3005",
+      "color": 29,
+      "at": [
+        4,
+        27,
+        0
+      ],
+      "rootAt": [
+        4,
+        27,
+        0
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 8,
+      "module": "columns",
+      "note": "photo reconstruction",
+      "status": "inferred"
+    },
+    {
+      "id": "p047",
+      "part": "3005",
+      "color": 29,
+      "at": [
+        4,
+        30,
+        0
+      ],
+      "rootAt": [
+        4,
+        30,
+        0
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 9,
+      "module": "columns",
+      "note": "photo reconstruction",
+      "status": "inferred"
+    },
+    {
+      "id": "p048",
+      "part": "4032",
+      "color": 29,
+      "at": [
+        4,
+        33,
+        0
+      ],
+      "rootAt": [
+        4,
+        33,
+        0
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 15,
+      "module": "columns",
+      "note": "photo reconstruction",
+      "status": "inferred"
+    },
+    {
+      "id": "p049",
+      "part": "3005",
+      "color": 29,
+      "at": [
+        5,
+        6,
+        9
+      ],
+      "rootAt": [
+        5,
+        6,
+        9
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 1,
+      "module": "columns",
+      "note": "photo reconstruction",
+      "status": "inferred"
+    },
+    {
+      "id": "p050",
+      "part": "3005",
+      "color": 29,
+      "at": [
+        5,
+        9,
+        9
+      ],
+      "rootAt": [
+        5,
+        9,
+        9
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 2,
+      "module": "columns",
+      "note": "photo reconstruction",
+      "status": "inferred"
+    },
+    {
+      "id": "p051",
+      "part": "3005",
+      "color": 29,
+      "at": [
+        5,
+        12,
+        9
+      ],
+      "rootAt": [
+        5,
+        12,
+        9
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 3,
+      "module": "columns",
+      "note": "photo reconstruction",
+      "status": "inferred"
+    },
+    {
+      "id": "p052",
+      "part": "3005",
+      "color": 29,
+      "at": [
+        5,
+        15,
+        9
+      ],
+      "rootAt": [
+        5,
+        15,
+        9
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 4,
+      "module": "columns",
+      "note": "photo reconstruction",
+      "status": "inferred"
+    },
+    {
+      "id": "p053",
+      "part": "3005",
+      "color": 29,
+      "at": [
+        5,
+        18,
+        9
+      ],
+      "rootAt": [
+        5,
+        18,
+        9
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 5,
+      "module": "columns",
+      "note": "photo reconstruction",
+      "status": "inferred"
+    },
+    {
+      "id": "p054",
+      "part": "3005",
+      "color": 29,
+      "at": [
+        5,
+        21,
+        9
+      ],
+      "rootAt": [
+        5,
+        21,
+        9
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 6,
+      "module": "columns",
+      "note": "photo reconstruction",
+      "status": "inferred"
+    },
+    {
+      "id": "p055",
+      "part": "3005",
+      "color": 29,
+      "at": [
+        5,
+        24,
+        9
+      ],
+      "rootAt": [
+        5,
+        24,
+        9
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 7,
+      "module": "columns",
+      "note": "photo reconstruction",
+      "status": "inferred"
+    },
+    {
+      "id": "p056",
+      "part": "3005",
+      "color": 29,
+      "at": [
+        5,
+        27,
+        9
+      ],
+      "rootAt": [
+        5,
+        27,
+        9
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 8,
+      "module": "columns",
+      "note": "photo reconstruction",
+      "status": "inferred"
+    },
+    {
+      "id": "p057",
+      "part": "3005",
+      "color": 29,
+      "at": [
+        5,
+        30,
+        9
+      ],
+      "rootAt": [
+        5,
+        30,
+        9
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 9,
+      "module": "columns",
+      "note": "photo reconstruction",
+      "status": "inferred"
+    },
+    {
+      "id": "p058",
+      "part": "4032",
+      "color": 29,
+      "at": [
+        5,
+        33,
+        8
+      ],
+      "rootAt": [
+        5,
+        33,
+        8
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 15,
+      "module": "columns",
+      "note": "photo reconstruction",
+      "status": "inferred"
+    },
+    {
+      "id": "p059",
+      "part": "3622",
+      "color": 2,
+      "at": [
+        6,
+        3,
+        5
+      ],
+      "rootAt": [
+        6,
+        3,
+        5
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 3,
+      "module": "green-cross",
+      "note": "错缝咬合组#ic1 交错咬合十字 penetrate 外臂 1 格宽（本段 3 格，总长 3 格，穿芯 1 格）（+x 对角对称）"
+    },
+    {
+      "id": "p060",
+      "part": "3622",
+      "color": 2,
+      "at": [
+        1,
+        3,
+        4
+      ],
+      "rootAt": [
+        1,
+        3,
+        4
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 3,
+      "module": "green-cross",
+      "note": "错缝咬合组#ic1 交错咬合十字 penetrate 外臂 1 格宽（本段 3 格，总长 3 格，穿芯 1 格）（-x 对角对称）"
+    },
+    {
+      "id": "p061",
+      "part": "3622",
+      "color": 2,
+      "at": [
+        5,
+        3,
+        6
+      ],
+      "rootAt": [
+        5,
+        3,
+        6
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 3,
+      "module": "green-cross",
+      "note": "错缝咬合组#ic1 交错咬合十字 penetrate 外臂 1 格宽（本段 3 格，总长 3 格，穿芯 1 格）（+z 对角对称）"
+    },
+    {
+      "id": "p062",
+      "part": "3622",
+      "color": 2,
+      "at": [
+        4,
+        3,
+        1
+      ],
+      "rootAt": [
+        4,
+        3,
+        1
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 3,
+      "module": "green-cross",
+      "note": "错缝咬合组#ic1 交错咬合十字 penetrate 外臂 1 格宽（本段 3 格，总长 3 格，穿芯 1 格）（-z 对角对称）"
+    },
+    {
+      "id": "p063",
+      "part": "3005",
+      "color": 2,
+      "at": [
+        3,
+        3,
+        3
+      ],
+      "rootAt": [
+        3,
+        3,
+        3
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 3,
+      "module": "green-cross",
+      "note": "错缝咬合组#ic1 交错咬合十字 penetrate 核内补缝（4×4 扣掉 4 个穿芯格位）"
+    },
+    {
+      "id": "p064",
+      "part": "3003",
+      "color": 2,
+      "at": [
+        5,
+        3,
+        3
+      ],
+      "rootAt": [
+        5,
+        3,
+        3
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 3,
+      "module": "green-cross",
+      "note": "错缝咬合组#ic1 交错咬合十字 penetrate 核内补缝（4×4 扣掉 4 个穿芯格位）"
+    },
+    {
+      "id": "p065",
+      "part": "3622",
+      "color": 2,
+      "at": [
+        4,
+        3,
+        4
+      ],
+      "rootAt": [
+        4,
+        3,
+        4
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 3,
+      "module": "green-cross",
+      "note": "错缝咬合组#ic1 交错咬合十字 penetrate 核内补缝（4×4 扣掉 4 个穿芯格位）"
+    },
+    {
+      "id": "p066",
+      "part": "3004",
+      "color": 2,
+      "at": [
+        3,
+        3,
+        5
+      ],
+      "rootAt": [
+        3,
+        3,
+        5
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 3,
+      "module": "green-cross",
+      "note": "错缝咬合组#ic1 交错咬合十字 penetrate 核内补缝（4×4 扣掉 4 个穿芯格位）"
+    },
+    {
+      "id": "p067",
+      "part": "3005",
+      "color": 2,
+      "at": [
+        5,
+        3,
+        5
+      ],
+      "rootAt": [
+        5,
+        3,
+        5
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 3,
+      "module": "green-cross",
+      "note": "错缝咬合组#ic1 交错咬合十字 penetrate 核内补缝（4×4 扣掉 4 个穿芯格位）"
+    },
+    {
+      "id": "p068",
+      "part": "3005",
+      "color": 2,
+      "at": [
+        6,
+        3,
+        6
+      ],
+      "rootAt": [
+        6,
+        3,
+        6
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 3,
+      "module": "green-cross",
+      "note": "错缝咬合组#ic1 交错咬合十字 penetrate 核内补缝（4×4 扣掉 4 个穿芯格位）"
+    },
+    {
+      "id": "p069",
+      "part": "3004",
+      "color": 272,
+      "at": [
+        2,
+        30,
+        2
+      ],
+      "rootAt": [
+        2,
+        30,
+        2
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 16,
+      "module": "top-frame",
+      "note": "photo reconstruction",
+      "status": "inferred"
+    },
+    {
+      "id": "p070",
+      "part": "3004",
+      "color": 272,
+      "at": [
+        3,
+        30,
+        2
+      ],
+      "rootAt": [
+        3,
+        30,
+        2
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 16,
+      "module": "top-frame",
+      "note": "photo reconstruction",
+      "status": "inferred"
+    },
+    {
+      "id": "p071",
+      "part": "3004",
+      "color": 272,
+      "at": [
+        2,
+        30,
+        4
+      ],
+      "rootAt": [
+        2,
+        30,
+        4
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 16,
+      "module": "top-frame",
+      "note": "photo reconstruction",
+      "status": "inferred"
+    },
+    {
+      "id": "p072",
+      "part": "3004",
+      "color": 272,
+      "at": [
+        3,
+        30,
+        4
+      ],
+      "rootAt": [
+        3,
+        30,
+        4
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 16,
+      "module": "top-frame",
+      "note": "photo reconstruction",
+      "status": "inferred"
+    },
+    {
+      "id": "p073",
+      "part": "3004",
+      "color": 272,
+      "at": [
+        2,
+        30,
+        6
+      ],
+      "rootAt": [
+        2,
+        30,
+        6
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 16,
+      "module": "top-frame",
+      "note": "photo reconstruction",
+      "status": "inferred"
+    },
+    {
+      "id": "p074",
+      "part": "3004",
+      "color": 272,
+      "at": [
+        3,
+        30,
+        6
+      ],
+      "rootAt": [
+        3,
+        30,
+        6
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 16,
+      "module": "top-frame",
+      "note": "photo reconstruction",
+      "status": "inferred"
+    },
+    {
+      "id": "p075",
+      "part": "3010",
+      "color": 272,
+      "at": [
+        4,
+        30,
+        2
+      ],
+      "rootAt": [
+        4,
+        30,
+        2
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 16,
+      "module": "top-frame",
+      "note": "photo reconstruction",
+      "status": "inferred"
+    },
+    {
+      "id": "p076",
+      "part": "3010",
+      "color": 272,
+      "at": [
+        4,
+        30,
+        3
+      ],
+      "rootAt": [
+        4,
+        30,
+        3
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 16,
+      "module": "top-frame",
+      "note": "photo reconstruction",
+      "status": "inferred"
+    },
+    {
+      "id": "p077",
+      "part": "3010",
+      "color": 272,
+      "at": [
+        4,
+        30,
+        4
+      ],
+      "rootAt": [
+        4,
+        30,
+        4
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 16,
+      "module": "top-frame",
+      "note": "photo reconstruction",
+      "status": "inferred"
+    },
+    {
+      "id": "p078",
+      "part": "3010",
+      "color": 272,
+      "at": [
+        4,
+        30,
+        5
+      ],
+      "rootAt": [
+        4,
+        30,
+        5
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 16,
+      "module": "top-frame",
+      "note": "photo reconstruction",
+      "status": "inferred"
+    },
+    {
+      "id": "p079",
+      "part": "3010",
+      "color": 272,
+      "at": [
+        4,
+        30,
+        6
+      ],
+      "rootAt": [
+        4,
+        30,
+        6
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 16,
+      "module": "top-frame",
+      "note": "photo reconstruction",
+      "status": "inferred"
+    },
+    {
+      "id": "p080",
+      "part": "3010",
+      "color": 272,
+      "at": [
+        4,
+        30,
+        7
+      ],
+      "rootAt": [
+        4,
+        30,
+        7
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 16,
+      "module": "top-frame",
+      "note": "photo reconstruction",
+      "status": "inferred"
+    },
+    {
+      "id": "p081",
+      "part": "3666",
+      "color": 272,
+      "at": [
+        2,
+        33,
+        2
+      ],
+      "rootAt": [
+        2,
+        33,
+        2
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 16,
+      "module": "top-binder",
+      "note": "photo reconstruction",
+      "status": "inferred"
+    },
+    {
+      "id": "p082",
+      "part": "3666",
+      "color": 272,
+      "at": [
+        2,
+        33,
+        3
+      ],
+      "rootAt": [
+        2,
+        33,
+        3
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 16,
+      "module": "top-binder",
+      "note": "photo reconstruction",
+      "status": "inferred"
+    },
+    {
+      "id": "p083",
+      "part": "3666",
+      "color": 272,
+      "at": [
+        2,
+        33,
+        4
+      ],
+      "rootAt": [
+        2,
+        33,
+        4
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 16,
+      "module": "top-binder",
+      "note": "photo reconstruction",
+      "status": "inferred"
+    },
+    {
+      "id": "p084",
+      "part": "3666",
+      "color": 272,
+      "at": [
+        2,
+        33,
+        5
+      ],
+      "rootAt": [
+        2,
+        33,
+        5
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 16,
+      "module": "top-binder",
+      "note": "photo reconstruction",
+      "status": "inferred"
+    },
+    {
+      "id": "p085",
+      "part": "3666",
+      "color": 272,
+      "at": [
+        2,
+        33,
+        6
+      ],
+      "rootAt": [
+        2,
+        33,
+        6
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 16,
+      "module": "top-binder",
+      "note": "photo reconstruction",
+      "status": "inferred"
+    },
+    {
+      "id": "p086",
+      "part": "3666",
+      "color": 272,
+      "at": [
+        2,
+        33,
+        7
+      ],
+      "rootAt": [
+        2,
+        33,
+        7
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 16,
+      "module": "top-binder",
+      "note": "photo reconstruction",
+      "status": "inferred"
+    },
+    {
+      "id": "p087",
+      "part": "3710",
+      "color": 29,
+      "at": [
+        6,
+        34,
+        5
+      ],
+      "rootAt": [
+        6,
+        34,
+        5
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 18,
+      "module": "top-cross",
+      "note": "错缝咬合组#ic2 交错咬合十字 penetrate 外臂 1 格宽（本段 4 格，总长 4 格，穿芯 1 格）（+x 对角对称）"
+    },
+    {
+      "id": "p088",
+      "part": "3710",
+      "color": 29,
+      "at": [
+        0,
+        34,
+        4
+      ],
+      "rootAt": [
+        0,
+        34,
+        4
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 18,
+      "module": "top-cross",
+      "note": "错缝咬合组#ic2 交错咬合十字 penetrate 外臂 1 格宽（本段 4 格，总长 4 格，穿芯 1 格）（-x 对角对称）"
+    },
+    {
+      "id": "p089",
+      "part": "3710",
+      "color": 29,
+      "at": [
+        5,
+        34,
+        6
+      ],
+      "rootAt": [
+        5,
+        34,
+        6
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 18,
+      "module": "top-cross",
+      "note": "错缝咬合组#ic2 交错咬合十字 penetrate 外臂 1 格宽（本段 4 格，总长 4 格，穿芯 1 格）（+z 对角对称）"
+    },
+    {
+      "id": "p090",
+      "part": "3710",
+      "color": 29,
+      "at": [
+        4,
+        34,
+        0
+      ],
+      "rootAt": [
+        4,
+        34,
+        0
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 18,
+      "module": "top-cross",
+      "note": "错缝咬合组#ic2 交错咬合十字 penetrate 外臂 1 格宽（本段 4 格，总长 4 格，穿芯 1 格）（-z 对角对称）"
+    },
+    {
+      "id": "p091",
+      "part": "3024",
+      "color": 29,
+      "at": [
+        3,
+        34,
+        3
+      ],
+      "rootAt": [
+        3,
+        34,
+        3
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 18,
+      "module": "top-cross",
+      "note": "错缝咬合组#ic2 交错咬合十字 penetrate 核内补缝（4×4 扣掉 4 个穿芯格位）"
+    },
+    {
+      "id": "p092",
+      "part": "3022",
+      "color": 29,
+      "at": [
+        5,
+        34,
+        3
+      ],
+      "rootAt": [
+        5,
+        34,
+        3
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 18,
+      "module": "top-cross",
+      "note": "错缝咬合组#ic2 交错咬合十字 penetrate 核内补缝（4×4 扣掉 4 个穿芯格位）"
+    },
+    {
+      "id": "p093",
+      "part": "3623",
+      "color": 29,
+      "at": [
+        4,
+        34,
+        4
+      ],
+      "rootAt": [
+        4,
+        34,
+        4
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 18,
+      "module": "top-cross",
+      "note": "错缝咬合组#ic2 交错咬合十字 penetrate 核内补缝（4×4 扣掉 4 个穿芯格位）"
+    },
+    {
+      "id": "p094",
+      "part": "3023",
+      "color": 29,
+      "at": [
+        3,
+        34,
+        5
+      ],
+      "rootAt": [
+        3,
+        34,
+        5
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 18,
+      "module": "top-cross",
+      "note": "错缝咬合组#ic2 交错咬合十字 penetrate 核内补缝（4×4 扣掉 4 个穿芯格位）"
+    },
+    {
+      "id": "p095",
+      "part": "3024",
+      "color": 29,
+      "at": [
+        5,
+        34,
+        5
+      ],
+      "rootAt": [
+        5,
+        34,
+        5
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 18,
+      "module": "top-cross",
+      "note": "错缝咬合组#ic2 交错咬合十字 penetrate 核内补缝（4×4 扣掉 4 个穿芯格位）"
+    },
+    {
+      "id": "p096",
+      "part": "3024",
+      "color": 29,
+      "at": [
+        6,
+        34,
+        6
+      ],
+      "rootAt": [
+        6,
+        34,
+        6
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 18,
+      "module": "top-cross",
+      "note": "错缝咬合组#ic2 交错咬合十字 penetrate 核内补缝（4×4 扣掉 4 个穿芯格位）"
+    },
+    {
+      "id": "p097",
+      "part": "3021",
+      "color": 31,
+      "at": [
+        4,
+        35,
+        2
+      ],
+      "rootAt": [
+        4,
+        35,
+        2
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 20,
+      "module": "top-plates",
+      "note": "photo reconstruction",
+      "status": "inferred"
+    },
+    {
+      "id": "p098",
+      "part": "3021",
+      "color": 31,
+      "at": [
+        4,
+        35,
+        5
+      ],
+      "rootAt": [
+        4,
+        35,
+        5
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 20,
+      "module": "top-plates",
+      "note": "photo reconstruction",
+      "status": "inferred"
+    }
+  ]
+}

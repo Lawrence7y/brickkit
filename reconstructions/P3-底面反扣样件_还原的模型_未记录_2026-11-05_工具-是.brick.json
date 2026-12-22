@@ -1,0 +1,101 @@
+{
+  "format": "brickbuild",
+  "version": "0.2",
+  "meta": {
+    "name": "P3 底面反扣样件",
+    "front": "+z"
+  },
+  "parts": [
+    {
+      "id": "p001",
+      "part": "3001",
+      "color": 4,
+      "at": [
+        0,
+        0,
+        0
+      ],
+      "rootAt": [
+        0,
+        0,
+        0
+      ],
+      "snot": 0,
+      "step": 1
+    },
+    {
+      "id": "p002",
+      "part": "3001",
+      "color": 4,
+      "at": [
+        0,
+        3,
+        0
+      ],
+      "rootAt": [
+        0,
+        3,
+        0
+      ],
+      "snot": 0,
+      "step": 2
+    },
+    {
+      "id": "p003",
+      "part": "3020",
+      "color": 15,
+      "rot": 0,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        0,
+        -1,
+        0
+      ],
+      "snap": {
+        "on": "p001",
+        "stud": 0,
+        "receptor": 0,
+        "under": true,
+        "rot": 0,
+        "up": "+y"
+      },
+      "step": 3
+    },
+    {
+      "id": "p004",
+      "part": "3003",
+      "color": 15,
+      "at": [
+        4,
+        0,
+        0
+      ],
+      "rootAt": [
+        4,
+        0,
+        0
+      ],
+      "snot": 0,
+      "step": 4
+    }
+  ],
+  "steps": [
+    {
+      "n": 1,
+      "title": "y 0 片 · 1 件"
+    },
+    {
+      "n": 2,
+      "title": "y 3 片 · 1 件"
+    },
+    {
+      "n": 3,
+      "title": "y -1 片 · 1 件"
+    },
+    {
+      "n": 4,
+      "title": "y 0 片 · 1 件"
+    }
+  ]
+}

@@ -1,0 +1,483 @@
+{
+  "format": "brickbuild",
+  "version": "0.2",
+  "meta": {
+    "name": "SA-1 起重臂 jib（港口吊机）",
+    "front": "+z",
+    "submodel": true,
+    "anchor": "jib-root-1",
+    "localFrame": "根部 11211 底孔面为局部原点；悬臂沿 +x 外伸，配重块在 -x 反侧",
+    "interfaces": {
+      "outwardConnectors": [
+        {
+          "id": "cside#root",
+          "type": "side-stud",
+          "parts": [
+            "jib-root-1",
+            "jib-root-2"
+          ]
+        }
+      ],
+      "targetMounts": [
+        {
+          "id": "cside#jib",
+          "targetPackage": "c3-3-main",
+          "status": "frozen"
+        }
+      ]
+    }
+  },
+  "parts": [
+    {
+      "id": "jib-root-1",
+      "part": "11211",
+      "color": 4,
+      "at": [
+        0,
+        0,
+        0
+      ],
+      "rootAt": [
+        0,
+        0,
+        0
+      ],
+      "rot": 270,
+      "snot": 0,
+      "step": 1,
+      "note": "根部侧凸点砖#1（局部原点；侧凸点朝 -x → 主体 cside#jib）"
+    },
+    {
+      "id": "jib-root-2",
+      "part": "11211",
+      "color": 4,
+      "at": [
+        1,
+        0,
+        0
+      ],
+      "rootAt": [
+        1,
+        0,
+        0
+      ],
+      "rot": 270,
+      "snot": 0,
+      "step": 1,
+      "note": "根部侧凸点砖#2（cside#root 第二挂点）"
+    },
+    {
+      "id": "chord-a-in",
+      "part": "3460",
+      "color": 4,
+      "at": [
+        -3,
+        5,
+        0
+      ],
+      "rootAt": [
+        -3,
+        5,
+        0
+      ],
+      "snot": 0,
+      "step": 2,
+      "note": "下弦 A 排 1×8（x=-3..5，跨压根部 0 号顶凸点）"
+    },
+    {
+      "id": "chord-a-out",
+      "part": "3666",
+      "color": 4,
+      "at": [
+        5,
+        5,
+        0
+      ],
+      "rootAt": [
+        5,
+        5,
+        0
+      ],
+      "snot": 0,
+      "step": 2,
+      "note": "下弦 A 排 1×6 臂端段（x=5..11）"
+    },
+    {
+      "id": "chord-b-in",
+      "part": "3460",
+      "color": 4,
+      "at": [
+        -3,
+        5,
+        1
+      ],
+      "rootAt": [
+        -3,
+        5,
+        1
+      ],
+      "snot": 0,
+      "step": 2,
+      "note": "下弦 B 排 1×8（跨压根部 1 号顶凸点）"
+    },
+    {
+      "id": "chord-b-out",
+      "part": "3666",
+      "color": 4,
+      "at": [
+        5,
+        5,
+        1
+      ],
+      "rootAt": [
+        5,
+        5,
+        1
+      ],
+      "snot": 0,
+      "step": 2,
+      "note": "下弦 B 排 1×6 臂端段（x=5..11）"
+    },
+    {
+      "id": "deck-a",
+      "part": "3460",
+      "color": 4,
+      "at": [
+        -1,
+        6,
+        0
+      ],
+      "rootAt": [
+        -1,
+        6,
+        0
+      ],
+      "snot": 0,
+      "step": 2,
+      "note": "上弦主板 1×8（x=-1..7，底孔横跨 x=5 板缝，锁死 A 排）"
+    },
+    {
+      "id": "brace-b-seam",
+      "part": "3010",
+      "color": 4,
+      "at": [
+        2,
+        6,
+        1
+      ],
+      "rootAt": [
+        2,
+        6,
+        1
+      ],
+      "snot": 0,
+      "step": 2,
+      "note": "B 排加强 1×4（x=2..6，底孔 4.5 跨 x=5 板缝，锁死 B 排）"
+    },
+    {
+      "id": "brace-b-tip",
+      "part": "3010",
+      "color": 4,
+      "at": [
+        6,
+        6,
+        1
+      ],
+      "rootAt": [
+        6,
+        6,
+        1
+      ],
+      "snot": 0,
+      "step": 4,
+      "note": "B 排加强 1×4（x=6..10，臂端竖撑）"
+    },
+    {
+      "id": "brace-a-mid",
+      "part": "3010",
+      "color": 4,
+      "at": [
+        2,
+        7,
+        0
+      ],
+      "rootAt": [
+        2,
+        7,
+        0
+      ],
+      "snot": 0,
+      "step": 4,
+      "note": "A 排加强 1×4（叠在上弦主板顶面 y=7，x=2..6）"
+    },
+    {
+      "id": "cg-deck",
+      "part": "3031",
+      "color": 72,
+      "at": [
+        -4,
+        0,
+        0
+      ],
+      "rootAt": [
+        -4,
+        0,
+        0
+      ],
+      "snot": 0,
+      "step": 5,
+      "note": "配重底板 4×4（y=0..1，x=-4..0，z=0..4）"
+    },
+    {
+      "id": "cg-brick-1",
+      "part": "3002",
+      "color": 72,
+      "at": [
+        -4,
+        1,
+        0
+      ],
+      "rootAt": [
+        -4,
+        1,
+        0
+      ],
+      "snot": 0,
+      "step": 5,
+      "note": "配重块 2×3 砖 #1（y=1..4，x=-4..-1，z=0..2）"
+    },
+    {
+      "id": "cg-top",
+      "part": "3031",
+      "color": 72,
+      "at": [
+        -4,
+        4,
+        0
+      ],
+      "rootAt": [
+        -4,
+        4,
+        0
+      ],
+      "snot": 0,
+      "step": 5,
+      "note": "配重顶板 4×4（y=4..5，顶住下弦底面 y=5）"
+    },
+    {
+      "id": "cg-brick-2",
+      "part": "3002",
+      "color": 72,
+      "at": [
+        -4,
+        1,
+        2
+      ],
+      "rootAt": [
+        -4,
+        1,
+        2
+      ],
+      "snot": 0,
+      "step": 6,
+      "note": "配重块 2×3 砖 #2（y=1..4，z=2..4）"
+    },
+    {
+      "id": "cg-brick-3",
+      "part": "3002",
+      "color": 72,
+      "at": [
+        -4,
+        6,
+        0
+      ],
+      "rootAt": [
+        -4,
+        6,
+        0
+      ],
+      "snot": 0,
+      "step": 6,
+      "note": "配重块 2×3 砖 #3（y=6..9，压在 -x 端下弦顶面，加重配重）"
+    },
+    {
+      "id": "cg-tile",
+      "part": "2431",
+      "color": 72,
+      "at": [
+        -4,
+        9,
+        0
+      ],
+      "rootAt": [
+        -4,
+        9,
+        0
+      ],
+      "snot": 0,
+      "step": 6,
+      "note": "平板 1×4（y=9..10，压在配重砖 #3 顶面收口）"
+    },
+    {
+      "id": "cap-b-root",
+      "part": "3023",
+      "color": 4,
+      "at": [
+        0,
+        6,
+        1
+      ],
+      "rootAt": [
+        0,
+        6,
+        1
+      ],
+      "snot": 0,
+      "step": 6,
+      "note": "侧封条 1×2（B 排下弦顶面 y=6，x=0..2）"
+    },
+    {
+      "id": "cap-a-mid",
+      "part": "3023",
+      "color": 4,
+      "at": [
+        -1,
+        7,
+        0
+      ],
+      "rootAt": [
+        -1,
+        7,
+        0
+      ],
+      "snot": 0,
+      "step": 6,
+      "note": "侧封条 1×2（压在上弦主板顶面 y=7，x=-1..1）"
+    },
+    {
+      "id": "hook-lamp-1",
+      "part": "4070",
+      "color": 0,
+      "at": [
+        8,
+        6,
+        0
+      ],
+      "rootAt": [
+        8,
+        6,
+        0
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 6,
+      "note": "臂端吊钩挂点 车灯砖 #1（A 排臂端下弦顶面，内缩侧凸点朝 +x）"
+    },
+    {
+      "id": "hook-lamp-2",
+      "part": "4070",
+      "color": 0,
+      "at": [
+        10,
+        6,
+        1
+      ],
+      "rootAt": [
+        10,
+        6,
+        1
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 6,
+      "note": "臂端吊钩挂点 车灯砖 #2（B 排臂端下弦顶面）"
+    },
+    {
+      "id": "hook-hole-1",
+      "part": "6541",
+      "color": 0,
+      "up": "+x",
+      "rot": 0,
+      "snot": 0,
+      "at": [
+        8.8,
+        6.5,
+        0
+      ],
+      "snap": {
+        "on": "hook-lamp-1",
+        "stud": 1,
+        "receptor": 0,
+        "up": "+x"
+      },
+      "mount": "hook-lamp-1",
+      "step": 6,
+      "note": "吊索固定 科技孔砖 #1（SNOT 第 1 层：扣 4070 内缩侧凸点）"
+    },
+    {
+      "id": "hook-hole-2",
+      "part": "6541",
+      "color": 0,
+      "up": "+x",
+      "rot": 0,
+      "snot": 0,
+      "at": [
+        10.8,
+        6.5,
+        1
+      ],
+      "snap": {
+        "on": "hook-lamp-2",
+        "stud": 1,
+        "receptor": 0,
+        "up": "+x"
+      },
+      "mount": "hook-lamp-2",
+      "step": 6,
+      "note": "吊索固定 科技孔砖 #2（SNOT 第 1 层）"
+    },
+    {
+      "id": "hook-ring",
+      "part": "4081b",
+      "color": 0,
+      "up": "+x",
+      "rot": 0,
+      "snot": 0,
+      "at": [
+        10,
+        6.5,
+        0
+      ],
+      "snap": {
+        "on": "hook-hole-1",
+        "stud": 0,
+        "receptor": 0,
+        "up": "+x"
+      },
+      "step": 6,
+      "note": "吊钩滑轮 带圆环扣板（SNOT 第 2 层：扣 6541 顶凸点）"
+    },
+    {
+      "id": "hook-cable",
+      "part": "30374",
+      "color": 0,
+      "up": "+x",
+      "rot": 0,
+      "snot": 0,
+      "at": [
+        10.4,
+        6.5,
+        0
+      ],
+      "snap": {
+        "on": "hook-ring",
+        "stud": 0,
+        "receptor": 0,
+        "up": "+x"
+      },
+      "mount": "hook-ring",
+      "step": 6,
+      "note": "吊索杆 4L（扣圆环扣板顶凸点，沿 +x 悬出臂端）"
+    }
+  ]
+}

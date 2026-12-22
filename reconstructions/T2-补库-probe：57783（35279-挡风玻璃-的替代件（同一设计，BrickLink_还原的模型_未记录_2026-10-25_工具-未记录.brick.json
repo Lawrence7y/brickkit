@@ -1,0 +1,22 @@
+{
+  "format": "brickbuild",
+  "version": "0.2",
+  "meta": {
+    "name": "T2 补库 probe：57783（35279 挡风玻璃 的替代件（同一设计，BrickLink 目录号 57783））",
+    "front": "+z"
+  },
+  "parts": [
+    {
+      "id": "p001",
+      "part": "57783",
+      "color": 43,
+      "at": [
+        0,
+        0,
+        0
+      ],
+      "snot": 0,
+      "step": 1
+    }
+  ]
+}

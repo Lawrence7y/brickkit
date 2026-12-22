@@ -1,0 +1,613 @@
+{
+  "model": {
+    "format": "brickbuild",
+    "version": "0.2",
+    "meta": {
+      "name": "lantern-replay-s3"
+    },
+    "parts": [
+      {
+        "id": "p001",
+        "part": "3023",
+        "color": 29,
+        "at": [
+          -1,
+          0,
+          2
+        ],
+        "rot": 0,
+        "up": "+y",
+        "snot": 0,
+        "step": 1
+      },
+      {
+        "id": "p002",
+        "part": "3023",
+        "color": 29,
+        "at": [
+          5,
+          0,
+          3
+        ],
+        "rot": 0,
+        "up": "+y",
+        "snot": 0,
+        "step": 2
+      },
+      {
+        "id": "p003",
+        "part": "3023",
+        "color": 29,
+        "at": [
+          2,
+          0,
+          -1
+        ],
+        "rot": 90,
+        "up": "+y",
+        "snot": 0,
+        "step": 3
+      }
+    ]
+  },
+  "inventory": [
+    {
+      "token": "tok-lantern-replay-000",
+      "partId": "3023",
+      "colorId": 29,
+      "color": 29,
+      "state": "consumed",
+      "consumedBy": "p001",
+      "consumedAt": "transaction"
+    },
+    {
+      "token": "tok-lantern-replay-001",
+      "partId": "3023",
+      "colorId": 29,
+      "color": 29,
+      "state": "consumed",
+      "consumedBy": "p002",
+      "consumedAt": "transaction"
+    },
+    {
+      "token": "tok-lantern-replay-002",
+      "partId": "3023",
+      "colorId": 29,
+      "color": 29,
+      "state": "consumed",
+      "consumedBy": "p003",
+      "consumedAt": "transaction"
+    },
+    {
+      "token": "tok-lantern-replay-003",
+      "partId": "3023",
+      "colorId": 29,
+      "color": 29,
+      "state": "available"
+    },
+    {
+      "token": "tok-lantern-replay-004",
+      "partId": "3795",
+      "colorId": 272,
+      "color": 272,
+      "state": "available"
+    },
+    {
+      "token": "tok-lantern-replay-005",
+      "partId": "3795",
+      "colorId": 272,
+      "color": 272,
+      "state": "available"
+    },
+    {
+      "token": "tok-lantern-replay-006",
+      "partId": "3795",
+      "colorId": 272,
+      "color": 272,
+      "state": "available"
+    },
+    {
+      "token": "tok-lantern-replay-007",
+      "partId": "3022",
+      "colorId": 10,
+      "color": 10,
+      "state": "available"
+    },
+    {
+      "token": "tok-lantern-replay-008",
+      "partId": "3069b",
+      "colorId": 5,
+      "color": 5,
+      "state": "available"
+    },
+    {
+      "token": "tok-lantern-replay-009",
+      "partId": "4073",
+      "colorId": 29,
+      "color": 29,
+      "state": "available"
+    },
+    {
+      "token": "tok-lantern-replay-010",
+      "partId": "4073",
+      "colorId": 29,
+      "color": 29,
+      "state": "available"
+    },
+    {
+      "token": "tok-lantern-replay-011",
+      "partId": "4073",
+      "colorId": 29,
+      "color": 29,
+      "state": "available"
+    },
+    {
+      "token": "tok-lantern-replay-012",
+      "partId": "4073",
+      "colorId": 29,
+      "color": 29,
+      "state": "available"
+    },
+    {
+      "token": "tok-lantern-replay-013",
+      "partId": "4073",
+      "colorId": 29,
+      "color": 29,
+      "state": "available"
+    },
+    {
+      "token": "tok-lantern-replay-014",
+      "partId": "4073",
+      "colorId": 29,
+      "color": 29,
+      "state": "available"
+    },
+    {
+      "token": "tok-lantern-replay-015",
+      "partId": "4073",
+      "colorId": 29,
+      "color": 29,
+      "state": "available"
+    },
+    {
+      "token": "tok-lantern-replay-016",
+      "partId": "4073",
+      "colorId": 29,
+      "color": 29,
+      "state": "available"
+    },
+    {
+      "token": "tok-lantern-replay-017",
+      "partId": "4073",
+      "colorId": 29,
+      "color": 29,
+      "state": "available"
+    },
+    {
+      "token": "tok-lantern-replay-018",
+      "partId": "4073",
+      "colorId": 29,
+      "color": 29,
+      "state": "available"
+    },
+    {
+      "token": "tok-lantern-replay-019",
+      "partId": "4073",
+      "colorId": 29,
+      "color": 29,
+      "state": "available"
+    },
+    {
+      "token": "tok-lantern-replay-020",
+      "partId": "4073",
+      "colorId": 29,
+      "color": 29,
+      "state": "available"
+    },
+    {
+      "token": "tok-lantern-replay-021",
+      "partId": "4073",
+      "colorId": 29,
+      "color": 29,
+      "state": "available"
+    },
+    {
+      "token": "tok-lantern-replay-022",
+      "partId": "4073",
+      "colorId": 29,
+      "color": 29,
+      "state": "available"
+    },
+    {
+      "token": "tok-lantern-replay-023",
+      "partId": "4073",
+      "colorId": 29,
+      "color": 29,
+      "state": "available"
+    },
+    {
+      "token": "tok-lantern-replay-024",
+      "partId": "4073",
+      "colorId": 29,
+      "color": 29,
+      "state": "available"
+    },
+    {
+      "token": "tok-lantern-replay-025",
+      "partId": "4073",
+      "colorId": 29,
+      "color": 29,
+      "state": "available"
+    },
+    {
+      "token": "tok-lantern-replay-026",
+      "partId": "4073",
+      "colorId": 29,
+      "color": 29,
+      "state": "available"
+    },
+    {
+      "token": "tok-lantern-replay-027",
+      "partId": "4073",
+      "colorId": 29,
+      "color": 29,
+      "state": "available"
+    },
+    {
+      "token": "tok-lantern-replay-028",
+      "partId": "4073",
+      "colorId": 29,
+      "color": 29,
+      "state": "available"
+    },
+    {
+      "token": "tok-lantern-replay-029",
+      "partId": "4073",
+      "colorId": 29,
+      "color": 29,
+      "state": "available"
+    },
+    {
+      "token": "tok-lantern-replay-030",
+      "partId": "4073",
+      "colorId": 29,
+      "color": 29,
+      "state": "available"
+    },
+    {
+      "token": "tok-lantern-replay-031",
+      "partId": "4073",
+      "colorId": 29,
+      "color": 29,
+      "state": "available"
+    },
+    {
+      "token": "tok-lantern-replay-032",
+      "partId": "4073",
+      "colorId": 29,
+      "color": 29,
+      "state": "available"
+    },
+    {
+      "token": "tok-lantern-replay-033",
+      "partId": "4073",
+      "colorId": 29,
+      "color": 29,
+      "state": "available"
+    },
+    {
+      "token": "tok-lantern-replay-034",
+      "partId": "4073",
+      "colorId": 29,
+      "color": 29,
+      "state": "available"
+    },
+    {
+      "token": "tok-lantern-replay-035",
+      "partId": "4073",
+      "colorId": 29,
+      "color": 29,
+      "state": "available"
+    },
+    {
+      "token": "tok-lantern-replay-036",
+      "partId": "4073",
+      "colorId": 29,
+      "color": 29,
+      "state": "available"
+    },
+    {
+      "token": "tok-lantern-replay-037",
+      "partId": "4073",
+      "colorId": 29,
+      "color": 29,
+      "state": "available"
+    },
+    {
+      "token": "tok-lantern-replay-038",
+      "partId": "4073",
+      "colorId": 29,
+      "color": 29,
+      "state": "available"
+    },
+    {
+      "token": "tok-lantern-replay-039",
+      "partId": "4073",
+      "colorId": 29,
+      "color": 29,
+      "state": "available"
+    },
+    {
+      "token": "tok-lantern-replay-040",
+      "partId": "4073",
+      "colorId": 29,
+      "color": 29,
+      "state": "available"
+    },
+    {
+      "token": "tok-lantern-replay-041",
+      "partId": "4073",
+      "colorId": 29,
+      "color": 29,
+      "state": "available"
+    },
+    {
+      "token": "tok-lantern-replay-042",
+      "partId": "4073",
+      "colorId": 29,
+      "color": 29,
+      "state": "available"
+    },
+    {
+      "token": "tok-lantern-replay-043",
+      "partId": "4073",
+      "colorId": 29,
+      "color": 29,
+      "state": "available"
+    },
+    {
+      "token": "tok-lantern-replay-044",
+      "partId": "4073",
+      "colorId": 29,
+      "color": 29,
+      "state": "available"
+    },
+    {
+      "token": "tok-lantern-replay-045",
+      "partId": "4073",
+      "colorId": 29,
+      "color": 29,
+      "state": "available"
+    },
+    {
+      "token": "tok-lantern-replay-046",
+      "partId": "4073",
+      "colorId": 29,
+      "color": 29,
+      "state": "available"
+    },
+    {
+      "token": "tok-lantern-replay-047",
+      "partId": "4073",
+      "colorId": 29,
+      "color": 29,
+      "state": "available"
+    },
+    {
+      "token": "tok-lantern-replay-048",
+      "partId": "4073",
+      "colorId": 29,
+      "color": 29,
+      "state": "available"
+    },
+    {
+      "token": "tok-lantern-replay-049",
+      "partId": "4073",
+      "colorId": 29,
+      "color": 29,
+      "state": "available"
+    },
+    {
+      "token": "tok-lantern-replay-050",
+      "partId": "4073",
+      "colorId": 29,
+      "color": 29,
+      "state": "available"
+    },
+    {
+      "token": "tok-lantern-replay-051",
+      "partId": "4073",
+      "colorId": 29,
+      "color": 29,
+      "state": "available"
+    },
+    {
+      "token": "tok-lantern-replay-052",
+      "partId": "4073",
+      "colorId": 29,
+      "color": 29,
+      "state": "available"
+    },
+    {
+      "token": "tok-lantern-replay-053",
+      "partId": "4073",
+      "colorId": 29,
+      "color": 29,
+      "state": "available"
+    },
+    {
+      "token": "tok-lantern-replay-054",
+      "partId": "4073",
+      "colorId": 29,
+      "color": 29,
+      "state": "available"
+    },
+    {
+      "token": "tok-lantern-replay-055",
+      "partId": "4073",
+      "colorId": 29,
+      "color": 29,
+      "state": "available"
+    },
+    {
+      "token": "tok-lantern-replay-056",
+      "partId": "4073",
+      "colorId": 29,
+      "color": 29,
+      "state": "available"
+    },
+    {
+      "token": "tok-lantern-replay-057",
+      "partId": "4073",
+      "colorId": 29,
+      "color": 29,
+      "state": "available"
+    },
+    {
+      "token": "tok-lantern-replay-058",
+      "partId": "4073",
+      "colorId": 29,
+      "color": 29,
+      "state": "available"
+    },
+    {
+      "token": "tok-lantern-replay-059",
+      "partId": "4073",
+      "colorId": 29,
+      "color": 29,
+      "state": "available"
+    },
+    {
+      "token": "tok-lantern-replay-060",
+      "partId": "4073",
+      "colorId": 29,
+      "color": 29,
+      "state": "available"
+    },
+    {
+      "token": "tok-lantern-replay-061",
+      "partId": "3941",
+      "colorId": 320,
+      "color": 320,
+      "state": "available"
+    },
+    {
+      "token": "tok-lantern-replay-062",
+      "partId": "3941",
+      "colorId": 4,
+      "color": 4,
+      "state": "available"
+    },
+    {
+      "token": "tok-lantern-replay-063",
+      "partId": "3941",
+      "colorId": 29,
+      "color": 29,
+      "state": "available"
+    },
+    {
+      "token": "tok-lantern-replay-064",
+      "partId": "3941",
+      "colorId": 4,
+      "color": 4,
+      "state": "available"
+    },
+    {
+      "token": "tok-lantern-replay-065",
+      "partId": "3020",
+      "colorId": 272,
+      "color": 272,
+      "state": "available"
+    },
+    {
+      "token": "tok-lantern-replay-066",
+      "partId": "3020",
+      "colorId": 272,
+      "color": 272,
+      "state": "available"
+    },
+    {
+      "token": "tok-lantern-replay-067",
+      "partId": "3020",
+      "colorId": 272,
+      "color": 272,
+      "state": "available"
+    },
+    {
+      "token": "tok-lantern-replay-068",
+      "partId": "3020",
+      "colorId": 272,
+      "color": 272,
+      "state": "available"
+    },
+    {
+      "token": "tok-lantern-replay-069",
+      "partId": "3022",
+      "colorId": 272,
+      "color": 272,
+      "state": "available"
+    },
+    {
+      "token": "tok-lantern-replay-070",
+      "partId": "3023",
+      "colorId": 29,
+      "color": 29,
+      "state": "available"
+    },
+    {
+      "token": "tok-lantern-replay-071",
+      "partId": "3023",
+      "colorId": 29,
+      "color": 29,
+      "state": "available"
+    },
+    {
+      "token": "tok-lantern-replay-072",
+      "partId": "3023",
+      "colorId": 29,
+      "color": 29,
+      "state": "available"
+    },
+    {
+      "token": "tok-lantern-replay-073",
+      "partId": "3023",
+      "colorId": 29,
+      "color": 29,
+      "state": "available"
+    },
+    {
+      "token": "tok-lantern-replay-074",
+      "partId": "3023",
+      "colorId": 29,
+      "color": 29,
+      "state": "available"
+    },
+    {
+      "token": "tok-lantern-replay-075",
+      "partId": "3023",
+      "colorId": 29,
+      "color": 29,
+      "state": "available"
+    },
+    {
+      "token": "tok-lantern-replay-076",
+      "partId": "3795",
+      "colorId": 31,
+      "color": 31,
+      "state": "available"
+    },
+    {
+      "token": "tok-lantern-replay-077",
+      "partId": "3795",
+      "colorId": 31,
+      "color": 31,
+      "state": "available"
+    }
+  ],
+  "stateHash": "489f47f9c10b940f71f09da5fe7c166611494aca8b67559fb14b2ecaa8f34b46",
+  "validation": {
+    "ok": true,
+    "errors": 0,
+    "warnings": 0
+  }
+}

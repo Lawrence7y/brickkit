@@ -1,0 +1,57 @@
+{
+  "format": "brickbuild",
+  "version": "0.2",
+  "meta": {
+    "name": "D1"
+  },
+  "parts": [
+    {
+      "id": "base",
+      "part": "3020",
+      "color": 4,
+      "at": [
+        0,
+        0,
+        0
+      ],
+      "step": 1
+    },
+    {
+      "id": "b1",
+      "part": "3001",
+      "color": 4,
+      "at": [
+        0,
+        1,
+        0
+      ],
+      "step": 2
+    },
+    {
+      "id": "b2",
+      "part": "3001",
+      "color": 4,
+      "at": [
+        0,
+        4,
+        0
+      ],
+      "step": 3
+    }
+  ],
+  "steps": [
+    {
+      "n": 1,
+      "title": "step 1"
+    },
+    {
+      "n": 2,
+      "title": "step 2"
+    },
+    {
+      "n": 3,
+      "title": "step 3"
+    }
+  ],
+  "name": "D1"
+}

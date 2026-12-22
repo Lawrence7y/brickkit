@@ -1,0 +1,169 @@
+{
+ "format": "brickbuild",
+ "version": "0.2",
+ "meta": {
+  "name": "wheels-only"
+ },
+ "parts": [
+  {
+   "id": "p006",
+   "part": "11208",
+   "color": 71,
+   "at": [
+    1,
+    1,
+    0
+   ],
+   "rootAt": [
+    1,
+    1,
+    0
+   ],
+   "snot": 0,
+   "step": 45,
+   "note": "轮辋"
+  },
+  {
+   "id": "p007",
+   "part": "11209",
+   "color": 0,
+   "up": "+y",
+   "rot": 0,
+   "snot": 0,
+   "at": [
+    0.5,
+    0,
+    0
+   ],
+   "snap": {
+    "on": "p006",
+    "stud": 0,
+    "receptor": 0,
+    "up": "+y"
+   },
+   "mount": "p006",
+   "step": 45,
+   "note": "轮胎"
+  },
+  {
+   "id": "p008",
+   "part": "11208",
+   "color": 71,
+   "at": [
+    1,
+    1,
+    5
+   ],
+   "rootAt": [
+    1,
+    1,
+    5
+   ],
+   "snot": 0,
+   "step": 45,
+   "note": "轮辋"
+  },
+  {
+   "id": "p009",
+   "part": "11209",
+   "color": 0,
+   "up": "+y",
+   "rot": 0,
+   "snot": 0,
+   "at": [
+    0.5,
+    0,
+    5
+   ],
+   "snap": {
+    "on": "p008",
+    "stud": 0,
+    "receptor": 0,
+    "up": "+y"
+   },
+   "mount": "p008",
+   "step": 45,
+   "note": "轮胎"
+  },
+  {
+   "id": "p010",
+   "part": "11208",
+   "color": 71,
+   "at": [
+    10,
+    1,
+    0
+   ],
+   "rootAt": [
+    10,
+    1,
+    0
+   ],
+   "snot": 0,
+   "step": 45,
+   "note": "轮辋"
+  },
+  {
+   "id": "p011",
+   "part": "11209",
+   "color": 0,
+   "up": "+y",
+   "rot": 0,
+   "snot": 0,
+   "at": [
+    9.5,
+    0,
+    0
+   ],
+   "snap": {
+    "on": "p010",
+    "stud": 0,
+    "receptor": 0,
+    "up": "+y"
+   },
+   "mount": "p010",
+   "step": 45,
+   "note": "轮胎"
+  },
+  {
+   "id": "p012",
+   "part": "11208",
+   "color": 71,
+   "at": [
+    10,
+    1,
+    5
+   ],
+   "rootAt": [
+    10,
+    1,
+    5
+   ],
+   "snot": 0,
+   "step": 45,
+   "note": "轮辋"
+  },
+  {
+   "id": "p013",
+   "part": "11209",
+   "color": 0,
+   "up": "+y",
+   "rot": 0,
+   "snot": 0,
+   "at": [
+    9.5,
+    0,
+    5
+   ],
+   "snap": {
+    "on": "p012",
+    "stud": 0,
+    "receptor": 0,
+    "up": "+y"
+   },
+   "mount": "p012",
+   "step": 45,
+   "note": "轮胎"
+  }
+ ]
+}

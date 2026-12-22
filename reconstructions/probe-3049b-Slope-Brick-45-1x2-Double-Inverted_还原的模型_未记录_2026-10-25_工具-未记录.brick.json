@@ -1,0 +1,22 @@
+{
+  "format": "brickbuild",
+  "version": "0.2",
+  "meta": {
+    "name": "probe-3049b Slope Brick 45 1x2 Double / Inverted",
+    "front": "+z"
+  },
+  "parts": [
+    {
+      "id": "p001",
+      "part": "3049b",
+      "color": 0,
+      "at": [
+        0,
+        0,
+        0
+      ],
+      "snot": 0,
+      "step": 1
+    }
+  ]
+}

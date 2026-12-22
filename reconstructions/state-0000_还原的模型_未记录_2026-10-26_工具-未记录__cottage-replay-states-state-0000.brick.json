@@ -1,0 +1,558 @@
+{
+  "model": {
+    "format": "brickbuild",
+    "version": "0.2",
+    "meta": {
+      "name": "cottage-replay-s0"
+    },
+    "parts": [
+      {
+        "id": "p001",
+        "part": "41539",
+        "color": 2,
+        "at": [
+          0,
+          0,
+          0
+        ],
+        "rot": 0,
+        "up": "+y",
+        "snot": 0,
+        "step": 1
+      }
+    ]
+  },
+  "inventory": [
+    {
+      "token": "tok-cottage-replay-000",
+      "partId": "41539",
+      "colorId": 2,
+      "color": 2,
+      "state": "available"
+    },
+    {
+      "token": "tok-cottage-replay-001",
+      "partId": "3068b",
+      "colorId": 28,
+      "color": 28,
+      "state": "available"
+    },
+    {
+      "token": "tok-cottage-replay-002",
+      "partId": "3023",
+      "colorId": 10,
+      "color": 10,
+      "state": "available"
+    },
+    {
+      "token": "tok-cottage-replay-003",
+      "partId": "3024",
+      "colorId": 4,
+      "color": 4,
+      "state": "available"
+    },
+    {
+      "token": "tok-cottage-replay-004",
+      "partId": "3024",
+      "colorId": 14,
+      "color": 14,
+      "state": "available"
+    },
+    {
+      "token": "tok-cottage-replay-005",
+      "partId": "3003",
+      "colorId": 288,
+      "color": 288,
+      "state": "available"
+    },
+    {
+      "token": "tok-cottage-replay-006",
+      "partId": "3022",
+      "colorId": 10,
+      "color": 10,
+      "state": "available"
+    },
+    {
+      "token": "tok-cottage-replay-007",
+      "partId": "3005",
+      "colorId": 70,
+      "color": 70,
+      "state": "available"
+    },
+    {
+      "token": "tok-cottage-replay-008",
+      "partId": "3068b",
+      "colorId": 19,
+      "color": 19,
+      "state": "available"
+    },
+    {
+      "token": "tok-cottage-replay-009",
+      "partId": "3005",
+      "colorId": 70,
+      "color": 70,
+      "state": "available"
+    },
+    {
+      "token": "tok-cottage-replay-010",
+      "partId": "3004",
+      "colorId": 72,
+      "color": 72,
+      "state": "available"
+    },
+    {
+      "token": "tok-cottage-replay-011",
+      "partId": "3004",
+      "colorId": 72,
+      "color": 72,
+      "state": "available"
+    },
+    {
+      "token": "tok-cottage-replay-012",
+      "partId": "3010",
+      "colorId": 72,
+      "color": 72,
+      "state": "available"
+    },
+    {
+      "token": "tok-cottage-replay-013",
+      "partId": "3010",
+      "colorId": 72,
+      "color": 72,
+      "state": "available"
+    },
+    {
+      "token": "tok-cottage-replay-014",
+      "partId": "3010",
+      "colorId": 72,
+      "color": 72,
+      "state": "available"
+    },
+    {
+      "token": "tok-cottage-replay-015",
+      "partId": "3010",
+      "colorId": 72,
+      "color": 72,
+      "state": "available"
+    },
+    {
+      "token": "tok-cottage-replay-016",
+      "partId": "60596",
+      "colorId": 15,
+      "color": 15,
+      "state": "available"
+    },
+    {
+      "token": "tok-cottage-replay-017",
+      "partId": "3005",
+      "colorId": 19,
+      "color": 19,
+      "state": "available"
+    },
+    {
+      "token": "tok-cottage-replay-018",
+      "partId": "3005",
+      "colorId": 19,
+      "color": 19,
+      "state": "available"
+    },
+    {
+      "token": "tok-cottage-replay-019",
+      "partId": "3010",
+      "colorId": 19,
+      "color": 19,
+      "state": "available"
+    },
+    {
+      "token": "tok-cottage-replay-020",
+      "partId": "3004",
+      "colorId": 19,
+      "color": 19,
+      "state": "available"
+    },
+    {
+      "token": "tok-cottage-replay-021",
+      "partId": "3010",
+      "colorId": 19,
+      "color": 19,
+      "state": "available"
+    },
+    {
+      "token": "tok-cottage-replay-022",
+      "partId": "3004",
+      "colorId": 19,
+      "color": 19,
+      "state": "available"
+    },
+    {
+      "token": "tok-cottage-replay-023",
+      "partId": "3004",
+      "colorId": 19,
+      "color": 19,
+      "state": "available"
+    },
+    {
+      "token": "tok-cottage-replay-024",
+      "partId": "3010",
+      "colorId": 19,
+      "color": 19,
+      "state": "available"
+    },
+    {
+      "token": "tok-cottage-replay-025",
+      "partId": "3004",
+      "colorId": 19,
+      "color": 19,
+      "state": "available"
+    },
+    {
+      "token": "tok-cottage-replay-026",
+      "partId": "3004",
+      "colorId": 19,
+      "color": 19,
+      "state": "available"
+    },
+    {
+      "token": "tok-cottage-replay-027",
+      "partId": "3622",
+      "colorId": 19,
+      "color": 19,
+      "state": "available"
+    },
+    {
+      "token": "tok-cottage-replay-028",
+      "partId": "3622",
+      "colorId": 19,
+      "color": 19,
+      "state": "available"
+    },
+    {
+      "token": "tok-cottage-replay-029",
+      "partId": "3065",
+      "colorId": 47,
+      "color": 47,
+      "state": "available"
+    },
+    {
+      "token": "tok-cottage-replay-030",
+      "partId": "3005",
+      "colorId": 19,
+      "color": 19,
+      "state": "available"
+    },
+    {
+      "token": "tok-cottage-replay-031",
+      "partId": "3005",
+      "colorId": 19,
+      "color": 19,
+      "state": "available"
+    },
+    {
+      "token": "tok-cottage-replay-032",
+      "partId": "3065",
+      "colorId": 47,
+      "color": 47,
+      "state": "available"
+    },
+    {
+      "token": "tok-cottage-replay-033",
+      "partId": "3005",
+      "colorId": 19,
+      "color": 19,
+      "state": "available"
+    },
+    {
+      "token": "tok-cottage-replay-034",
+      "partId": "3005",
+      "colorId": 19,
+      "color": 19,
+      "state": "available"
+    },
+    {
+      "token": "tok-cottage-replay-035",
+      "partId": "3065",
+      "colorId": 47,
+      "color": 47,
+      "state": "available"
+    },
+    {
+      "token": "tok-cottage-replay-036",
+      "partId": "3005",
+      "colorId": 19,
+      "color": 19,
+      "state": "available"
+    },
+    {
+      "token": "tok-cottage-replay-037",
+      "partId": "3005",
+      "colorId": 19,
+      "color": 19,
+      "state": "available"
+    },
+    {
+      "token": "tok-cottage-replay-038",
+      "partId": "3004",
+      "colorId": 19,
+      "color": 19,
+      "state": "available"
+    },
+    {
+      "token": "tok-cottage-replay-039",
+      "partId": "3004",
+      "colorId": 19,
+      "color": 19,
+      "state": "available"
+    },
+    {
+      "token": "tok-cottage-replay-040",
+      "partId": "3065",
+      "colorId": 47,
+      "color": 47,
+      "state": "available"
+    },
+    {
+      "token": "tok-cottage-replay-041",
+      "partId": "3004",
+      "colorId": 19,
+      "color": 19,
+      "state": "available"
+    },
+    {
+      "token": "tok-cottage-replay-042",
+      "partId": "3004",
+      "colorId": 19,
+      "color": 19,
+      "state": "available"
+    },
+    {
+      "token": "tok-cottage-replay-043",
+      "partId": "3065",
+      "colorId": 47,
+      "color": 47,
+      "state": "available"
+    },
+    {
+      "token": "tok-cottage-replay-044",
+      "partId": "3004",
+      "colorId": 19,
+      "color": 19,
+      "state": "available"
+    },
+    {
+      "token": "tok-cottage-replay-045",
+      "partId": "3004",
+      "colorId": 19,
+      "color": 19,
+      "state": "available"
+    },
+    {
+      "token": "tok-cottage-replay-046",
+      "partId": "3065",
+      "colorId": 47,
+      "color": 47,
+      "state": "available"
+    },
+    {
+      "token": "tok-cottage-replay-047",
+      "partId": "3004",
+      "colorId": 19,
+      "color": 19,
+      "state": "available"
+    },
+    {
+      "token": "tok-cottage-replay-048",
+      "partId": "3004",
+      "colorId": 19,
+      "color": 19,
+      "state": "available"
+    },
+    {
+      "token": "tok-cottage-replay-049",
+      "partId": "3010",
+      "colorId": 19,
+      "color": 19,
+      "state": "available"
+    },
+    {
+      "token": "tok-cottage-replay-050",
+      "partId": "3010",
+      "colorId": 19,
+      "color": 19,
+      "state": "available"
+    },
+    {
+      "token": "tok-cottage-replay-051",
+      "partId": "3010",
+      "colorId": 19,
+      "color": 19,
+      "state": "available"
+    },
+    {
+      "token": "tok-cottage-replay-052",
+      "partId": "3010",
+      "colorId": 19,
+      "color": 19,
+      "state": "available"
+    },
+    {
+      "token": "tok-cottage-replay-053",
+      "partId": "3005",
+      "colorId": 19,
+      "color": 19,
+      "state": "available"
+    },
+    {
+      "token": "tok-cottage-replay-054",
+      "partId": "3005",
+      "colorId": 19,
+      "color": 19,
+      "state": "available"
+    },
+    {
+      "token": "tok-cottage-replay-055",
+      "partId": "3010",
+      "colorId": 19,
+      "color": 19,
+      "state": "available"
+    },
+    {
+      "token": "tok-cottage-replay-056",
+      "partId": "3004",
+      "colorId": 19,
+      "color": 19,
+      "state": "available"
+    },
+    {
+      "token": "tok-cottage-replay-057",
+      "partId": "3010",
+      "colorId": 19,
+      "color": 19,
+      "state": "available"
+    },
+    {
+      "token": "tok-cottage-replay-058",
+      "partId": "3004",
+      "colorId": 19,
+      "color": 19,
+      "state": "available"
+    },
+    {
+      "token": "tok-cottage-replay-059",
+      "partId": "3004",
+      "colorId": 19,
+      "color": 19,
+      "state": "available"
+    },
+    {
+      "token": "tok-cottage-replay-060",
+      "partId": "3010",
+      "colorId": 19,
+      "color": 19,
+      "state": "available"
+    },
+    {
+      "token": "tok-cottage-replay-061",
+      "partId": "60623",
+      "colorId": 70,
+      "color": 70,
+      "state": "available"
+    },
+    {
+      "token": "tok-cottage-replay-062",
+      "partId": "3036",
+      "colorId": 72,
+      "color": 72,
+      "state": "available"
+    },
+    {
+      "token": "tok-cottage-replay-063",
+      "partId": "3037",
+      "colorId": 4,
+      "color": 4,
+      "state": "available"
+    },
+    {
+      "token": "tok-cottage-replay-064",
+      "partId": "3037",
+      "colorId": 4,
+      "color": 4,
+      "state": "available"
+    },
+    {
+      "token": "tok-cottage-replay-065",
+      "partId": "3001",
+      "colorId": 4,
+      "color": 4,
+      "state": "available"
+    },
+    {
+      "token": "tok-cottage-replay-066",
+      "partId": "3037",
+      "colorId": 4,
+      "color": 4,
+      "state": "available"
+    },
+    {
+      "token": "tok-cottage-replay-067",
+      "partId": "3037",
+      "colorId": 4,
+      "color": 4,
+      "state": "available"
+    },
+    {
+      "token": "tok-cottage-replay-068",
+      "partId": "3001",
+      "colorId": 4,
+      "color": 4,
+      "state": "available"
+    },
+    {
+      "token": "tok-cottage-replay-069",
+      "partId": "3037",
+      "colorId": 4,
+      "color": 4,
+      "state": "available"
+    },
+    {
+      "token": "tok-cottage-replay-070",
+      "partId": "3037",
+      "colorId": 4,
+      "color": 4,
+      "state": "available"
+    },
+    {
+      "token": "tok-cottage-replay-071",
+      "partId": "3037",
+      "colorId": 4,
+      "color": 4,
+      "state": "available"
+    },
+    {
+      "token": "tok-cottage-replay-072",
+      "partId": "3037",
+      "colorId": 4,
+      "color": 4,
+      "state": "available"
+    },
+    {
+      "token": "tok-cottage-replay-073",
+      "partId": "3041",
+      "colorId": 320,
+      "color": 320,
+      "state": "available"
+    },
+    {
+      "token": "tok-cottage-replay-074",
+      "partId": "3041",
+      "colorId": 320,
+      "color": 320,
+      "state": "available"
+    }
+  ],
+  "stateHash": "214bf8607a9f129db301cf6aef3ff9c08e9085448b10f995727d750817b32920",
+  "validation": {
+    "ok": true,
+    "errors": 0,
+    "warnings": 0
+  }
+}

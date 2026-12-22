@@ -1,0 +1,133 @@
+{
+  "model": {
+    "format": "brickbuild",
+    "version": "0.2",
+    "meta": {
+      "name": "fam-snotwall-i12-s1"
+    },
+    "parts": [
+      {
+        "id": "p001",
+        "part": "3795",
+        "color": 15,
+        "at": [
+          0,
+          0,
+          0
+        ],
+        "rot": 0,
+        "up": "+y",
+        "snot": 0,
+        "step": 1
+      }
+    ]
+  },
+  "inventory": [
+    {
+      "token": "tok-fam-snotwall-i12-000",
+      "partId": "3795",
+      "colorId": 15,
+      "color": 15,
+      "state": "consumed",
+      "consumedBy": "p001",
+      "consumedAt": "transaction"
+    },
+    {
+      "token": "tok-fam-snotwall-i12-001",
+      "partId": "3004",
+      "colorId": 2,
+      "color": 2,
+      "state": "available"
+    },
+    {
+      "token": "tok-fam-snotwall-i12-002",
+      "partId": "87087",
+      "colorId": 70,
+      "color": 70,
+      "state": "available"
+    },
+    {
+      "token": "tok-fam-snotwall-i12-003",
+      "partId": "3004",
+      "colorId": 2,
+      "color": 2,
+      "state": "available"
+    },
+    {
+      "token": "tok-fam-snotwall-i12-004",
+      "partId": "4733",
+      "colorId": 71,
+      "color": 71,
+      "state": "available"
+    },
+    {
+      "token": "tok-fam-snotwall-i12-005",
+      "partId": "3004",
+      "colorId": 15,
+      "color": 15,
+      "state": "available"
+    },
+    {
+      "token": "tok-fam-snotwall-i12-006",
+      "partId": "11211",
+      "colorId": 70,
+      "color": 70,
+      "state": "available"
+    },
+    {
+      "token": "tok-fam-snotwall-i12-007",
+      "partId": "3004",
+      "colorId": 15,
+      "color": 15,
+      "state": "available"
+    },
+    {
+      "token": "tok-fam-snotwall-i12-008",
+      "partId": "3024",
+      "colorId": 71,
+      "color": 71,
+      "state": "available"
+    },
+    {
+      "token": "tok-fam-snotwall-i12-009",
+      "partId": "3024",
+      "colorId": 2,
+      "color": 2,
+      "state": "available"
+    },
+    {
+      "token": "tok-fam-snotwall-i12-010",
+      "partId": "2412b",
+      "colorId": 70,
+      "color": 70,
+      "state": "available"
+    },
+    {
+      "token": "tok-fam-snotwall-i12-011",
+      "partId": "3024",
+      "colorId": 15,
+      "color": 15,
+      "state": "available"
+    },
+    {
+      "token": "tok-fam-snotwall-i12-012",
+      "partId": "3023",
+      "colorId": 15,
+      "color": 15,
+      "state": "available"
+    },
+    {
+      "token": "tok-fam-snotwall-i12-013",
+      "partId": "3023",
+      "colorId": 70,
+      "color": 70,
+      "state": "available"
+    }
+  ],
+  "stateHash": "ce65dedaa89d3a8ffc432b99577a69c9c39b76e914417d9ff426797c1670a15e",
+  "validation": {
+    "ok": true,
+    "errors": 0,
+    "warnings": 0
+  }
+}

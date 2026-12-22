@@ -1,0 +1,70 @@
+{
+  "model": {
+    "format": "brickbuild",
+    "version": "0.2",
+    "meta": {
+      "name": "a03-snotchain-s1"
+    },
+    "parts": [
+      {
+        "id": "base",
+        "part": "3001",
+        "color": 15,
+        "at": [
+          0,
+          0,
+          0
+        ],
+        "rot": 0,
+        "up": "+y",
+        "snot": 0,
+        "step": 1
+      }
+    ]
+  },
+  "inventory": [
+    {
+      "token": "tok-a03-snotchain-000",
+      "partId": "3001",
+      "colorId": 15,
+      "color": 15,
+      "state": "consumed",
+      "consumedBy": "base",
+      "consumedAt": "transaction"
+    },
+    {
+      "token": "tok-a03-snotchain-001",
+      "partId": "4733",
+      "colorId": 15,
+      "color": 15,
+      "state": "available"
+    },
+    {
+      "token": "tok-a03-snotchain-002",
+      "partId": "3024",
+      "colorId": 0,
+      "color": 0,
+      "state": "available"
+    },
+    {
+      "token": "tok-a03-snotchain-003",
+      "partId": "3024",
+      "colorId": 0,
+      "color": 0,
+      "state": "available"
+    },
+    {
+      "token": "tok-a03-snotchain-004",
+      "partId": "3024",
+      "colorId": 0,
+      "color": 0,
+      "state": "available"
+    }
+  ],
+  "stateHash": "26c259d4149fef5a9f95aa9bc696768428801d24a8ce59cf08960c98271d6e1a",
+  "validation": {
+    "ok": true,
+    "errors": 0,
+    "warnings": 0
+  }
+}

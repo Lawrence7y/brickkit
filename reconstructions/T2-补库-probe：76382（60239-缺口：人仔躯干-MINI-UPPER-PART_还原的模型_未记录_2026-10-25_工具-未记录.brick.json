@@ -1,0 +1,22 @@
+{
+  "format": "brickbuild",
+  "version": "0.2",
+  "meta": {
+    "name": "T2 补库 probe：76382（60239 缺口：人仔躯干 MINI UPPER PART NO. 3627）",
+    "front": "+z"
+  },
+  "parts": [
+    {
+      "id": "p001",
+      "part": "76382",
+      "color": 212,
+      "at": [
+        0,
+        0,
+        0
+      ],
+      "snot": 0,
+      "step": 1
+    }
+  ]
+}

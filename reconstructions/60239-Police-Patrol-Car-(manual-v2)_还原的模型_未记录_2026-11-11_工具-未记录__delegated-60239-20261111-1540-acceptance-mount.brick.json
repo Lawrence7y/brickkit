@@ -1,0 +1,1833 @@
+{
+  "format": "brickbuild",
+  "version": "0.2",
+  "meta": {
+    "name": "60239 Police Patrol Car (manual v2)",
+    "front": "+x"
+  },
+  "parts": [
+    {
+      "id": "chassis",
+      "part": "28324",
+      "color": 15,
+      "at": [
+        0,
+        0,
+        0
+      ],
+      "rootAt": [
+        0,
+        0,
+        0
+      ],
+      "snot": 0,
+      "step": 1,
+      "note": "底盘@1"
+    },
+    {
+      "id": "railLow",
+      "part": "3710",
+      "color": 272,
+      "rot": 0,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        4,
+        1.5,
+        0
+      ],
+      "snap": {
+        "on": "chassis",
+        "stud": 8,
+        "receptor": 0,
+        "rot": 0,
+        "up": "+y"
+      },
+      "step": 2,
+      "note": "低台 1×4 板 1@step2",
+      "evidence": [
+        "page-06"
+      ]
+    },
+    {
+      "id": "railHigh",
+      "part": "3710",
+      "color": 272,
+      "rot": 0,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        4,
+        1.5,
+        5
+      ],
+      "snap": {
+        "on": "chassis",
+        "stud": 13,
+        "receptor": 0,
+        "rot": 0,
+        "up": "+y"
+      },
+      "step": 2,
+      "note": "低台 1×4 板 2@step2",
+      "evidence": [
+        "page-06"
+      ]
+    },
+    {
+      "id": "redDeck",
+      "part": "3021",
+      "color": 4,
+      "rot": 0,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        9,
+        0.5,
+        2
+      ],
+      "snap": {
+        "on": "chassis",
+        "stud": 20,
+        "receptor": 2,
+        "under": true,
+        "rot": 0,
+        "up": "+y"
+      },
+      "step": 3,
+      "note": "红色 2×3 板@step3",
+      "evidence": [
+        "page-07"
+      ]
+    },
+    {
+      "id": "bluePlate",
+      "part": "3023b",
+      "color": 272,
+      "rot": 90,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        1,
+        0.5,
+        2
+      ],
+      "snap": {
+        "on": "chassis",
+        "stud": 2,
+        "receptor": 1,
+        "under": true,
+        "rot": 90,
+        "up": "+y"
+      },
+      "step": 3,
+      "note": "深蓝 1×2 板@step3",
+      "evidence": [
+        "page-07"
+      ]
+    },
+    {
+      "id": "redKnob",
+      "part": "52107",
+      "color": 4,
+      "rot": 90,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        11,
+        2.5,
+        2
+      ],
+      "snap": {
+        "on": "chassis",
+        "stud": 38,
+        "receptor": 1,
+        "rot": 90,
+        "up": "+y"
+      },
+      "step": 4,
+      "note": "红色四凸点砖@step4",
+      "evidence": [
+        "page-07"
+      ]
+    },
+    {
+      "id": "steering",
+      "part": "73081",
+      "color": 14,
+      "rot": 90,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        4,
+        0.5,
+        2
+      ],
+      "snap": {
+        "on": "chassis",
+        "stud": 10,
+        "receptor": 1,
+        "rot": 90,
+        "up": "+y"
+      },
+      "step": 5,
+      "note": "黄色方向盘台@step5",
+      "evidence": [
+        "page-08"
+      ]
+    },
+    {
+      "id": "steerGuard",
+      "part": "2432",
+      "color": 14,
+      "rot": 90,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        6,
+        0.5,
+        2
+      ],
+      "snap": {
+        "on": "chassis",
+        "stud": 22,
+        "receptor": 1,
+        "rot": 90,
+        "up": "+y"
+      },
+      "step": 5,
+      "note": "黄色 1×2 带把手光板@step5",
+      "evidence": [
+        "page-08"
+      ]
+    },
+    {
+      "id": "sandBrick",
+      "part": "3002",
+      "color": 19,
+      "rot": 0,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        1,
+        2.5,
+        2
+      ],
+      "snap": {
+        "on": "chassis",
+        "stud": 2,
+        "receptor": 0,
+        "rot": 0,
+        "up": "+y"
+      },
+      "step": 6,
+      "note": "沙色 2×3 砖@step6",
+      "evidence": [
+        "page-09"
+      ]
+    },
+    {
+      "id": "snotBrick",
+      "part": "30414",
+      "color": 71,
+      "rot": 270,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        0,
+        2.5,
+        1
+      ],
+      "snap": {
+        "on": "chassis",
+        "stud": 0,
+        "receptor": 1,
+        "rot": 270,
+        "up": "+y"
+      },
+      "step": 6,
+      "note": "浅灰 1×4 侧凸点砖@step6",
+      "evidence": [
+        "page-09"
+      ]
+    },
+    {
+      "id": "sideWall1",
+      "part": "22889",
+      "color": 1,
+      "rot": 90,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        3,
+        2.5,
+        4
+      ],
+      "snap": {
+        "on": "chassis",
+        "stud": 12,
+        "receptor": 4,
+        "rot": 90,
+        "up": "+y"
+      },
+      "step": 7,
+      "note": "侧围 6×2 倒斜 1@step7",
+      "evidence": [
+        "page-09"
+      ]
+    },
+    {
+      "id": "sideWall2",
+      "part": "22889",
+      "color": 1,
+      "rot": 90,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        3,
+        2.5,
+        0
+      ],
+      "snap": {
+        "on": "chassis",
+        "stud": 9,
+        "receptor": 0,
+        "rot": 90,
+        "up": "+y"
+      },
+      "step": 7,
+      "note": "侧围 6×2 倒斜 2@step7",
+      "evidence": [
+        "page-09"
+      ]
+    },
+    {
+      "id": "axleFront",
+      "part": "18892",
+      "color": 0,
+      "rot": 90,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        1,
+        -0.5,
+        1
+      ],
+      "snap": {
+        "on": "bluePlate",
+        "stud": 0,
+        "receptor": 2,
+        "under": true,
+        "rot": 90,
+        "up": "+y"
+      },
+      "step": 8,
+      "note": "前轮轴砖@step8",
+      "evidence": [
+        "page-10"
+      ]
+    },
+    {
+      "id": "axleRear",
+      "part": "18892",
+      "color": 0,
+      "rot": 90,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        9,
+        -0.5,
+        1
+      ],
+      "snap": {
+        "on": "redDeck",
+        "stud": 0,
+        "receptor": 4,
+        "under": true,
+        "rot": 90,
+        "up": "+y"
+      },
+      "step": 8,
+      "note": "后轮轴砖@step8",
+      "evidence": [
+        "page-10"
+      ]
+    },
+    {
+      "id": "redDeck2",
+      "part": "3021",
+      "color": 4,
+      "rot": 0,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        0,
+        5.5,
+        2
+      ],
+      "snap": {
+        "on": "sandBrick",
+        "stud": 0,
+        "receptor": 2,
+        "rot": 0,
+        "up": "+y"
+      },
+      "step": 9,
+      "note": "红色 2×3 板（第二块）@step9",
+      "evidence": [
+        "page-11"
+      ]
+    },
+    {
+      "id": "wallTop1",
+      "part": "15207",
+      "color": 72,
+      "rot": 0,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        4,
+        3.5,
+        4
+      ],
+      "snap": {
+        "on": "sideWall1",
+        "stud": 7,
+        "receptor": 0,
+        "rot": 0,
+        "up": "+y"
+      },
+      "step": 10,
+      "note": "薄壁护板 1@step10",
+      "evidence": [
+        "page-11"
+      ]
+    },
+    {
+      "id": "wallTop2",
+      "part": "15207",
+      "color": 72,
+      "rot": 180,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        4,
+        3.5,
+        1
+      ],
+      "snap": {
+        "on": "sideWall2",
+        "stud": 1,
+        "receptor": 3,
+        "rot": 180,
+        "up": "+y"
+      },
+      "step": 10,
+      "note": "薄壁护板 2@step10",
+      "evidence": [
+        "page-11"
+      ]
+    },
+    {
+      "id": "police1",
+      "part": "3010",
+      "color": 1,
+      "rot": 0,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        4,
+        3.5,
+        5
+      ],
+      "snap": {
+        "on": "sideWall1",
+        "stud": 1,
+        "receptor": 0,
+        "rot": 0,
+        "up": "+y"
+      },
+      "step": 11,
+      "note": "POLICE 1×4 砖 1@step11",
+      "evidence": [
+        "page-12"
+      ]
+    },
+    {
+      "id": "police2",
+      "part": "3010",
+      "color": 1,
+      "rot": 0,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        4,
+        3.5,
+        0
+      ],
+      "snap": {
+        "on": "sideWall2",
+        "stud": 7,
+        "receptor": 0,
+        "rot": 0,
+        "up": "+y"
+      },
+      "step": 12,
+      "note": "POLICE 1×4 砖 2（镜像）@step12",
+      "evidence": [
+        "page-13"
+      ]
+    },
+    {
+      "id": "roofRail1",
+      "part": "3666",
+      "color": 1,
+      "rot": 90,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        3,
+        5.5,
+        0
+      ],
+      "snap": {
+        "on": "sideWall1",
+        "stud": 0,
+        "receptor": 0,
+        "rot": 90,
+        "up": "+y"
+      },
+      "step": 13,
+      "note": "1×6 车顶边梁 1@step13",
+      "evidence": [
+        "page-14"
+      ]
+    },
+    {
+      "id": "roofRail2",
+      "part": "3666",
+      "color": 1,
+      "rot": 90,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        8,
+        5.5,
+        0
+      ],
+      "snap": {
+        "on": "sideWall1",
+        "stud": 5,
+        "receptor": 0,
+        "rot": 90,
+        "up": "+y"
+      },
+      "step": 13,
+      "note": "1×6 车顶边梁 2@step13",
+      "evidence": [
+        "page-14"
+      ]
+    },
+    {
+      "id": "arch1",
+      "part": "50745",
+      "color": 15,
+      "rot": 180,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        0,
+        0.5,
+        0
+      ],
+      "snap": {
+        "on": "axleFront",
+        "stud": 6,
+        "receptor": 1,
+        "rot": 180,
+        "up": "+y"
+      },
+      "step": 14,
+      "note": "轮拱 1@step14",
+      "evidence": [
+        "page-15"
+      ]
+    },
+    {
+      "id": "arch2",
+      "part": "50745",
+      "color": 15,
+      "rot": 0,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        0,
+        0.5,
+        4
+      ],
+      "snap": {
+        "on": "axleFront",
+        "stud": 0,
+        "receptor": 0,
+        "rot": 0,
+        "up": "+y"
+      },
+      "step": 14,
+      "note": "轮拱 2@step14",
+      "evidence": [
+        "page-15"
+      ]
+    },
+    {
+      "id": "arch3",
+      "part": "50745",
+      "color": 15,
+      "rot": 180,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        8,
+        0.5,
+        0
+      ],
+      "snap": {
+        "on": "axleRear",
+        "stud": 6,
+        "receptor": 1,
+        "rot": 180,
+        "up": "+y"
+      },
+      "step": 14,
+      "note": "轮拱 3@step14",
+      "evidence": [
+        "page-15"
+      ]
+    },
+    {
+      "id": "arch4",
+      "part": "50745",
+      "color": 15,
+      "rot": 0,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        8,
+        0.5,
+        4
+      ],
+      "snap": {
+        "on": "axleRear",
+        "stud": 0,
+        "receptor": 0,
+        "rot": 0,
+        "up": "+y"
+      },
+      "step": 14,
+      "note": "轮拱 4@step14",
+      "evidence": [
+        "page-15"
+      ]
+    },
+    {
+      "id": "rearBumper",
+      "part": "87609",
+      "color": 15,
+      "at": [
+        12,
+        0.5,
+        0
+      ],
+      "rootAt": [
+        0,
+        0,
+        0
+      ],
+      "snot": 0,
+      "step": 16,
+      "status": "inferred",
+      "rot": 270,
+      "up": "+x",
+      "subassembly": "rear-bumper",
+      "subassemblyAnchor": "rearBumper",
+      "module": "rear-bumper"
+    },
+    {
+      "id": "rearLift1",
+      "part": "3023b",
+      "color": 15,
+      "rot": 0,
+      "up": "+x",
+      "snot": 0,
+      "at": [
+        11.6,
+        0.5,
+        0
+      ],
+      "snap": {
+        "on": "rearBumper",
+        "stud": 0,
+        "receptor": 1,
+        "under": true,
+        "rot": 90,
+        "up": "+y"
+      },
+      "step": 17,
+      "note": "Official p16..18 local subassembly; solved interface coordinates",
+      "evidence": [
+        "page-16"
+      ],
+      "subassembly": "rear-bumper",
+      "subassemblyAnchor": "rearBumper",
+      "module": "rear-bumper"
+    },
+    {
+      "id": "rearLift2",
+      "part": "3023b",
+      "color": 15,
+      "rot": 0,
+      "up": "+x",
+      "snot": 0,
+      "at": [
+        11.6,
+        0.5,
+        5
+      ],
+      "snap": {
+        "on": "rearBumper",
+        "stud": 10,
+        "receptor": 1,
+        "under": true,
+        "rot": 90,
+        "up": "+y"
+      },
+      "step": 17,
+      "note": "Official p16..18 local subassembly; solved interface coordinates",
+      "evidence": [
+        "page-16"
+      ],
+      "subassembly": "rear-bumper",
+      "subassemblyAnchor": "rearBumper",
+      "module": "rear-bumper"
+    },
+    {
+      "id": "tailLightL",
+      "part": "54200",
+      "color": 36,
+      "rot": 270,
+      "up": "+x",
+      "snot": 0,
+      "at": [
+        12.4,
+        3,
+        0
+      ],
+      "snap": {
+        "on": "rearBumper",
+        "stud": 1,
+        "receptor": 0,
+        "rot": 0,
+        "up": "+y"
+      },
+      "step": 18,
+      "note": "Official p16..18 local subassembly; solved interface coordinates",
+      "evidence": [
+        "page-17"
+      ],
+      "subassembly": "rear-bumper",
+      "subassemblyAnchor": "rearBumper",
+      "module": "rear-bumper"
+    },
+    {
+      "id": "tailLightR",
+      "part": "54200",
+      "color": 36,
+      "rot": 270,
+      "up": "+x",
+      "snot": 0,
+      "at": [
+        12.4,
+        3,
+        5
+      ],
+      "snap": {
+        "on": "rearBumper",
+        "stud": 11,
+        "receptor": 0,
+        "rot": 0,
+        "up": "+y"
+      },
+      "step": 18,
+      "note": "Official p16..18 local subassembly; solved interface coordinates",
+      "evidence": [
+        "page-17"
+      ],
+      "subassembly": "rear-bumper",
+      "subassemblyAnchor": "rearBumper",
+      "module": "rear-bumper"
+    },
+    {
+      "id": "tailSlopeL",
+      "part": "85984",
+      "color": 15,
+      "rot": 270,
+      "up": "+x",
+      "snot": 0,
+      "at": [
+        12.4,
+        0.5,
+        0
+      ],
+      "snap": {
+        "on": "rearBumper",
+        "stud": 0,
+        "receptor": 0,
+        "rot": 0,
+        "up": "+y"
+      },
+      "step": 19,
+      "note": "Official p16..18 local subassembly; solved interface coordinates",
+      "evidence": [
+        "page-17"
+      ],
+      "subassembly": "rear-bumper",
+      "subassemblyAnchor": "rearBumper",
+      "module": "rear-bumper"
+    },
+    {
+      "id": "tailSlopeR",
+      "part": "85984",
+      "color": 15,
+      "rot": 270,
+      "up": "+x",
+      "snot": 0,
+      "at": [
+        12.4,
+        0.5,
+        4
+      ],
+      "snap": {
+        "on": "rearBumper",
+        "stud": 8,
+        "receptor": 0,
+        "rot": 0,
+        "up": "+y"
+      },
+      "step": 19,
+      "note": "Official p16..18 local subassembly; solved interface coordinates",
+      "evidence": [
+        "page-17"
+      ],
+      "subassembly": "rear-bumper",
+      "subassemblyAnchor": "rearBumper",
+      "module": "rear-bumper"
+    },
+    {
+      "id": "rearHandle",
+      "part": "35480",
+      "color": 71,
+      "rot": 270,
+      "up": "+x",
+      "snot": 0,
+      "at": [
+        12.4,
+        0.5,
+        2
+      ],
+      "snap": {
+        "on": "rearBumper",
+        "stud": 4,
+        "receptor": 0,
+        "rot": 0,
+        "up": "+y"
+      },
+      "step": 19,
+      "note": "Official p16..18 local subassembly; solved interface coordinates",
+      "evidence": [
+        "page-17"
+      ],
+      "subassembly": "rear-bumper",
+      "subassemblyAnchor": "rearBumper",
+      "module": "rear-bumper"
+    },
+    {
+      "id": "rearPlate",
+      "part": "2431",
+      "color": 15,
+      "rot": 270,
+      "up": "+x",
+      "snot": 0,
+      "at": [
+        12.8,
+        3,
+        1
+      ],
+      "snap": {
+        "on": "rearBumper",
+        "stud": 3,
+        "receptor": 0,
+        "rot": 0,
+        "up": "+y"
+      },
+      "step": 20,
+      "note": "Official p16..18 local subassembly; solved interface coordinates",
+      "evidence": [
+        "page-18"
+      ],
+      "subassembly": "rear-bumper",
+      "subassemblyAnchor": "rearBumper",
+      "module": "rear-bumper"
+    },
+    {
+      "id": "cowl",
+      "part": "32059",
+      "color": 1,
+      "at": [
+        9,
+        5.5,
+        0
+      ],
+      "rootAt": [
+        0,
+        0,
+        0
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 22,
+      "up": "+y",
+      "subassembly": "rear-body",
+      "subassemblyAnchor": "cowl",
+      "module": "rear-body"
+    },
+    {
+      "id": "jumperL",
+      "part": "34103",
+      "color": 0,
+      "rot": 0,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        10,
+        6.5,
+        2
+      ],
+      "snap": {
+        "on": "cowl",
+        "stud": 11,
+        "receptor": 0,
+        "rot": 0,
+        "up": "+y"
+      },
+      "step": 23,
+      "note": "Official standalone rear-body subassembly; inferred grid, snap solved",
+      "evidence": [
+        "page-19"
+      ],
+      "subassembly": "rear-body",
+      "subassemblyAnchor": "cowl",
+      "module": "rear-body"
+    },
+    {
+      "id": "jumperR",
+      "part": "34103",
+      "color": 0,
+      "rot": 0,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        10,
+        6.5,
+        3
+      ],
+      "snap": {
+        "on": "cowl",
+        "stud": 7,
+        "receptor": 0,
+        "rot": 0,
+        "up": "+y"
+      },
+      "step": 23,
+      "note": "Official standalone rear-body subassembly; inferred grid, snap solved",
+      "evidence": [
+        "page-19"
+      ],
+      "subassembly": "rear-body",
+      "subassemblyAnchor": "cowl",
+      "module": "rear-body"
+    },
+    {
+      "id": "wingL",
+      "part": "43723a",
+      "color": 15,
+      "rot": 90,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        10,
+        6.5,
+        0
+      ],
+      "snap": {
+        "on": "cowl",
+        "stud": 15,
+        "receptor": 0,
+        "rot": 90,
+        "up": "+y"
+      },
+      "step": 24,
+      "note": "Official standalone rear-body subassembly; inferred grid, snap solved",
+      "evidence": [
+        "page-20"
+      ],
+      "subassembly": "rear-body",
+      "subassemblyAnchor": "cowl",
+      "module": "rear-body"
+    },
+    {
+      "id": "wingR",
+      "part": "43722a",
+      "color": 15,
+      "rot": 90,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        10,
+        6.5,
+        4
+      ],
+      "snap": {
+        "on": "cowl",
+        "stud": 1,
+        "receptor": 0,
+        "rot": 90,
+        "up": "+y"
+      },
+      "step": 24,
+      "note": "Official standalone rear-body subassembly; inferred grid, snap solved",
+      "evidence": [
+        "page-20"
+      ],
+      "subassembly": "rear-body",
+      "subassemblyAnchor": "cowl",
+      "module": "rear-body"
+    },
+    {
+      "id": "wingBase1",
+      "part": "3023b",
+      "color": 15,
+      "rot": 0,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        8,
+        6.5,
+        1
+      ],
+      "snap": {
+        "on": "cowl",
+        "stud": 14,
+        "receptor": 1,
+        "rot": 0,
+        "up": "+y"
+      },
+      "step": 24,
+      "note": "Official standalone rear-body subassembly; inferred grid, snap solved",
+      "evidence": [
+        "page-20"
+      ],
+      "subassembly": "rear-body",
+      "subassemblyAnchor": "cowl",
+      "module": "rear-body"
+    },
+    {
+      "id": "wingBase2",
+      "part": "3023b",
+      "color": 15,
+      "rot": 0,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        8,
+        6.5,
+        4
+      ],
+      "snap": {
+        "on": "cowl",
+        "stud": 2,
+        "receptor": 1,
+        "rot": 0,
+        "up": "+y"
+      },
+      "step": 24,
+      "note": "Official standalone rear-body subassembly; inferred grid, snap solved",
+      "evidence": [
+        "page-20"
+      ],
+      "subassembly": "rear-body",
+      "subassemblyAnchor": "cowl",
+      "module": "rear-body"
+    },
+    {
+      "id": "rearWindow",
+      "part": "47456",
+      "color": 0,
+      "rot": 90,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        9.5,
+        7.5,
+        2
+      ],
+      "snap": {
+        "on": "jumperL",
+        "stud": 0,
+        "receptor": 4,
+        "rot": 90,
+        "up": "+y"
+      },
+      "mount": "jumperL",
+      "step": 25,
+      "note": "Official standalone rear-body subassembly; inferred grid, snap solved",
+      "evidence": [
+        "page-20"
+      ],
+      "subassembly": "rear-body",
+      "subassemblyAnchor": "cowl",
+      "module": "rear-body"
+    },
+    {
+      "id": "rearGlass",
+      "part": "3069b",
+      "color": 43,
+      "rot": 90,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        9.5,
+        9.5,
+        2
+      ],
+      "snap": {
+        "on": "rearWindow",
+        "stud": 0,
+        "receptor": 0,
+        "rot": 90,
+        "up": "+y"
+      },
+      "mount": "rearWindow",
+      "step": 25,
+      "note": "Official standalone rear-body subassembly; inferred grid, snap solved",
+      "evidence": [
+        "page-20"
+      ],
+      "subassembly": "rear-body",
+      "subassemblyAnchor": "cowl",
+      "module": "rear-body"
+    },
+    {
+      "id": "rearSlope1",
+      "part": "60477",
+      "color": 15,
+      "rot": 90,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        8,
+        7.5,
+        1
+      ],
+      "snap": {
+        "on": "wingBase1",
+        "stud": 0,
+        "receptor": 0,
+        "rot": 90,
+        "up": "+y"
+      },
+      "step": 26,
+      "note": "Official standalone rear-body subassembly; inferred grid, snap solved",
+      "evidence": [
+        "page-21"
+      ],
+      "subassembly": "rear-body",
+      "subassemblyAnchor": "cowl",
+      "module": "rear-body"
+    },
+    {
+      "id": "rearSlope2",
+      "part": "60477",
+      "color": 15,
+      "rot": 90,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        8,
+        7.5,
+        4
+      ],
+      "snap": {
+        "on": "wingBase2",
+        "stud": 0,
+        "receptor": 0,
+        "rot": 90,
+        "up": "+y"
+      },
+      "step": 26,
+      "note": "Official standalone rear-body subassembly; inferred grid, snap solved",
+      "evidence": [
+        "page-21"
+      ],
+      "subassembly": "rear-body",
+      "subassemblyAnchor": "cowl",
+      "module": "rear-body"
+    }
+  ],
+  "modules": [
+    {
+      "id": "rear-bumper",
+      "label": "60239 rear bumper, official steps16..20",
+      "subassembly": true
+    },
+    {
+      "id": "rear-body",
+      "label": "60239 rear body, official steps22..26",
+      "subassembly": true
+    }
+  ],
+  "steps": [
+    {
+      "n": 1,
+      "title": "第 1 步"
+    },
+    {
+      "n": 2,
+      "title": "第 2 步"
+    },
+    {
+      "n": 3,
+      "title": "第 3 步"
+    },
+    {
+      "n": 4,
+      "title": "第 4 步"
+    },
+    {
+      "n": 5,
+      "title": "第 5 步"
+    },
+    {
+      "n": 6,
+      "title": "第 6 步"
+    },
+    {
+      "n": 7,
+      "title": "第 7 步"
+    },
+    {
+      "n": 8,
+      "title": "第 8 步"
+    },
+    {
+      "n": 9,
+      "title": "第 9 步"
+    },
+    {
+      "n": 10,
+      "title": "第 10 步"
+    },
+    {
+      "n": 11,
+      "title": "第 11 步"
+    },
+    {
+      "n": 12,
+      "title": "第 12 步"
+    },
+    {
+      "n": 13,
+      "title": "第 13 步"
+    },
+    {
+      "n": 14,
+      "title": "第 14 步"
+    },
+    {
+      "n": 16,
+      "title": "第 16 步"
+    },
+    {
+      "n": 17,
+      "title": "第 17 步"
+    },
+    {
+      "n": 18,
+      "title": "第 18 步"
+    },
+    {
+      "n": 19,
+      "title": "第 19 步"
+    },
+    {
+      "n": 20,
+      "title": "第 20 步"
+    },
+    {
+      "n": 21,
+      "title": "装上60239 rear bumper, official steps16..20",
+      "attach": "rear-bumper"
+    },
+    {
+      "n": 22,
+      "title": "第 22 步"
+    },
+    {
+      "n": 23,
+      "title": "第 23 步"
+    },
+    {
+      "n": 24,
+      "title": "第 24 步"
+    },
+    {
+      "n": 25,
+      "title": "第 25 步"
+    },
+    {
+      "n": 26,
+      "title": "第 26 步"
+    },
+    {
+      "n": 27,
+      "title": "装上60239 rear body, official steps22..26",
+      "attach": "rear-body"
+    }
+  ],
+  "submodels": {
+    "rear-bumper": {
+      "label": "60239 rear bumper, official steps16..20",
+      "anchor": "rearBumper",
+      "parts": [
+        {
+          "id": "rearBumper",
+          "part": "87609",
+          "color": 15,
+          "at": [
+            0,
+            0,
+            0
+          ],
+          "rootAt": [
+            0,
+            0,
+            0
+          ],
+          "snot": 0,
+          "step": 16,
+          "status": "inferred"
+        },
+        {
+          "id": "rearLift1",
+          "part": "3023b",
+          "color": 15,
+          "rot": 90,
+          "up": "+y",
+          "snot": 0,
+          "at": [
+            0,
+            -1,
+            0
+          ],
+          "snap": {
+            "on": "rearBumper",
+            "stud": 0,
+            "receptor": 1,
+            "under": true,
+            "rot": 90,
+            "up": "+y"
+          },
+          "step": 17,
+          "note": "Official p16..18 local subassembly; solved interface coordinates",
+          "evidence": [
+            "page-16"
+          ]
+        },
+        {
+          "id": "rearLift2",
+          "part": "3023b",
+          "color": 15,
+          "rot": 90,
+          "up": "+y",
+          "snot": 0,
+          "at": [
+            5,
+            -1,
+            0
+          ],
+          "snap": {
+            "on": "rearBumper",
+            "stud": 10,
+            "receptor": 1,
+            "under": true,
+            "rot": 90,
+            "up": "+y"
+          },
+          "step": 17,
+          "note": "Official p16..18 local subassembly; solved interface coordinates",
+          "evidence": [
+            "page-16"
+          ]
+        },
+        {
+          "id": "tailLightL",
+          "part": "54200",
+          "color": 36,
+          "rot": 0,
+          "up": "+y",
+          "snot": 0,
+          "at": [
+            0,
+            1,
+            1
+          ],
+          "snap": {
+            "on": "rearBumper",
+            "stud": 1,
+            "receptor": 0,
+            "rot": 0,
+            "up": "+y"
+          },
+          "step": 18,
+          "note": "Official p16..18 local subassembly; solved interface coordinates",
+          "evidence": [
+            "page-17"
+          ]
+        },
+        {
+          "id": "tailLightR",
+          "part": "54200",
+          "color": 36,
+          "rot": 0,
+          "up": "+y",
+          "snot": 0,
+          "at": [
+            5,
+            1,
+            1
+          ],
+          "snap": {
+            "on": "rearBumper",
+            "stud": 11,
+            "receptor": 0,
+            "rot": 0,
+            "up": "+y"
+          },
+          "step": 18,
+          "note": "Official p16..18 local subassembly; solved interface coordinates",
+          "evidence": [
+            "page-17"
+          ]
+        },
+        {
+          "id": "tailSlopeL",
+          "part": "85984",
+          "color": 15,
+          "rot": 0,
+          "up": "+y",
+          "snot": 0,
+          "at": [
+            0,
+            1,
+            0
+          ],
+          "snap": {
+            "on": "rearBumper",
+            "stud": 0,
+            "receptor": 0,
+            "rot": 0,
+            "up": "+y"
+          },
+          "step": 19,
+          "note": "Official p16..18 local subassembly; solved interface coordinates",
+          "evidence": [
+            "page-17"
+          ]
+        },
+        {
+          "id": "tailSlopeR",
+          "part": "85984",
+          "color": 15,
+          "rot": 0,
+          "up": "+y",
+          "snot": 0,
+          "at": [
+            4,
+            1,
+            0
+          ],
+          "snap": {
+            "on": "rearBumper",
+            "stud": 8,
+            "receptor": 0,
+            "rot": 0,
+            "up": "+y"
+          },
+          "step": 19,
+          "note": "Official p16..18 local subassembly; solved interface coordinates",
+          "evidence": [
+            "page-17"
+          ]
+        },
+        {
+          "id": "rearHandle",
+          "part": "35480",
+          "color": 71,
+          "rot": 0,
+          "up": "+y",
+          "snot": 0,
+          "at": [
+            2,
+            1,
+            0
+          ],
+          "snap": {
+            "on": "rearBumper",
+            "stud": 4,
+            "receptor": 0,
+            "rot": 0,
+            "up": "+y"
+          },
+          "step": 19,
+          "note": "Official p16..18 local subassembly; solved interface coordinates",
+          "evidence": [
+            "page-17"
+          ]
+        },
+        {
+          "id": "rearPlate",
+          "part": "2431",
+          "color": 15,
+          "rot": 0,
+          "up": "+y",
+          "snot": 0,
+          "at": [
+            1,
+            2,
+            1
+          ],
+          "snap": {
+            "on": "rearBumper",
+            "stud": 3,
+            "receptor": 0,
+            "rot": 0,
+            "up": "+y"
+          },
+          "step": 20,
+          "note": "Official p16..18 local subassembly; solved interface coordinates",
+          "evidence": [
+            "page-18"
+          ]
+        }
+      ]
+    },
+    "rear-body": {
+      "label": "60239 rear body, official steps22..26",
+      "anchor": "cowl",
+      "parts": [
+        {
+          "id": "cowl",
+          "part": "32059",
+          "color": 1,
+          "at": [
+            0,
+            0,
+            0
+          ],
+          "rootAt": [
+            0,
+            0,
+            0
+          ],
+          "rot": 90,
+          "snot": 0,
+          "step": 22
+        },
+        {
+          "id": "jumperL",
+          "part": "34103",
+          "color": 0,
+          "rot": 0,
+          "up": "+y",
+          "snot": 0,
+          "at": [
+            1,
+            1,
+            2
+          ],
+          "snap": {
+            "on": "cowl",
+            "stud": 11,
+            "receptor": 0,
+            "rot": 0,
+            "up": "+y"
+          },
+          "step": 23,
+          "note": "Official standalone rear-body subassembly; inferred grid, snap solved",
+          "evidence": [
+            "page-19"
+          ]
+        },
+        {
+          "id": "jumperR",
+          "part": "34103",
+          "color": 0,
+          "rot": 0,
+          "up": "+y",
+          "snot": 0,
+          "at": [
+            1,
+            1,
+            3
+          ],
+          "snap": {
+            "on": "cowl",
+            "stud": 7,
+            "receptor": 0,
+            "rot": 0,
+            "up": "+y"
+          },
+          "step": 23,
+          "note": "Official standalone rear-body subassembly; inferred grid, snap solved",
+          "evidence": [
+            "page-19"
+          ]
+        },
+        {
+          "id": "wingL",
+          "part": "43723a",
+          "color": 15,
+          "rot": 90,
+          "up": "+y",
+          "snot": 0,
+          "at": [
+            1,
+            1,
+            0
+          ],
+          "snap": {
+            "on": "cowl",
+            "stud": 15,
+            "receptor": 0,
+            "rot": 90,
+            "up": "+y"
+          },
+          "step": 24,
+          "note": "Official standalone rear-body subassembly; inferred grid, snap solved",
+          "evidence": [
+            "page-20"
+          ]
+        },
+        {
+          "id": "wingR",
+          "part": "43722a",
+          "color": 15,
+          "rot": 90,
+          "up": "+y",
+          "snot": 0,
+          "at": [
+            1,
+            1,
+            4
+          ],
+          "snap": {
+            "on": "cowl",
+            "stud": 1,
+            "receptor": 0,
+            "rot": 90,
+            "up": "+y"
+          },
+          "step": 24,
+          "note": "Official standalone rear-body subassembly; inferred grid, snap solved",
+          "evidence": [
+            "page-20"
+          ]
+        },
+        {
+          "id": "wingBase1",
+          "part": "3023b",
+          "color": 15,
+          "rot": 0,
+          "up": "+y",
+          "snot": 0,
+          "at": [
+            -1,
+            1,
+            1
+          ],
+          "snap": {
+            "on": "cowl",
+            "stud": 14,
+            "receptor": 1,
+            "rot": 0,
+            "up": "+y"
+          },
+          "step": 24,
+          "note": "Official standalone rear-body subassembly; inferred grid, snap solved",
+          "evidence": [
+            "page-20"
+          ]
+        },
+        {
+          "id": "wingBase2",
+          "part": "3023b",
+          "color": 15,
+          "rot": 0,
+          "up": "+y",
+          "snot": 0,
+          "at": [
+            -1,
+            1,
+            4
+          ],
+          "snap": {
+            "on": "cowl",
+            "stud": 2,
+            "receptor": 1,
+            "rot": 0,
+            "up": "+y"
+          },
+          "step": 24,
+          "note": "Official standalone rear-body subassembly; inferred grid, snap solved",
+          "evidence": [
+            "page-20"
+          ]
+        },
+        {
+          "id": "rearWindow",
+          "part": "47456",
+          "color": 0,
+          "rot": 90,
+          "up": "+y",
+          "snot": 0,
+          "at": [
+            0.5,
+            2,
+            2
+          ],
+          "snap": {
+            "on": "jumperL",
+            "stud": 0,
+            "receptor": 4,
+            "rot": 90,
+            "up": "+y"
+          },
+          "mount": "jumperL",
+          "step": 25,
+          "note": "Official standalone rear-body subassembly; inferred grid, snap solved",
+          "evidence": [
+            "page-20"
+          ]
+        },
+        {
+          "id": "rearGlass",
+          "part": "3069b",
+          "color": 43,
+          "rot": 90,
+          "up": "+y",
+          "snot": 0,
+          "at": [
+            0.5,
+            4,
+            2
+          ],
+          "snap": {
+            "on": "rearWindow",
+            "stud": 0,
+            "receptor": 0,
+            "rot": 90,
+            "up": "+y"
+          },
+          "mount": "rearWindow",
+          "step": 25,
+          "note": "Official standalone rear-body subassembly; inferred grid, snap solved",
+          "evidence": [
+            "page-20"
+          ]
+        },
+        {
+          "id": "rearSlope1",
+          "part": "60477",
+          "color": 15,
+          "rot": 90,
+          "up": "+y",
+          "snot": 0,
+          "at": [
+            -1,
+            2,
+            1
+          ],
+          "snap": {
+            "on": "wingBase1",
+            "stud": 0,
+            "receptor": 0,
+            "rot": 90,
+            "up": "+y"
+          },
+          "step": 26,
+          "note": "Official standalone rear-body subassembly; inferred grid, snap solved",
+          "evidence": [
+            "page-21"
+          ]
+        },
+        {
+          "id": "rearSlope2",
+          "part": "60477",
+          "color": 15,
+          "rot": 90,
+          "up": "+y",
+          "snot": 0,
+          "at": [
+            -1,
+            2,
+            4
+          ],
+          "snap": {
+            "on": "wingBase2",
+            "stud": 0,
+            "receptor": 0,
+            "rot": 90,
+            "up": "+y"
+          },
+          "step": 26,
+          "note": "Official standalone rear-body subassembly; inferred grid, snap solved",
+          "evidence": [
+            "page-21"
+          ]
+        }
+      ]
+    }
+  },
+  "mounts": [
+    {
+      "id": "rear-bumper",
+      "submodel": "rear-bumper",
+      "on": "redKnob",
+      "stud": 2,
+      "anchor": "rearBumper",
+      "anchorReceptor": 7,
+      "rot": 270,
+      "step": 21,
+      "label": "60239 rear bumper, official steps16..20"
+    },
+    {
+      "id": "rear-body",
+      "submodel": "rear-body",
+      "on": "rearBumper",
+      "stud": 12,
+      "anchor": "cowl",
+      "anchorReceptor": 7,
+      "rot": 0,
+      "step": 27,
+      "label": "60239 rear body, official steps22..26"
+    }
+  ]
+}

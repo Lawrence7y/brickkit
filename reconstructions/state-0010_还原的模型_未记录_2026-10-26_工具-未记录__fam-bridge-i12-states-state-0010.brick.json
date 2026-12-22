@@ -1,0 +1,347 @@
+{
+  "model": {
+    "format": "brickbuild",
+    "version": "0.2",
+    "meta": {
+      "name": "fam-bridge-i12-s10"
+    },
+    "parts": [
+      {
+        "id": "p001",
+        "part": "3003",
+        "color": 2,
+        "at": [
+          0,
+          0,
+          0
+        ],
+        "rot": 0,
+        "up": "+y",
+        "snot": 0,
+        "step": 1
+      },
+      {
+        "id": "p002",
+        "part": "3003",
+        "color": 15,
+        "at": [
+          2,
+          0,
+          0
+        ],
+        "rot": 0,
+        "up": "+y",
+        "snot": 0,
+        "step": 2
+      },
+      {
+        "id": "p003",
+        "part": "3003",
+        "color": 15,
+        "at": [
+          0,
+          0,
+          6
+        ],
+        "rot": 0,
+        "up": "+y",
+        "snot": 0,
+        "step": 3
+      },
+      {
+        "id": "p004",
+        "part": "3003",
+        "color": 15,
+        "at": [
+          2,
+          0,
+          6
+        ],
+        "rot": 0,
+        "up": "+y",
+        "snot": 0,
+        "step": 4
+      },
+      {
+        "id": "p005",
+        "part": "3003",
+        "color": 15,
+        "at": [
+          0,
+          3,
+          0
+        ],
+        "rot": 0,
+        "up": "+y",
+        "snot": 0,
+        "step": 5
+      },
+      {
+        "id": "p006",
+        "part": "3003",
+        "color": 15,
+        "at": [
+          2,
+          3,
+          0
+        ],
+        "rot": 0,
+        "up": "+y",
+        "snot": 0,
+        "step": 6
+      },
+      {
+        "id": "p007",
+        "part": "3003",
+        "color": 15,
+        "at": [
+          0,
+          3,
+          6
+        ],
+        "rot": 0,
+        "up": "+y",
+        "snot": 0,
+        "step": 7
+      },
+      {
+        "id": "p008",
+        "part": "3003",
+        "color": 15,
+        "at": [
+          2,
+          3,
+          6
+        ],
+        "rot": 0,
+        "up": "+y",
+        "snot": 0,
+        "step": 8
+      },
+      {
+        "id": "p009",
+        "part": "3003",
+        "color": 2,
+        "at": [
+          0,
+          6,
+          0
+        ],
+        "rot": 0,
+        "up": "+y",
+        "snot": 0,
+        "step": 9
+      },
+      {
+        "id": "p010",
+        "part": "3003",
+        "color": 2,
+        "at": [
+          2,
+          6,
+          0
+        ],
+        "rot": 0,
+        "up": "+y",
+        "snot": 0,
+        "step": 10
+      }
+    ]
+  },
+  "inventory": [
+    {
+      "token": "tok-fam-bridge-i12-000",
+      "partId": "3003",
+      "colorId": 2,
+      "color": 2,
+      "state": "consumed",
+      "consumedBy": "p001",
+      "consumedAt": "transaction"
+    },
+    {
+      "token": "tok-fam-bridge-i12-001",
+      "partId": "3003",
+      "colorId": 15,
+      "color": 15,
+      "state": "consumed",
+      "consumedBy": "p002",
+      "consumedAt": "transaction"
+    },
+    {
+      "token": "tok-fam-bridge-i12-002",
+      "partId": "3003",
+      "colorId": 15,
+      "color": 15,
+      "state": "consumed",
+      "consumedBy": "p003",
+      "consumedAt": "transaction"
+    },
+    {
+      "token": "tok-fam-bridge-i12-003",
+      "partId": "3003",
+      "colorId": 15,
+      "color": 15,
+      "state": "consumed",
+      "consumedBy": "p004",
+      "consumedAt": "transaction"
+    },
+    {
+      "token": "tok-fam-bridge-i12-004",
+      "partId": "3003",
+      "colorId": 15,
+      "color": 15,
+      "state": "consumed",
+      "consumedBy": "p005",
+      "consumedAt": "transaction"
+    },
+    {
+      "token": "tok-fam-bridge-i12-005",
+      "partId": "3003",
+      "colorId": 15,
+      "color": 15,
+      "state": "consumed",
+      "consumedBy": "p006",
+      "consumedAt": "transaction"
+    },
+    {
+      "token": "tok-fam-bridge-i12-006",
+      "partId": "3003",
+      "colorId": 15,
+      "color": 15,
+      "state": "consumed",
+      "consumedBy": "p007",
+      "consumedAt": "transaction"
+    },
+    {
+      "token": "tok-fam-bridge-i12-007",
+      "partId": "3003",
+      "colorId": 15,
+      "color": 15,
+      "state": "consumed",
+      "consumedBy": "p008",
+      "consumedAt": "transaction"
+    },
+    {
+      "token": "tok-fam-bridge-i12-008",
+      "partId": "3003",
+      "colorId": 2,
+      "color": 2,
+      "state": "consumed",
+      "consumedBy": "p009",
+      "consumedAt": "transaction"
+    },
+    {
+      "token": "tok-fam-bridge-i12-009",
+      "partId": "3003",
+      "colorId": 2,
+      "color": 2,
+      "state": "consumed",
+      "consumedBy": "p010",
+      "consumedAt": "transaction"
+    },
+    {
+      "token": "tok-fam-bridge-i12-010",
+      "partId": "3003",
+      "colorId": 2,
+      "color": 2,
+      "state": "available"
+    },
+    {
+      "token": "tok-fam-bridge-i12-011",
+      "partId": "3003",
+      "colorId": 2,
+      "color": 2,
+      "state": "available"
+    },
+    {
+      "token": "tok-fam-bridge-i12-012",
+      "partId": "3020",
+      "colorId": 71,
+      "color": 71,
+      "state": "available"
+    },
+    {
+      "token": "tok-fam-bridge-i12-013",
+      "partId": "3020",
+      "colorId": 71,
+      "color": 71,
+      "state": "available"
+    },
+    {
+      "token": "tok-fam-bridge-i12-014",
+      "partId": "3020",
+      "colorId": 70,
+      "color": 70,
+      "state": "available"
+    },
+    {
+      "token": "tok-fam-bridge-i12-015",
+      "partId": "3020",
+      "colorId": 70,
+      "color": 70,
+      "state": "available"
+    },
+    {
+      "token": "tok-fam-bridge-i12-016",
+      "partId": "3023",
+      "colorId": 15,
+      "color": 15,
+      "state": "available"
+    },
+    {
+      "token": "tok-fam-bridge-i12-017",
+      "partId": "3023",
+      "colorId": 15,
+      "color": 15,
+      "state": "available"
+    },
+    {
+      "token": "tok-fam-bridge-i12-018",
+      "partId": "3023",
+      "colorId": 15,
+      "color": 15,
+      "state": "available"
+    },
+    {
+      "token": "tok-fam-bridge-i12-019",
+      "partId": "3023",
+      "colorId": 15,
+      "color": 15,
+      "state": "available"
+    },
+    {
+      "token": "tok-fam-bridge-i12-020",
+      "partId": "3005",
+      "colorId": 70,
+      "color": 70,
+      "state": "available"
+    },
+    {
+      "token": "tok-fam-bridge-i12-021",
+      "partId": "3005",
+      "colorId": 70,
+      "color": 70,
+      "state": "available"
+    },
+    {
+      "token": "tok-fam-bridge-i12-022",
+      "partId": "3005",
+      "colorId": 70,
+      "color": 70,
+      "state": "available"
+    },
+    {
+      "token": "tok-fam-bridge-i12-023",
+      "partId": "3005",
+      "colorId": 70,
+      "color": 70,
+      "state": "available"
+    }
+  ],
+  "stateHash": "ff34877690439f4b82ab9e2db75a7a5f4b959e6cf6973d487bcc97e46a09f30b",
+  "validation": {
+    "ok": true,
+    "errors": 0,
+    "warnings": 0
+  }
+}

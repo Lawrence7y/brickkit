@@ -1,0 +1,49 @@
+{
+  "model": {
+    "format": "brickbuild",
+    "version": "0.2",
+    "meta": {
+      "name": "a03-cli-after-s1"
+    },
+    "parts": [
+      {
+        "id": "main/base",
+        "part": "3001",
+        "color": 15,
+        "at": [
+          0,
+          0,
+          0
+        ],
+        "rot": 0,
+        "up": "+y",
+        "snot": 0,
+        "step": 1
+      }
+    ]
+  },
+  "inventory": [
+    {
+      "token": "tok-a03-cli-after-000",
+      "partId": "3001",
+      "colorId": 15,
+      "color": 15,
+      "state": "consumed",
+      "consumedBy": "main/base",
+      "consumedAt": "transaction"
+    },
+    {
+      "token": "tok-a03-cli-after-001",
+      "partId": "3024",
+      "colorId": 0,
+      "color": 0,
+      "state": "available"
+    }
+  ],
+  "stateHash": "108f1317d2586af6628da90e768e90910f25dfb082c8be6cac314ffdb69ddf1f",
+  "validation": {
+    "ok": true,
+    "errors": 0,
+    "warnings": 0
+  }
+}

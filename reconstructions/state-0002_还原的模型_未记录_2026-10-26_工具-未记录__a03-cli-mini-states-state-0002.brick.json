@@ -1,0 +1,65 @@
+{
+  "model": {
+    "format": "brickbuild",
+    "version": "0.2",
+    "meta": {
+      "name": "a03-cli-mini-s2"
+    },
+    "parts": [
+      {
+        "id": "main/base",
+        "part": "3001",
+        "color": 15,
+        "at": [
+          0,
+          0,
+          0
+        ],
+        "rot": 0,
+        "up": "+y",
+        "snot": 0,
+        "step": 1
+      },
+      {
+        "id": "main/plate",
+        "part": "3020",
+        "color": 4,
+        "at": [
+          0,
+          3,
+          0
+        ],
+        "rot": 0,
+        "up": "+y",
+        "snot": 0,
+        "step": 2
+      }
+    ]
+  },
+  "inventory": [
+    {
+      "token": "tok-a03-cli-mini-000",
+      "partId": "3001",
+      "colorId": 15,
+      "color": 15,
+      "state": "consumed",
+      "consumedBy": "main/base",
+      "consumedAt": "transaction"
+    },
+    {
+      "token": "tok-a03-cli-mini-001",
+      "partId": "3020",
+      "colorId": 4,
+      "color": 4,
+      "state": "consumed",
+      "consumedBy": "main/plate",
+      "consumedAt": "transaction"
+    }
+  ],
+  "stateHash": "ae2ef4af715821585671f30746fb6f1bdc4f3ec7b817c5ae37e6cd9e6d0ac6d3",
+  "validation": {
+    "ok": true,
+    "errors": 0,
+    "warnings": 0
+  }
+}

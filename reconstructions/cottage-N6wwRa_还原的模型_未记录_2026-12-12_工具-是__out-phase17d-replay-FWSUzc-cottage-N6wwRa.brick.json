@@ -1,0 +1,1563 @@
+{
+  "format": "brickbuild",
+  "version": "0.2",
+  "meta": {
+    "name": "cottage-N6wwRa",
+    "front": "+z",
+    "buildScript": "out/phase17d-replay-FWSUzc/cottage-N6wwRa.mjs",
+    "photoSet": "bench/fixtures/cottage.bench.photos.json",
+    "scaffold": {
+      "generator": "brickkit scaffold",
+      "generatedAt": "2026-12-12T09:06:14.916Z",
+      "solvedDimensions": {
+        "xStuds": 8,
+        "zStuds": 8,
+        "yPlates": 29
+      },
+      "symmetryMode": "diagonalQuad"
+    }
+  },
+  "parts": [
+    {
+      "id": "p001",
+      "part": "41539",
+      "color": 10,
+      "at": [
+        0,
+        0,
+        0
+      ],
+      "rootAt": [
+        0,
+        0,
+        0
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 1,
+      "module": "vh-y0",
+      "note": "visual-hull",
+      "status": "inferred"
+    },
+    {
+      "id": "p002",
+      "part": "3010",
+      "color": 72,
+      "at": [
+        0,
+        1,
+        0
+      ],
+      "rootAt": [
+        0,
+        1,
+        0
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 2,
+      "module": "vh-y1",
+      "note": "visual-hull",
+      "status": "inferred"
+    },
+    {
+      "id": "p003",
+      "part": "3010",
+      "color": 72,
+      "at": [
+        4,
+        1,
+        0
+      ],
+      "rootAt": [
+        4,
+        1,
+        0
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 2,
+      "module": "vh-y1",
+      "note": "visual-hull",
+      "status": "inferred"
+    },
+    {
+      "id": "p004",
+      "part": "3010",
+      "color": 72,
+      "at": [
+        0,
+        1,
+        1
+      ],
+      "rootAt": [
+        0,
+        1,
+        1
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 2,
+      "module": "vh-y1",
+      "note": "visual-hull",
+      "status": "inferred"
+    },
+    {
+      "id": "p005",
+      "part": "3010",
+      "color": 72,
+      "at": [
+        7,
+        1,
+        1
+      ],
+      "rootAt": [
+        7,
+        1,
+        1
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 2,
+      "module": "vh-y1",
+      "note": "visual-hull",
+      "status": "inferred"
+    },
+    {
+      "id": "p006",
+      "part": "3004",
+      "color": 72,
+      "at": [
+        0,
+        1,
+        5
+      ],
+      "rootAt": [
+        0,
+        1,
+        5
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 2,
+      "module": "vh-y1",
+      "note": "visual-hull",
+      "status": "inferred"
+    },
+    {
+      "id": "p007",
+      "part": "3004",
+      "color": 72,
+      "at": [
+        7,
+        1,
+        5
+      ],
+      "rootAt": [
+        7,
+        1,
+        5
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 2,
+      "module": "vh-y1",
+      "note": "visual-hull",
+      "status": "inferred"
+    },
+    {
+      "id": "p008",
+      "part": "3010",
+      "color": 484,
+      "at": [
+        0,
+        1,
+        7
+      ],
+      "rootAt": [
+        0,
+        1,
+        7
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 2,
+      "module": "vh-y1",
+      "note": "visual-hull",
+      "status": "inferred"
+    },
+    {
+      "id": "p009",
+      "part": "3010",
+      "color": 288,
+      "at": [
+        4,
+        1,
+        7
+      ],
+      "rootAt": [
+        4,
+        1,
+        7
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 2,
+      "module": "vh-y1",
+      "note": "visual-hull",
+      "status": "inferred"
+    },
+    {
+      "id": "p010",
+      "part": "3666",
+      "color": 19,
+      "at": [
+        0,
+        4,
+        0
+      ],
+      "rootAt": [
+        0,
+        4,
+        0
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 3,
+      "module": "vh-y4",
+      "note": "visual-hull",
+      "status": "inferred"
+    },
+    {
+      "id": "p011",
+      "part": "3666",
+      "color": 19,
+      "at": [
+        1,
+        4,
+        0
+      ],
+      "rootAt": [
+        1,
+        4,
+        0
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 3,
+      "module": "vh-y4",
+      "note": "visual-hull",
+      "status": "inferred"
+    },
+    {
+      "id": "p012",
+      "part": "3666",
+      "color": 19,
+      "at": [
+        7,
+        4,
+        0
+      ],
+      "rootAt": [
+        7,
+        4,
+        0
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 3,
+      "module": "vh-y4",
+      "note": "visual-hull",
+      "status": "inferred"
+    },
+    {
+      "id": "p013",
+      "part": "3034",
+      "color": 10,
+      "at": [
+        0,
+        4,
+        6
+      ],
+      "rootAt": [
+        0,
+        4,
+        6
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 3,
+      "module": "vh-y4",
+      "note": "visual-hull",
+      "status": "inferred"
+    },
+    {
+      "id": "p014",
+      "part": "3460",
+      "color": 19,
+      "at": [
+        0,
+        5,
+        0
+      ],
+      "rootAt": [
+        0,
+        5,
+        0
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 4,
+      "module": "vh-y5",
+      "note": "visual-hull",
+      "status": "inferred"
+    },
+    {
+      "id": "p015",
+      "part": "3710",
+      "color": 19,
+      "at": [
+        0,
+        5,
+        1
+      ],
+      "rootAt": [
+        0,
+        5,
+        1
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 4,
+      "module": "vh-y5",
+      "note": "visual-hull",
+      "status": "inferred"
+    },
+    {
+      "id": "p016",
+      "part": "3710",
+      "color": 19,
+      "at": [
+        7,
+        5,
+        1
+      ],
+      "rootAt": [
+        7,
+        5,
+        1
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 4,
+      "module": "vh-y5",
+      "note": "visual-hull",
+      "status": "inferred"
+    },
+    {
+      "id": "p017",
+      "part": "3460",
+      "color": 484,
+      "at": [
+        0,
+        5,
+        5
+      ],
+      "rootAt": [
+        0,
+        5,
+        5
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 4,
+      "module": "vh-y5",
+      "note": "visual-hull",
+      "status": "inferred"
+    },
+    {
+      "id": "p018",
+      "part": "3460",
+      "color": 19,
+      "at": [
+        0,
+        6,
+        0
+      ],
+      "rootAt": [
+        0,
+        6,
+        0
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 5,
+      "module": "vh-y6",
+      "note": "visual-hull",
+      "status": "inferred"
+    },
+    {
+      "id": "p019",
+      "part": "78329",
+      "color": 19,
+      "at": [
+        0,
+        6,
+        1
+      ],
+      "rootAt": [
+        0,
+        6,
+        1
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 5,
+      "module": "vh-y6",
+      "note": "visual-hull",
+      "status": "inferred"
+    },
+    {
+      "id": "p020",
+      "part": "78329",
+      "color": 19,
+      "at": [
+        7,
+        6,
+        1
+      ],
+      "rootAt": [
+        7,
+        6,
+        1
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 5,
+      "module": "vh-y6",
+      "note": "visual-hull",
+      "status": "inferred"
+    },
+    {
+      "id": "p021",
+      "part": "3666",
+      "color": 484,
+      "at": [
+        1,
+        6,
+        5
+      ],
+      "rootAt": [
+        1,
+        6,
+        5
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 5,
+      "module": "vh-y6",
+      "note": "visual-hull",
+      "status": "inferred"
+    },
+    {
+      "id": "p022",
+      "part": "3010",
+      "color": 19,
+      "at": [
+        0,
+        7,
+        0
+      ],
+      "rootAt": [
+        0,
+        7,
+        0
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 6,
+      "module": "vh-y7",
+      "note": "visual-hull",
+      "status": "inferred"
+    },
+    {
+      "id": "p023",
+      "part": "3010",
+      "color": 19,
+      "at": [
+        1,
+        7,
+        0
+      ],
+      "rootAt": [
+        1,
+        7,
+        0
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 6,
+      "module": "vh-y7",
+      "note": "visual-hull",
+      "status": "inferred"
+    },
+    {
+      "id": "p024",
+      "part": "3005",
+      "color": 19,
+      "at": [
+        5,
+        7,
+        0
+      ],
+      "rootAt": [
+        5,
+        7,
+        0
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 6,
+      "module": "vh-y7",
+      "note": "visual-hull",
+      "status": "inferred"
+    },
+    {
+      "id": "p025",
+      "part": "3005",
+      "color": 19,
+      "at": [
+        6,
+        7,
+        0
+      ],
+      "rootAt": [
+        6,
+        7,
+        0
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 6,
+      "module": "vh-y7",
+      "note": "visual-hull",
+      "status": "inferred"
+    },
+    {
+      "id": "p026",
+      "part": "3010",
+      "color": 19,
+      "at": [
+        7,
+        7,
+        0
+      ],
+      "rootAt": [
+        7,
+        7,
+        0
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 6,
+      "module": "vh-y7",
+      "note": "visual-hull",
+      "status": "inferred"
+    },
+    {
+      "id": "p027",
+      "part": "3005",
+      "color": 19,
+      "at": [
+        0,
+        7,
+        4
+      ],
+      "rootAt": [
+        0,
+        7,
+        4
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 6,
+      "module": "vh-y7",
+      "note": "visual-hull",
+      "status": "inferred"
+    },
+    {
+      "id": "p028",
+      "part": "3005",
+      "color": 19,
+      "at": [
+        7,
+        7,
+        4
+      ],
+      "rootAt": [
+        7,
+        7,
+        4
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 6,
+      "module": "vh-y7",
+      "note": "visual-hull",
+      "status": "inferred"
+    },
+    {
+      "id": "p029",
+      "part": "3010",
+      "color": 19,
+      "at": [
+        0,
+        7,
+        5
+      ],
+      "rootAt": [
+        0,
+        7,
+        5
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 6,
+      "module": "vh-y7",
+      "note": "visual-hull",
+      "status": "inferred"
+    },
+    {
+      "id": "p030",
+      "part": "3010",
+      "color": 19,
+      "at": [
+        4,
+        7,
+        5
+      ],
+      "rootAt": [
+        4,
+        7,
+        5
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 6,
+      "module": "vh-y7",
+      "note": "visual-hull",
+      "status": "inferred"
+    },
+    {
+      "id": "p031",
+      "part": "3622",
+      "color": 19,
+      "at": [
+        0,
+        10,
+        0
+      ],
+      "rootAt": [
+        0,
+        10,
+        0
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 7,
+      "module": "vh-y10",
+      "note": "visual-hull",
+      "status": "inferred"
+    },
+    {
+      "id": "p032",
+      "part": "3622",
+      "color": 494,
+      "at": [
+        3,
+        10,
+        0
+      ],
+      "rootAt": [
+        3,
+        10,
+        0
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 7,
+      "module": "vh-y10",
+      "note": "visual-hull",
+      "status": "inferred"
+    },
+    {
+      "id": "p033",
+      "part": "3004",
+      "color": 19,
+      "at": [
+        6,
+        10,
+        0
+      ],
+      "rootAt": [
+        6,
+        10,
+        0
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 7,
+      "module": "vh-y10",
+      "note": "visual-hull",
+      "status": "inferred"
+    },
+    {
+      "id": "p034",
+      "part": "3004",
+      "color": 19,
+      "at": [
+        0,
+        10,
+        1
+      ],
+      "rootAt": [
+        0,
+        10,
+        1
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 7,
+      "module": "vh-y10",
+      "note": "visual-hull",
+      "status": "inferred"
+    },
+    {
+      "id": "p035",
+      "part": "3004",
+      "color": 19,
+      "at": [
+        7,
+        10,
+        1
+      ],
+      "rootAt": [
+        7,
+        10,
+        1
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 7,
+      "module": "vh-y10",
+      "note": "visual-hull",
+      "status": "inferred"
+    },
+    {
+      "id": "p036",
+      "part": "3004",
+      "color": 19,
+      "at": [
+        0,
+        10,
+        3
+      ],
+      "rootAt": [
+        0,
+        10,
+        3
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 7,
+      "module": "vh-y10",
+      "note": "visual-hull",
+      "status": "inferred"
+    },
+    {
+      "id": "p037",
+      "part": "3004",
+      "color": 19,
+      "at": [
+        7,
+        10,
+        3
+      ],
+      "rootAt": [
+        7,
+        10,
+        3
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 7,
+      "module": "vh-y10",
+      "note": "visual-hull",
+      "status": "inferred"
+    },
+    {
+      "id": "p038",
+      "part": "3622",
+      "color": 19,
+      "at": [
+        0,
+        10,
+        5
+      ],
+      "rootAt": [
+        0,
+        10,
+        5
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 7,
+      "module": "vh-y10",
+      "note": "visual-hull",
+      "status": "inferred"
+    },
+    {
+      "id": "p039",
+      "part": "3622",
+      "color": 484,
+      "at": [
+        3,
+        10,
+        5
+      ],
+      "rootAt": [
+        3,
+        10,
+        5
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 7,
+      "module": "vh-y10",
+      "note": "visual-hull",
+      "status": "inferred"
+    },
+    {
+      "id": "p040",
+      "part": "3004",
+      "color": 19,
+      "at": [
+        6,
+        10,
+        5
+      ],
+      "rootAt": [
+        6,
+        10,
+        5
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 7,
+      "module": "vh-y10",
+      "note": "visual-hull",
+      "status": "inferred"
+    },
+    {
+      "id": "p041",
+      "part": "3010",
+      "color": 19,
+      "at": [
+        0,
+        13,
+        0
+      ],
+      "rootAt": [
+        0,
+        13,
+        0
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 8,
+      "module": "vh-y13",
+      "note": "visual-hull",
+      "status": "inferred"
+    },
+    {
+      "id": "p042",
+      "part": "3010",
+      "color": 19,
+      "at": [
+        1,
+        13,
+        0
+      ],
+      "rootAt": [
+        1,
+        13,
+        0
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 8,
+      "module": "vh-y13",
+      "note": "visual-hull",
+      "status": "inferred"
+    },
+    {
+      "id": "p043",
+      "part": "3004",
+      "color": 19,
+      "at": [
+        5,
+        13,
+        0
+      ],
+      "rootAt": [
+        5,
+        13,
+        0
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 8,
+      "module": "vh-y13",
+      "note": "visual-hull",
+      "status": "inferred"
+    },
+    {
+      "id": "p044",
+      "part": "3010",
+      "color": 19,
+      "at": [
+        7,
+        13,
+        0
+      ],
+      "rootAt": [
+        7,
+        13,
+        0
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 8,
+      "module": "vh-y13",
+      "note": "visual-hull",
+      "status": "inferred"
+    },
+    {
+      "id": "p045",
+      "part": "3004",
+      "color": 19,
+      "at": [
+        0,
+        13,
+        4
+      ],
+      "rootAt": [
+        0,
+        13,
+        4
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 8,
+      "module": "vh-y13",
+      "note": "visual-hull",
+      "status": "inferred"
+    },
+    {
+      "id": "p046",
+      "part": "3004",
+      "color": 19,
+      "at": [
+        7,
+        13,
+        4
+      ],
+      "rootAt": [
+        7,
+        13,
+        4
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 8,
+      "module": "vh-y13",
+      "note": "visual-hull",
+      "status": "inferred"
+    },
+    {
+      "id": "p047",
+      "part": "3010",
+      "color": 19,
+      "at": [
+        1,
+        13,
+        5
+      ],
+      "rootAt": [
+        1,
+        13,
+        5
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 8,
+      "module": "vh-y13",
+      "note": "visual-hull",
+      "status": "inferred"
+    },
+    {
+      "id": "p048",
+      "part": "3004",
+      "color": 19,
+      "at": [
+        5,
+        13,
+        5
+      ],
+      "rootAt": [
+        5,
+        13,
+        5
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 8,
+      "module": "vh-y13",
+      "note": "visual-hull",
+      "status": "inferred"
+    },
+    {
+      "id": "p049",
+      "part": "3010",
+      "color": 19,
+      "at": [
+        0,
+        16,
+        0
+      ],
+      "rootAt": [
+        0,
+        16,
+        0
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 9,
+      "module": "vh-y16",
+      "note": "visual-hull",
+      "status": "inferred"
+    },
+    {
+      "id": "p050",
+      "part": "3010",
+      "color": 19,
+      "at": [
+        4,
+        16,
+        0
+      ],
+      "rootAt": [
+        4,
+        16,
+        0
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 9,
+      "module": "vh-y16",
+      "note": "visual-hull",
+      "status": "inferred"
+    },
+    {
+      "id": "p051",
+      "part": "3010",
+      "color": 19,
+      "at": [
+        0,
+        16,
+        1
+      ],
+      "rootAt": [
+        0,
+        16,
+        1
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 9,
+      "module": "vh-y16",
+      "note": "visual-hull",
+      "status": "inferred"
+    },
+    {
+      "id": "p052",
+      "part": "3010",
+      "color": 19,
+      "at": [
+        7,
+        16,
+        1
+      ],
+      "rootAt": [
+        7,
+        16,
+        1
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 9,
+      "module": "vh-y16",
+      "note": "visual-hull",
+      "status": "inferred"
+    },
+    {
+      "id": "p053",
+      "part": "3010",
+      "color": 19,
+      "at": [
+        0,
+        16,
+        5
+      ],
+      "rootAt": [
+        0,
+        16,
+        5
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 9,
+      "module": "vh-y16",
+      "note": "visual-hull",
+      "status": "inferred"
+    },
+    {
+      "id": "p054",
+      "part": "3010",
+      "color": 19,
+      "at": [
+        4,
+        16,
+        5
+      ],
+      "rootAt": [
+        4,
+        16,
+        5
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 9,
+      "module": "vh-y16",
+      "note": "visual-hull",
+      "status": "inferred"
+    },
+    {
+      "id": "p055",
+      "part": "3040b",
+      "color": 4,
+      "at": [
+        0,
+        19,
+        0
+      ],
+      "rootAt": [
+        0,
+        19,
+        0
+      ],
+      "rot": 180,
+      "snot": 0,
+      "step": 10,
+      "module": "vh-y19",
+      "note": "visual-hull",
+      "status": "inferred"
+    },
+    {
+      "id": "p056",
+      "part": "3010",
+      "color": 4,
+      "at": [
+        1,
+        19,
+        0
+      ],
+      "rootAt": [
+        1,
+        19,
+        0
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 10,
+      "module": "vh-y19",
+      "note": "visual-hull",
+      "status": "inferred"
+    },
+    {
+      "id": "p057",
+      "part": "3004",
+      "color": 4,
+      "at": [
+        5,
+        19,
+        0
+      ],
+      "rootAt": [
+        5,
+        19,
+        0
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 10,
+      "module": "vh-y19",
+      "note": "visual-hull",
+      "status": "inferred"
+    },
+    {
+      "id": "p058",
+      "part": "3040b",
+      "color": 4,
+      "at": [
+        7,
+        19,
+        0
+      ],
+      "rootAt": [
+        7,
+        19,
+        0
+      ],
+      "rot": 180,
+      "snot": 0,
+      "step": 10,
+      "module": "vh-y19",
+      "note": "visual-hull",
+      "status": "inferred"
+    },
+    {
+      "id": "p059",
+      "part": "3010",
+      "color": 4,
+      "at": [
+        0,
+        19,
+        2
+      ],
+      "rootAt": [
+        0,
+        19,
+        2
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 10,
+      "module": "vh-y19",
+      "note": "visual-hull",
+      "status": "inferred"
+    },
+    {
+      "id": "p060",
+      "part": "3010",
+      "color": 4,
+      "at": [
+        7,
+        19,
+        2
+      ],
+      "rootAt": [
+        7,
+        19,
+        2
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 10,
+      "module": "vh-y19",
+      "note": "visual-hull",
+      "status": "inferred"
+    },
+    {
+      "id": "p061",
+      "part": "3010",
+      "color": 4,
+      "at": [
+        1,
+        19,
+        5
+      ],
+      "rootAt": [
+        1,
+        19,
+        5
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 10,
+      "module": "vh-y19",
+      "note": "visual-hull",
+      "status": "inferred"
+    },
+    {
+      "id": "p062",
+      "part": "3004",
+      "color": 4,
+      "at": [
+        5,
+        19,
+        5
+      ],
+      "rootAt": [
+        5,
+        19,
+        5
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 10,
+      "module": "vh-y19",
+      "note": "visual-hull",
+      "status": "inferred"
+    },
+    {
+      "id": "p063",
+      "part": "3010",
+      "color": 4,
+      "at": [
+        0,
+        22,
+        1
+      ],
+      "rootAt": [
+        0,
+        22,
+        1
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 11,
+      "module": "vh-y22",
+      "note": "visual-hull",
+      "status": "inferred"
+    },
+    {
+      "id": "p064",
+      "part": "3010",
+      "color": 4,
+      "at": [
+        4,
+        22,
+        1
+      ],
+      "rootAt": [
+        4,
+        22,
+        1
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 11,
+      "module": "vh-y22",
+      "note": "visual-hull",
+      "status": "inferred"
+    },
+    {
+      "id": "p065",
+      "part": "3004",
+      "color": 4,
+      "at": [
+        0,
+        22,
+        2
+      ],
+      "rootAt": [
+        0,
+        22,
+        2
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 11,
+      "module": "vh-y22",
+      "note": "visual-hull",
+      "status": "inferred"
+    },
+    {
+      "id": "p066",
+      "part": "3004",
+      "color": 4,
+      "at": [
+        7,
+        22,
+        2
+      ],
+      "rootAt": [
+        7,
+        22,
+        2
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 11,
+      "module": "vh-y22",
+      "note": "visual-hull",
+      "status": "inferred"
+    },
+    {
+      "id": "p067",
+      "part": "3010",
+      "color": 4,
+      "at": [
+        0,
+        22,
+        4
+      ],
+      "rootAt": [
+        0,
+        22,
+        4
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 11,
+      "module": "vh-y22",
+      "note": "visual-hull",
+      "status": "inferred"
+    },
+    {
+      "id": "p068",
+      "part": "3010",
+      "color": 4,
+      "at": [
+        4,
+        22,
+        4
+      ],
+      "rootAt": [
+        4,
+        22,
+        4
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 11,
+      "module": "vh-y22",
+      "note": "visual-hull",
+      "status": "inferred"
+    },
+    {
+      "id": "p069",
+      "part": "3002",
+      "color": 4,
+      "at": [
+        0,
+        25,
+        2
+      ],
+      "rootAt": [
+        0,
+        25,
+        2
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 12,
+      "module": "vh-y25",
+      "note": "visual-hull",
+      "status": "inferred"
+    },
+    {
+      "id": "p070",
+      "part": "3001",
+      "color": 4,
+      "at": [
+        4,
+        25,
+        2
+      ],
+      "rootAt": [
+        4,
+        25,
+        2
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 12,
+      "module": "vh-y25",
+      "note": "visual-hull",
+      "status": "inferred"
+    },
+    {
+      "id": "snot004",
+      "part": "87087",
+      "color": 4,
+      "at": [
+        2,
+        28,
+        2
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 13,
+      "module": "vh-y28",
+      "note": "visual-hull",
+      "status": "inferred",
+      "snap": {
+        "on": "p069",
+        "stud": 4,
+        "receptor": 0,
+        "rot": 90,
+        "up": "+y"
+      }
+    },
+    {
+      "id": "snot005",
+      "part": "3023",
+      "color": 4,
+      "at": [
+        3,
+        26,
+        2
+      ],
+      "rot": 0,
+      "up": "+x",
+      "snot": 0,
+      "step": 14,
+      "module": "vh-y26",
+      "note": "visual-hull",
+      "status": "inferred",
+      "snap": {
+        "on": "snot004",
+        "stud": 1,
+        "receptor": 0,
+        "up": "+x"
+      }
+    },
+    {
+      "id": "snot006",
+      "part": "3024",
+      "color": 4,
+      "at": [
+        3,
+        28.5,
+        2
+      ],
+      "rot": 0,
+      "up": "+x",
+      "snot": 1,
+      "allowFloat": true,
+      "step": 15,
+      "module": "vh-y28.5",
+      "mount": "snot005",
+      "note": "visual-hull",
+      "status": "inferred",
+      "snap": {
+        "on": "snot005",
+        "stud": 0,
+        "receptor": 0,
+        "up": "+x"
+      }
+    }
+  ]
+}

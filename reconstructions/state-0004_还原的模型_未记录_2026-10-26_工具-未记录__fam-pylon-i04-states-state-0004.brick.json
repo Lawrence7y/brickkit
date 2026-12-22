@@ -1,0 +1,181 @@
+{
+  "model": {
+    "format": "brickbuild",
+    "version": "0.2",
+    "meta": {
+      "name": "fam-pylon-i04-s4"
+    },
+    "parts": [
+      {
+        "id": "p001",
+        "part": "3004",
+        "color": 2,
+        "at": [
+          0,
+          0,
+          0
+        ],
+        "rot": 90,
+        "up": "+y",
+        "snot": 0,
+        "step": 1
+      },
+      {
+        "id": "p002",
+        "part": "3004",
+        "color": 2,
+        "at": [
+          3,
+          0,
+          0
+        ],
+        "rot": 90,
+        "up": "+y",
+        "snot": 0,
+        "step": 2
+      },
+      {
+        "id": "p003",
+        "part": "3004",
+        "color": 15,
+        "at": [
+          0,
+          3,
+          0
+        ],
+        "rot": 90,
+        "up": "+y",
+        "snot": 0,
+        "step": 3
+      },
+      {
+        "id": "p004",
+        "part": "3004",
+        "color": 2,
+        "at": [
+          3,
+          3,
+          0
+        ],
+        "rot": 90,
+        "up": "+y",
+        "snot": 0,
+        "step": 4
+      }
+    ]
+  },
+  "inventory": [
+    {
+      "token": "tok-fam-pylon-i04-000",
+      "partId": "3004",
+      "colorId": 2,
+      "color": 2,
+      "state": "consumed",
+      "consumedBy": "p001",
+      "consumedAt": "transaction"
+    },
+    {
+      "token": "tok-fam-pylon-i04-001",
+      "partId": "3004",
+      "colorId": 2,
+      "color": 2,
+      "state": "consumed",
+      "consumedBy": "p002",
+      "consumedAt": "transaction"
+    },
+    {
+      "token": "tok-fam-pylon-i04-002",
+      "partId": "3004",
+      "colorId": 15,
+      "color": 15,
+      "state": "consumed",
+      "consumedBy": "p003",
+      "consumedAt": "transaction"
+    },
+    {
+      "token": "tok-fam-pylon-i04-003",
+      "partId": "3004",
+      "colorId": 2,
+      "color": 2,
+      "state": "consumed",
+      "consumedBy": "p004",
+      "consumedAt": "transaction"
+    },
+    {
+      "token": "tok-fam-pylon-i04-004",
+      "partId": "3710",
+      "colorId": 71,
+      "color": 71,
+      "state": "available"
+    },
+    {
+      "token": "tok-fam-pylon-i04-005",
+      "partId": "87087",
+      "colorId": 70,
+      "color": 70,
+      "state": "available"
+    },
+    {
+      "token": "tok-fam-pylon-i04-006",
+      "partId": "3004",
+      "colorId": 15,
+      "color": 15,
+      "state": "available"
+    },
+    {
+      "token": "tok-fam-pylon-i04-007",
+      "partId": "3710",
+      "colorId": 71,
+      "color": 71,
+      "state": "available"
+    },
+    {
+      "token": "tok-fam-pylon-i04-008",
+      "partId": "3024",
+      "colorId": 15,
+      "color": 15,
+      "state": "available"
+    },
+    {
+      "token": "tok-fam-pylon-i04-009",
+      "partId": "3023",
+      "colorId": 71,
+      "color": 71,
+      "state": "available"
+    },
+    {
+      "token": "tok-fam-pylon-i04-010",
+      "partId": "3020",
+      "colorId": 71,
+      "color": 71,
+      "state": "available"
+    },
+    {
+      "token": "tok-fam-pylon-i04-011",
+      "partId": "3003",
+      "colorId": 70,
+      "color": 70,
+      "state": "available"
+    },
+    {
+      "token": "tok-fam-pylon-i04-012",
+      "partId": "3062b",
+      "colorId": 2,
+      "color": 2,
+      "state": "available"
+    },
+    {
+      "token": "tok-fam-pylon-i04-013",
+      "partId": "4073",
+      "colorId": 15,
+      "color": 15,
+      "state": "available"
+    }
+  ],
+  "stateHash": "0a85cde9a19a751e2cb050fd91e13519313cec154cb3d59dc7c6d773cc4a3321",
+  "validation": {
+    "ok": true,
+    "errors": 0,
+    "warnings": 0
+  }
+}

@@ -1,0 +1,1851 @@
+{
+  "model": {
+    "format": "brickbuild",
+    "version": "0.2",
+    "meta": {
+      "name": "mecha-replay-s75"
+    },
+    "parts": [
+      {
+        "id": "p02",
+        "part": "3020",
+        "color": 15,
+        "at": [
+          -1,
+          0,
+          -1
+        ],
+        "rot": 0,
+        "up": "+y",
+        "snot": 0,
+        "step": 1
+      },
+      {
+        "id": "p01",
+        "part": "3020",
+        "color": 14,
+        "at": [
+          -1,
+          0,
+          1
+        ],
+        "rot": 0,
+        "up": "+y",
+        "snot": 0,
+        "step": 2
+      },
+      {
+        "id": "p03a",
+        "part": "3010",
+        "color": 72,
+        "at": [
+          -1,
+          1,
+          1
+        ],
+        "rot": 0,
+        "up": "+y",
+        "snot": 0,
+        "step": 3
+      },
+      {
+        "id": "p03",
+        "part": "30414",
+        "color": 72,
+        "at": [
+          -1,
+          1,
+          2
+        ],
+        "rot": 0,
+        "up": "+y",
+        "snot": 0,
+        "step": 4
+      },
+      {
+        "id": "p04a",
+        "part": "3010",
+        "color": 72,
+        "at": [
+          -1,
+          1,
+          0
+        ],
+        "rot": 0,
+        "up": "+y",
+        "snot": 0,
+        "step": 5
+      },
+      {
+        "id": "p04",
+        "part": "30414",
+        "color": 72,
+        "at": [
+          -1,
+          1,
+          -1
+        ],
+        "rot": 180,
+        "up": "+y",
+        "snot": 0,
+        "step": 6
+      },
+      {
+        "id": "p05",
+        "part": "3068b",
+        "color": 0,
+        "at": [
+          0,
+          1.5,
+          3
+        ],
+        "rot": 0,
+        "up": "+z",
+        "snot": 0,
+        "mount": "p03",
+        "step": 7
+      },
+      {
+        "id": "p06",
+        "part": "3068b",
+        "color": 15,
+        "at": [
+          0,
+          1.5,
+          -1
+        ],
+        "rot": 0,
+        "up": "-z",
+        "snot": 0,
+        "mount": "p04",
+        "step": 8
+      },
+      {
+        "id": "p07",
+        "part": "3004",
+        "color": 4,
+        "at": [
+          0,
+          4,
+          1
+        ],
+        "rot": 0,
+        "up": "+y",
+        "snot": 0,
+        "step": 9
+      },
+      {
+        "id": "p08",
+        "part": "3004",
+        "color": 2,
+        "at": [
+          0,
+          4,
+          0
+        ],
+        "rot": 0,
+        "up": "+y",
+        "snot": 0,
+        "step": 10
+      },
+      {
+        "id": "p09",
+        "part": "48336",
+        "color": 14,
+        "at": [
+          0,
+          7,
+          1
+        ],
+        "rot": 0,
+        "up": "+y",
+        "snot": 0,
+        "step": 11
+      },
+      {
+        "id": "p10",
+        "part": "60470",
+        "color": 72,
+        "at": [
+          0,
+          4.5,
+          2
+        ],
+        "rot": 180,
+        "up": "+z",
+        "snot": 0,
+        "mount": "p09",
+        "step": 12
+      },
+      {
+        "id": "p11",
+        "part": "48336",
+        "color": 1,
+        "at": [
+          0,
+          7,
+          0
+        ],
+        "rot": 180,
+        "up": "+y",
+        "snot": 0,
+        "step": 13
+      },
+      {
+        "id": "p12",
+        "part": "60470",
+        "color": 14,
+        "at": [
+          0,
+          4.5,
+          0
+        ],
+        "rot": 0,
+        "up": "-z",
+        "snot": 0,
+        "mount": "p11",
+        "step": 14
+      },
+      {
+        "id": "p13",
+        "part": "11211",
+        "color": 0,
+        "at": [
+          0,
+          8,
+          1
+        ],
+        "rot": 0,
+        "up": "+y",
+        "snot": 0,
+        "mount": "p09",
+        "step": 15
+      },
+      {
+        "id": "p14",
+        "part": "11211",
+        "color": 72,
+        "at": [
+          0,
+          8,
+          0
+        ],
+        "rot": 180,
+        "up": "+y",
+        "snot": 0,
+        "mount": "p11",
+        "step": 16
+      },
+      {
+        "id": "p82",
+        "part": "3022",
+        "color": 0,
+        "at": [
+          -1,
+          8,
+          2
+        ],
+        "rot": 0,
+        "up": "+z",
+        "snot": 0,
+        "mount": "p13",
+        "step": 17
+      },
+      {
+        "id": "p83",
+        "part": "3022",
+        "color": 0,
+        "at": [
+          1,
+          8,
+          2
+        ],
+        "rot": 0,
+        "up": "+z",
+        "snot": 0,
+        "mount": "p13",
+        "step": 18
+      },
+      {
+        "id": "p15",
+        "part": "3795",
+        "color": 15,
+        "at": [
+          -2,
+          8,
+          2
+        ],
+        "rot": 0,
+        "up": "+z",
+        "snot": 1,
+        "mount": "p82",
+        "step": 19
+      },
+      {
+        "id": "p16",
+        "part": "3024",
+        "color": 14,
+        "at": [
+          -2,
+          10.5,
+          2
+        ],
+        "rot": 0,
+        "up": "+z",
+        "snot": 2,
+        "mount": "p15",
+        "step": 20
+      },
+      {
+        "id": "p17",
+        "part": "3024",
+        "color": 14,
+        "at": [
+          -2,
+          8,
+          2
+        ],
+        "rot": 0,
+        "up": "+z",
+        "snot": 2,
+        "mount": "p15",
+        "step": 21
+      },
+      {
+        "id": "p18",
+        "part": "3024",
+        "color": 72,
+        "at": [
+          3,
+          10.5,
+          2
+        ],
+        "rot": 0,
+        "up": "+z",
+        "snot": 2,
+        "mount": "p15",
+        "step": 22
+      },
+      {
+        "id": "p19",
+        "part": "3024",
+        "color": 72,
+        "at": [
+          3,
+          8,
+          2
+        ],
+        "rot": 0,
+        "up": "+z",
+        "snot": 2,
+        "mount": "p15",
+        "step": 23
+      },
+      {
+        "id": "p84",
+        "part": "3022",
+        "color": 0,
+        "at": [
+          -1,
+          8,
+          0
+        ],
+        "rot": 0,
+        "up": "-z",
+        "snot": 0,
+        "mount": "p14",
+        "step": 24
+      },
+      {
+        "id": "p85",
+        "part": "3022",
+        "color": 0,
+        "at": [
+          1,
+          8,
+          0
+        ],
+        "rot": 0,
+        "up": "-z",
+        "snot": 0,
+        "mount": "p14",
+        "step": 25
+      },
+      {
+        "id": "p20",
+        "part": "3795",
+        "color": 0,
+        "at": [
+          -2,
+          8,
+          0
+        ],
+        "rot": 0,
+        "up": "-z",
+        "snot": 1,
+        "mount": "p84",
+        "step": 26
+      },
+      {
+        "id": "p21",
+        "part": "3024",
+        "color": 0,
+        "at": [
+          3,
+          10.5,
+          0
+        ],
+        "rot": 0,
+        "up": "-z",
+        "snot": 2,
+        "mount": "p20",
+        "step": 27
+      },
+      {
+        "id": "p22",
+        "part": "3024",
+        "color": 0,
+        "at": [
+          3,
+          8,
+          0
+        ],
+        "rot": 0,
+        "up": "-z",
+        "snot": 2,
+        "mount": "p20",
+        "step": 28
+      },
+      {
+        "id": "p23",
+        "part": "3024",
+        "color": 4,
+        "at": [
+          -2,
+          10.5,
+          0
+        ],
+        "rot": 0,
+        "up": "-z",
+        "snot": 2,
+        "mount": "p20",
+        "step": 29
+      },
+      {
+        "id": "p24",
+        "part": "3024",
+        "color": 4,
+        "at": [
+          -2,
+          8,
+          0
+        ],
+        "rot": 0,
+        "up": "-z",
+        "snot": 2,
+        "mount": "p20",
+        "step": 30
+      },
+      {
+        "id": "p25",
+        "part": "3020",
+        "color": 0,
+        "at": [
+          -1,
+          13,
+          0
+        ],
+        "rot": 0,
+        "up": "+y",
+        "snot": 0,
+        "step": 31
+      },
+      {
+        "id": "p26",
+        "part": "11211",
+        "color": 72,
+        "at": [
+          0,
+          14,
+          1
+        ],
+        "rot": 0,
+        "up": "+y",
+        "snot": 0,
+        "step": 32
+      },
+      {
+        "id": "p27",
+        "part": "11211",
+        "color": 0,
+        "at": [
+          0,
+          14,
+          0
+        ],
+        "rot": 180,
+        "up": "+y",
+        "snot": 0,
+        "step": 33
+      },
+      {
+        "id": "p28",
+        "part": "11211",
+        "color": 72,
+        "at": [
+          -1,
+          14,
+          0
+        ],
+        "rot": 270,
+        "up": "+y",
+        "snot": 0,
+        "step": 34
+      },
+      {
+        "id": "p29",
+        "part": "11211",
+        "color": 0,
+        "at": [
+          2,
+          14,
+          0
+        ],
+        "rot": 90,
+        "up": "+y",
+        "snot": 0,
+        "step": 35
+      },
+      {
+        "id": "p30",
+        "part": "48336",
+        "color": 15,
+        "at": [
+          -2,
+          19,
+          1
+        ],
+        "rot": 0,
+        "up": "+y",
+        "snot": 0,
+        "step": 36
+      },
+      {
+        "id": "p31",
+        "part": "48336",
+        "color": 15,
+        "at": [
+          2,
+          19,
+          1
+        ],
+        "rot": 0,
+        "up": "+y",
+        "snot": 0,
+        "step": 37
+      },
+      {
+        "id": "p32",
+        "part": "48336",
+        "color": 71,
+        "at": [
+          -2,
+          19,
+          0
+        ],
+        "rot": 180,
+        "up": "+y",
+        "snot": 0,
+        "step": 38
+      },
+      {
+        "id": "p33",
+        "part": "48336",
+        "color": 71,
+        "at": [
+          2,
+          19,
+          0
+        ],
+        "rot": 180,
+        "up": "+y",
+        "snot": 0,
+        "step": 39
+      },
+      {
+        "id": "p34",
+        "part": "3022",
+        "color": 72,
+        "at": [
+          0,
+          19,
+          0
+        ],
+        "rot": 0,
+        "up": "+y",
+        "snot": 0,
+        "step": 40
+      },
+      {
+        "id": "p40",
+        "part": "3020",
+        "color": 15,
+        "at": [
+          -1,
+          14,
+          2
+        ],
+        "rot": 0,
+        "up": "+z",
+        "snot": 0,
+        "mount": "p26",
+        "step": 41
+      },
+      {
+        "id": "p41",
+        "part": "15573",
+        "color": 71,
+        "at": [
+          0,
+          14,
+          2
+        ],
+        "rot": 0,
+        "up": "+z",
+        "snot": 1,
+        "mount": "p40",
+        "step": 42
+      },
+      {
+        "id": "p41a",
+        "part": "4070",
+        "color": 71,
+        "at": [
+          0.5,
+          14,
+          2
+        ],
+        "rot": 180,
+        "up": "+z",
+        "snot": 2,
+        "mount": "p41",
+        "step": 43
+      },
+      {
+        "id": "p42",
+        "part": "3062b",
+        "color": 72,
+        "at": [
+          0.5,
+          16,
+          3
+        ],
+        "rot": 0,
+        "up": "+y",
+        "snot": 0,
+        "mount": "p41a",
+        "step": 44
+      },
+      {
+        "id": "p43",
+        "part": "4073",
+        "color": 43,
+        "at": [
+          0.5,
+          19,
+          3
+        ],
+        "rot": 0,
+        "up": "+y",
+        "snot": 0,
+        "mount": "p42",
+        "step": 45
+      },
+      {
+        "id": "p44",
+        "part": "3020",
+        "color": 70,
+        "at": [
+          -1,
+          14,
+          0
+        ],
+        "rot": 0,
+        "up": "-z",
+        "snot": 0,
+        "mount": "p27",
+        "step": 46
+      },
+      {
+        "id": "p45",
+        "part": "15573",
+        "color": 15,
+        "at": [
+          0,
+          14,
+          0
+        ],
+        "rot": 0,
+        "up": "-z",
+        "snot": 1,
+        "mount": "p44",
+        "step": 47
+      },
+      {
+        "id": "p45a",
+        "part": "4070",
+        "color": 15,
+        "at": [
+          0.5,
+          14,
+          0
+        ],
+        "rot": 0,
+        "up": "-z",
+        "snot": 2,
+        "mount": "p45",
+        "step": 48
+      },
+      {
+        "id": "p46",
+        "part": "3062b",
+        "color": 0,
+        "at": [
+          0.5,
+          16,
+          -2
+        ],
+        "rot": 0,
+        "up": "+y",
+        "snot": 0,
+        "mount": "p45a",
+        "step": 49
+      },
+      {
+        "id": "p47",
+        "part": "4073",
+        "color": 36,
+        "at": [
+          0.5,
+          19,
+          -2
+        ],
+        "rot": 0,
+        "up": "+y",
+        "snot": 0,
+        "mount": "p46",
+        "step": 50
+      },
+      {
+        "id": "p76",
+        "part": "3710",
+        "color": 1,
+        "at": [
+          -1,
+          9,
+          1
+        ],
+        "rot": 0,
+        "up": "-x",
+        "snot": 0,
+        "mount": "p28",
+        "step": 51
+      },
+      {
+        "id": "p77",
+        "part": "3710",
+        "color": 14,
+        "at": [
+          -1,
+          9,
+          0
+        ],
+        "rot": 0,
+        "up": "-x",
+        "snot": 0,
+        "mount": "p28",
+        "step": 52
+      },
+      {
+        "id": "p48",
+        "part": "3020",
+        "color": 0,
+        "at": [
+          -1,
+          9,
+          0
+        ],
+        "rot": 0,
+        "up": "-x",
+        "snot": 1,
+        "mount": "p76",
+        "step": 53
+      },
+      {
+        "id": "p49",
+        "part": "15573",
+        "color": 72,
+        "at": [
+          -2,
+          20,
+          0
+        ],
+        "rot": 90,
+        "up": "+y",
+        "snot": 0,
+        "mount": "p30",
+        "step": 54
+      },
+      {
+        "id": "p50",
+        "part": "3062b",
+        "color": 72,
+        "at": [
+          -2,
+          21,
+          0.5
+        ],
+        "rot": 0,
+        "up": "+y",
+        "snot": 0,
+        "mount": "p49",
+        "step": 55
+      },
+      {
+        "id": "p51",
+        "part": "3024",
+        "color": 46,
+        "at": [
+          -2,
+          24,
+          0.5
+        ],
+        "rot": 0,
+        "up": "+y",
+        "snot": 0,
+        "mount": "p50",
+        "step": 56
+      },
+      {
+        "id": "p79",
+        "part": "3710",
+        "color": 15,
+        "at": [
+          3,
+          9,
+          1
+        ],
+        "rot": 0,
+        "up": "+x",
+        "snot": 0,
+        "mount": "p29",
+        "step": 57
+      },
+      {
+        "id": "p80",
+        "part": "3710",
+        "color": 4,
+        "at": [
+          3,
+          9,
+          0
+        ],
+        "rot": 0,
+        "up": "+x",
+        "snot": 0,
+        "mount": "p29",
+        "step": 58
+      },
+      {
+        "id": "p52",
+        "part": "3020",
+        "color": 320,
+        "at": [
+          3,
+          9,
+          0
+        ],
+        "rot": 0,
+        "up": "+x",
+        "snot": 1,
+        "mount": "p79",
+        "step": 59
+      },
+      {
+        "id": "p53",
+        "part": "15573",
+        "color": 72,
+        "at": [
+          3,
+          20,
+          0
+        ],
+        "rot": 90,
+        "up": "+y",
+        "snot": 0,
+        "mount": "p31",
+        "step": 60
+      },
+      {
+        "id": "p54",
+        "part": "3062b",
+        "color": 0,
+        "at": [
+          3,
+          21,
+          0.5
+        ],
+        "rot": 0,
+        "up": "+y",
+        "snot": 0,
+        "mount": "p53",
+        "step": 61
+      },
+      {
+        "id": "p55",
+        "part": "3024",
+        "color": 36,
+        "at": [
+          3,
+          24,
+          0.5
+        ],
+        "rot": 0,
+        "up": "+y",
+        "snot": 0,
+        "mount": "p54",
+        "step": 62
+      },
+      {
+        "id": "p56",
+        "part": "63868",
+        "color": 0,
+        "at": [
+          -2,
+          14,
+          2
+        ],
+        "rot": 180,
+        "up": "+z",
+        "snot": 0,
+        "mount": "p30",
+        "step": 63
+      },
+      {
+        "id": "p57",
+        "part": "41769",
+        "color": 14,
+        "at": [
+          -5,
+          14,
+          2
+        ],
+        "rot": 90,
+        "up": "+z",
+        "snot": 1,
+        "mount": "p56",
+        "step": 64
+      },
+      {
+        "id": "p58",
+        "part": "63868",
+        "color": 70,
+        "at": [
+          3,
+          14,
+          2
+        ],
+        "rot": 180,
+        "up": "+z",
+        "snot": 0,
+        "mount": "p31",
+        "step": 65
+      },
+      {
+        "id": "p59",
+        "part": "41770",
+        "color": 14,
+        "at": [
+          3,
+          14,
+          2
+        ],
+        "rot": 90,
+        "up": "+z",
+        "snot": 1,
+        "mount": "p58",
+        "step": 66
+      },
+      {
+        "id": "p60",
+        "part": "63868",
+        "color": 4,
+        "at": [
+          -2,
+          14,
+          0
+        ],
+        "rot": 0,
+        "up": "-z",
+        "snot": 0,
+        "mount": "p32",
+        "step": 67
+      },
+      {
+        "id": "p61",
+        "part": "41770",
+        "color": 320,
+        "at": [
+          -5,
+          14,
+          0
+        ],
+        "rot": 270,
+        "up": "-z",
+        "snot": 1,
+        "mount": "p60",
+        "step": 68
+      },
+      {
+        "id": "p62",
+        "part": "63868",
+        "color": 4,
+        "at": [
+          3,
+          14,
+          0
+        ],
+        "rot": 0,
+        "up": "-z",
+        "snot": 0,
+        "mount": "p33",
+        "step": 69
+      },
+      {
+        "id": "p63",
+        "part": "41769",
+        "color": 4,
+        "at": [
+          3,
+          14,
+          0
+        ],
+        "rot": 270,
+        "up": "-z",
+        "snot": 1,
+        "mount": "p62",
+        "step": 70
+      },
+      {
+        "id": "p64",
+        "part": "99206",
+        "color": 72,
+        "at": [
+          -1,
+          20,
+          0
+        ],
+        "rot": 0,
+        "up": "+y",
+        "snot": 0,
+        "step": 71
+      },
+      {
+        "id": "p64b",
+        "part": "99206",
+        "color": 72,
+        "at": [
+          1,
+          20,
+          0
+        ],
+        "rot": 0,
+        "up": "+y",
+        "snot": 0,
+        "step": 72
+      },
+      {
+        "id": "p65",
+        "part": "3039",
+        "color": 0,
+        "at": [
+          1,
+          22,
+          0
+        ],
+        "rot": 90,
+        "up": "+y",
+        "snot": 0,
+        "step": 73
+      },
+      {
+        "id": "p66",
+        "part": "3039",
+        "color": 0,
+        "at": [
+          -1,
+          22,
+          0
+        ],
+        "rot": 270,
+        "up": "+y",
+        "snot": 0,
+        "step": 74
+      },
+      {
+        "id": "p67",
+        "part": "3039",
+        "color": 2,
+        "at": [
+          0,
+          20,
+          2
+        ],
+        "rot": 180,
+        "up": "+z",
+        "snot": 0,
+        "mount": "p64",
+        "step": 75
+      }
+    ]
+  },
+  "inventory": [
+    {
+      "token": "tok-mecha-replay-000",
+      "partId": "3020",
+      "colorId": 15,
+      "color": 15,
+      "state": "consumed",
+      "consumedBy": "p02",
+      "consumedAt": "transaction"
+    },
+    {
+      "token": "tok-mecha-replay-001",
+      "partId": "3020",
+      "colorId": 14,
+      "color": 14,
+      "state": "consumed",
+      "consumedBy": "p01",
+      "consumedAt": "transaction"
+    },
+    {
+      "token": "tok-mecha-replay-002",
+      "partId": "3010",
+      "colorId": 72,
+      "color": 72,
+      "state": "consumed",
+      "consumedBy": "p03a",
+      "consumedAt": "transaction"
+    },
+    {
+      "token": "tok-mecha-replay-003",
+      "partId": "30414",
+      "colorId": 72,
+      "color": 72,
+      "state": "consumed",
+      "consumedBy": "p03",
+      "consumedAt": "transaction"
+    },
+    {
+      "token": "tok-mecha-replay-004",
+      "partId": "3010",
+      "colorId": 72,
+      "color": 72,
+      "state": "consumed",
+      "consumedBy": "p04a",
+      "consumedAt": "transaction"
+    },
+    {
+      "token": "tok-mecha-replay-005",
+      "partId": "30414",
+      "colorId": 72,
+      "color": 72,
+      "state": "consumed",
+      "consumedBy": "p04",
+      "consumedAt": "transaction"
+    },
+    {
+      "token": "tok-mecha-replay-006",
+      "partId": "3068b",
+      "colorId": 0,
+      "color": 0,
+      "state": "consumed",
+      "consumedBy": "p05",
+      "consumedAt": "transaction"
+    },
+    {
+      "token": "tok-mecha-replay-007",
+      "partId": "3068b",
+      "colorId": 15,
+      "color": 15,
+      "state": "consumed",
+      "consumedBy": "p06",
+      "consumedAt": "transaction"
+    },
+    {
+      "token": "tok-mecha-replay-008",
+      "partId": "3004",
+      "colorId": 4,
+      "color": 4,
+      "state": "consumed",
+      "consumedBy": "p07",
+      "consumedAt": "transaction"
+    },
+    {
+      "token": "tok-mecha-replay-009",
+      "partId": "3004",
+      "colorId": 2,
+      "color": 2,
+      "state": "consumed",
+      "consumedBy": "p08",
+      "consumedAt": "transaction"
+    },
+    {
+      "token": "tok-mecha-replay-010",
+      "partId": "48336",
+      "colorId": 14,
+      "color": 14,
+      "state": "consumed",
+      "consumedBy": "p09",
+      "consumedAt": "transaction"
+    },
+    {
+      "token": "tok-mecha-replay-011",
+      "partId": "60470",
+      "colorId": 72,
+      "color": 72,
+      "state": "consumed",
+      "consumedBy": "p10",
+      "consumedAt": "transaction"
+    },
+    {
+      "token": "tok-mecha-replay-012",
+      "partId": "48336",
+      "colorId": 1,
+      "color": 1,
+      "state": "consumed",
+      "consumedBy": "p11",
+      "consumedAt": "transaction"
+    },
+    {
+      "token": "tok-mecha-replay-013",
+      "partId": "60470",
+      "colorId": 14,
+      "color": 14,
+      "state": "consumed",
+      "consumedBy": "p12",
+      "consumedAt": "transaction"
+    },
+    {
+      "token": "tok-mecha-replay-014",
+      "partId": "11211",
+      "colorId": 0,
+      "color": 0,
+      "state": "consumed",
+      "consumedBy": "p13",
+      "consumedAt": "transaction"
+    },
+    {
+      "token": "tok-mecha-replay-015",
+      "partId": "11211",
+      "colorId": 72,
+      "color": 72,
+      "state": "consumed",
+      "consumedBy": "p14",
+      "consumedAt": "transaction"
+    },
+    {
+      "token": "tok-mecha-replay-016",
+      "partId": "3022",
+      "colorId": 0,
+      "color": 0,
+      "state": "consumed",
+      "consumedBy": "p82",
+      "consumedAt": "transaction"
+    },
+    {
+      "token": "tok-mecha-replay-017",
+      "partId": "3022",
+      "colorId": 0,
+      "color": 0,
+      "state": "consumed",
+      "consumedBy": "p83",
+      "consumedAt": "transaction"
+    },
+    {
+      "token": "tok-mecha-replay-018",
+      "partId": "3795",
+      "colorId": 15,
+      "color": 15,
+      "state": "consumed",
+      "consumedBy": "p15",
+      "consumedAt": "transaction"
+    },
+    {
+      "token": "tok-mecha-replay-019",
+      "partId": "3024",
+      "colorId": 14,
+      "color": 14,
+      "state": "consumed",
+      "consumedBy": "p16",
+      "consumedAt": "transaction"
+    },
+    {
+      "token": "tok-mecha-replay-020",
+      "partId": "3024",
+      "colorId": 14,
+      "color": 14,
+      "state": "consumed",
+      "consumedBy": "p17",
+      "consumedAt": "transaction"
+    },
+    {
+      "token": "tok-mecha-replay-021",
+      "partId": "3024",
+      "colorId": 72,
+      "color": 72,
+      "state": "consumed",
+      "consumedBy": "p18",
+      "consumedAt": "transaction"
+    },
+    {
+      "token": "tok-mecha-replay-022",
+      "partId": "3024",
+      "colorId": 72,
+      "color": 72,
+      "state": "consumed",
+      "consumedBy": "p19",
+      "consumedAt": "transaction"
+    },
+    {
+      "token": "tok-mecha-replay-023",
+      "partId": "3022",
+      "colorId": 0,
+      "color": 0,
+      "state": "consumed",
+      "consumedBy": "p84",
+      "consumedAt": "transaction"
+    },
+    {
+      "token": "tok-mecha-replay-024",
+      "partId": "3022",
+      "colorId": 0,
+      "color": 0,
+      "state": "consumed",
+      "consumedBy": "p85",
+      "consumedAt": "transaction"
+    },
+    {
+      "token": "tok-mecha-replay-025",
+      "partId": "3795",
+      "colorId": 0,
+      "color": 0,
+      "state": "consumed",
+      "consumedBy": "p20",
+      "consumedAt": "transaction"
+    },
+    {
+      "token": "tok-mecha-replay-026",
+      "partId": "3024",
+      "colorId": 0,
+      "color": 0,
+      "state": "consumed",
+      "consumedBy": "p21",
+      "consumedAt": "transaction"
+    },
+    {
+      "token": "tok-mecha-replay-027",
+      "partId": "3024",
+      "colorId": 0,
+      "color": 0,
+      "state": "consumed",
+      "consumedBy": "p22",
+      "consumedAt": "transaction"
+    },
+    {
+      "token": "tok-mecha-replay-028",
+      "partId": "3024",
+      "colorId": 4,
+      "color": 4,
+      "state": "consumed",
+      "consumedBy": "p23",
+      "consumedAt": "transaction"
+    },
+    {
+      "token": "tok-mecha-replay-029",
+      "partId": "3024",
+      "colorId": 4,
+      "color": 4,
+      "state": "consumed",
+      "consumedBy": "p24",
+      "consumedAt": "transaction"
+    },
+    {
+      "token": "tok-mecha-replay-030",
+      "partId": "3020",
+      "colorId": 0,
+      "color": 0,
+      "state": "consumed",
+      "consumedBy": "p25",
+      "consumedAt": "transaction"
+    },
+    {
+      "token": "tok-mecha-replay-031",
+      "partId": "11211",
+      "colorId": 72,
+      "color": 72,
+      "state": "consumed",
+      "consumedBy": "p26",
+      "consumedAt": "transaction"
+    },
+    {
+      "token": "tok-mecha-replay-032",
+      "partId": "11211",
+      "colorId": 0,
+      "color": 0,
+      "state": "consumed",
+      "consumedBy": "p27",
+      "consumedAt": "transaction"
+    },
+    {
+      "token": "tok-mecha-replay-033",
+      "partId": "11211",
+      "colorId": 72,
+      "color": 72,
+      "state": "consumed",
+      "consumedBy": "p28",
+      "consumedAt": "transaction"
+    },
+    {
+      "token": "tok-mecha-replay-034",
+      "partId": "11211",
+      "colorId": 0,
+      "color": 0,
+      "state": "consumed",
+      "consumedBy": "p29",
+      "consumedAt": "transaction"
+    },
+    {
+      "token": "tok-mecha-replay-035",
+      "partId": "48336",
+      "colorId": 15,
+      "color": 15,
+      "state": "consumed",
+      "consumedBy": "p30",
+      "consumedAt": "transaction"
+    },
+    {
+      "token": "tok-mecha-replay-036",
+      "partId": "48336",
+      "colorId": 15,
+      "color": 15,
+      "state": "consumed",
+      "consumedBy": "p31",
+      "consumedAt": "transaction"
+    },
+    {
+      "token": "tok-mecha-replay-037",
+      "partId": "48336",
+      "colorId": 71,
+      "color": 71,
+      "state": "consumed",
+      "consumedBy": "p32",
+      "consumedAt": "transaction"
+    },
+    {
+      "token": "tok-mecha-replay-038",
+      "partId": "48336",
+      "colorId": 71,
+      "color": 71,
+      "state": "consumed",
+      "consumedBy": "p33",
+      "consumedAt": "transaction"
+    },
+    {
+      "token": "tok-mecha-replay-039",
+      "partId": "3022",
+      "colorId": 72,
+      "color": 72,
+      "state": "consumed",
+      "consumedBy": "p34",
+      "consumedAt": "transaction"
+    },
+    {
+      "token": "tok-mecha-replay-040",
+      "partId": "3020",
+      "colorId": 15,
+      "color": 15,
+      "state": "consumed",
+      "consumedBy": "p40",
+      "consumedAt": "transaction"
+    },
+    {
+      "token": "tok-mecha-replay-041",
+      "partId": "15573",
+      "colorId": 71,
+      "color": 71,
+      "state": "consumed",
+      "consumedBy": "p41",
+      "consumedAt": "transaction"
+    },
+    {
+      "token": "tok-mecha-replay-042",
+      "partId": "4070",
+      "colorId": 71,
+      "color": 71,
+      "state": "consumed",
+      "consumedBy": "p41a",
+      "consumedAt": "transaction"
+    },
+    {
+      "token": "tok-mecha-replay-043",
+      "partId": "3062b",
+      "colorId": 72,
+      "color": 72,
+      "state": "consumed",
+      "consumedBy": "p42",
+      "consumedAt": "transaction"
+    },
+    {
+      "token": "tok-mecha-replay-044",
+      "partId": "4073",
+      "colorId": 43,
+      "color": 43,
+      "state": "consumed",
+      "consumedBy": "p43",
+      "consumedAt": "transaction"
+    },
+    {
+      "token": "tok-mecha-replay-045",
+      "partId": "3020",
+      "colorId": 70,
+      "color": 70,
+      "state": "consumed",
+      "consumedBy": "p44",
+      "consumedAt": "transaction"
+    },
+    {
+      "token": "tok-mecha-replay-046",
+      "partId": "15573",
+      "colorId": 15,
+      "color": 15,
+      "state": "consumed",
+      "consumedBy": "p45",
+      "consumedAt": "transaction"
+    },
+    {
+      "token": "tok-mecha-replay-047",
+      "partId": "4070",
+      "colorId": 15,
+      "color": 15,
+      "state": "consumed",
+      "consumedBy": "p45a",
+      "consumedAt": "transaction"
+    },
+    {
+      "token": "tok-mecha-replay-048",
+      "partId": "3062b",
+      "colorId": 0,
+      "color": 0,
+      "state": "consumed",
+      "consumedBy": "p46",
+      "consumedAt": "transaction"
+    },
+    {
+      "token": "tok-mecha-replay-049",
+      "partId": "4073",
+      "colorId": 36,
+      "color": 36,
+      "state": "consumed",
+      "consumedBy": "p47",
+      "consumedAt": "transaction"
+    },
+    {
+      "token": "tok-mecha-replay-050",
+      "partId": "3710",
+      "colorId": 1,
+      "color": 1,
+      "state": "consumed",
+      "consumedBy": "p76",
+      "consumedAt": "transaction"
+    },
+    {
+      "token": "tok-mecha-replay-051",
+      "partId": "3710",
+      "colorId": 14,
+      "color": 14,
+      "state": "consumed",
+      "consumedBy": "p77",
+      "consumedAt": "transaction"
+    },
+    {
+      "token": "tok-mecha-replay-052",
+      "partId": "3020",
+      "colorId": 0,
+      "color": 0,
+      "state": "consumed",
+      "consumedBy": "p48",
+      "consumedAt": "transaction"
+    },
+    {
+      "token": "tok-mecha-replay-053",
+      "partId": "15573",
+      "colorId": 72,
+      "color": 72,
+      "state": "consumed",
+      "consumedBy": "p49",
+      "consumedAt": "transaction"
+    },
+    {
+      "token": "tok-mecha-replay-054",
+      "partId": "3062b",
+      "colorId": 72,
+      "color": 72,
+      "state": "consumed",
+      "consumedBy": "p50",
+      "consumedAt": "transaction"
+    },
+    {
+      "token": "tok-mecha-replay-055",
+      "partId": "3024",
+      "colorId": 46,
+      "color": 46,
+      "state": "consumed",
+      "consumedBy": "p51",
+      "consumedAt": "transaction"
+    },
+    {
+      "token": "tok-mecha-replay-056",
+      "partId": "3710",
+      "colorId": 15,
+      "color": 15,
+      "state": "consumed",
+      "consumedBy": "p79",
+      "consumedAt": "transaction"
+    },
+    {
+      "token": "tok-mecha-replay-057",
+      "partId": "3710",
+      "colorId": 4,
+      "color": 4,
+      "state": "consumed",
+      "consumedBy": "p80",
+      "consumedAt": "transaction"
+    },
+    {
+      "token": "tok-mecha-replay-058",
+      "partId": "3020",
+      "colorId": 320,
+      "color": 320,
+      "state": "consumed",
+      "consumedBy": "p52",
+      "consumedAt": "transaction"
+    },
+    {
+      "token": "tok-mecha-replay-059",
+      "partId": "15573",
+      "colorId": 72,
+      "color": 72,
+      "state": "consumed",
+      "consumedBy": "p53",
+      "consumedAt": "transaction"
+    },
+    {
+      "token": "tok-mecha-replay-060",
+      "partId": "3062b",
+      "colorId": 0,
+      "color": 0,
+      "state": "consumed",
+      "consumedBy": "p54",
+      "consumedAt": "transaction"
+    },
+    {
+      "token": "tok-mecha-replay-061",
+      "partId": "3024",
+      "colorId": 36,
+      "color": 36,
+      "state": "consumed",
+      "consumedBy": "p55",
+      "consumedAt": "transaction"
+    },
+    {
+      "token": "tok-mecha-replay-062",
+      "partId": "63868",
+      "colorId": 0,
+      "color": 0,
+      "state": "consumed",
+      "consumedBy": "p56",
+      "consumedAt": "transaction"
+    },
+    {
+      "token": "tok-mecha-replay-063",
+      "partId": "41769",
+      "colorId": 14,
+      "color": 14,
+      "state": "consumed",
+      "consumedBy": "p57",
+      "consumedAt": "transaction"
+    },
+    {
+      "token": "tok-mecha-replay-064",
+      "partId": "63868",
+      "colorId": 70,
+      "color": 70,
+      "state": "consumed",
+      "consumedBy": "p58",
+      "consumedAt": "transaction"
+    },
+    {
+      "token": "tok-mecha-replay-065",
+      "partId": "41770",
+      "colorId": 14,
+      "color": 14,
+      "state": "consumed",
+      "consumedBy": "p59",
+      "consumedAt": "transaction"
+    },
+    {
+      "token": "tok-mecha-replay-066",
+      "partId": "63868",
+      "colorId": 4,
+      "color": 4,
+      "state": "consumed",
+      "consumedBy": "p60",
+      "consumedAt": "transaction"
+    },
+    {
+      "token": "tok-mecha-replay-067",
+      "partId": "41770",
+      "colorId": 320,
+      "color": 320,
+      "state": "consumed",
+      "consumedBy": "p61",
+      "consumedAt": "transaction"
+    },
+    {
+      "token": "tok-mecha-replay-068",
+      "partId": "63868",
+      "colorId": 4,
+      "color": 4,
+      "state": "consumed",
+      "consumedBy": "p62",
+      "consumedAt": "transaction"
+    },
+    {
+      "token": "tok-mecha-replay-069",
+      "partId": "41769",
+      "colorId": 4,
+      "color": 4,
+      "state": "consumed",
+      "consumedBy": "p63",
+      "consumedAt": "transaction"
+    },
+    {
+      "token": "tok-mecha-replay-070",
+      "partId": "99206",
+      "colorId": 72,
+      "color": 72,
+      "state": "consumed",
+      "consumedBy": "p64",
+      "consumedAt": "transaction"
+    },
+    {
+      "token": "tok-mecha-replay-071",
+      "partId": "99206",
+      "colorId": 72,
+      "color": 72,
+      "state": "consumed",
+      "consumedBy": "p64b",
+      "consumedAt": "transaction"
+    },
+    {
+      "token": "tok-mecha-replay-072",
+      "partId": "3039",
+      "colorId": 0,
+      "color": 0,
+      "state": "consumed",
+      "consumedBy": "p65",
+      "consumedAt": "transaction"
+    },
+    {
+      "token": "tok-mecha-replay-073",
+      "partId": "3039",
+      "colorId": 0,
+      "color": 0,
+      "state": "consumed",
+      "consumedBy": "p66",
+      "consumedAt": "transaction"
+    },
+    {
+      "token": "tok-mecha-replay-074",
+      "partId": "3039",
+      "colorId": 2,
+      "color": 2,
+      "state": "consumed",
+      "consumedBy": "p67",
+      "consumedAt": "transaction"
+    },
+    {
+      "token": "tok-mecha-replay-075",
+      "partId": "3039",
+      "colorId": 14,
+      "color": 14,
+      "state": "available"
+    },
+    {
+      "token": "tok-mecha-replay-076",
+      "partId": "3069b",
+      "colorId": 14,
+      "color": 14,
+      "state": "available"
+    },
+    {
+      "token": "tok-mecha-replay-077",
+      "partId": "3069b",
+      "colorId": 14,
+      "color": 14,
+      "state": "available"
+    },
+    {
+      "token": "tok-mecha-replay-078",
+      "partId": "3941",
+      "colorId": 72,
+      "color": 72,
+      "state": "available"
+    },
+    {
+      "token": "tok-mecha-replay-079",
+      "partId": "4073",
+      "colorId": 36,
+      "color": 36,
+      "state": "available"
+    },
+    {
+      "token": "tok-mecha-replay-080",
+      "partId": "4073",
+      "colorId": 43,
+      "color": 43,
+      "state": "available"
+    },
+    {
+      "token": "tok-mecha-replay-081",
+      "partId": "4073",
+      "colorId": 46,
+      "color": 46,
+      "state": "available"
+    },
+    {
+      "token": "tok-mecha-replay-082",
+      "partId": "4073",
+      "colorId": 36,
+      "color": 36,
+      "state": "available"
+    }
+  ],
+  "stateHash": "e5cfb0c0941978f608dd8c95906a5a546deadc8ec8404bb86a9d40e67ca8f7e2",
+  "validation": {
+    "ok": true,
+    "errors": 0,
+    "warnings": 0
+  }
+}

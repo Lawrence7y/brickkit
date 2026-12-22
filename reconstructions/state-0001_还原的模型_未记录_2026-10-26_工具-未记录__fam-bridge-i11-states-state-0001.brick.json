@@ -1,0 +1,203 @@
+{
+  "model": {
+    "format": "brickbuild",
+    "version": "0.2",
+    "meta": {
+      "name": "fam-bridge-i11-s1"
+    },
+    "parts": [
+      {
+        "id": "p001",
+        "part": "3003",
+        "color": 4,
+        "at": [
+          0,
+          0,
+          0
+        ],
+        "rot": 0,
+        "up": "+y",
+        "snot": 0,
+        "step": 1
+      }
+    ]
+  },
+  "inventory": [
+    {
+      "token": "tok-fam-bridge-i11-000",
+      "partId": "3003",
+      "colorId": 4,
+      "color": 4,
+      "state": "consumed",
+      "consumedBy": "p001",
+      "consumedAt": "transaction"
+    },
+    {
+      "token": "tok-fam-bridge-i11-001",
+      "partId": "3003",
+      "colorId": 0,
+      "color": 0,
+      "state": "available"
+    },
+    {
+      "token": "tok-fam-bridge-i11-002",
+      "partId": "3003",
+      "colorId": 0,
+      "color": 0,
+      "state": "available"
+    },
+    {
+      "token": "tok-fam-bridge-i11-003",
+      "partId": "3003",
+      "colorId": 0,
+      "color": 0,
+      "state": "available"
+    },
+    {
+      "token": "tok-fam-bridge-i11-004",
+      "partId": "3003",
+      "colorId": 0,
+      "color": 0,
+      "state": "available"
+    },
+    {
+      "token": "tok-fam-bridge-i11-005",
+      "partId": "3003",
+      "colorId": 0,
+      "color": 0,
+      "state": "available"
+    },
+    {
+      "token": "tok-fam-bridge-i11-006",
+      "partId": "3003",
+      "colorId": 0,
+      "color": 0,
+      "state": "available"
+    },
+    {
+      "token": "tok-fam-bridge-i11-007",
+      "partId": "3003",
+      "colorId": 0,
+      "color": 0,
+      "state": "available"
+    },
+    {
+      "token": "tok-fam-bridge-i11-008",
+      "partId": "3003",
+      "colorId": 4,
+      "color": 4,
+      "state": "available"
+    },
+    {
+      "token": "tok-fam-bridge-i11-009",
+      "partId": "3003",
+      "colorId": 4,
+      "color": 4,
+      "state": "available"
+    },
+    {
+      "token": "tok-fam-bridge-i11-010",
+      "partId": "3003",
+      "colorId": 4,
+      "color": 4,
+      "state": "available"
+    },
+    {
+      "token": "tok-fam-bridge-i11-011",
+      "partId": "3003",
+      "colorId": 4,
+      "color": 4,
+      "state": "available"
+    },
+    {
+      "token": "tok-fam-bridge-i11-012",
+      "partId": "3020",
+      "colorId": 15,
+      "color": 15,
+      "state": "available"
+    },
+    {
+      "token": "tok-fam-bridge-i11-013",
+      "partId": "3020",
+      "colorId": 15,
+      "color": 15,
+      "state": "available"
+    },
+    {
+      "token": "tok-fam-bridge-i11-014",
+      "partId": "3020",
+      "colorId": 14,
+      "color": 14,
+      "state": "available"
+    },
+    {
+      "token": "tok-fam-bridge-i11-015",
+      "partId": "3020",
+      "colorId": 14,
+      "color": 14,
+      "state": "available"
+    },
+    {
+      "token": "tok-fam-bridge-i11-016",
+      "partId": "3023",
+      "colorId": 0,
+      "color": 0,
+      "state": "available"
+    },
+    {
+      "token": "tok-fam-bridge-i11-017",
+      "partId": "3023",
+      "colorId": 0,
+      "color": 0,
+      "state": "available"
+    },
+    {
+      "token": "tok-fam-bridge-i11-018",
+      "partId": "3023",
+      "colorId": 0,
+      "color": 0,
+      "state": "available"
+    },
+    {
+      "token": "tok-fam-bridge-i11-019",
+      "partId": "3023",
+      "colorId": 0,
+      "color": 0,
+      "state": "available"
+    },
+    {
+      "token": "tok-fam-bridge-i11-020",
+      "partId": "3005",
+      "colorId": 14,
+      "color": 14,
+      "state": "available"
+    },
+    {
+      "token": "tok-fam-bridge-i11-021",
+      "partId": "3005",
+      "colorId": 14,
+      "color": 14,
+      "state": "available"
+    },
+    {
+      "token": "tok-fam-bridge-i11-022",
+      "partId": "3005",
+      "colorId": 14,
+      "color": 14,
+      "state": "available"
+    },
+    {
+      "token": "tok-fam-bridge-i11-023",
+      "partId": "3005",
+      "colorId": 14,
+      "color": 14,
+      "state": "available"
+    }
+  ],
+  "stateHash": "1e49d4dad1e36b7ca4a5217805fe9bb0d38056e99b7b9d7af96f88b67a2243b4",
+  "validation": {
+    "ok": true,
+    "errors": 0,
+    "warnings": 0
+  }
+}

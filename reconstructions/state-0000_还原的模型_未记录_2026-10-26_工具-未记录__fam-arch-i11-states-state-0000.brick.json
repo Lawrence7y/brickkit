@@ -1,0 +1,103 @@
+{
+  "model": {
+    "format": "brickbuild",
+    "version": "0.2",
+    "meta": {
+      "name": "fam-arch-i11-s0"
+    },
+    "parts": [
+      {
+        "id": "p001",
+        "part": "3005",
+        "color": 4,
+        "at": [
+          0,
+          0,
+          0
+        ],
+        "rot": 0,
+        "up": "+y",
+        "snot": 0,
+        "step": 1
+      }
+    ]
+  },
+  "inventory": [
+    {
+      "token": "tok-fam-arch-i11-000",
+      "partId": "3005",
+      "colorId": 4,
+      "color": 4,
+      "state": "available"
+    },
+    {
+      "token": "tok-fam-arch-i11-001",
+      "partId": "3005",
+      "colorId": 0,
+      "color": 0,
+      "state": "available"
+    },
+    {
+      "token": "tok-fam-arch-i11-002",
+      "partId": "3005",
+      "colorId": 0,
+      "color": 0,
+      "state": "available"
+    },
+    {
+      "token": "tok-fam-arch-i11-003",
+      "partId": "3005",
+      "colorId": 4,
+      "color": 4,
+      "state": "available"
+    },
+    {
+      "token": "tok-fam-arch-i11-004",
+      "partId": "3010",
+      "colorId": 15,
+      "color": 15,
+      "state": "available"
+    },
+    {
+      "token": "tok-fam-arch-i11-005",
+      "partId": "3024",
+      "colorId": 15,
+      "color": 15,
+      "state": "available"
+    },
+    {
+      "token": "tok-fam-arch-i11-006",
+      "partId": "3003",
+      "colorId": 14,
+      "color": 14,
+      "state": "available"
+    },
+    {
+      "token": "tok-fam-arch-i11-007",
+      "partId": "3024",
+      "colorId": 0,
+      "color": 0,
+      "state": "available"
+    },
+    {
+      "token": "tok-fam-arch-i11-008",
+      "partId": "3024",
+      "colorId": 0,
+      "color": 0,
+      "state": "available"
+    },
+    {
+      "token": "tok-fam-arch-i11-009",
+      "partId": "2412b",
+      "colorId": 14,
+      "color": 14,
+      "state": "available"
+    }
+  ],
+  "stateHash": "1a266f7c5b9afff371e938349eed50a9896b027a7195cbed0fc3b7a1df8874a4",
+  "validation": {
+    "ok": true,
+    "errors": 0,
+    "warnings": 0
+  }
+}

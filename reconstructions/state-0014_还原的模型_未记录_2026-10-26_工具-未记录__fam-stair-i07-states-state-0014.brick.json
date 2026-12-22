@@ -1,0 +1,460 @@
+{
+  "model": {
+    "format": "brickbuild",
+    "version": "0.2",
+    "meta": {
+      "name": "fam-stair-i07-s14"
+    },
+    "parts": [
+      {
+        "id": "p001",
+        "part": "3004",
+        "color": 4,
+        "at": [
+          0,
+          0,
+          0
+        ],
+        "rot": 90,
+        "up": "+y",
+        "snot": 0,
+        "step": 1
+      },
+      {
+        "id": "p002",
+        "part": "3004",
+        "color": 4,
+        "at": [
+          2,
+          0,
+          0
+        ],
+        "rot": 90,
+        "up": "+y",
+        "snot": 0,
+        "step": 2
+      },
+      {
+        "id": "p003",
+        "part": "3004",
+        "color": 4,
+        "at": [
+          0,
+          0,
+          2
+        ],
+        "rot": 90,
+        "up": "+y",
+        "snot": 0,
+        "step": 3
+      },
+      {
+        "id": "p004",
+        "part": "3004",
+        "color": 15,
+        "at": [
+          2,
+          0,
+          2
+        ],
+        "rot": 90,
+        "up": "+y",
+        "snot": 0,
+        "step": 4
+      },
+      {
+        "id": "p005",
+        "part": "3004",
+        "color": 15,
+        "at": [
+          0,
+          3,
+          2
+        ],
+        "rot": 90,
+        "up": "+y",
+        "snot": 0,
+        "step": 5
+      },
+      {
+        "id": "p006",
+        "part": "3004",
+        "color": 4,
+        "at": [
+          2,
+          3,
+          2
+        ],
+        "rot": 90,
+        "up": "+y",
+        "snot": 0,
+        "step": 6
+      },
+      {
+        "id": "p007",
+        "part": "3004",
+        "color": 4,
+        "at": [
+          0,
+          0,
+          4
+        ],
+        "rot": 90,
+        "up": "+y",
+        "snot": 0,
+        "step": 7
+      },
+      {
+        "id": "p008",
+        "part": "3004",
+        "color": 15,
+        "at": [
+          2,
+          0,
+          4
+        ],
+        "rot": 90,
+        "up": "+y",
+        "snot": 0,
+        "step": 8
+      },
+      {
+        "id": "p009",
+        "part": "3004",
+        "color": 15,
+        "at": [
+          0,
+          3,
+          4
+        ],
+        "rot": 90,
+        "up": "+y",
+        "snot": 0,
+        "step": 9
+      },
+      {
+        "id": "p010",
+        "part": "3004",
+        "color": 4,
+        "at": [
+          2,
+          3,
+          4
+        ],
+        "rot": 90,
+        "up": "+y",
+        "snot": 0,
+        "step": 10
+      },
+      {
+        "id": "p011",
+        "part": "3004",
+        "color": 4,
+        "at": [
+          0,
+          6,
+          4
+        ],
+        "rot": 90,
+        "up": "+y",
+        "snot": 0,
+        "step": 11
+      },
+      {
+        "id": "p012",
+        "part": "3004",
+        "color": 15,
+        "at": [
+          2,
+          6,
+          4
+        ],
+        "rot": 90,
+        "up": "+y",
+        "snot": 0,
+        "step": 12
+      },
+      {
+        "id": "p013",
+        "part": "3004",
+        "color": 4,
+        "at": [
+          0,
+          0,
+          6
+        ],
+        "rot": 90,
+        "up": "+y",
+        "snot": 0,
+        "step": 13
+      },
+      {
+        "id": "p014",
+        "part": "3004",
+        "color": 15,
+        "at": [
+          2,
+          0,
+          6
+        ],
+        "rot": 90,
+        "up": "+y",
+        "snot": 0,
+        "step": 14
+      }
+    ]
+  },
+  "inventory": [
+    {
+      "token": "tok-fam-stair-i07-000",
+      "partId": "3004",
+      "colorId": 4,
+      "color": 4,
+      "state": "consumed",
+      "consumedBy": "p001",
+      "consumedAt": "transaction"
+    },
+    {
+      "token": "tok-fam-stair-i07-001",
+      "partId": "3004",
+      "colorId": 4,
+      "color": 4,
+      "state": "consumed",
+      "consumedBy": "p002",
+      "consumedAt": "transaction"
+    },
+    {
+      "token": "tok-fam-stair-i07-002",
+      "partId": "3004",
+      "colorId": 4,
+      "color": 4,
+      "state": "consumed",
+      "consumedBy": "p003",
+      "consumedAt": "transaction"
+    },
+    {
+      "token": "tok-fam-stair-i07-003",
+      "partId": "3004",
+      "colorId": 15,
+      "color": 15,
+      "state": "consumed",
+      "consumedBy": "p004",
+      "consumedAt": "transaction"
+    },
+    {
+      "token": "tok-fam-stair-i07-004",
+      "partId": "3004",
+      "colorId": 15,
+      "color": 15,
+      "state": "consumed",
+      "consumedBy": "p005",
+      "consumedAt": "transaction"
+    },
+    {
+      "token": "tok-fam-stair-i07-005",
+      "partId": "3004",
+      "colorId": 4,
+      "color": 4,
+      "state": "consumed",
+      "consumedBy": "p006",
+      "consumedAt": "transaction"
+    },
+    {
+      "token": "tok-fam-stair-i07-006",
+      "partId": "3004",
+      "colorId": 4,
+      "color": 4,
+      "state": "consumed",
+      "consumedBy": "p007",
+      "consumedAt": "transaction"
+    },
+    {
+      "token": "tok-fam-stair-i07-007",
+      "partId": "3004",
+      "colorId": 15,
+      "color": 15,
+      "state": "consumed",
+      "consumedBy": "p008",
+      "consumedAt": "transaction"
+    },
+    {
+      "token": "tok-fam-stair-i07-008",
+      "partId": "3004",
+      "colorId": 15,
+      "color": 15,
+      "state": "consumed",
+      "consumedBy": "p009",
+      "consumedAt": "transaction"
+    },
+    {
+      "token": "tok-fam-stair-i07-009",
+      "partId": "3004",
+      "colorId": 4,
+      "color": 4,
+      "state": "consumed",
+      "consumedBy": "p010",
+      "consumedAt": "transaction"
+    },
+    {
+      "token": "tok-fam-stair-i07-010",
+      "partId": "3004",
+      "colorId": 4,
+      "color": 4,
+      "state": "consumed",
+      "consumedBy": "p011",
+      "consumedAt": "transaction"
+    },
+    {
+      "token": "tok-fam-stair-i07-011",
+      "partId": "3004",
+      "colorId": 15,
+      "color": 15,
+      "state": "consumed",
+      "consumedBy": "p012",
+      "consumedAt": "transaction"
+    },
+    {
+      "token": "tok-fam-stair-i07-012",
+      "partId": "3004",
+      "colorId": 4,
+      "color": 4,
+      "state": "consumed",
+      "consumedBy": "p013",
+      "consumedAt": "transaction"
+    },
+    {
+      "token": "tok-fam-stair-i07-013",
+      "partId": "3004",
+      "colorId": 15,
+      "color": 15,
+      "state": "consumed",
+      "consumedBy": "p014",
+      "consumedAt": "transaction"
+    },
+    {
+      "token": "tok-fam-stair-i07-014",
+      "partId": "3004",
+      "colorId": 15,
+      "color": 15,
+      "state": "available"
+    },
+    {
+      "token": "tok-fam-stair-i07-015",
+      "partId": "3004",
+      "colorId": 4,
+      "color": 4,
+      "state": "available"
+    },
+    {
+      "token": "tok-fam-stair-i07-016",
+      "partId": "3004",
+      "colorId": 4,
+      "color": 4,
+      "state": "available"
+    },
+    {
+      "token": "tok-fam-stair-i07-017",
+      "partId": "3004",
+      "colorId": 15,
+      "color": 15,
+      "state": "available"
+    },
+    {
+      "token": "tok-fam-stair-i07-018",
+      "partId": "3004",
+      "colorId": 15,
+      "color": 15,
+      "state": "available"
+    },
+    {
+      "token": "tok-fam-stair-i07-019",
+      "partId": "3004",
+      "colorId": 4,
+      "color": 4,
+      "state": "available"
+    },
+    {
+      "token": "tok-fam-stair-i07-020",
+      "partId": "3023",
+      "colorId": 14,
+      "color": 14,
+      "state": "available"
+    },
+    {
+      "token": "tok-fam-stair-i07-021",
+      "partId": "3023",
+      "colorId": 1,
+      "color": 1,
+      "state": "available"
+    },
+    {
+      "token": "tok-fam-stair-i07-022",
+      "partId": "3023",
+      "colorId": 14,
+      "color": 14,
+      "state": "available"
+    },
+    {
+      "token": "tok-fam-stair-i07-023",
+      "partId": "3023",
+      "colorId": 1,
+      "color": 1,
+      "state": "available"
+    },
+    {
+      "token": "tok-fam-stair-i07-024",
+      "partId": "3023",
+      "colorId": 14,
+      "color": 14,
+      "state": "available"
+    },
+    {
+      "token": "tok-fam-stair-i07-025",
+      "partId": "3023",
+      "colorId": 1,
+      "color": 1,
+      "state": "available"
+    },
+    {
+      "token": "tok-fam-stair-i07-026",
+      "partId": "3023",
+      "colorId": 14,
+      "color": 14,
+      "state": "available"
+    },
+    {
+      "token": "tok-fam-stair-i07-027",
+      "partId": "3023",
+      "colorId": 1,
+      "color": 1,
+      "state": "available"
+    },
+    {
+      "token": "tok-fam-stair-i07-028",
+      "partId": "3020",
+      "colorId": 14,
+      "color": 14,
+      "state": "available"
+    },
+    {
+      "token": "tok-fam-stair-i07-029",
+      "partId": "3005",
+      "colorId": 1,
+      "color": 1,
+      "state": "available"
+    },
+    {
+      "token": "tok-fam-stair-i07-030",
+      "partId": "3005",
+      "colorId": 1,
+      "color": 1,
+      "state": "available"
+    }
+  ],
+  "stateHash": "f6ef91c536f3436173d6a362f09749538286def3e1167fbf926c08b409f5b6eb",
+  "validation": {
+    "ok": true,
+    "errors": 0,
+    "warnings": 0
+  }
+}

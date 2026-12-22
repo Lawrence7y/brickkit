@@ -1,0 +1,56 @@
+{
+  "format": "brickbuild",
+  "version": "0.2",
+  "meta": {
+    "name": "A0 最小可运行夹具：两砖一板",
+    "front": "+z",
+    "compiledFrom": "brickbuild-assembly",
+    "compiledVersion": "0.3.0",
+    "engineRevision": "assembly-v1@1.0.0"
+  },
+  "parts": [
+    {
+      "id": "main/base",
+      "part": "3001",
+      "color": 15,
+      "step": 1,
+      "at": [
+        0,
+        0,
+        0
+      ],
+      "rot": 0,
+      "up": "+y",
+      "snot": 0
+    },
+    {
+      "id": "main/plate",
+      "part": "3020",
+      "color": 4,
+      "step": 2,
+      "at": [
+        0,
+        3,
+        0
+      ],
+      "rot": 0,
+      "up": "+y",
+      "snot": 0
+    }
+  ],
+  "steps": [
+    {
+      "n": 1,
+      "title": "第 1 步"
+    },
+    {
+      "n": 2,
+      "title": "第 2 步"
+    },
+    {
+      "n": 3,
+      "title": "总装",
+      "note": "本步无新增件"
+    }
+  ]
+}

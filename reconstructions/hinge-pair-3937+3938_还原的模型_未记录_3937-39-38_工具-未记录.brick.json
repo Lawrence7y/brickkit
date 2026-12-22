@@ -1,0 +1,34 @@
+{
+  "format": "brickbuild",
+  "version": "0.2",
+  "meta": {
+    "name": "hinge pair 3937+3938",
+    "front": "+z"
+  },
+  "parts": [
+    {
+      "id": "p001",
+      "part": "3937",
+      "color": 4,
+      "at": [
+        0,
+        0,
+        0
+      ],
+      "snot": 0,
+      "step": 1
+    },
+    {
+      "id": "p002",
+      "part": "3938",
+      "color": 4,
+      "at": [
+        0,
+        3,
+        0
+      ],
+      "snot": 0,
+      "step": 2
+    }
+  ]
+}

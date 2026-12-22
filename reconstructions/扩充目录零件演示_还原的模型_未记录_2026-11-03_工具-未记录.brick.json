@@ -1,0 +1,45 @@
+{
+ "format": "brickbuild",
+ "version": "0.2",
+ "meta": {
+  "name": "扩充目录零件演示",
+  "front": "+z",
+  "allowScattered": true,
+  "note": "扩充目录零件演示：三个 3386 圆柱并排摆放，本来就不构成一个模型（2026-11-01 连接层修复 F4 后需显式声明 allowScattered，否则会被默认散件门禁点名）"
+ },
+ "parts": [
+  {
+   "id": "a",
+   "part": "3386",
+   "color": 4,
+   "at": [
+    0,
+    0,
+    0
+   ],
+   "step": 1
+  },
+  {
+   "id": "b",
+   "part": "3386",
+   "color": 14,
+   "at": [
+    0,
+    0,
+    3
+   ],
+   "step": 1
+  },
+  {
+   "id": "c",
+   "part": "3386",
+   "color": 1,
+   "at": [
+    0,
+    0,
+    6
+   ],
+   "step": 1
+  }
+ ]
+}

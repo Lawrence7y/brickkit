@@ -1,0 +1,230 @@
+{
+  "format": "brickbuild",
+  "version": "0.2",
+  "meta": {
+    "name": "60239 rear bumper, official steps16..20",
+    "front": "-z"
+  },
+  "parts": [
+    {
+      "id": "rearBumper",
+      "part": "87609",
+      "color": 15,
+      "at": [
+        0,
+        0,
+        0
+      ],
+      "rootAt": [
+        0,
+        0,
+        0
+      ],
+      "snot": 0,
+      "step": 16,
+      "status": "inferred"
+    },
+    {
+      "id": "rearLift1",
+      "part": "3023b",
+      "color": 15,
+      "rot": 90,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        0,
+        -1,
+        0
+      ],
+      "snap": {
+        "on": "rearBumper",
+        "stud": 0,
+        "receptor": 1,
+        "under": true,
+        "rot": 90,
+        "up": "+y"
+      },
+      "step": 17,
+      "note": "Official p16..18 local subassembly; solved interface coordinates",
+      "evidence": [
+        "page-16"
+      ]
+    },
+    {
+      "id": "rearLift2",
+      "part": "3023b",
+      "color": 15,
+      "rot": 90,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        5,
+        -1,
+        0
+      ],
+      "snap": {
+        "on": "rearBumper",
+        "stud": 10,
+        "receptor": 1,
+        "under": true,
+        "rot": 90,
+        "up": "+y"
+      },
+      "step": 17,
+      "note": "Official p16..18 local subassembly; solved interface coordinates",
+      "evidence": [
+        "page-16"
+      ]
+    },
+    {
+      "id": "tailLightL",
+      "part": "54200",
+      "color": 36,
+      "rot": 0,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        0,
+        1,
+        1
+      ],
+      "snap": {
+        "on": "rearBumper",
+        "stud": 1,
+        "receptor": 0,
+        "rot": 0,
+        "up": "+y"
+      },
+      "step": 18,
+      "note": "Official p16..18 local subassembly; solved interface coordinates",
+      "evidence": [
+        "page-17"
+      ]
+    },
+    {
+      "id": "tailLightR",
+      "part": "54200",
+      "color": 36,
+      "rot": 0,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        5,
+        1,
+        1
+      ],
+      "snap": {
+        "on": "rearBumper",
+        "stud": 11,
+        "receptor": 0,
+        "rot": 0,
+        "up": "+y"
+      },
+      "step": 18,
+      "note": "Official p16..18 local subassembly; solved interface coordinates",
+      "evidence": [
+        "page-17"
+      ]
+    },
+    {
+      "id": "tailSlopeL",
+      "part": "85984",
+      "color": 15,
+      "rot": 0,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        0,
+        1,
+        0
+      ],
+      "snap": {
+        "on": "rearBumper",
+        "stud": 0,
+        "receptor": 0,
+        "rot": 0,
+        "up": "+y"
+      },
+      "step": 19,
+      "note": "Official p16..18 local subassembly; solved interface coordinates",
+      "evidence": [
+        "page-17"
+      ]
+    },
+    {
+      "id": "tailSlopeR",
+      "part": "85984",
+      "color": 15,
+      "rot": 0,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        4,
+        1,
+        0
+      ],
+      "snap": {
+        "on": "rearBumper",
+        "stud": 8,
+        "receptor": 0,
+        "rot": 0,
+        "up": "+y"
+      },
+      "step": 19,
+      "note": "Official p16..18 local subassembly; solved interface coordinates",
+      "evidence": [
+        "page-17"
+      ]
+    },
+    {
+      "id": "rearHandle",
+      "part": "35480",
+      "color": 71,
+      "rot": 0,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        2,
+        1,
+        0
+      ],
+      "snap": {
+        "on": "rearBumper",
+        "stud": 4,
+        "receptor": 0,
+        "rot": 0,
+        "up": "+y"
+      },
+      "step": 19,
+      "note": "Official p16..18 local subassembly; solved interface coordinates",
+      "evidence": [
+        "page-17"
+      ]
+    },
+    {
+      "id": "rearPlate",
+      "part": "2431",
+      "color": 15,
+      "rot": 0,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        1,
+        2,
+        1
+      ],
+      "snap": {
+        "on": "rearBumper",
+        "stud": 3,
+        "receptor": 0,
+        "rot": 0,
+        "up": "+y"
+      },
+      "step": 20,
+      "note": "Official p16..18 local subassembly; solved interface coordinates",
+      "evidence": [
+        "page-18"
+      ]
+    }
+  ]
+}

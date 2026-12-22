@@ -1,0 +1,403 @@
+{
+  "format": "brickbuild",
+  "version": "0.3",
+  "meta": {
+    "name": "yellow-gray-spaceship",
+    "front": "+z"
+  },
+  "parts": [
+    {
+      "id": "belly",
+      "part": "3033",
+      "color": 72,
+      "at": [
+        -3,
+        0,
+        -5
+      ],
+      "rootAt": [
+        -3,
+        0,
+        -5
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 1,
+      "module": "belly",
+      "status": "confirmed",
+      "evidence": [
+        "bottom_88"
+      ]
+    },
+    {
+      "id": "fusL1",
+      "part": "3020",
+      "color": 14,
+      "at": [
+        -2,
+        1,
+        -4
+      ],
+      "rootAt": [
+        -2,
+        1,
+        -4
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 2,
+      "module": "fuselage",
+      "status": "confirmed",
+      "evidence": [
+        "top_88"
+      ]
+    },
+    {
+      "id": "fusL2",
+      "part": "3020",
+      "color": 14,
+      "at": [
+        -2,
+        1,
+        0
+      ],
+      "rootAt": [
+        -2,
+        1,
+        0
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 2,
+      "module": "fuselage",
+      "status": "confirmed",
+      "evidence": [
+        "top_88"
+      ]
+    },
+    {
+      "id": "fusL3",
+      "part": "3020",
+      "color": 14,
+      "at": [
+        0,
+        1,
+        -4
+      ],
+      "rootAt": [
+        0,
+        1,
+        -4
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 2,
+      "module": "fuselage",
+      "status": "confirmed",
+      "evidence": [
+        "top_88"
+      ]
+    },
+    {
+      "id": "fusL4",
+      "part": "3020",
+      "color": 14,
+      "at": [
+        0,
+        1,
+        0
+      ],
+      "rootAt": [
+        0,
+        1,
+        0
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 2,
+      "module": "fuselage",
+      "status": "confirmed",
+      "evidence": [
+        "top_88"
+      ]
+    },
+    {
+      "id": "wingR",
+      "part": "54383",
+      "color": 15,
+      "at": [
+        2,
+        1,
+        -2
+      ],
+      "rootAt": [
+        2,
+        1,
+        -2
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 2,
+      "module": "wing",
+      "status": "confirmed",
+      "evidence": [
+        "top_88"
+      ]
+    },
+    {
+      "id": "noseL",
+      "part": "3020",
+      "color": 19,
+      "at": [
+        -2,
+        1,
+        4
+      ],
+      "rootAt": [
+        -2,
+        1,
+        4
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 2,
+      "module": "nose",
+      "status": "confirmed",
+      "evidence": [
+        "top_88",
+        "front_0"
+      ]
+    },
+    {
+      "id": "noseR",
+      "part": "3020",
+      "color": 19,
+      "at": [
+        0,
+        1,
+        4
+      ],
+      "rootAt": [
+        0,
+        1,
+        4
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 2,
+      "module": "nose",
+      "status": "confirmed",
+      "evidence": [
+        "top_88",
+        "front_0"
+      ]
+    },
+    {
+      "id": "tailL",
+      "part": "3020",
+      "color": 0,
+      "at": [
+        -2,
+        1,
+        -8
+      ],
+      "rootAt": [
+        -2,
+        1,
+        -8
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 2,
+      "module": "tail",
+      "status": "confirmed",
+      "evidence": [
+        "back_180"
+      ]
+    },
+    {
+      "id": "tailR",
+      "part": "3020",
+      "color": 0,
+      "at": [
+        0,
+        1,
+        -8
+      ],
+      "rootAt": [
+        0,
+        1,
+        -8
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 2,
+      "module": "tail",
+      "status": "confirmed",
+      "evidence": [
+        "back_180"
+      ]
+    },
+    {
+      "id": "fusU1",
+      "part": "3020",
+      "color": 14,
+      "at": [
+        -2,
+        2,
+        -4
+      ],
+      "rootAt": [
+        -2,
+        2,
+        -4
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 3,
+      "module": "fuselage",
+      "status": "confirmed",
+      "evidence": [
+        "top_88"
+      ]
+    },
+    {
+      "id": "fusU2",
+      "part": "3020",
+      "color": 14,
+      "at": [
+        -2,
+        2,
+        0
+      ],
+      "rootAt": [
+        -2,
+        2,
+        0
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 3,
+      "module": "fuselage",
+      "status": "confirmed",
+      "evidence": [
+        "top_88"
+      ]
+    },
+    {
+      "id": "fusU3",
+      "part": "3020",
+      "color": 14,
+      "at": [
+        0,
+        2,
+        -4
+      ],
+      "rootAt": [
+        0,
+        2,
+        -4
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 3,
+      "module": "fuselage",
+      "status": "confirmed",
+      "evidence": [
+        "top_88"
+      ]
+    },
+    {
+      "id": "fusU4",
+      "part": "3020",
+      "color": 14,
+      "at": [
+        0,
+        2,
+        0
+      ],
+      "rootAt": [
+        0,
+        2,
+        0
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 3,
+      "module": "fuselage",
+      "status": "confirmed",
+      "evidence": [
+        "top_88"
+      ]
+    },
+    {
+      "id": "noseU",
+      "part": "3020",
+      "color": 19,
+      "at": [
+        -1,
+        2,
+        5
+      ],
+      "rootAt": [
+        -1,
+        2,
+        5
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 3,
+      "module": "nose",
+      "status": "confirmed",
+      "evidence": [
+        "top_88",
+        "front_0"
+      ]
+    },
+    {
+      "id": "redBrickR",
+      "part": "3020",
+      "color": 4,
+      "at": [
+        2,
+        2,
+        -2
+      ],
+      "rootAt": [
+        2,
+        2,
+        -2
+      ],
+      "snot": 0,
+      "step": 3,
+      "module": "side",
+      "status": "confirmed",
+      "evidence": [
+        "top_88",
+        "right_90"
+      ]
+    },
+    {
+      "id": "tailFin",
+      "part": "41769",
+      "color": 14,
+      "at": [
+        -1,
+        2,
+        -9
+      ],
+      "rootAt": [
+        -1,
+        2,
+        -9
+      ],
+      "snot": 0,
+      "step": 3,
+      "module": "tail",
+      "status": "confirmed",
+      "evidence": [
+        "top_88"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,86 @@
+{
+  "format": "brickbuild",
+  "version": "0.2",
+  "meta": {
+    "name": "E3"
+  },
+  "parts": [
+    {
+      "id": "base",
+      "part": "3020",
+      "color": 4,
+      "at": [
+        0,
+        0,
+        0
+      ],
+      "step": 1
+    },
+    {
+      "id": "base2",
+      "part": "3020",
+      "color": 4,
+      "at": [
+        20,
+        0,
+        0
+      ],
+      "step": 2
+    },
+    {
+      "id": "t1",
+      "part": "3001",
+      "color": 4,
+      "at": [
+        0,
+        1,
+        0
+      ],
+      "step": 3,
+      "module": "top"
+    },
+    {
+      "id": "t2",
+      "part": "3001",
+      "color": 4,
+      "at": [
+        20,
+        1,
+        0
+      ],
+      "step": 4,
+      "module": "top"
+    }
+  ],
+  "steps": [
+    {
+      "n": 1,
+      "title": "s1"
+    },
+    {
+      "n": 2,
+      "title": "s2"
+    },
+    {
+      "n": 3,
+      "title": "s3"
+    },
+    {
+      "n": 4,
+      "title": "s4"
+    },
+    {
+      "n": 5,
+      "title": "装上顶部",
+      "attach": "top"
+    }
+  ],
+  "name": "E3",
+  "modules": [
+    {
+      "id": "top",
+      "label": "顶部",
+      "subassembly": true
+    }
+  ]
+}

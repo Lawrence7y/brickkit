@@ -1,0 +1,239 @@
+{
+  "format": "brickbuild",
+  "version": "0.2",
+  "meta": {
+    "name": "p13-probe",
+    "front": "+z"
+  },
+  "parts": [
+    {
+      "id": "base",
+      "part": "28324",
+      "color": 15,
+      "at": [
+        0,
+        0,
+        0
+      ],
+      "rootAt": [
+        0,
+        0,
+        0
+      ],
+      "snot": 0,
+      "step": 1
+    },
+    {
+      "id": "bear1",
+      "part": "18892",
+      "color": 0,
+      "at": [
+        1,
+        -3,
+        1
+      ],
+      "rootAt": [
+        1,
+        -3,
+        1
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 2
+    },
+    {
+      "id": "rim11",
+      "part": "11208",
+      "color": 71,
+      "rot": 0,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        1,
+        -3,
+        5.2
+      ],
+      "snap": {
+        "on": "bear1",
+        "stud": 8,
+        "receptor": 0,
+        "rot": 0,
+        "up": "+y"
+      },
+      "mount": "bear1",
+      "step": 3
+    },
+    {
+      "id": "ty11",
+      "part": "11209",
+      "color": 0,
+      "rot": 0,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        0.5,
+        -4,
+        5.2
+      ],
+      "snap": {
+        "on": "rim11",
+        "stud": 0,
+        "receptor": 0,
+        "rot": 0,
+        "up": "+y"
+      },
+      "mount": "rim11",
+      "step": 4
+    },
+    {
+      "id": "rim12",
+      "part": "11208",
+      "color": 71,
+      "rot": 0,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        1,
+        -3,
+        -0.2
+      ],
+      "snap": {
+        "on": "bear1",
+        "stud": 9,
+        "receptor": 0,
+        "rot": 0,
+        "up": "+y"
+      },
+      "mount": "bear1",
+      "step": 3
+    },
+    {
+      "id": "ty12",
+      "part": "11209",
+      "color": 0,
+      "rot": 0,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        0.5,
+        -4,
+        -0.2
+      ],
+      "snap": {
+        "on": "rim12",
+        "stud": 0,
+        "receptor": 0,
+        "rot": 0,
+        "up": "+y"
+      },
+      "mount": "rim12",
+      "step": 4
+    },
+    {
+      "id": "bear2",
+      "part": "18892",
+      "color": 0,
+      "at": [
+        9,
+        -3,
+        1
+      ],
+      "rootAt": [
+        9,
+        -3,
+        1
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 2
+    },
+    {
+      "id": "rim21",
+      "part": "11208",
+      "color": 71,
+      "rot": 0,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        9,
+        -3,
+        5.2
+      ],
+      "snap": {
+        "on": "bear2",
+        "stud": 8,
+        "receptor": 0,
+        "rot": 0,
+        "up": "+y"
+      },
+      "mount": "bear2",
+      "step": 3
+    },
+    {
+      "id": "ty21",
+      "part": "11209",
+      "color": 0,
+      "rot": 0,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        8.5,
+        -4,
+        5.2
+      ],
+      "snap": {
+        "on": "rim21",
+        "stud": 0,
+        "receptor": 0,
+        "rot": 0,
+        "up": "+y"
+      },
+      "mount": "rim21",
+      "step": 4
+    },
+    {
+      "id": "rim22",
+      "part": "11208",
+      "color": 71,
+      "rot": 0,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        9,
+        -3,
+        -0.2
+      ],
+      "snap": {
+        "on": "bear2",
+        "stud": 9,
+        "receptor": 0,
+        "rot": 0,
+        "up": "+y"
+      },
+      "mount": "bear2",
+      "step": 3
+    },
+    {
+      "id": "ty22",
+      "part": "11209",
+      "color": 0,
+      "rot": 0,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        8.5,
+        -4,
+        -0.2
+      ],
+      "snap": {
+        "on": "rim22",
+        "stud": 0,
+        "receptor": 0,
+        "rot": 0,
+        "up": "+y"
+      },
+      "mount": "rim22",
+      "step": 4
+    }
+  ]
+}

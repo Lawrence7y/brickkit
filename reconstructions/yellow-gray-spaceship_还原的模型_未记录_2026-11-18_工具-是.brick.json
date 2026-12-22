@@ -1,0 +1,1152 @@
+{
+ "format": "brickbuild",
+ "version": "0.3",
+ "meta": {
+  "name": "yellow-gray-spaceship",
+  "front": "+z",
+  "description": "6 视角正交照片重建的黄灰小飞船：黄脊黑腹机身 + 白前翼 + 黑后翼 + 深蓝尾段亮浅蓝尾喷 + 深红机头",
+  "photoSet": "spaceship.photos.json"
+ },
+ "parts": [
+  {
+   "id": "p001",
+   "part": "3031",
+   "color": 0,
+   "at": [
+    0,
+    0,
+    0
+   ],
+   "rootAt": [
+    0,
+    0,
+    0
+   ],
+   "snot": 0,
+   "step": 1,
+   "note": "机腹黑底板（4×4 整宽）",
+   "status": "confirmed",
+   "evidence": [
+    "bottom_88"
+   ]
+  },
+  {
+   "id": "p002",
+   "part": "3031",
+   "color": 0,
+   "at": [
+    0,
+    0,
+    4
+   ],
+   "rootAt": [
+    0,
+    0,
+    4
+   ],
+   "snot": 0,
+   "step": 1,
+   "note": "机腹黑底板（4×4 整宽）",
+   "status": "confirmed",
+   "evidence": [
+    "bottom_88"
+   ]
+  },
+  {
+   "id": "p003",
+   "part": "3031",
+   "color": 0,
+   "at": [
+    0,
+    0,
+    8
+   ],
+   "rootAt": [
+    0,
+    0,
+    8
+   ],
+   "snot": 0,
+   "step": 1,
+   "note": "机腹黑底板（4×4 整宽）",
+   "status": "confirmed",
+   "evidence": [
+    "bottom_88"
+   ]
+  },
+  {
+   "id": "p004",
+   "part": "3031",
+   "color": 0,
+   "at": [
+    0,
+    0,
+    12
+   ],
+   "rootAt": [
+    0,
+    0,
+    12
+   ],
+   "snot": 0,
+   "step": 1,
+   "note": "机腹黑底板（4×4 整宽）",
+   "status": "confirmed",
+   "evidence": [
+    "bottom_88"
+   ]
+  },
+  {
+   "id": "p005",
+   "part": "3001",
+   "color": 14,
+   "at": [
+    0,
+    1,
+    0
+   ],
+   "rootAt": [
+    0,
+    1,
+    0
+   ],
+   "rot": 0,
+   "snot": 0,
+   "step": 2,
+   "note": "机身下层黄砖（整宽）",
+   "status": "confirmed",
+   "evidence": [
+    "right_90",
+    "left_270"
+   ]
+  },
+  {
+   "id": "p006",
+   "part": "3001",
+   "color": 14,
+   "at": [
+    0,
+    1,
+    2
+   ],
+   "rootAt": [
+    0,
+    1,
+    2
+   ],
+   "rot": 0,
+   "snot": 0,
+   "step": 2,
+   "note": "机身下层黄砖（整宽）",
+   "status": "confirmed",
+   "evidence": [
+    "right_90",
+    "left_270"
+   ]
+  },
+  {
+   "id": "p007",
+   "part": "3001",
+   "color": 14,
+   "at": [
+    0,
+    1,
+    4
+   ],
+   "rootAt": [
+    0,
+    1,
+    4
+   ],
+   "rot": 0,
+   "snot": 0,
+   "step": 2,
+   "note": "机身下层黄砖（整宽）",
+   "status": "confirmed",
+   "evidence": [
+    "right_90",
+    "left_270"
+   ]
+  },
+  {
+   "id": "p008",
+   "part": "3001",
+   "color": 14,
+   "at": [
+    0,
+    1,
+    6
+   ],
+   "rootAt": [
+    0,
+    1,
+    6
+   ],
+   "rot": 0,
+   "snot": 0,
+   "step": 2,
+   "note": "机身下层黄砖（整宽）",
+   "status": "confirmed",
+   "evidence": [
+    "right_90",
+    "left_270"
+   ]
+  },
+  {
+   "id": "p009",
+   "part": "3001",
+   "color": 14,
+   "at": [
+    0,
+    1,
+    8
+   ],
+   "rootAt": [
+    0,
+    1,
+    8
+   ],
+   "rot": 0,
+   "snot": 0,
+   "step": 2,
+   "note": "机身下层黄砖（整宽）",
+   "status": "confirmed",
+   "evidence": [
+    "right_90",
+    "left_270"
+   ]
+  },
+  {
+   "id": "p010",
+   "part": "3001",
+   "color": 14,
+   "at": [
+    0,
+    1,
+    10
+   ],
+   "rootAt": [
+    0,
+    1,
+    10
+   ],
+   "rot": 0,
+   "snot": 0,
+   "step": 2,
+   "note": "机身下层黄砖（整宽）",
+   "status": "confirmed",
+   "evidence": [
+    "right_90",
+    "left_270"
+   ]
+  },
+  {
+   "id": "p011",
+   "part": "3001",
+   "color": 14,
+   "at": [
+    0,
+    1,
+    12
+   ],
+   "rootAt": [
+    0,
+    1,
+    12
+   ],
+   "rot": 0,
+   "snot": 0,
+   "step": 2,
+   "note": "机身下层黄砖（整宽）",
+   "status": "confirmed",
+   "evidence": [
+    "right_90",
+    "left_270"
+   ]
+  },
+  {
+   "id": "p012",
+   "part": "3001",
+   "color": 14,
+   "at": [
+    0,
+    1,
+    14
+   ],
+   "rootAt": [
+    0,
+    1,
+    14
+   ],
+   "rot": 0,
+   "snot": 0,
+   "step": 2,
+   "note": "机身下层黄砖（整宽）",
+   "status": "confirmed",
+   "evidence": [
+    "right_90",
+    "left_270"
+   ]
+  },
+  {
+   "id": "p013",
+   "part": "3031",
+   "color": 14,
+   "at": [
+    0,
+    4,
+    0
+   ],
+   "rootAt": [
+    0,
+    4,
+    0
+   ],
+   "snot": 0,
+   "step": 3,
+   "note": "机身上层黄板（4×4 整宽）",
+   "status": "confirmed",
+   "evidence": [
+    "right_90",
+    "left_270"
+   ]
+  },
+  {
+   "id": "p014",
+   "part": "3031",
+   "color": 14,
+   "at": [
+    0,
+    4,
+    4
+   ],
+   "rootAt": [
+    0,
+    4,
+    4
+   ],
+   "snot": 0,
+   "step": 3,
+   "note": "机身上层黄板（4×4 整宽）",
+   "status": "confirmed",
+   "evidence": [
+    "right_90",
+    "left_270"
+   ]
+  },
+  {
+   "id": "p015",
+   "part": "3031",
+   "color": 14,
+   "at": [
+    0,
+    4,
+    8
+   ],
+   "rootAt": [
+    0,
+    4,
+    8
+   ],
+   "snot": 0,
+   "step": 3,
+   "note": "机身上层黄板（4×4 整宽）",
+   "status": "confirmed",
+   "evidence": [
+    "right_90",
+    "left_270"
+   ]
+  },
+  {
+   "id": "p016",
+   "part": "3031",
+   "color": 14,
+   "at": [
+    0,
+    4,
+    12
+   ],
+   "rootAt": [
+    0,
+    4,
+    12
+   ],
+   "snot": 0,
+   "step": 3,
+   "note": "机身上层黄板（4×4 整宽）",
+   "status": "confirmed",
+   "evidence": [
+    "right_90",
+    "left_270"
+   ]
+  },
+  {
+   "id": "p017",
+   "part": "3666",
+   "color": 0,
+   "at": [
+    -4,
+    5,
+    4
+   ],
+   "rootAt": [
+    -4,
+    5,
+    4
+   ],
+   "snot": 0,
+   "step": 4,
+   "note": "左后黑翼（跨机身 2 格）",
+   "status": "confirmed",
+   "evidence": [
+    "top_88"
+   ]
+  },
+  {
+   "id": "p018",
+   "part": "3666",
+   "color": 0,
+   "at": [
+    2,
+    5,
+    4
+   ],
+   "rootAt": [
+    2,
+    5,
+    4
+   ],
+   "snot": 0,
+   "step": 4,
+   "note": "右后黑翼",
+   "status": "confirmed",
+   "evidence": [
+    "top_88"
+   ]
+  },
+  {
+   "id": "p019",
+   "part": "3666",
+   "color": 0,
+   "at": [
+    -4,
+    5,
+    5
+   ],
+   "rootAt": [
+    -4,
+    5,
+    5
+   ],
+   "snot": 0,
+   "step": 4,
+   "note": "左后黑翼（跨机身 2 格）",
+   "status": "confirmed",
+   "evidence": [
+    "top_88"
+   ]
+  },
+  {
+   "id": "p020",
+   "part": "3666",
+   "color": 0,
+   "at": [
+    2,
+    5,
+    5
+   ],
+   "rootAt": [
+    2,
+    5,
+    5
+   ],
+   "snot": 0,
+   "step": 4,
+   "note": "右后黑翼",
+   "status": "confirmed",
+   "evidence": [
+    "top_88"
+   ]
+  },
+  {
+   "id": "p021",
+   "part": "3666",
+   "color": 15,
+   "at": [
+    -4,
+    5,
+    10
+   ],
+   "rootAt": [
+    -4,
+    5,
+    10
+   ],
+   "snot": 0,
+   "step": 4,
+   "note": "左前白翼",
+   "status": "confirmed",
+   "evidence": [
+    "top_88"
+   ]
+  },
+  {
+   "id": "p022",
+   "part": "3666",
+   "color": 15,
+   "at": [
+    2,
+    5,
+    10
+   ],
+   "rootAt": [
+    2,
+    5,
+    10
+   ],
+   "snot": 0,
+   "step": 4,
+   "note": "右前白翼",
+   "status": "confirmed",
+   "evidence": [
+    "top_88"
+   ]
+  },
+  {
+   "id": "p023",
+   "part": "3666",
+   "color": 15,
+   "at": [
+    -4,
+    5,
+    11
+   ],
+   "rootAt": [
+    -4,
+    5,
+    11
+   ],
+   "snot": 0,
+   "step": 4,
+   "note": "左前白翼",
+   "status": "confirmed",
+   "evidence": [
+    "top_88"
+   ]
+  },
+  {
+   "id": "p024",
+   "part": "3666",
+   "color": 15,
+   "at": [
+    2,
+    5,
+    11
+   ],
+   "rootAt": [
+    2,
+    5,
+    11
+   ],
+   "snot": 0,
+   "step": 4,
+   "note": "右前白翼",
+   "status": "confirmed",
+   "evidence": [
+    "top_88"
+   ]
+  },
+  {
+   "id": "p025",
+   "part": "3031",
+   "color": 14,
+   "at": [
+    0,
+    5,
+    0
+   ],
+   "rootAt": [
+    0,
+    5,
+    0
+   ],
+   "snot": 0,
+   "step": 4,
+   "note": "翼层机身补板",
+   "status": "confirmed",
+   "evidence": [
+    "top_88"
+   ]
+  },
+  {
+   "id": "p026",
+   "part": "3031",
+   "color": 14,
+   "at": [
+    0,
+    5,
+    6
+   ],
+   "rootAt": [
+    0,
+    5,
+    6
+   ],
+   "snot": 0,
+   "step": 4,
+   "note": "翼层机身补板",
+   "status": "confirmed",
+   "evidence": [
+    "top_88"
+   ]
+  },
+  {
+   "id": "p027",
+   "part": "3031",
+   "color": 14,
+   "at": [
+    0,
+    5,
+    12
+   ],
+   "rootAt": [
+    0,
+    5,
+    12
+   ],
+   "snot": 0,
+   "step": 4,
+   "note": "翼层机身补板",
+   "status": "confirmed",
+   "evidence": [
+    "top_88"
+   ]
+  },
+  {
+   "id": "p028",
+   "part": "3001",
+   "color": 14,
+   "at": [
+    0,
+    6,
+    0
+   ],
+   "rootAt": [
+    0,
+    6,
+    0
+   ],
+   "rot": 90,
+   "snot": 0,
+   "step": 5,
+   "note": "机身上层黄砖（窄向）",
+   "status": "confirmed",
+   "evidence": [
+    "right_90",
+    "left_270"
+   ]
+  },
+  {
+   "id": "p029",
+   "part": "3001",
+   "color": 14,
+   "at": [
+    0,
+    6,
+    4
+   ],
+   "rootAt": [
+    0,
+    6,
+    4
+   ],
+   "rot": 90,
+   "snot": 0,
+   "step": 5,
+   "note": "机身上层黄砖（窄向）",
+   "status": "confirmed",
+   "evidence": [
+    "right_90",
+    "left_270"
+   ]
+  },
+  {
+   "id": "p030",
+   "part": "3001",
+   "color": 14,
+   "at": [
+    0,
+    6,
+    8
+   ],
+   "rootAt": [
+    0,
+    6,
+    8
+   ],
+   "rot": 90,
+   "snot": 0,
+   "step": 5,
+   "note": "机身上层黄砖（窄向）",
+   "status": "confirmed",
+   "evidence": [
+    "right_90",
+    "left_270"
+   ]
+  },
+  {
+   "id": "p031",
+   "part": "3001",
+   "color": 14,
+   "at": [
+    0,
+    6,
+    12
+   ],
+   "rootAt": [
+    0,
+    6,
+    12
+   ],
+   "rot": 90,
+   "snot": 0,
+   "step": 5,
+   "note": "机身上层黄砖（窄向）",
+   "status": "confirmed",
+   "evidence": [
+    "right_90",
+    "left_270"
+   ]
+  },
+  {
+   "id": "p032",
+   "part": "3001",
+   "color": 14,
+   "at": [
+    2,
+    6,
+    0
+   ],
+   "rootAt": [
+    2,
+    6,
+    0
+   ],
+   "rot": 90,
+   "snot": 0,
+   "step": 5,
+   "note": "机身上层黄砖（窄向）",
+   "status": "confirmed",
+   "evidence": [
+    "right_90",
+    "left_270"
+   ]
+  },
+  {
+   "id": "p033",
+   "part": "3001",
+   "color": 14,
+   "at": [
+    2,
+    6,
+    4
+   ],
+   "rootAt": [
+    2,
+    6,
+    4
+   ],
+   "rot": 90,
+   "snot": 0,
+   "step": 5,
+   "note": "机身上层黄砖（窄向）",
+   "status": "confirmed",
+   "evidence": [
+    "right_90",
+    "left_270"
+   ]
+  },
+  {
+   "id": "p034",
+   "part": "3001",
+   "color": 14,
+   "at": [
+    2,
+    6,
+    8
+   ],
+   "rootAt": [
+    2,
+    6,
+    8
+   ],
+   "rot": 90,
+   "snot": 0,
+   "step": 5,
+   "note": "机身上层黄砖（窄向）",
+   "status": "confirmed",
+   "evidence": [
+    "right_90",
+    "left_270"
+   ]
+  },
+  {
+   "id": "p035",
+   "part": "3001",
+   "color": 14,
+   "at": [
+    2,
+    6,
+    12
+   ],
+   "rootAt": [
+    2,
+    6,
+    12
+   ],
+   "rot": 90,
+   "snot": 0,
+   "step": 5,
+   "note": "机身上层黄砖（窄向）",
+   "status": "confirmed",
+   "evidence": [
+    "right_90",
+    "left_270"
+   ]
+  },
+  {
+   "id": "p036",
+   "part": "3031",
+   "color": 14,
+   "at": [
+    0,
+    9,
+    0
+   ],
+   "rootAt": [
+    0,
+    9,
+    0
+   ],
+   "snot": 0,
+   "step": 6,
+   "note": "机脊顶板（4×4 整宽）",
+   "status": "confirmed",
+   "evidence": [
+    "top_88"
+   ]
+  },
+  {
+   "id": "p037",
+   "part": "3031",
+   "color": 14,
+   "at": [
+    0,
+    9,
+    4
+   ],
+   "rootAt": [
+    0,
+    9,
+    4
+   ],
+   "snot": 0,
+   "step": 6,
+   "note": "机脊顶板（4×4 整宽）",
+   "status": "confirmed",
+   "evidence": [
+    "top_88"
+   ]
+  },
+  {
+   "id": "p038",
+   "part": "3031",
+   "color": 14,
+   "at": [
+    0,
+    9,
+    8
+   ],
+   "rootAt": [
+    0,
+    9,
+    8
+   ],
+   "snot": 0,
+   "step": 6,
+   "note": "机脊顶板（4×4 整宽）",
+   "status": "confirmed",
+   "evidence": [
+    "top_88"
+   ]
+  },
+  {
+   "id": "p039",
+   "part": "3031",
+   "color": 14,
+   "at": [
+    0,
+    9,
+    12
+   ],
+   "rootAt": [
+    0,
+    9,
+    12
+   ],
+   "snot": 0,
+   "step": 6,
+   "note": "机脊顶板（4×4 整宽）",
+   "status": "confirmed",
+   "evidence": [
+    "top_88"
+   ]
+  },
+  {
+   "id": "p040",
+   "part": "3022",
+   "color": 0,
+   "at": [
+    0,
+    0,
+    16
+   ],
+   "rootAt": [
+    0,
+    0,
+    16
+   ],
+   "snot": 0,
+   "step": 7,
+   "note": "机头底板延伸（左）",
+   "status": "confirmed",
+   "evidence": [
+    "bottom_88"
+   ]
+  },
+  {
+   "id": "p041",
+   "part": "3022",
+   "color": 0,
+   "at": [
+    2,
+    0,
+    16
+   ],
+   "rootAt": [
+    2,
+    0,
+    16
+   ],
+   "snot": 0,
+   "step": 7,
+   "note": "机头底板延伸（右）",
+   "status": "confirmed",
+   "evidence": [
+    "bottom_88"
+   ]
+  },
+  {
+   "id": "p042",
+   "part": "3039",
+   "color": 320,
+   "at": [
+    0,
+    1,
+    16
+   ],
+   "rootAt": [
+    0,
+    1,
+    16
+   ],
+   "snot": 0,
+   "step": 7,
+   "note": "机头深红斜面（左）",
+   "status": "confirmed",
+   "evidence": [
+    "front_0"
+   ]
+  },
+  {
+   "id": "p043",
+   "part": "3039",
+   "color": 320,
+   "at": [
+    2,
+    1,
+    16
+   ],
+   "rootAt": [
+    2,
+    1,
+    16
+   ],
+   "snot": 0,
+   "step": 7,
+   "note": "机头深红斜面（右）",
+   "status": "confirmed",
+   "evidence": [
+    "front_0"
+   ]
+  },
+  {
+   "id": "p044",
+   "part": "3003",
+   "color": 19,
+   "at": [
+    0,
+    10,
+    6
+   ],
+   "rootAt": [
+    0,
+    10,
+    6
+   ],
+   "snot": 0,
+   "step": 8,
+   "note": "沙色驾驶舱（左）",
+   "status": "confirmed",
+   "evidence": [
+    "right_90",
+    "left_270"
+   ]
+  },
+  {
+   "id": "p045",
+   "part": "3003",
+   "color": 19,
+   "at": [
+    2,
+    10,
+    6
+   ],
+   "rootAt": [
+    2,
+    10,
+    6
+   ],
+   "snot": 0,
+   "step": 8,
+   "note": "沙色驾驶舱（右）",
+   "status": "confirmed",
+   "evidence": [
+    "right_90",
+    "left_270"
+   ]
+  },
+  {
+   "id": "p046",
+   "part": "3039",
+   "color": 272,
+   "at": [
+    0,
+    10,
+    8
+   ],
+   "rootAt": [
+    0,
+    10,
+    8
+   ],
+   "snot": 0,
+   "step": 8,
+   "note": "驾驶舱前风挡斜面（深蓝）；照片里深蓝与黑难分",
+   "status": "uncertain",
+   "evidence": [
+    "right_90",
+    "left_270"
+   ]
+  },
+  {
+   "id": "p047",
+   "part": "3039",
+   "color": 272,
+   "at": [
+    2,
+    10,
+    8
+   ],
+   "rootAt": [
+    2,
+    10,
+    8
+   ],
+   "snot": 0,
+   "step": 8,
+   "note": "驾驶舱前风挡斜面（右）",
+   "status": "uncertain",
+   "evidence": [
+    "right_90",
+    "left_270"
+   ]
+  },
+  {
+   "id": "p048",
+   "part": "3003",
+   "color": 272,
+   "at": [
+    0,
+    10,
+    0
+   ],
+   "rootAt": [
+    0,
+    10,
+    0
+   ],
+   "snot": 0,
+   "step": 8,
+   "note": "尾部深蓝凸块（左）",
+   "status": "confirmed",
+   "evidence": [
+    "back_180"
+   ]
+  },
+  {
+   "id": "p049",
+   "part": "3003",
+   "color": 272,
+   "at": [
+    2,
+    10,
+    0
+   ],
+   "rootAt": [
+    2,
+    10,
+    0
+   ],
+   "snot": 0,
+   "step": 8,
+   "note": "尾部深蓝凸块（右）",
+   "status": "confirmed",
+   "evidence": [
+    "back_180"
+   ]
+  },
+  {
+   "id": "p050",
+   "part": "3023",
+   "color": 212,
+   "at": [
+    1,
+    13,
+    0
+   ],
+   "rootAt": [
+    1,
+    13,
+    0
+   ],
+   "snot": 0,
+   "step": 9,
+   "note": "尾喷亮浅蓝件：back_180 中央浅蓝圆点，件型可能是圆板",
+   "status": "uncertain",
+   "evidence": [
+    "back_180"
+   ]
+  }
+ ]
+}

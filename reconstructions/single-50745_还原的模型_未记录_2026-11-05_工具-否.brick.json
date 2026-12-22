@@ -1,0 +1,27 @@
+{
+  "format": "brickbuild",
+  "version": "0.2",
+  "meta": {
+    "name": "single 50745",
+    "front": "-x"
+  },
+  "parts": [
+    {
+      "id": "p001",
+      "part": "50745",
+      "color": 15,
+      "at": [
+        0,
+        0,
+        0
+      ],
+      "rootAt": [
+        0,
+        0,
+        0
+      ],
+      "snot": 0,
+      "step": 1
+    }
+  ]
+}

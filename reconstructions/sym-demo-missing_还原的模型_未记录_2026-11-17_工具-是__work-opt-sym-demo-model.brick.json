@@ -1,0 +1,57 @@
+{
+  "format": "brickbuild",
+  "version": "0.2",
+  "meta": {
+    "name": "sym-demo-missing",
+    "front": "+z"
+  },
+  "parts": [
+    {
+      "id": "base",
+      "part": "3001",
+      "color": 4,
+      "at": [
+        0,
+        0,
+        0
+      ],
+      "rootAt": [
+        0,
+        0,
+        0
+      ],
+      "snot": 0,
+      "step": 1
+    },
+    {
+      "id": "arm_l",
+      "part": "3004",
+      "color": 4,
+      "at": [
+        0,
+        3,
+        0
+      ],
+      "rootAt": [
+        0,
+        3,
+        0
+      ],
+      "snot": 0,
+      "step": 2
+    },
+    {
+      "id": "sym_arm_l",
+      "part": "3004",
+      "color": 4,
+      "at": [
+        2,
+        3,
+        0
+      ],
+      "rot": 0,
+      "up": "+y",
+      "step": 2
+    }
+  ]
+}

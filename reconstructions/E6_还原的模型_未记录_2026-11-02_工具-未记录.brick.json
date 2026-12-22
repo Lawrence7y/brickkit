@@ -1,0 +1,54 @@
+{
+  "format": "brickbuild",
+  "version": "0.2",
+  "meta": {
+    "name": "E6"
+  },
+  "parts": [
+    {
+      "id": "base",
+      "part": "3020",
+      "color": 4,
+      "at": [
+        0,
+        0,
+        0
+      ],
+      "step": 1
+    },
+    {
+      "id": "t1",
+      "part": "3001",
+      "color": 4,
+      "at": [
+        0,
+        1,
+        0
+      ],
+      "step": 2
+    }
+  ],
+  "steps": [
+    {
+      "n": 1,
+      "title": "s1"
+    },
+    {
+      "n": 2,
+      "title": "s2"
+    },
+    {
+      "n": 3,
+      "title": "装上空组",
+      "attach": "roof"
+    }
+  ],
+  "name": "E6",
+  "modules": [
+    {
+      "id": "roof",
+      "label": "屋顶",
+      "subassembly": true
+    }
+  ]
+}

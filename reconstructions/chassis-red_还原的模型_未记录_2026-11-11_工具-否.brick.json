@@ -1,0 +1,27 @@
+{
+  "format": "brickbuild",
+  "version": "0.2",
+  "meta": {
+    "name": "chassis-red",
+    "front": "+z"
+  },
+  "parts": [
+    {
+      "id": "p001",
+      "part": "28324",
+      "color": 4,
+      "at": [
+        0,
+        0,
+        0
+      ],
+      "rootAt": [
+        0,
+        0,
+        0
+      ],
+      "snot": 0,
+      "step": 1
+    }
+  ]
+}

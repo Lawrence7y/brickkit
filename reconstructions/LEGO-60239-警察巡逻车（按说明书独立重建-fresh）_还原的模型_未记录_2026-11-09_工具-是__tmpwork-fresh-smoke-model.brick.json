@@ -1,0 +1,3910 @@
+{
+  "format": "brickbuild",
+  "version": "0.2",
+  "meta": {
+    "name": "LEGO 60239 警察巡逻车（按说明书独立重建 fresh）",
+    "front": "-x",
+    "buildScript": "scripts/gen-60239-from-manual-fresh.mjs",
+    "status": "fresh-rebuild",
+    "generatedAt": "2026-11-09T15:40:16.147Z",
+    "buildTrace": [
+      {
+        "seq": 1,
+        "page": 2,
+        "step": 1,
+        "part": "28324",
+        "color": 15,
+        "parent": null,
+        "interface": null,
+        "rot": 0,
+        "up": "+y",
+        "at": [
+          0,
+          0,
+          0
+        ],
+        "method": "root(explicit integer at)",
+        "pose": null,
+        "note": "官方 page-05 Step1：6×12 底盘为唯一 root，整数格原点"
+      },
+      {
+        "seq": 2,
+        "page": 2,
+        "step": 1,
+        "part": "4740",
+        "color": 72,
+        "parent": "p001",
+        "interface": {
+          "stud": 0,
+          "receptor": 0
+        },
+        "rot": 0,
+        "up": "+y",
+        "at": [
+          -0.5,
+          2.5,
+          1.5
+        ],
+        "method": "findCandidates(on)+snapPart",
+        "pose": null,
+        "note": "官方 page-02 Step1（pageConfidence=assumed）"
+      },
+      {
+        "seq": 3,
+        "page": 2,
+        "step": 1,
+        "part": "4740",
+        "color": 72,
+        "parent": "p002",
+        "interface": {
+          "stud": 0,
+          "receptor": 0
+        },
+        "rot": 0,
+        "up": "+y",
+        "at": [
+          -0.5,
+          3.5,
+          1.5
+        ],
+        "method": "findCandidates(on)+snapPart",
+        "pose": null,
+        "note": "官方 page-02 Step1（pageConfidence=assumed）"
+      },
+      {
+        "seq": 4,
+        "page": 2,
+        "step": 2,
+        "part": "3710",
+        "color": 272,
+        "parent": "p003",
+        "interface": {
+          "stud": 0,
+          "receptor": 0
+        },
+        "rot": 0,
+        "up": "+y",
+        "at": [
+          0,
+          4.5,
+          2
+        ],
+        "method": "findCandidates(on)+snapPart",
+        "pose": null,
+        "note": "官方 page-02 Step2（pageConfidence=assumed）"
+      },
+      {
+        "seq": 5,
+        "page": 2,
+        "step": 2,
+        "part": "3710",
+        "color": 272,
+        "parent": "p004",
+        "interface": {
+          "stud": 0,
+          "receptor": 0
+        },
+        "rot": 0,
+        "up": "+y",
+        "at": [
+          0,
+          5.5,
+          2
+        ],
+        "method": "findCandidates(on)+snapPart",
+        "pose": null,
+        "note": "官方 page-02 Step2（pageConfidence=assumed）"
+      },
+      {
+        "seq": 6,
+        "page": 3,
+        "step": 3,
+        "part": "3021",
+        "color": 4,
+        "parent": "p005",
+        "interface": {
+          "stud": 0,
+          "receptor": 0
+        },
+        "rot": 0,
+        "up": "+y",
+        "at": [
+          0,
+          6.5,
+          2
+        ],
+        "method": "findCandidates(on)+snapPart",
+        "pose": null,
+        "note": "官方 page-03 Step3（pageConfidence=assumed）"
+      },
+      {
+        "seq": 7,
+        "page": 3,
+        "step": 3,
+        "part": "3023b",
+        "color": 272,
+        "parent": "p006",
+        "interface": {
+          "stud": 0,
+          "receptor": 0
+        },
+        "rot": 0,
+        "up": "+y",
+        "at": [
+          0,
+          7.5,
+          2
+        ],
+        "method": "findCandidates(on)+snapPart",
+        "pose": null,
+        "note": "官方 page-03 Step3（pageConfidence=assumed）"
+      },
+      {
+        "seq": 8,
+        "page": 3,
+        "step": 4,
+        "part": "52107",
+        "color": 4,
+        "parent": "p007",
+        "interface": {
+          "stud": 0,
+          "receptor": 0
+        },
+        "rot": 0,
+        "up": "+y",
+        "at": [
+          0,
+          8.5,
+          2
+        ],
+        "method": "findCandidates(on)+snapPart",
+        "pose": null,
+        "note": "官方 page-03 Step4（pageConfidence=assumed）"
+      },
+      {
+        "seq": 9,
+        "page": 4,
+        "step": 5,
+        "part": "2432",
+        "color": 14,
+        "parent": "p008",
+        "interface": {
+          "stud": 0,
+          "receptor": 0
+        },
+        "rot": 0,
+        "up": "+y",
+        "at": [
+          0,
+          11.5,
+          2
+        ],
+        "method": "findCandidates(on)+snapPart",
+        "pose": null,
+        "note": "官方 page-04 Step5（pageConfidence=assumed）"
+      },
+      {
+        "seq": 10,
+        "page": 4,
+        "step": 5,
+        "part": "73081",
+        "color": 14,
+        "parent": "p008",
+        "interface": {
+          "stud": 2,
+          "receptor": 0
+        },
+        "rot": 0,
+        "up": "+z",
+        "at": [
+          0,
+          9,
+          3
+        ],
+        "method": "findCandidates(on)+snapPart",
+        "pose": null,
+        "note": "官方 page-04 Step5（pageConfidence=assumed）"
+      },
+      {
+        "seq": 11,
+        "page": 4,
+        "step": 6,
+        "part": "3002",
+        "color": 19,
+        "parent": "p008",
+        "interface": {
+          "stud": 4,
+          "receptor": 0
+        },
+        "rot": 0,
+        "up": "-z",
+        "at": [
+          1,
+          9,
+          2
+        ],
+        "method": "findCandidates(on)+snapPart",
+        "pose": null,
+        "note": "官方 page-04 Step6（pageConfidence=assumed）"
+      },
+      {
+        "seq": 12,
+        "page": 4,
+        "step": 6,
+        "part": "30414",
+        "color": 71,
+        "parent": "p011",
+        "interface": {
+          "stud": 0,
+          "receptor": 0
+        },
+        "rot": 0,
+        "up": "-z",
+        "at": [
+          1,
+          9,
+          0.8
+        ],
+        "method": "findCandidates(on)+snapPart",
+        "pose": null,
+        "note": "官方 page-04 Step6（pageConfidence=assumed）"
+      },
+      {
+        "seq": 13,
+        "page": 5,
+        "step": 7,
+        "part": "22889",
+        "color": 1,
+        "parent": "p012",
+        "interface": {
+          "stud": 0,
+          "receptor": 0
+        },
+        "rot": 0,
+        "up": "-z",
+        "at": [
+          1,
+          6.5,
+          -0.4
+        ],
+        "method": "findCandidates(on)+snapPart",
+        "pose": null,
+        "note": "官方 page-05 Step7（pageConfidence=assumed）"
+      },
+      {
+        "seq": 14,
+        "page": 5,
+        "step": 7,
+        "part": "22889",
+        "color": 1,
+        "parent": "p013",
+        "interface": {
+          "stud": 0,
+          "receptor": 0
+        },
+        "rot": 0,
+        "up": "-z",
+        "at": [
+          1,
+          4,
+          -1.6
+        ],
+        "method": "findCandidates(on)+snapPart",
+        "pose": null,
+        "note": "官方 page-05 Step7（pageConfidence=assumed）"
+      },
+      {
+        "seq": 15,
+        "page": 5,
+        "step": 8,
+        "part": "18892",
+        "color": 0,
+        "parent": "p014",
+        "interface": {
+          "stud": 0,
+          "receptor": 0
+        },
+        "rot": 0,
+        "up": "-z",
+        "at": [
+          1,
+          4,
+          -2.8
+        ],
+        "method": "findCandidates(on)+snapPart",
+        "pose": null,
+        "note": "官方 page-05 Step8（pageConfidence=assumed）"
+      },
+      {
+        "seq": 16,
+        "page": 5,
+        "step": 8,
+        "part": "18892",
+        "color": 0,
+        "parent": "p015",
+        "interface": {
+          "stud": 0,
+          "receptor": 0
+        },
+        "rot": 0,
+        "up": "-z",
+        "at": [
+          1,
+          4,
+          -4
+        ],
+        "method": "findCandidates(on)+snapPart",
+        "pose": null,
+        "note": "官方 page-05 Step8（pageConfidence=assumed）"
+      },
+      {
+        "seq": 17,
+        "page": 6,
+        "step": 9,
+        "part": "3021",
+        "color": 4,
+        "parent": "p016",
+        "interface": {
+          "stud": 0,
+          "receptor": 0
+        },
+        "rot": 0,
+        "up": "-z",
+        "at": [
+          1,
+          4,
+          -5.2
+        ],
+        "method": "findCandidates(on)+snapPart",
+        "pose": null,
+        "note": "官方 page-06 Step9（pageConfidence=assumed）"
+      },
+      {
+        "seq": 18,
+        "page": 6,
+        "step": 10,
+        "part": "15207",
+        "color": 72,
+        "parent": "p017",
+        "interface": {
+          "stud": 0,
+          "receptor": 0
+        },
+        "rot": 0,
+        "up": "-z",
+        "at": [
+          1,
+          4,
+          -5.6
+        ],
+        "method": "findCandidates(on)+snapPart",
+        "pose": null,
+        "note": "官方 page-06 Step10（pageConfidence=assumed）"
+      },
+      {
+        "seq": 19,
+        "page": 6,
+        "step": 10,
+        "part": "15207",
+        "color": 72,
+        "parent": "p017",
+        "interface": {
+          "stud": 1,
+          "receptor": 0
+        },
+        "rot": 0,
+        "up": "-z",
+        "at": [
+          1,
+          6.5,
+          -5.6
+        ],
+        "method": "findCandidates(on)+snapPart",
+        "pose": null,
+        "note": "官方 page-06 Step10（pageConfidence=assumed）"
+      },
+      {
+        "seq": 20,
+        "page": 7,
+        "step": 11,
+        "part": "3010",
+        "color": 1,
+        "parent": "p014",
+        "interface": {
+          "stud": 2,
+          "receptor": 0
+        },
+        "rot": 0,
+        "up": "-z",
+        "at": [
+          1,
+          9,
+          -2
+        ],
+        "method": "findCandidates(on)+snapPart",
+        "pose": null,
+        "note": "官方 page-07 Step11（pageConfidence=assumed）"
+      },
+      {
+        "seq": 21,
+        "page": 7,
+        "step": 12,
+        "part": "3010",
+        "color": 1,
+        "parent": "p020",
+        "interface": {
+          "stud": 0,
+          "receptor": 0
+        },
+        "rot": 0,
+        "up": "-z",
+        "at": [
+          1,
+          9,
+          -3.2
+        ],
+        "method": "findCandidates(on)+snapPart",
+        "pose": null,
+        "note": "官方 page-07 Step12（pageConfidence=assumed）"
+      },
+      {
+        "seq": 22,
+        "page": 8,
+        "step": 13,
+        "part": "3666",
+        "color": 1,
+        "parent": "p021",
+        "interface": {
+          "stud": 0,
+          "receptor": 0
+        },
+        "rot": 0,
+        "up": "-z",
+        "at": [
+          1,
+          9,
+          -4.4
+        ],
+        "method": "findCandidates(on)+snapPart",
+        "pose": null,
+        "note": "官方 page-08 Step13（pageConfidence=assumed）"
+      },
+      {
+        "seq": 23,
+        "page": 8,
+        "step": 13,
+        "part": "3666",
+        "color": 1,
+        "parent": "p022",
+        "interface": {
+          "stud": 0,
+          "receptor": 0
+        },
+        "rot": 0,
+        "up": "-z",
+        "at": [
+          1,
+          9,
+          -4.8
+        ],
+        "method": "findCandidates(on)+snapPart",
+        "pose": null,
+        "note": "官方 page-08 Step13（pageConfidence=assumed）"
+      },
+      {
+        "seq": 24,
+        "page": 8,
+        "step": 14,
+        "part": "50745",
+        "color": 15,
+        "parent": "p023",
+        "interface": {
+          "stud": 0,
+          "receptor": 0
+        },
+        "rot": 0,
+        "up": "-z",
+        "at": [
+          0,
+          9,
+          -4.4
+        ],
+        "method": "findCandidates(on)+snapPart",
+        "pose": null,
+        "note": "官方 page-08 Step14（pageConfidence=assumed）"
+      },
+      {
+        "seq": 25,
+        "page": 8,
+        "step": 14,
+        "part": "50745",
+        "color": 15,
+        "parent": "p024",
+        "interface": {
+          "stud": 1,
+          "receptor": 0
+        },
+        "rot": 0,
+        "up": "-z",
+        "at": [
+          0,
+          11.5,
+          -5.6
+        ],
+        "method": "findCandidates(on)+snapPart",
+        "pose": null,
+        "note": "官方 page-08 Step14（pageConfidence=assumed）"
+      },
+      {
+        "seq": 26,
+        "page": 8,
+        "step": 14,
+        "part": "50745",
+        "color": 15,
+        "parent": "p025",
+        "interface": {
+          "stud": 1,
+          "receptor": 0
+        },
+        "rot": 0,
+        "up": "-z",
+        "at": [
+          0,
+          14,
+          -6.8
+        ],
+        "method": "findCandidates(on)+snapPart",
+        "pose": null,
+        "note": "官方 page-08 Step14（pageConfidence=assumed）"
+      },
+      {
+        "seq": 27,
+        "page": 8,
+        "step": 14,
+        "part": "50745",
+        "color": 15,
+        "parent": "p026",
+        "interface": {
+          "stud": 1,
+          "receptor": 0
+        },
+        "rot": 0,
+        "up": "-z",
+        "at": [
+          0,
+          16.5,
+          -8
+        ],
+        "method": "findCandidates(on)+snapPart",
+        "pose": null,
+        "note": "官方 page-08 Step14（pageConfidence=assumed）"
+      },
+      {
+        "seq": 28,
+        "page": 9,
+        "step": 15,
+        "part": "2412a",
+        "color": 0,
+        "parent": "p027",
+        "interface": {
+          "stud": 0,
+          "receptor": 0
+        },
+        "rot": 0,
+        "up": "-z",
+        "at": [
+          1,
+          16.5,
+          -10
+        ],
+        "method": "findCandidates(on)+snapPart",
+        "pose": null,
+        "note": "官方 page-09 Step15（pageConfidence=assumed）"
+      },
+      {
+        "seq": 29,
+        "page": 10,
+        "step": 16,
+        "part": "87609",
+        "color": 15,
+        "parent": "p026",
+        "interface": {
+          "stud": 0,
+          "receptor": 1
+        },
+        "rot": 0,
+        "up": "-z",
+        "at": [
+          1,
+          11.5,
+          -8.8
+        ],
+        "method": "findCandidates(on)+snapPart",
+        "pose": null,
+        "note": "官方 page-10 Step16（pageConfidence=assumed）"
+      },
+      {
+        "seq": 30,
+        "page": 10,
+        "step": 16,
+        "part": "93606",
+        "color": 15,
+        "parent": "p029",
+        "interface": {
+          "stud": 0,
+          "receptor": 3
+        },
+        "rot": 0,
+        "up": "-z",
+        "at": [
+          1,
+          4,
+          -9.2
+        ],
+        "method": "findCandidates(on)+snapPart",
+        "pose": null,
+        "note": "官方 page-10 Step16（pageConfidence=assumed）"
+      },
+      {
+        "seq": 31,
+        "page": 11,
+        "step": 17,
+        "part": "3023b",
+        "color": 15,
+        "parent": "p029",
+        "interface": {
+          "stud": 1,
+          "receptor": 1
+        },
+        "rot": 0,
+        "up": "-z",
+        "at": [
+          0,
+          14,
+          -9.2
+        ],
+        "method": "findCandidates(on)+snapPart",
+        "pose": null,
+        "note": "官方 page-11 Step17（pageConfidence=assumed）"
+      },
+      {
+        "seq": 32,
+        "page": 11,
+        "step": 17,
+        "part": "3023b",
+        "color": 15,
+        "parent": "p031",
+        "interface": {
+          "stud": 0,
+          "receptor": 0
+        },
+        "rot": 0,
+        "up": "-z",
+        "at": [
+          0,
+          14,
+          -9.6
+        ],
+        "method": "findCandidates(on)+snapPart",
+        "pose": null,
+        "note": "官方 page-11 Step17（pageConfidence=assumed）"
+      },
+      {
+        "seq": 33,
+        "page": 12,
+        "step": 18,
+        "part": "54200",
+        "color": 36,
+        "parent": "p032",
+        "interface": {
+          "stud": 0,
+          "receptor": 0
+        },
+        "rot": 0,
+        "up": "-z",
+        "at": [
+          0,
+          14,
+          -10
+        ],
+        "method": "findCandidates(on)+snapPart",
+        "pose": null,
+        "note": "官方 page-12 Step18（pageConfidence=assumed）"
+      },
+      {
+        "seq": 34,
+        "page": 12,
+        "step": 18,
+        "part": "54200",
+        "color": 36,
+        "parent": "p032",
+        "interface": {
+          "stud": 1,
+          "receptor": 0
+        },
+        "rot": 0,
+        "up": "-z",
+        "at": [
+          1,
+          14,
+          -10
+        ],
+        "method": "findCandidates(on)+snapPart",
+        "pose": null,
+        "note": "官方 page-12 Step18（pageConfidence=assumed）"
+      },
+      {
+        "seq": 35,
+        "page": 13,
+        "step": 19,
+        "part": "35480",
+        "color": 71,
+        "parent": "p029",
+        "interface": {
+          "stud": 3,
+          "receptor": 0
+        },
+        "rot": 0,
+        "up": "-z",
+        "at": [
+          2,
+          14,
+          -9.6
+        ],
+        "method": "findCandidates(on)+snapPart",
+        "pose": null,
+        "note": "官方 page-13 Step19（pageConfidence=assumed）"
+      },
+      {
+        "seq": 36,
+        "page": 13,
+        "step": 19,
+        "part": "85984",
+        "color": 15,
+        "parent": "p035",
+        "interface": {
+          "stud": 0,
+          "receptor": 0
+        },
+        "rot": 0,
+        "up": "-z",
+        "at": [
+          2,
+          14,
+          -10
+        ],
+        "method": "findCandidates(on)+snapPart",
+        "pose": null,
+        "note": "官方 page-13 Step19（pageConfidence=assumed）"
+      },
+      {
+        "seq": 37,
+        "page": 13,
+        "step": 19,
+        "part": "85984",
+        "color": 15,
+        "parent": "p029",
+        "interface": {
+          "stud": 4,
+          "receptor": 0
+        },
+        "rot": 0,
+        "up": "-z",
+        "at": [
+          3,
+          11.5,
+          -9.2
+        ],
+        "method": "findCandidates(on)+snapPart",
+        "pose": null,
+        "note": "官方 page-13 Step19（pageConfidence=assumed）"
+      },
+      {
+        "seq": 38,
+        "page": 14,
+        "step": 20,
+        "part": "2431",
+        "color": 15,
+        "parent": "p029",
+        "interface": {
+          "stud": 7,
+          "receptor": 0
+        },
+        "rot": 0,
+        "up": "-z",
+        "at": [
+          4,
+          14,
+          -9.6
+        ],
+        "method": "findCandidates(on)+snapPart",
+        "pose": null,
+        "note": "官方 page-14 Step20（pageConfidence=assumed）"
+      },
+      {
+        "seq": 39,
+        "page": 15,
+        "step": 22,
+        "part": "32059",
+        "color": 1,
+        "parent": "p029",
+        "interface": {
+          "stud": 8,
+          "receptor": 3
+        },
+        "rot": 0,
+        "up": "-z",
+        "at": [
+          5,
+          4,
+          -9.2
+        ],
+        "method": "findCandidates(on)+snapPart",
+        "pose": null,
+        "note": "官方 page-15 Step22（pageConfidence=assumed）"
+      },
+      {
+        "seq": 40,
+        "page": 16,
+        "step": 23,
+        "part": "34103",
+        "color": 0,
+        "parent": "p039",
+        "interface": {
+          "stud": 0,
+          "receptor": 0
+        },
+        "rot": 0,
+        "up": "-z",
+        "at": [
+          5,
+          4,
+          -9.6
+        ],
+        "method": "findCandidates(on)+snapPart",
+        "pose": null,
+        "note": "官方 page-16 Step23（pageConfidence=assumed）"
+      },
+      {
+        "seq": 41,
+        "page": 16,
+        "step": 23,
+        "part": "34103",
+        "color": 0,
+        "parent": "p040",
+        "interface": {
+          "stud": 0,
+          "receptor": 0
+        },
+        "rot": 0,
+        "up": "-z",
+        "at": [
+          5.5,
+          4,
+          -10
+        ],
+        "method": "findCandidates(on)+snapPart",
+        "pose": null,
+        "note": "官方 page-16 Step23（pageConfidence=assumed）"
+      },
+      {
+        "seq": 42,
+        "page": 17,
+        "step": 24,
+        "part": "3023b",
+        "color": 15,
+        "parent": "p041",
+        "interface": {
+          "stud": 0,
+          "receptor": 0
+        },
+        "rot": 0,
+        "up": "-z",
+        "at": [
+          6,
+          4,
+          -10.4
+        ],
+        "method": "findCandidates(on)+snapPart",
+        "pose": null,
+        "note": "官方 page-17 Step24（pageConfidence=assumed）"
+      },
+      {
+        "seq": 43,
+        "page": 17,
+        "step": 24,
+        "part": "3023b",
+        "color": 15,
+        "parent": "p042",
+        "interface": {
+          "stud": 0,
+          "receptor": 0
+        },
+        "rot": 0,
+        "up": "-z",
+        "at": [
+          6,
+          4,
+          -10.8
+        ],
+        "method": "findCandidates(on)+snapPart",
+        "pose": null,
+        "note": "官方 page-17 Step24（pageConfidence=assumed）"
+      },
+      {
+        "seq": 44,
+        "page": 17,
+        "step": 24,
+        "part": "43722a",
+        "color": 15,
+        "parent": "p043",
+        "interface": {
+          "stud": 0,
+          "receptor": 0
+        },
+        "rot": 0,
+        "up": "-z",
+        "at": [
+          6,
+          4,
+          -11.2
+        ],
+        "method": "findCandidates(on)+snapPart",
+        "pose": null,
+        "note": "官方 page-17 Step24（pageConfidence=assumed）"
+      },
+      {
+        "seq": 45,
+        "page": 17,
+        "step": 24,
+        "part": "43723a",
+        "color": 15,
+        "parent": "p044",
+        "interface": {
+          "stud": 0,
+          "receptor": 0
+        },
+        "rot": 0,
+        "up": "-z",
+        "at": [
+          7,
+          4,
+          -11.6
+        ],
+        "method": "findCandidates(on)+snapPart",
+        "pose": null,
+        "note": "官方 page-17 Step24（pageConfidence=assumed）"
+      },
+      {
+        "seq": 46,
+        "page": 18,
+        "step": 25,
+        "part": "3069b",
+        "color": 43,
+        "parent": "p045",
+        "interface": {
+          "stud": 0,
+          "receptor": 0
+        },
+        "rot": 0,
+        "up": "-z",
+        "at": [
+          7,
+          4,
+          -12
+        ],
+        "method": "findCandidates(on)+snapPart",
+        "pose": null,
+        "note": "官方 page-18 Step25（pageConfidence=assumed）"
+      },
+      {
+        "seq": 47,
+        "page": 18,
+        "step": 25,
+        "part": "47456",
+        "color": 0,
+        "parent": "p045",
+        "interface": {
+          "stud": 1,
+          "receptor": 0
+        },
+        "rot": 0,
+        "up": "-z",
+        "at": [
+          7,
+          6.5,
+          -12
+        ],
+        "method": "findCandidates(on)+snapPart",
+        "pose": null,
+        "note": "官方 page-18 Step25（pageConfidence=assumed）"
+      },
+      {
+        "seq": 48,
+        "page": 19,
+        "step": 26,
+        "part": "60477",
+        "color": 15,
+        "parent": "p047",
+        "interface": {
+          "stud": 0,
+          "receptor": 0
+        },
+        "rot": 0,
+        "up": "-z",
+        "at": [
+          7,
+          6.5,
+          -12.8
+        ],
+        "method": "findCandidates(on)+snapPart",
+        "pose": null,
+        "note": "官方 page-19 Step26（pageConfidence=assumed）"
+      },
+      {
+        "seq": 49,
+        "page": 19,
+        "step": 26,
+        "part": "60477",
+        "color": 15,
+        "parent": "p048",
+        "interface": {
+          "stud": 0,
+          "receptor": 0
+        },
+        "rot": 0,
+        "up": "-z",
+        "at": [
+          7,
+          6.5,
+          -14
+        ],
+        "method": "findCandidates(on)+snapPart",
+        "pose": null,
+        "note": "官方 page-19 Step26（pageConfidence=assumed）"
+      },
+      {
+        "seq": 50,
+        "page": 20,
+        "step": 28,
+        "part": "4162",
+        "color": 15,
+        "parent": "p049",
+        "interface": {
+          "stud": 0,
+          "receptor": 0
+        },
+        "rot": 0,
+        "up": "-z",
+        "at": [
+          7,
+          6.5,
+          -15.2
+        ],
+        "method": "findCandidates(on)+snapPart",
+        "pose": null,
+        "note": "官方 page-20 Step28（pageConfidence=assumed）"
+      },
+      {
+        "seq": 51,
+        "page": 20,
+        "step": 28,
+        "part": "4162",
+        "color": 15,
+        "parent": "p047",
+        "interface": {
+          "stud": 1,
+          "receptor": 0
+        },
+        "rot": 0,
+        "up": "-z",
+        "at": [
+          8,
+          6.5,
+          -12.8
+        ],
+        "method": "findCandidates(on)+snapPart",
+        "pose": null,
+        "note": "官方 page-20 Step28（pageConfidence=assumed）"
+      },
+      {
+        "seq": 52,
+        "page": 21,
+        "step": 29,
+        "part": "3023b",
+        "color": 272,
+        "parent": "p039",
+        "interface": {
+          "stud": 1,
+          "receptor": 0
+        },
+        "rot": 0,
+        "up": "-z",
+        "at": [
+          5,
+          6.5,
+          -9.6
+        ],
+        "method": "findCandidates(on)+snapPart",
+        "pose": null,
+        "note": "官方 page-21 Step29（pageConfidence=assumed）"
+      },
+      {
+        "seq": 53,
+        "page": 21,
+        "step": 29,
+        "part": "57783",
+        "color": 43,
+        "parent": "p052",
+        "interface": {
+          "stud": 0,
+          "receptor": 6
+        },
+        "rot": 90,
+        "up": "-z",
+        "at": [
+          4,
+          6.5,
+          -10
+        ],
+        "method": "findCandidates(on)+snapPart",
+        "pose": null,
+        "note": "官方 page-21 Step29（pageConfidence=assumed）"
+      },
+      {
+        "seq": 54,
+        "page": 22,
+        "step": 31,
+        "part": "3023b",
+        "color": 15,
+        "parent": "p053",
+        "interface": {
+          "stud": 0,
+          "receptor": 0
+        },
+        "rot": 0,
+        "up": "-z",
+        "at": [
+          4,
+          14,
+          -11.6
+        ],
+        "method": "findCandidates(on)+snapPart",
+        "pose": null,
+        "note": "官方 page-22 Step31（pageConfidence=assumed）"
+      },
+      {
+        "seq": 55,
+        "page": 22,
+        "step": 31,
+        "part": "3023b",
+        "color": 15,
+        "parent": "p054",
+        "interface": {
+          "stud": 0,
+          "receptor": 0
+        },
+        "rot": 0,
+        "up": "-z",
+        "at": [
+          4,
+          14,
+          -12
+        ],
+        "method": "findCandidates(on)+snapPart",
+        "pose": null,
+        "note": "官方 page-22 Step31（pageConfidence=assumed）"
+      },
+      {
+        "seq": 56,
+        "page": 23,
+        "step": 32,
+        "part": "3710",
+        "color": 272,
+        "parent": "p055",
+        "interface": {
+          "stud": 0,
+          "receptor": 1
+        },
+        "rot": 0,
+        "up": "-z",
+        "at": [
+          3,
+          14,
+          -12.4
+        ],
+        "method": "findCandidates(on)+snapPart",
+        "pose": null,
+        "note": "官方 page-23 Step32（pageConfidence=assumed）"
+      },
+      {
+        "seq": 57,
+        "page": 24,
+        "step": 33,
+        "part": "54200",
+        "color": 15,
+        "parent": "p056",
+        "interface": {
+          "stud": 0,
+          "receptor": 0
+        },
+        "rot": 0,
+        "up": "-z",
+        "at": [
+          3,
+          14,
+          -12.8
+        ],
+        "method": "findCandidates(on)+snapPart",
+        "pose": null,
+        "note": "官方 page-24 Step33（pageConfidence=assumed）"
+      },
+      {
+        "seq": 58,
+        "page": 24,
+        "step": 33,
+        "part": "54200",
+        "color": 15,
+        "parent": "p056",
+        "interface": {
+          "stud": 1,
+          "receptor": 0
+        },
+        "rot": 0,
+        "up": "-z",
+        "at": [
+          4,
+          14,
+          -12.8
+        ],
+        "method": "findCandidates(on)+snapPart",
+        "pose": null,
+        "note": "官方 page-24 Step33（pageConfidence=assumed）"
+      },
+      {
+        "seq": 59,
+        "page": 24,
+        "step": 33,
+        "part": "54200",
+        "color": 47,
+        "parent": "p056",
+        "interface": {
+          "stud": 2,
+          "receptor": 0
+        },
+        "rot": 0,
+        "up": "-z",
+        "at": [
+          5,
+          14,
+          -12.8
+        ],
+        "method": "findCandidates(on)+snapPart",
+        "pose": null,
+        "note": "官方 page-24 Step33（pageConfidence=assumed）"
+      },
+      {
+        "seq": 60,
+        "page": 24,
+        "step": 33,
+        "part": "54200",
+        "color": 47,
+        "parent": "p056",
+        "interface": {
+          "stud": 3,
+          "receptor": 0
+        },
+        "rot": 0,
+        "up": "-z",
+        "at": [
+          6,
+          14,
+          -12.8
+        ],
+        "method": "findCandidates(on)+snapPart",
+        "pose": null,
+        "note": "官方 page-24 Step33（pageConfidence=assumed）"
+      },
+      {
+        "seq": 61,
+        "page": 25,
+        "step": 34,
+        "part": "3020",
+        "color": 71,
+        "parent": "p053",
+        "interface": {
+          "stud": 1,
+          "receptor": 2
+        },
+        "rot": 0,
+        "up": "-z",
+        "at": [
+          3,
+          6.5,
+          -11.6
+        ],
+        "method": "findCandidates(on)+snapPart",
+        "pose": null,
+        "note": "官方 page-25 Step34（pageConfidence=assumed）"
+      },
+      {
+        "seq": 62,
+        "page": 26,
+        "step": 35,
+        "part": "3023b",
+        "color": 272,
+        "parent": "p061",
+        "interface": {
+          "stud": 0,
+          "receptor": 0
+        },
+        "rot": 0,
+        "up": "-z",
+        "at": [
+          3,
+          6.5,
+          -12
+        ],
+        "method": "findCandidates(on)+snapPart",
+        "pose": null,
+        "note": "官方 page-26 Step35（pageConfidence=assumed）"
+      },
+      {
+        "seq": 63,
+        "page": 26,
+        "step": 35,
+        "part": "98138",
+        "color": 33,
+        "parent": "p062",
+        "interface": {
+          "stud": 0,
+          "receptor": 0
+        },
+        "rot": 0,
+        "up": "-z",
+        "at": [
+          3,
+          6.5,
+          -12.4
+        ],
+        "method": "findCandidates(on)+snapPart",
+        "pose": null,
+        "note": "官方 page-26 Step35（pageConfidence=assumed）"
+      },
+      {
+        "seq": 64,
+        "page": 26,
+        "step": 35,
+        "part": "98138",
+        "color": 33,
+        "parent": "p062",
+        "interface": {
+          "stud": 1,
+          "receptor": 0
+        },
+        "rot": 0,
+        "up": "-z",
+        "at": [
+          4,
+          6.5,
+          -12.4
+        ],
+        "method": "findCandidates(on)+snapPart",
+        "pose": null,
+        "note": "官方 page-26 Step35（pageConfidence=assumed）"
+      },
+      {
+        "seq": 65,
+        "page": 27,
+        "step": 36,
+        "part": "85984",
+        "color": 72,
+        "parent": "p061",
+        "interface": {
+          "stud": 1,
+          "receptor": 0
+        },
+        "rot": 0,
+        "up": "-z",
+        "at": [
+          3,
+          9,
+          -12
+        ],
+        "method": "findCandidates(on)+snapPart",
+        "pose": null,
+        "note": "官方 page-27 Step36（pageConfidence=assumed）"
+      },
+      {
+        "seq": 66,
+        "page": 27,
+        "step": 36,
+        "part": "93273",
+        "color": 15,
+        "parent": "p061",
+        "interface": {
+          "stud": 4,
+          "receptor": 0
+        },
+        "rot": 0,
+        "up": "-z",
+        "at": [
+          5,
+          4,
+          -12
+        ],
+        "method": "findCandidates(on)+snapPart",
+        "pose": null,
+        "note": "官方 page-27 Step36（pageConfidence=assumed）"
+      },
+      {
+        "seq": 67,
+        "page": 28,
+        "step": 39,
+        "part": "98281",
+        "color": 15,
+        "parent": "p039",
+        "interface": {
+          "stud": 11,
+          "receptor": 0
+        },
+        "rot": 0,
+        "up": "-z",
+        "at": [
+          8,
+          6.5,
+          -9.6
+        ],
+        "method": "findCandidates(on)+snapPart",
+        "pose": null,
+        "note": "官方 page-28 Step39（pageConfidence=assumed）"
+      },
+      {
+        "seq": 68,
+        "page": 29,
+        "step": 40,
+        "part": "2420",
+        "color": 1,
+        "parent": "p067",
+        "interface": {
+          "stud": 0,
+          "receptor": 0
+        },
+        "rot": 0,
+        "up": "-z",
+        "at": [
+          9,
+          11.5,
+          -10.4
+        ],
+        "method": "findCandidates(on)+snapPart",
+        "pose": null,
+        "note": "官方 page-29 Step40（pageConfidence=assumed）"
+      },
+      {
+        "seq": 69,
+        "page": 29,
+        "step": 40,
+        "part": "2420",
+        "color": 1,
+        "parent": "p068",
+        "interface": {
+          "stud": 0,
+          "receptor": 0
+        },
+        "rot": 0,
+        "up": "-z",
+        "at": [
+          9,
+          11.5,
+          -10.8
+        ],
+        "method": "findCandidates(on)+snapPart",
+        "pose": null,
+        "note": "官方 page-29 Step40（pageConfidence=assumed）"
+      },
+      {
+        "seq": 70,
+        "page": 30,
+        "step": 41,
+        "part": "27263",
+        "color": 15,
+        "parent": "p069",
+        "interface": {
+          "stud": 0,
+          "receptor": 0
+        },
+        "rot": 0,
+        "up": "-z",
+        "at": [
+          9,
+          11.5,
+          -11.2
+        ],
+        "method": "findCandidates(on)+snapPart",
+        "pose": null,
+        "note": "官方 page-30 Step41（pageConfidence=assumed）"
+      },
+      {
+        "seq": 71,
+        "page": 30,
+        "step": 41,
+        "part": "27263",
+        "color": 15,
+        "parent": "p067",
+        "interface": {
+          "stud": 2,
+          "receptor": 1
+        },
+        "rot": 0,
+        "up": "-z",
+        "at": [
+          10,
+          9,
+          -10.4
+        ],
+        "method": "findCandidates(on)+snapPart",
+        "pose": null,
+        "note": "官方 page-30 Step41（pageConfidence=assumed）"
+      },
+      {
+        "seq": 72,
+        "page": 31,
+        "step": 42,
+        "part": "29119",
+        "color": 15,
+        "parent": "p061",
+        "interface": {
+          "stud": 6,
+          "receptor": 0
+        },
+        "rot": 0,
+        "up": "-z",
+        "at": [
+          6,
+          6.5,
+          -12
+        ],
+        "method": "findCandidates(on)+snapPart",
+        "pose": null,
+        "note": "官方 page-31 Step42（pageConfidence=assumed）"
+      },
+      {
+        "seq": 73,
+        "page": 31,
+        "step": 42,
+        "part": "29119",
+        "color": 15,
+        "parent": "p039",
+        "interface": {
+          "stud": 7,
+          "receptor": 0
+        },
+        "rot": 0,
+        "up": "-z",
+        "at": [
+          7,
+          6.5,
+          -9.6
+        ],
+        "method": "findCandidates(on)+snapPart",
+        "pose": null,
+        "note": "官方 page-31 Step42（pageConfidence=assumed）"
+      },
+      {
+        "seq": 74,
+        "page": 31,
+        "step": 42,
+        "part": "29120",
+        "color": 15,
+        "parent": "p039",
+        "interface": {
+          "stud": 14,
+          "receptor": 0
+        },
+        "rot": 90,
+        "up": "-z",
+        "at": [
+          9,
+          4,
+          -9.6
+        ],
+        "method": "findCandidates(on)+snapPart",
+        "pose": null,
+        "note": "官方 page-31 Step42（pageConfidence=assumed）"
+      },
+      {
+        "seq": 75,
+        "page": 31,
+        "step": 42,
+        "part": "29120",
+        "color": 15,
+        "parent": "p029",
+        "interface": {
+          "stud": 12,
+          "receptor": 0
+        },
+        "rot": 0,
+        "up": "+y",
+        "at": [
+          5,
+          16.5,
+          -9.8
+        ],
+        "method": "findCandidates(on)+snapPart",
+        "pose": null,
+        "note": "官方 page-31 Step42（pageConfidence=assumed）"
+      },
+      {
+        "seq": 76,
+        "page": 32,
+        "step": 43,
+        "part": "87609",
+        "color": 15,
+        "parent": "p029",
+        "interface": {
+          "stud": 11,
+          "receptor": 10
+        },
+        "rot": 90,
+        "up": "-z",
+        "at": [
+          6,
+          14,
+          -9.2
+        ],
+        "method": "findCandidates(on)+snapPart",
+        "pose": null,
+        "note": "官方 page-32 Step43（pageConfidence=assumed）"
+      },
+      {
+        "seq": 77,
+        "page": 33,
+        "step": 44,
+        "part": "2431",
+        "color": 33,
+        "parent": "p076",
+        "interface": {
+          "stud": 0,
+          "receptor": 0
+        },
+        "rot": 0,
+        "up": "-z",
+        "at": [
+          6,
+          26.5,
+          -9.6
+        ],
+        "method": "findCandidates(on)+snapPart",
+        "pose": null,
+        "note": "官方 page-33 Step44（pageConfidence=assumed）"
+      },
+      {
+        "seq": 78,
+        "page": 34,
+        "step": 45,
+        "part": "11208",
+        "color": 71,
+        "parent": "p016",
+        "interface": {
+          "stud": 8,
+          "receptor": 0
+        },
+        "rot": 90,
+        "up": "+z",
+        "at": [
+          -0.2,
+          4,
+          -5.82
+        ],
+        "method": "findCandidates(on)+snapPart",
+        "pose": null,
+        "note": "官方 page-34 Step45 第 1/4 轮辋：11208 扣 18892 轮销（up 定向立起轮面）"
+      },
+      {
+        "seq": 79,
+        "page": 34,
+        "step": 45,
+        "part": "11208",
+        "color": 71,
+        "parent": "p016",
+        "interface": {
+          "stud": 9,
+          "receptor": 0
+        },
+        "rot": 90,
+        "up": "+z",
+        "at": [
+          5.2,
+          4,
+          -5.82
+        ],
+        "method": "findCandidates(on)+snapPart",
+        "pose": null,
+        "note": "官方 page-34 Step45 第 2/4 轮辋：11208 扣 18892 轮销（up 定向立起轮面）"
+      },
+      {
+        "seq": 80,
+        "page": 34,
+        "step": 45,
+        "part": "11209",
+        "color": 0,
+        "parent": "p078",
+        "interface": {
+          "stud": 0,
+          "receptor": 0
+        },
+        "rot": 90,
+        "up": "+z",
+        "at": [
+          -0.2,
+          2.75,
+          -6.22
+        ],
+        "method": "findCandidates(on)+snapPart",
+        "pose": null,
+        "note": "官方 page-34 Step45 第 1/4 轮胎：11209 套 11208 轮辋凸缘，胎孔同轴"
+      },
+      {
+        "seq": 81,
+        "page": 34,
+        "step": 45,
+        "part": "11209",
+        "color": 0,
+        "parent": "p079",
+        "interface": {
+          "stud": 0,
+          "receptor": 0
+        },
+        "rot": 90,
+        "up": "+y",
+        "at": [
+          5.2,
+          3.22,
+          -6.408
+        ],
+        "method": "findCandidates(on)+snapPart",
+        "pose": null,
+        "note": "官方 page-34 Step45 第 2/4 轮胎：胎孔与轮辋同轴"
+      },
+      {
+        "seq": 82,
+        "page": 4,
+        "step": 1,
+        "part": "73200",
+        "color": 272,
+        "parent": "p001",
+        "interface": {
+          "rest": true,
+          "faceContact": true,
+          "clutch": false
+        },
+        "rot": 180,
+        "up": "+y",
+        "at": [
+          4.15,
+          0.125,
+          3.38
+        ],
+        "method": "solveRestContacts(面接触反解小数y)+allowFloat+pose=seated-v1",
+        "pose": "seated-v1",
+        "note": "官方 page-04 Step1 / page-33 掀顶坐入；at.y=0.125 由「承重顶 2.5 − 姿势件最低盒底」反解；restSupports 只登记重力搁置接触（非扣合），质量代理不可靠→不确定稳定保留"
+      },
+      {
+        "seq": 83,
+        "page": 4,
+        "step": 1,
+        "part": "76382",
+        "color": 212,
+        "parent": "p082",
+        "interface": {
+          "stud": 0,
+          "receptor": 0
+        },
+        "rot": 0,
+        "up": "+y",
+        "at": [
+          5.15,
+          6.125,
+          3.38
+        ],
+        "method": "findCandidates(on)+snapPart",
+        "pose": null,
+        "note": "官方 page-04 Step1 人仔链：76382 由 minifig 榫↔榫眼真实扣合到父件 p082"
+      },
+      {
+        "seq": 84,
+        "page": 4,
+        "step": 1,
+        "part": "3626b",
+        "color": 14,
+        "parent": "p083",
+        "interface": {
+          "stud": 0,
+          "receptor": 0
+        },
+        "rot": 0,
+        "up": "+y",
+        "at": [
+          6.15,
+          12.125,
+          4.38
+        ],
+        "method": "findCandidates(on)+snapPart",
+        "pose": null,
+        "note": "官方 page-04 Step1 人仔链：3626b 由 minifig 榫↔榫眼真实扣合到父件 p083"
+      },
+      {
+        "seq": 85,
+        "page": 4,
+        "step": 1,
+        "part": "11303",
+        "color": 272,
+        "parent": "p084",
+        "interface": {
+          "stud": 0,
+          "receptor": 0
+        },
+        "rot": 0,
+        "up": "+y",
+        "at": [
+          6.15,
+          15.125,
+          4.38
+        ],
+        "method": "findCandidates(on)+snapPart",
+        "pose": null,
+        "note": "官方 page-04 Step1 人仔链：11303 由 minifig 榫↔榫眼真实扣合到父件 p084"
+      },
+      {
+        "seq": 86,
+        "page": 33,
+        "step": 45,
+        "part": "59900",
+        "color": 25,
+        "parent": null,
+        "interface": null,
+        "rot": 0,
+        "up": "+y",
+        "at": [
+          -3,
+          0,
+          10
+        ],
+        "method": "root(explicit integer at, ground accessory)",
+        "pose": null,
+        "note": "官方 page-33：第 1/2 个路锥（独立地面配件，accessory:true）"
+      },
+      {
+        "seq": 87,
+        "page": 33,
+        "step": 45,
+        "part": "59900",
+        "color": 25,
+        "parent": null,
+        "interface": null,
+        "rot": 0,
+        "up": "+y",
+        "at": [
+          -5,
+          0,
+          10
+        ],
+        "method": "root(explicit integer at, ground accessory)",
+        "pose": null,
+        "note": "官方 page-33：第 2/2 个路锥（独立地面配件，accessory:true）"
+      }
+    ],
+    "unresolved": [
+      {
+        "page": 34,
+        "step": 45,
+        "part": "11208",
+        "color": 71,
+        "reason": "no-legal-wheel-snap",
+        "attempt": 3
+      },
+      {
+        "page": 34,
+        "step": 45,
+        "part": "11209",
+        "color": 0,
+        "reason": "no-legal-wheel-snap",
+        "attempt": 3
+      },
+      {
+        "page": 34,
+        "step": 45,
+        "part": "11209",
+        "color": 0,
+        "reason": "no-legal-wheel-snap",
+        "attempt": 4
+      }
+    ],
+    "sourceChain": {
+      "manualPdf": "assets/instructions-lego/60239_book1.pdf",
+      "manualUrl": "https://www.lego.com/cdn/product-assets/product.bi.core.pdf/6283855.pdf",
+      "manualPagesDir": "out/manual-pages/60239",
+      "pagesManifest": "examples/60239/manual-pages.manifest.json",
+      "plan": "examples/60239.plan.json",
+      "bom": "examples/60239.bom.json",
+      "officialGeometry": "catalog/ldraw/parts/*.dat（LDraw 官方镜像，CC BY 2.0/4.0）",
+      "catalog": "catalog/parts.json + catalog/parts-ldraw.json（mergeCatalogParts）",
+      "bottomLayer": [
+        "src/core/builder.js",
+        "src/core/core.js",
+        "src/core/contact-solver.js",
+        "src/core/part-pose.js",
+        "src/core/rest-support.js",
+        "src/ldraw/loader.mjs",
+        "src/ldraw/part-pose.mjs",
+        "src/viewer/main.js"
+      ]
+    },
+    "inputFingerprint": {
+      "examples/60239.plan.json": "f1004bfe14ca3c3800e8c18d9fb40375a835b27412ccdde673bdabe5006d0274",
+      "examples/60239.bom.json": "9b379828cbc1b1babfbe0ccb96ebdb9bd473473502480745f8102b6fe3ede6eb",
+      "examples/60239/manual-pages.manifest.json": "d0f4ad06d595f9c2df338d1e12e411c8f9d45789979423e2e0adff3f9dbefeea",
+      "catalog/parts.json": "cb6cfc6cb136d806c7497695436ecf6fc0039e3e236e6bc2b69287e290ffc182",
+      "catalog/parts-ldraw.json": "a6bbcb803bb42881943af199f6244abaaf44ef97ad0d562f9615b256fe3a34e3",
+      "assets/instructions-lego/60239_book1.pdf": "35e59021f29942d9d19c3ac62a28a8915d35506ffbe546f89ace710c6a887436"
+    },
+    "bottomLayerHashes": {
+      "src/core/builder.js": "1d99f068c110dfe61ef79ed0e7549d1840493dcc6abcfa7cac9b5eeae13e057f",
+      "src/core/core.js": "20a4d9f6d4a14566edc1a8536f24bfa399d3fd81e66f85938139f2d5dea9b453",
+      "src/core/contact-solver.js": "88e0d9cd8c6da31de0a9c41f4a508689ecc651fd23dc2dd4abbc4e89bd21f38d",
+      "src/core/part-pose.js": "bc676734e24405bc35da9e8134cedf2fed18d45009f3c4344dbf5d04f8ac9ab7",
+      "src/core/rest-support.js": "f32b36e8cc118c3061c5c57e7cf01f80163160b11b0914a722307b42a608e437",
+      "src/ldraw/loader.mjs": "6d8f9be68487328386e9b7453210db1672e2b9f1d33810c48953faba018c7ea2",
+      "src/ldraw/part-pose.mjs": "b8d7fac366eeb2e7d0aed7ff176417f21265c20501cd8d0fbde90905de7c24e0",
+      "src/viewer/main.js": "2cd02c80b221f0b30f6d10a54b185f90a2bd88b6b8a0f82c02898a335f19b740"
+    },
+    "builderVersionHash": "2ba6aa03e1f32fb873dec86babf485e6e0fe1c417bc3173f6815cbc2d5ef4577",
+    "cacheDisabled": true,
+    "freshRebuild": {
+      "independent": true,
+      "forbiddenImportsHonored": [
+        "scripts/modules/60239-*",
+        "scripts/gen-60239*.mjs"
+      ],
+      "oldModelLoaded": false,
+      "oldReportsLoaded": false,
+      "oldBakeCacheLoaded": false,
+      "stepSource": "examples/60239.plan.json（说明书逐步零件清单）+ 官方 page 图",
+      "coordinateSource": "builder.add(整数at) / findCandidates+snapPart / solveRestContacts 面接触反解",
+      "noHandDecimal": true,
+      "noZeroWarningSubstitute": true,
+      "note": "人仔坐姿用 seated-v1 实例姿态（网格/碰撞盒/连接器同源）；restSupports 只登记接触，未知稳定性保留（floating 不伪造消除）。"
+    },
+    "generatorSelfCheck": {
+      "note": "生成器事实性自对账（ok/计数），不是评分、不代替 runner/独立评分员。",
+      "parts": 87,
+      "bomExpectedInstances": 91,
+      "bomMissing": [
+        "11209/0",
+        "11208/71"
+      ],
+      "bomExtra": [],
+      "validateOk": false,
+      "errorCodes": [
+        "rest-support-unstable",
+        "floating"
+      ],
+      "sixAuditCounts": {
+        "seam-disconnected": 0,
+        "vertical-through-seam": 5,
+        "cantilever-single-stud": 4,
+        "stud-intrusion": 2,
+        "hinge-overconstrained": 0,
+        "mech-collision": 0
+      },
+      "restInfo": [],
+      "minifigPlaced": true,
+      "unresolvedCount": 3
+    }
+  },
+  "parts": [
+    {
+      "id": "p001",
+      "part": "28324",
+      "color": 15,
+      "at": [
+        0,
+        0,
+        0
+      ],
+      "rootAt": [
+        0,
+        0,
+        0
+      ],
+      "snot": 0,
+      "step": 1
+    },
+    {
+      "id": "p002",
+      "part": "4740",
+      "color": 72,
+      "rot": 0,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        -0.5,
+        2.5,
+        1.5
+      ],
+      "snap": {
+        "on": "p001",
+        "stud": 0,
+        "receptor": 0,
+        "rot": 0,
+        "up": "+y"
+      },
+      "mount": "p001",
+      "step": 1
+    },
+    {
+      "id": "p003",
+      "part": "4740",
+      "color": 72,
+      "rot": 0,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        -0.5,
+        3.5,
+        1.5
+      ],
+      "snap": {
+        "on": "p002",
+        "stud": 0,
+        "receptor": 0,
+        "rot": 0,
+        "up": "+y"
+      },
+      "mount": "p002",
+      "step": 1
+    },
+    {
+      "id": "p004",
+      "part": "3710",
+      "color": 272,
+      "rot": 0,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        0,
+        4.5,
+        2
+      ],
+      "snap": {
+        "on": "p003",
+        "stud": 0,
+        "receptor": 0,
+        "rot": 0,
+        "up": "+y"
+      },
+      "step": 2
+    },
+    {
+      "id": "p005",
+      "part": "3710",
+      "color": 272,
+      "rot": 0,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        0,
+        5.5,
+        2
+      ],
+      "snap": {
+        "on": "p004",
+        "stud": 0,
+        "receptor": 0,
+        "rot": 0,
+        "up": "+y"
+      },
+      "step": 2
+    },
+    {
+      "id": "p006",
+      "part": "3021",
+      "color": 4,
+      "rot": 0,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        0,
+        6.5,
+        2
+      ],
+      "snap": {
+        "on": "p005",
+        "stud": 0,
+        "receptor": 0,
+        "rot": 0,
+        "up": "+y"
+      },
+      "step": 3
+    },
+    {
+      "id": "p007",
+      "part": "3023b",
+      "color": 272,
+      "rot": 0,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        0,
+        7.5,
+        2
+      ],
+      "snap": {
+        "on": "p006",
+        "stud": 0,
+        "receptor": 0,
+        "rot": 0,
+        "up": "+y"
+      },
+      "step": 3
+    },
+    {
+      "id": "p008",
+      "part": "52107",
+      "color": 4,
+      "rot": 0,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        0,
+        8.5,
+        2
+      ],
+      "snap": {
+        "on": "p007",
+        "stud": 0,
+        "receptor": 0,
+        "rot": 0,
+        "up": "+y"
+      },
+      "step": 4
+    },
+    {
+      "id": "p009",
+      "part": "2432",
+      "color": 14,
+      "rot": 0,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        0,
+        11.5,
+        2
+      ],
+      "snap": {
+        "on": "p008",
+        "stud": 0,
+        "receptor": 0,
+        "rot": 0,
+        "up": "+y"
+      },
+      "step": 5
+    },
+    {
+      "id": "p010",
+      "part": "73081",
+      "color": 14,
+      "rot": 0,
+      "up": "+z",
+      "snot": 0,
+      "at": [
+        0,
+        9,
+        3
+      ],
+      "snap": {
+        "on": "p008",
+        "stud": 2,
+        "receptor": 0,
+        "rot": 0,
+        "up": "+z"
+      },
+      "step": 5
+    },
+    {
+      "id": "p011",
+      "part": "3002",
+      "color": 19,
+      "rot": 0,
+      "up": "-z",
+      "snot": 0,
+      "at": [
+        1,
+        9,
+        2
+      ],
+      "snap": {
+        "on": "p008",
+        "stud": 4,
+        "receptor": 0,
+        "rot": 0,
+        "up": "-z"
+      },
+      "step": 6
+    },
+    {
+      "id": "p012",
+      "part": "30414",
+      "color": 71,
+      "rot": 0,
+      "up": "-z",
+      "snot": 0,
+      "at": [
+        1,
+        9,
+        0.8
+      ],
+      "snap": {
+        "on": "p011",
+        "stud": 0,
+        "receptor": 0,
+        "rot": 0,
+        "up": "-z"
+      },
+      "mount": "p011",
+      "step": 6
+    },
+    {
+      "id": "p013",
+      "part": "22889",
+      "color": 1,
+      "rot": 0,
+      "up": "-z",
+      "snot": 0,
+      "at": [
+        1,
+        6.5,
+        -0.4
+      ],
+      "snap": {
+        "on": "p012",
+        "stud": 0,
+        "receptor": 0,
+        "rot": 0,
+        "up": "-z"
+      },
+      "mount": "p012",
+      "step": 7
+    },
+    {
+      "id": "p014",
+      "part": "22889",
+      "color": 1,
+      "rot": 0,
+      "up": "-z",
+      "snot": 0,
+      "at": [
+        1,
+        4,
+        -1.6
+      ],
+      "snap": {
+        "on": "p013",
+        "stud": 0,
+        "receptor": 0,
+        "rot": 0,
+        "up": "-z"
+      },
+      "mount": "p013",
+      "step": 7
+    },
+    {
+      "id": "p015",
+      "part": "18892",
+      "color": 0,
+      "rot": 0,
+      "up": "-z",
+      "snot": 0,
+      "at": [
+        1,
+        4,
+        -2.8
+      ],
+      "snap": {
+        "on": "p014",
+        "stud": 0,
+        "receptor": 0,
+        "rot": 0,
+        "up": "-z"
+      },
+      "mount": "p014",
+      "step": 8
+    },
+    {
+      "id": "p016",
+      "part": "18892",
+      "color": 0,
+      "rot": 0,
+      "up": "-z",
+      "snot": 0,
+      "at": [
+        1,
+        4,
+        -4
+      ],
+      "snap": {
+        "on": "p015",
+        "stud": 0,
+        "receptor": 0,
+        "rot": 0,
+        "up": "-z"
+      },
+      "step": 8
+    },
+    {
+      "id": "p017",
+      "part": "3021",
+      "color": 4,
+      "rot": 0,
+      "up": "-z",
+      "snot": 0,
+      "at": [
+        1,
+        4,
+        -5.2
+      ],
+      "snap": {
+        "on": "p016",
+        "stud": 0,
+        "receptor": 0,
+        "rot": 0,
+        "up": "-z"
+      },
+      "mount": "p016",
+      "step": 9
+    },
+    {
+      "id": "p018",
+      "part": "15207",
+      "color": 72,
+      "rot": 0,
+      "up": "-z",
+      "snot": 0,
+      "at": [
+        1,
+        4,
+        -5.6
+      ],
+      "snap": {
+        "on": "p017",
+        "stud": 0,
+        "receptor": 0,
+        "rot": 0,
+        "up": "-z"
+      },
+      "mount": "p017",
+      "step": 10
+    },
+    {
+      "id": "p019",
+      "part": "15207",
+      "color": 72,
+      "rot": 0,
+      "up": "-z",
+      "snot": 0,
+      "at": [
+        1,
+        6.5,
+        -5.6
+      ],
+      "snap": {
+        "on": "p017",
+        "stud": 1,
+        "receptor": 0,
+        "rot": 0,
+        "up": "-z"
+      },
+      "mount": "p017",
+      "step": 10
+    },
+    {
+      "id": "p020",
+      "part": "3010",
+      "color": 1,
+      "rot": 0,
+      "up": "-z",
+      "snot": 0,
+      "at": [
+        1,
+        9,
+        -2
+      ],
+      "snap": {
+        "on": "p014",
+        "stud": 2,
+        "receptor": 0,
+        "rot": 0,
+        "up": "-z"
+      },
+      "step": 11
+    },
+    {
+      "id": "p021",
+      "part": "3010",
+      "color": 1,
+      "rot": 0,
+      "up": "-z",
+      "snot": 0,
+      "at": [
+        1,
+        9,
+        -3.2
+      ],
+      "snap": {
+        "on": "p020",
+        "stud": 0,
+        "receptor": 0,
+        "rot": 0,
+        "up": "-z"
+      },
+      "mount": "p020",
+      "step": 12
+    },
+    {
+      "id": "p022",
+      "part": "3666",
+      "color": 1,
+      "rot": 0,
+      "up": "-z",
+      "snot": 0,
+      "at": [
+        1,
+        9,
+        -4.4
+      ],
+      "snap": {
+        "on": "p021",
+        "stud": 0,
+        "receptor": 0,
+        "rot": 0,
+        "up": "-z"
+      },
+      "mount": "p021",
+      "step": 13
+    },
+    {
+      "id": "p023",
+      "part": "3666",
+      "color": 1,
+      "rot": 0,
+      "up": "-z",
+      "snot": 0,
+      "at": [
+        1,
+        9,
+        -4.8
+      ],
+      "snap": {
+        "on": "p022",
+        "stud": 0,
+        "receptor": 0,
+        "rot": 0,
+        "up": "-z"
+      },
+      "mount": "p022",
+      "step": 13
+    },
+    {
+      "id": "p024",
+      "part": "50745",
+      "color": 15,
+      "rot": 0,
+      "up": "-z",
+      "snot": 0,
+      "at": [
+        0,
+        9,
+        -4.4
+      ],
+      "snap": {
+        "on": "p023",
+        "stud": 0,
+        "receptor": 0,
+        "rot": 0,
+        "up": "-z"
+      },
+      "mount": "p023",
+      "step": 14
+    },
+    {
+      "id": "p025",
+      "part": "50745",
+      "color": 15,
+      "rot": 0,
+      "up": "-z",
+      "snot": 0,
+      "at": [
+        0,
+        11.5,
+        -5.6
+      ],
+      "snap": {
+        "on": "p024",
+        "stud": 1,
+        "receptor": 0,
+        "rot": 0,
+        "up": "-z"
+      },
+      "mount": "p024",
+      "step": 14
+    },
+    {
+      "id": "p026",
+      "part": "50745",
+      "color": 15,
+      "rot": 0,
+      "up": "-z",
+      "snot": 0,
+      "at": [
+        0,
+        14,
+        -6.8
+      ],
+      "snap": {
+        "on": "p025",
+        "stud": 1,
+        "receptor": 0,
+        "rot": 0,
+        "up": "-z"
+      },
+      "mount": "p025",
+      "step": 14
+    },
+    {
+      "id": "p027",
+      "part": "50745",
+      "color": 15,
+      "rot": 0,
+      "up": "-z",
+      "snot": 0,
+      "at": [
+        0,
+        16.5,
+        -8
+      ],
+      "snap": {
+        "on": "p026",
+        "stud": 1,
+        "receptor": 0,
+        "rot": 0,
+        "up": "-z"
+      },
+      "step": 14
+    },
+    {
+      "id": "p028",
+      "part": "2412a",
+      "color": 0,
+      "rot": 0,
+      "up": "-z",
+      "snot": 0,
+      "at": [
+        1,
+        16.5,
+        -10
+      ],
+      "snap": {
+        "on": "p027",
+        "stud": 0,
+        "receptor": 0,
+        "rot": 0,
+        "up": "-z"
+      },
+      "step": 15
+    },
+    {
+      "id": "p029",
+      "part": "87609",
+      "color": 15,
+      "rot": 0,
+      "up": "-z",
+      "snot": 0,
+      "at": [
+        1,
+        11.5,
+        -8.8
+      ],
+      "snap": {
+        "on": "p026",
+        "stud": 0,
+        "receptor": 1,
+        "rot": 0,
+        "up": "-z"
+      },
+      "mount": "p026",
+      "step": 16
+    },
+    {
+      "id": "p030",
+      "part": "93606",
+      "color": 15,
+      "rot": 0,
+      "up": "-z",
+      "snot": 0,
+      "at": [
+        1,
+        4,
+        -9.2
+      ],
+      "snap": {
+        "on": "p029",
+        "stud": 0,
+        "receptor": 3,
+        "rot": 0,
+        "up": "-z"
+      },
+      "mount": "p029",
+      "step": 16
+    },
+    {
+      "id": "p031",
+      "part": "3023b",
+      "color": 15,
+      "rot": 0,
+      "up": "-z",
+      "snot": 0,
+      "at": [
+        0,
+        14,
+        -9.2
+      ],
+      "snap": {
+        "on": "p029",
+        "stud": 1,
+        "receptor": 1,
+        "rot": 0,
+        "up": "-z"
+      },
+      "mount": "p029",
+      "step": 17
+    },
+    {
+      "id": "p032",
+      "part": "3023b",
+      "color": 15,
+      "rot": 0,
+      "up": "-z",
+      "snot": 0,
+      "at": [
+        0,
+        14,
+        -9.6
+      ],
+      "snap": {
+        "on": "p031",
+        "stud": 0,
+        "receptor": 0,
+        "rot": 0,
+        "up": "-z"
+      },
+      "mount": "p031",
+      "step": 17
+    },
+    {
+      "id": "p033",
+      "part": "54200",
+      "color": 36,
+      "rot": 0,
+      "up": "-z",
+      "snot": 0,
+      "at": [
+        0,
+        14,
+        -10
+      ],
+      "snap": {
+        "on": "p032",
+        "stud": 0,
+        "receptor": 0,
+        "rot": 0,
+        "up": "-z"
+      },
+      "step": 18
+    },
+    {
+      "id": "p034",
+      "part": "54200",
+      "color": 36,
+      "rot": 0,
+      "up": "-z",
+      "snot": 0,
+      "at": [
+        1,
+        14,
+        -10
+      ],
+      "snap": {
+        "on": "p032",
+        "stud": 1,
+        "receptor": 0,
+        "rot": 0,
+        "up": "-z"
+      },
+      "step": 18
+    },
+    {
+      "id": "p035",
+      "part": "35480",
+      "color": 71,
+      "rot": 0,
+      "up": "-z",
+      "snot": 0,
+      "at": [
+        2,
+        14,
+        -9.6
+      ],
+      "snap": {
+        "on": "p029",
+        "stud": 3,
+        "receptor": 0,
+        "rot": 0,
+        "up": "-z"
+      },
+      "mount": "p029",
+      "step": 19
+    },
+    {
+      "id": "p036",
+      "part": "85984",
+      "color": 15,
+      "rot": 0,
+      "up": "-z",
+      "snot": 0,
+      "at": [
+        2,
+        14,
+        -10
+      ],
+      "snap": {
+        "on": "p035",
+        "stud": 0,
+        "receptor": 0,
+        "rot": 0,
+        "up": "-z"
+      },
+      "step": 19
+    },
+    {
+      "id": "p037",
+      "part": "85984",
+      "color": 15,
+      "rot": 0,
+      "up": "-z",
+      "snot": 0,
+      "at": [
+        3,
+        11.5,
+        -9.2
+      ],
+      "snap": {
+        "on": "p029",
+        "stud": 4,
+        "receptor": 0,
+        "rot": 0,
+        "up": "-z"
+      },
+      "mount": "p029",
+      "step": 19
+    },
+    {
+      "id": "p038",
+      "part": "2431",
+      "color": 15,
+      "rot": 0,
+      "up": "-z",
+      "snot": 0,
+      "at": [
+        4,
+        14,
+        -9.6
+      ],
+      "snap": {
+        "on": "p029",
+        "stud": 7,
+        "receptor": 0,
+        "rot": 0,
+        "up": "-z"
+      },
+      "mount": "p029",
+      "step": 20
+    },
+    {
+      "id": "p039",
+      "part": "32059",
+      "color": 1,
+      "rot": 0,
+      "up": "-z",
+      "snot": 0,
+      "at": [
+        5,
+        4,
+        -9.2
+      ],
+      "snap": {
+        "on": "p029",
+        "stud": 8,
+        "receptor": 3,
+        "rot": 0,
+        "up": "-z"
+      },
+      "mount": "p029",
+      "step": 22
+    },
+    {
+      "id": "p040",
+      "part": "34103",
+      "color": 0,
+      "rot": 0,
+      "up": "-z",
+      "snot": 0,
+      "at": [
+        5,
+        4,
+        -9.6
+      ],
+      "snap": {
+        "on": "p039",
+        "stud": 0,
+        "receptor": 0,
+        "rot": 0,
+        "up": "-z"
+      },
+      "mount": "p039",
+      "step": 23
+    },
+    {
+      "id": "p041",
+      "part": "34103",
+      "color": 0,
+      "rot": 0,
+      "up": "-z",
+      "snot": 0,
+      "at": [
+        5.5,
+        4,
+        -10
+      ],
+      "snap": {
+        "on": "p040",
+        "stud": 0,
+        "receptor": 0,
+        "rot": 0,
+        "up": "-z"
+      },
+      "mount": "p040",
+      "step": 23
+    },
+    {
+      "id": "p042",
+      "part": "3023b",
+      "color": 15,
+      "rot": 0,
+      "up": "-z",
+      "snot": 0,
+      "at": [
+        6,
+        4,
+        -10.4
+      ],
+      "snap": {
+        "on": "p041",
+        "stud": 0,
+        "receptor": 0,
+        "rot": 0,
+        "up": "-z"
+      },
+      "mount": "p041",
+      "step": 24
+    },
+    {
+      "id": "p043",
+      "part": "3023b",
+      "color": 15,
+      "rot": 0,
+      "up": "-z",
+      "snot": 0,
+      "at": [
+        6,
+        4,
+        -10.8
+      ],
+      "snap": {
+        "on": "p042",
+        "stud": 0,
+        "receptor": 0,
+        "rot": 0,
+        "up": "-z"
+      },
+      "mount": "p042",
+      "step": 24
+    },
+    {
+      "id": "p044",
+      "part": "43722a",
+      "color": 15,
+      "rot": 0,
+      "up": "-z",
+      "snot": 0,
+      "at": [
+        6,
+        4,
+        -11.2
+      ],
+      "snap": {
+        "on": "p043",
+        "stud": 0,
+        "receptor": 0,
+        "rot": 0,
+        "up": "-z"
+      },
+      "mount": "p043",
+      "step": 24
+    },
+    {
+      "id": "p045",
+      "part": "43723a",
+      "color": 15,
+      "rot": 0,
+      "up": "-z",
+      "snot": 0,
+      "at": [
+        7,
+        4,
+        -11.6
+      ],
+      "snap": {
+        "on": "p044",
+        "stud": 0,
+        "receptor": 0,
+        "rot": 0,
+        "up": "-z"
+      },
+      "mount": "p044",
+      "step": 24
+    },
+    {
+      "id": "p046",
+      "part": "3069b",
+      "color": 43,
+      "rot": 0,
+      "up": "-z",
+      "snot": 0,
+      "at": [
+        7,
+        4,
+        -12
+      ],
+      "snap": {
+        "on": "p045",
+        "stud": 0,
+        "receptor": 0,
+        "rot": 0,
+        "up": "-z"
+      },
+      "step": 25
+    },
+    {
+      "id": "p047",
+      "part": "47456",
+      "color": 0,
+      "rot": 0,
+      "up": "-z",
+      "snot": 0,
+      "at": [
+        7,
+        6.5,
+        -12
+      ],
+      "snap": {
+        "on": "p045",
+        "stud": 1,
+        "receptor": 0,
+        "rot": 0,
+        "up": "-z"
+      },
+      "step": 25
+    },
+    {
+      "id": "p048",
+      "part": "60477",
+      "color": 15,
+      "rot": 0,
+      "up": "-z",
+      "snot": 0,
+      "at": [
+        7,
+        6.5,
+        -12.8
+      ],
+      "snap": {
+        "on": "p047",
+        "stud": 0,
+        "receptor": 0,
+        "rot": 0,
+        "up": "-z"
+      },
+      "mount": "p047",
+      "step": 26
+    },
+    {
+      "id": "p049",
+      "part": "60477",
+      "color": 15,
+      "rot": 0,
+      "up": "-z",
+      "snot": 0,
+      "at": [
+        7,
+        6.5,
+        -14
+      ],
+      "snap": {
+        "on": "p048",
+        "stud": 0,
+        "receptor": 0,
+        "rot": 0,
+        "up": "-z"
+      },
+      "step": 26
+    },
+    {
+      "id": "p050",
+      "part": "4162",
+      "color": 15,
+      "rot": 0,
+      "up": "-z",
+      "snot": 0,
+      "at": [
+        7,
+        6.5,
+        -15.2
+      ],
+      "snap": {
+        "on": "p049",
+        "stud": 0,
+        "receptor": 0,
+        "rot": 0,
+        "up": "-z"
+      },
+      "mount": "p049",
+      "step": 28
+    },
+    {
+      "id": "p051",
+      "part": "4162",
+      "color": 15,
+      "rot": 0,
+      "up": "-z",
+      "snot": 0,
+      "at": [
+        8,
+        6.5,
+        -12.8
+      ],
+      "snap": {
+        "on": "p047",
+        "stud": 1,
+        "receptor": 0,
+        "rot": 0,
+        "up": "-z"
+      },
+      "mount": "p047",
+      "step": 28
+    },
+    {
+      "id": "p052",
+      "part": "3023b",
+      "color": 272,
+      "rot": 0,
+      "up": "-z",
+      "snot": 0,
+      "at": [
+        5,
+        6.5,
+        -9.6
+      ],
+      "snap": {
+        "on": "p039",
+        "stud": 1,
+        "receptor": 0,
+        "rot": 0,
+        "up": "-z"
+      },
+      "mount": "p039",
+      "step": 29
+    },
+    {
+      "id": "p053",
+      "part": "57783",
+      "color": 43,
+      "rot": 90,
+      "up": "-z",
+      "snot": 0,
+      "at": [
+        4,
+        6.5,
+        -10
+      ],
+      "snap": {
+        "on": "p052",
+        "stud": 0,
+        "receptor": 6,
+        "rot": 90,
+        "up": "-z"
+      },
+      "step": 29
+    },
+    {
+      "id": "p054",
+      "part": "3023b",
+      "color": 15,
+      "rot": 0,
+      "up": "-z",
+      "snot": 0,
+      "at": [
+        4,
+        14,
+        -11.6
+      ],
+      "snap": {
+        "on": "p053",
+        "stud": 0,
+        "receptor": 0,
+        "rot": 0,
+        "up": "-z"
+      },
+      "mount": "p053",
+      "step": 31
+    },
+    {
+      "id": "p055",
+      "part": "3023b",
+      "color": 15,
+      "rot": 0,
+      "up": "-z",
+      "snot": 0,
+      "at": [
+        4,
+        14,
+        -12
+      ],
+      "snap": {
+        "on": "p054",
+        "stud": 0,
+        "receptor": 0,
+        "rot": 0,
+        "up": "-z"
+      },
+      "step": 31
+    },
+    {
+      "id": "p056",
+      "part": "3710",
+      "color": 272,
+      "rot": 0,
+      "up": "-z",
+      "snot": 0,
+      "at": [
+        3,
+        14,
+        -12.4
+      ],
+      "snap": {
+        "on": "p055",
+        "stud": 0,
+        "receptor": 1,
+        "rot": 0,
+        "up": "-z"
+      },
+      "mount": "p055",
+      "step": 32
+    },
+    {
+      "id": "p057",
+      "part": "54200",
+      "color": 15,
+      "rot": 0,
+      "up": "-z",
+      "snot": 0,
+      "at": [
+        3,
+        14,
+        -12.8
+      ],
+      "snap": {
+        "on": "p056",
+        "stud": 0,
+        "receptor": 0,
+        "rot": 0,
+        "up": "-z"
+      },
+      "mount": "p056",
+      "step": 33
+    },
+    {
+      "id": "p058",
+      "part": "54200",
+      "color": 15,
+      "rot": 0,
+      "up": "-z",
+      "snot": 0,
+      "at": [
+        4,
+        14,
+        -12.8
+      ],
+      "snap": {
+        "on": "p056",
+        "stud": 1,
+        "receptor": 0,
+        "rot": 0,
+        "up": "-z"
+      },
+      "mount": "p056",
+      "step": 33
+    },
+    {
+      "id": "p059",
+      "part": "54200",
+      "color": 47,
+      "rot": 0,
+      "up": "-z",
+      "snot": 0,
+      "at": [
+        5,
+        14,
+        -12.8
+      ],
+      "snap": {
+        "on": "p056",
+        "stud": 2,
+        "receptor": 0,
+        "rot": 0,
+        "up": "-z"
+      },
+      "mount": "p056",
+      "step": 33
+    },
+    {
+      "id": "p060",
+      "part": "54200",
+      "color": 47,
+      "rot": 0,
+      "up": "-z",
+      "snot": 0,
+      "at": [
+        6,
+        14,
+        -12.8
+      ],
+      "snap": {
+        "on": "p056",
+        "stud": 3,
+        "receptor": 0,
+        "rot": 0,
+        "up": "-z"
+      },
+      "mount": "p056",
+      "step": 33
+    },
+    {
+      "id": "p061",
+      "part": "3020",
+      "color": 71,
+      "rot": 0,
+      "up": "-z",
+      "snot": 0,
+      "at": [
+        3,
+        6.5,
+        -11.6
+      ],
+      "snap": {
+        "on": "p053",
+        "stud": 1,
+        "receptor": 2,
+        "rot": 0,
+        "up": "-z"
+      },
+      "mount": "p053",
+      "step": 34
+    },
+    {
+      "id": "p062",
+      "part": "3023b",
+      "color": 272,
+      "rot": 0,
+      "up": "-z",
+      "snot": 0,
+      "at": [
+        3,
+        6.5,
+        -12
+      ],
+      "snap": {
+        "on": "p061",
+        "stud": 0,
+        "receptor": 0,
+        "rot": 0,
+        "up": "-z"
+      },
+      "step": 35
+    },
+    {
+      "id": "p063",
+      "part": "98138",
+      "color": 33,
+      "rot": 0,
+      "up": "-z",
+      "snot": 0,
+      "at": [
+        3,
+        6.5,
+        -12.4
+      ],
+      "snap": {
+        "on": "p062",
+        "stud": 0,
+        "receptor": 0,
+        "rot": 0,
+        "up": "-z"
+      },
+      "mount": "p062",
+      "step": 35
+    },
+    {
+      "id": "p064",
+      "part": "98138",
+      "color": 33,
+      "rot": 0,
+      "up": "-z",
+      "snot": 0,
+      "at": [
+        4,
+        6.5,
+        -12.4
+      ],
+      "snap": {
+        "on": "p062",
+        "stud": 1,
+        "receptor": 0,
+        "rot": 0,
+        "up": "-z"
+      },
+      "mount": "p062",
+      "step": 35
+    },
+    {
+      "id": "p065",
+      "part": "85984",
+      "color": 72,
+      "rot": 0,
+      "up": "-z",
+      "snot": 0,
+      "at": [
+        3,
+        9,
+        -12
+      ],
+      "snap": {
+        "on": "p061",
+        "stud": 1,
+        "receptor": 0,
+        "rot": 0,
+        "up": "-z"
+      },
+      "step": 36
+    },
+    {
+      "id": "p066",
+      "part": "93273",
+      "color": 15,
+      "rot": 0,
+      "up": "-z",
+      "snot": 0,
+      "at": [
+        5,
+        4,
+        -12
+      ],
+      "snap": {
+        "on": "p061",
+        "stud": 4,
+        "receptor": 0,
+        "rot": 0,
+        "up": "-z"
+      },
+      "step": 36
+    },
+    {
+      "id": "p067",
+      "part": "98281",
+      "color": 15,
+      "rot": 0,
+      "up": "-z",
+      "snot": 0,
+      "at": [
+        8,
+        6.5,
+        -9.6
+      ],
+      "snap": {
+        "on": "p039",
+        "stud": 11,
+        "receptor": 0,
+        "rot": 0,
+        "up": "-z"
+      },
+      "mount": "p039",
+      "step": 39
+    },
+    {
+      "id": "p068",
+      "part": "2420",
+      "color": 1,
+      "rot": 0,
+      "up": "-z",
+      "snot": 0,
+      "at": [
+        9,
+        11.5,
+        -10.4
+      ],
+      "snap": {
+        "on": "p067",
+        "stud": 0,
+        "receptor": 0,
+        "rot": 0,
+        "up": "-z"
+      },
+      "mount": "p067",
+      "step": 40
+    },
+    {
+      "id": "p069",
+      "part": "2420",
+      "color": 1,
+      "rot": 0,
+      "up": "-z",
+      "snot": 0,
+      "at": [
+        9,
+        11.5,
+        -10.8
+      ],
+      "snap": {
+        "on": "p068",
+        "stud": 0,
+        "receptor": 0,
+        "rot": 0,
+        "up": "-z"
+      },
+      "mount": "p068",
+      "step": 40
+    },
+    {
+      "id": "p070",
+      "part": "27263",
+      "color": 15,
+      "rot": 0,
+      "up": "-z",
+      "snot": 0,
+      "at": [
+        9,
+        11.5,
+        -11.2
+      ],
+      "snap": {
+        "on": "p069",
+        "stud": 0,
+        "receptor": 0,
+        "rot": 0,
+        "up": "-z"
+      },
+      "mount": "p069",
+      "step": 41
+    },
+    {
+      "id": "p071",
+      "part": "27263",
+      "color": 15,
+      "rot": 0,
+      "up": "-z",
+      "snot": 0,
+      "at": [
+        10,
+        9,
+        -10.4
+      ],
+      "snap": {
+        "on": "p067",
+        "stud": 2,
+        "receptor": 1,
+        "rot": 0,
+        "up": "-z"
+      },
+      "mount": "p067",
+      "step": 41
+    },
+    {
+      "id": "p072",
+      "part": "29119",
+      "color": 15,
+      "rot": 0,
+      "up": "-z",
+      "snot": 0,
+      "at": [
+        6,
+        6.5,
+        -12
+      ],
+      "snap": {
+        "on": "p061",
+        "stud": 6,
+        "receptor": 0,
+        "rot": 0,
+        "up": "-z"
+      },
+      "step": 42
+    },
+    {
+      "id": "p073",
+      "part": "29119",
+      "color": 15,
+      "rot": 0,
+      "up": "-z",
+      "snot": 0,
+      "at": [
+        7,
+        6.5,
+        -9.6
+      ],
+      "snap": {
+        "on": "p039",
+        "stud": 7,
+        "receptor": 0,
+        "rot": 0,
+        "up": "-z"
+      },
+      "mount": "p039",
+      "step": 42
+    },
+    {
+      "id": "p074",
+      "part": "29120",
+      "color": 15,
+      "rot": 90,
+      "up": "-z",
+      "snot": 0,
+      "at": [
+        9,
+        4,
+        -9.6
+      ],
+      "snap": {
+        "on": "p039",
+        "stud": 14,
+        "receptor": 0,
+        "rot": 90,
+        "up": "-z"
+      },
+      "mount": "p039",
+      "step": 42
+    },
+    {
+      "id": "p075",
+      "part": "29120",
+      "color": 15,
+      "rot": 0,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        5,
+        16.5,
+        -9.8
+      ],
+      "snap": {
+        "on": "p029",
+        "stud": 12,
+        "receptor": 0,
+        "rot": 0,
+        "up": "+y"
+      },
+      "mount": "p029",
+      "step": 42
+    },
+    {
+      "id": "p076",
+      "part": "87609",
+      "color": 15,
+      "rot": 90,
+      "up": "-z",
+      "snot": 0,
+      "at": [
+        6,
+        14,
+        -9.2
+      ],
+      "snap": {
+        "on": "p029",
+        "stud": 11,
+        "receptor": 10,
+        "rot": 90,
+        "up": "-z"
+      },
+      "mount": "p029",
+      "step": 43
+    },
+    {
+      "id": "p077",
+      "part": "2431",
+      "color": 33,
+      "rot": 0,
+      "up": "-z",
+      "snot": 0,
+      "at": [
+        6,
+        26.5,
+        -9.6
+      ],
+      "snap": {
+        "on": "p076",
+        "stud": 0,
+        "receptor": 0,
+        "rot": 0,
+        "up": "-z"
+      },
+      "mount": "p076",
+      "step": 44
+    },
+    {
+      "id": "p078",
+      "part": "11208",
+      "color": 71,
+      "rot": 90,
+      "up": "+z",
+      "snot": 0,
+      "at": [
+        -0.2,
+        4,
+        -5.82
+      ],
+      "snap": {
+        "on": "p016",
+        "stud": 8,
+        "receptor": 0,
+        "rot": 90,
+        "up": "+z"
+      },
+      "mount": "p016",
+      "step": 45
+    },
+    {
+      "id": "p079",
+      "part": "11208",
+      "color": 71,
+      "rot": 90,
+      "up": "+z",
+      "snot": 0,
+      "at": [
+        5.2,
+        4,
+        -5.82
+      ],
+      "snap": {
+        "on": "p016",
+        "stud": 9,
+        "receptor": 0,
+        "rot": 90,
+        "up": "+z"
+      },
+      "mount": "p016",
+      "step": 45
+    },
+    {
+      "id": "p080",
+      "part": "11209",
+      "color": 0,
+      "rot": 90,
+      "up": "+z",
+      "snot": 0,
+      "at": [
+        -0.2,
+        2.75,
+        -6.22
+      ],
+      "snap": {
+        "on": "p078",
+        "stud": 0,
+        "receptor": 0,
+        "rot": 90,
+        "up": "+z"
+      },
+      "mount": "p078",
+      "step": 45
+    },
+    {
+      "id": "p081",
+      "part": "11209",
+      "color": 0,
+      "rot": 90,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        5.2,
+        3.22,
+        -6.408
+      ],
+      "snap": {
+        "on": "p079",
+        "stud": 0,
+        "receptor": 0,
+        "rot": 90,
+        "up": "+y"
+      },
+      "mount": "p079",
+      "step": 45
+    },
+    {
+      "id": "p082",
+      "part": "73200",
+      "color": 272,
+      "at": [
+        4.15,
+        0.125,
+        3.38
+      ],
+      "rootAt": [
+        4.15,
+        0.125,
+        3.38
+      ],
+      "rot": 180,
+      "snot": 0,
+      "pose": "seated-v1",
+      "step": 1
+    },
+    {
+      "id": "p083",
+      "part": "76382",
+      "color": 212,
+      "rot": 0,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        5.15,
+        6.125,
+        3.38
+      ],
+      "snap": {
+        "on": "p082",
+        "stud": 0,
+        "receptor": 0,
+        "rot": 0,
+        "up": "+y"
+      },
+      "mount": "p082",
+      "step": 1
+    },
+    {
+      "id": "p084",
+      "part": "3626b",
+      "color": 14,
+      "rot": 0,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        6.15,
+        12.125,
+        4.38
+      ],
+      "snap": {
+        "on": "p083",
+        "stud": 0,
+        "receptor": 0,
+        "rot": 0,
+        "up": "+y"
+      },
+      "mount": "p083",
+      "step": 1
+    },
+    {
+      "id": "p085",
+      "part": "11303",
+      "color": 272,
+      "rot": 0,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        6.15,
+        15.125,
+        4.38
+      ],
+      "snap": {
+        "on": "p084",
+        "stud": 0,
+        "receptor": 0,
+        "rot": 0,
+        "up": "+y"
+      },
+      "mount": "p084",
+      "step": 1
+    },
+    {
+      "id": "p086",
+      "part": "59900",
+      "color": 25,
+      "at": [
+        -3,
+        0,
+        10
+      ],
+      "rootAt": [
+        -3,
+        0,
+        10
+      ],
+      "snot": 0,
+      "step": 45,
+      "accessory": true
+    },
+    {
+      "id": "p087",
+      "part": "59900",
+      "color": 25,
+      "at": [
+        -5,
+        0,
+        10
+      ],
+      "rootAt": [
+        -5,
+        0,
+        10
+      ],
+      "snot": 0,
+      "step": 45,
+      "accessory": true
+    }
+  ],
+  "restSupports": [
+    {
+      "id": "seat-minifig",
+      "part": "p082",
+      "on": "p001",
+      "face": "+y"
+    }
+  ]
+}

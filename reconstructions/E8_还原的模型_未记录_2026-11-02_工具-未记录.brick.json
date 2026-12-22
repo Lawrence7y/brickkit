@@ -1,0 +1,55 @@
+{
+  "format": "brickbuild",
+  "version": "0.2",
+  "meta": {
+    "name": "E8"
+  },
+  "parts": [
+    {
+      "id": "base",
+      "part": "3020",
+      "color": 4,
+      "at": [
+        0,
+        0,
+        0
+      ],
+      "step": 6
+    },
+    {
+      "id": "t1",
+      "part": "3001",
+      "color": 4,
+      "at": [
+        0,
+        1,
+        0
+      ],
+      "step": 1,
+      "module": "top"
+    }
+  ],
+  "steps": [
+    {
+      "n": 1,
+      "title": "s1"
+    },
+    {
+      "n": 2,
+      "title": "装上顶部",
+      "attach": "top"
+    },
+    {
+      "n": 6,
+      "title": "s6"
+    }
+  ],
+  "name": "E8",
+  "modules": [
+    {
+      "id": "top",
+      "label": "顶部",
+      "subassembly": true
+    }
+  ]
+}

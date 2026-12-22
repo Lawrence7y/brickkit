@@ -1,0 +1,82 @@
+{
+  "format": "brickbuild",
+  "version": "0.2",
+  "meta": {
+    "name": "正例：组件模板复用（两处独立实例）",
+    "front": "+z",
+    "compiledFrom": "brickbuild-assembly",
+    "compiledVersion": "0.3.0",
+    "engineRevision": "assembly-v1@1.0.0"
+  },
+  "parts": [
+    {
+      "id": "car/b1",
+      "part": "3001",
+      "color": 15,
+      "step": 1,
+      "at": [
+        0,
+        0,
+        0
+      ],
+      "rot": 0,
+      "up": "+y",
+      "snot": 0,
+      "module": "car"
+    },
+    {
+      "id": "car/b2",
+      "part": "3001",
+      "color": 15,
+      "step": 2,
+      "at": [
+        2,
+        3,
+        0
+      ],
+      "rot": 0,
+      "up": "+y",
+      "snot": 0,
+      "module": "car"
+    },
+    {
+      "id": "car/hat/p1",
+      "part": "3020",
+      "color": 4,
+      "step": 1,
+      "at": [
+        2,
+        6,
+        0
+      ],
+      "rot": 0,
+      "up": "+y",
+      "snot": 0,
+      "module": "car/hat"
+    }
+  ],
+  "steps": [
+    {
+      "n": 1,
+      "title": "第 1 步"
+    },
+    {
+      "n": 2,
+      "title": "第 2 步"
+    },
+    {
+      "n": 3,
+      "title": "第 3 步"
+    }
+  ],
+  "modules": [
+    {
+      "id": "car",
+      "label": "car"
+    },
+    {
+      "id": "car/hat",
+      "label": "car/hat"
+    }
+  ]
+}

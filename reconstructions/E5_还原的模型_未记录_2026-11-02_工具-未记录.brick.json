@@ -1,0 +1,76 @@
+{
+  "format": "brickbuild",
+  "version": "0.2",
+  "meta": {
+    "name": "E5"
+  },
+  "parts": [
+    {
+      "id": "base",
+      "part": "3020",
+      "color": 4,
+      "at": [
+        0,
+        0,
+        0
+      ],
+      "step": 1
+    },
+    {
+      "id": "base2",
+      "part": "3020",
+      "color": 4,
+      "at": [
+        20,
+        0,
+        0
+      ],
+      "step": 2
+    },
+    {
+      "id": "t1",
+      "part": "3001",
+      "color": 4,
+      "at": [
+        0,
+        1,
+        0
+      ],
+      "step": 3,
+      "subassembly": "bump",
+      "subassemblyAnchor": "t1"
+    },
+    {
+      "id": "t2",
+      "part": "3001",
+      "color": 4,
+      "at": [
+        20,
+        1,
+        0
+      ],
+      "step": 4,
+      "subassembly": "bump",
+      "subassemblyAnchor": "t1"
+    }
+  ],
+  "steps": [
+    {
+      "n": 1,
+      "title": "step 1"
+    },
+    {
+      "n": 2,
+      "title": "step 2"
+    },
+    {
+      "n": 3,
+      "title": "step 3"
+    },
+    {
+      "n": 4,
+      "title": "step 4"
+    }
+  ],
+  "name": "E5"
+}

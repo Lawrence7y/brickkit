@@ -1,0 +1,48 @@
+{
+  "format": "brickbuild",
+  "version": "0.2",
+  "meta": {
+    "name": "未命名模型"
+  },
+  "parts": [
+    {
+      "id": "a",
+      "part": "48336",
+      "color": 4,
+      "at": [
+        0,
+        0,
+        0
+      ],
+      "rootAt": [
+        0,
+        0,
+        0
+      ],
+      "snot": 0,
+      "step": 1
+    },
+    {
+      "id": "b",
+      "part": "60470",
+      "color": 1,
+      "rot": 180,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        -0.5,
+        0,
+        2
+      ],
+      "snap": {
+        "on": "a",
+        "stud": 2,
+        "receptor": 2,
+        "rot": 180,
+        "up": "+y"
+      },
+      "mount": "a",
+      "step": 2
+    }
+  ]
+}

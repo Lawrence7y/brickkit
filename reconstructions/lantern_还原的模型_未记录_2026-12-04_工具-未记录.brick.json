@@ -1,0 +1,824 @@
+{
+ "meta": {
+  "name": "lantern",
+  "front": "+z",
+  "visualHull": {
+   "dims": {
+    "xStuds": 10,
+    "yPlates": 36,
+    "zStuds": 10
+   },
+   "totalVoxels": 3014,
+   "fillRatio": 0.8372,
+   "partAccurate": true
+  }
+ },
+ "parts": [
+  {
+   "id": "p001",
+   "part": "3460",
+   "color": 71,
+   "at": [
+    1,
+    0,
+    1
+   ],
+   "rot": 90,
+   "step": 1,
+   "status": "inferred"
+  },
+  {
+   "id": "p002",
+   "part": "3460",
+   "color": 71,
+   "at": [
+    8,
+    0,
+    1
+   ],
+   "rot": 90,
+   "step": 1,
+   "status": "inferred"
+  },
+  {
+   "id": "p003",
+   "part": "3666",
+   "color": 71,
+   "at": [
+    2,
+    0,
+    8
+   ],
+   "rot": 0,
+   "step": 1,
+   "status": "inferred"
+  },
+  {
+   "id": "p004",
+   "part": "3005",
+   "color": 71,
+   "at": [
+    1,
+    1,
+    1
+   ],
+   "rot": 0,
+   "step": 2,
+   "status": "inferred"
+  },
+  {
+   "id": "p005",
+   "part": "3005",
+   "color": 71,
+   "at": [
+    8,
+    1,
+    1
+   ],
+   "rot": 0,
+   "step": 2,
+   "status": "inferred"
+  },
+  {
+   "id": "p006",
+   "part": "3004",
+   "color": 71,
+   "at": [
+    1,
+    1,
+    7
+   ],
+   "rot": 90,
+   "step": 2,
+   "status": "inferred"
+  },
+  {
+   "id": "p007",
+   "part": "3005",
+   "color": 71,
+   "at": [
+    2,
+    1,
+    8
+   ],
+   "rot": 0,
+   "step": 2,
+   "status": "inferred"
+  },
+  {
+   "id": "p008",
+   "part": "3005",
+   "color": 71,
+   "at": [
+    1,
+    4,
+    1
+   ],
+   "rot": 0,
+   "step": 3,
+   "status": "inferred"
+  },
+  {
+   "id": "p009",
+   "part": "3004",
+   "color": 71,
+   "at": [
+    7,
+    4,
+    1
+   ],
+   "rot": 0,
+   "step": 3,
+   "status": "inferred"
+  },
+  {
+   "id": "p010",
+   "part": "3005",
+   "color": 71,
+   "at": [
+    1,
+    4,
+    7
+   ],
+   "rot": 0,
+   "step": 3,
+   "status": "inferred"
+  },
+  {
+   "id": "p011",
+   "part": "3004",
+   "color": 71,
+   "at": [
+    1,
+    4,
+    8
+   ],
+   "rot": 0,
+   "step": 3,
+   "status": "inferred"
+  },
+  {
+   "id": "p012",
+   "part": "3005",
+   "color": 71,
+   "at": [
+    1,
+    7,
+    1
+   ],
+   "rot": 0,
+   "step": 4,
+   "status": "inferred"
+  },
+  {
+   "id": "p013",
+   "part": "3005",
+   "color": 71,
+   "at": [
+    7,
+    7,
+    1
+   ],
+   "rot": 0,
+   "step": 4,
+   "status": "inferred"
+  },
+  {
+   "id": "p014",
+   "part": "3004",
+   "color": 71,
+   "at": [
+    8,
+    7,
+    1
+   ],
+   "rot": 90,
+   "step": 4,
+   "status": "inferred"
+  },
+  {
+   "id": "p015",
+   "part": "3004",
+   "color": 71,
+   "at": [
+    1,
+    7,
+    7
+   ],
+   "rot": 90,
+   "step": 4,
+   "status": "inferred"
+  },
+  {
+   "id": "p016",
+   "part": "3005",
+   "color": 71,
+   "at": [
+    2,
+    7,
+    8
+   ],
+   "rot": 0,
+   "step": 4,
+   "status": "inferred"
+  },
+  {
+   "id": "p017",
+   "part": "3005",
+   "color": 71,
+   "at": [
+    1,
+    10,
+    1
+   ],
+   "rot": 0,
+   "step": 5,
+   "status": "inferred"
+  },
+  {
+   "id": "p018",
+   "part": "3004",
+   "color": 71,
+   "at": [
+    7,
+    10,
+    1
+   ],
+   "rot": 0,
+   "step": 5,
+   "status": "inferred"
+  },
+  {
+   "id": "p019",
+   "part": "3005",
+   "color": 71,
+   "at": [
+    8,
+    10,
+    2
+   ],
+   "rot": 0,
+   "step": 5,
+   "status": "inferred"
+  },
+  {
+   "id": "p020",
+   "part": "3005",
+   "color": 71,
+   "at": [
+    1,
+    10,
+    7
+   ],
+   "rot": 0,
+   "step": 5,
+   "status": "inferred"
+  },
+  {
+   "id": "p021",
+   "part": "3004",
+   "color": 71,
+   "at": [
+    1,
+    10,
+    8
+   ],
+   "rot": 0,
+   "step": 5,
+   "status": "inferred"
+  },
+  {
+   "id": "p022",
+   "part": "3005",
+   "color": 71,
+   "at": [
+    1,
+    13,
+    1
+   ],
+   "rot": 0,
+   "step": 6,
+   "status": "inferred"
+  },
+  {
+   "id": "p023",
+   "part": "3005",
+   "color": 71,
+   "at": [
+    7,
+    13,
+    1
+   ],
+   "rot": 0,
+   "step": 6,
+   "status": "inferred"
+  },
+  {
+   "id": "p024",
+   "part": "3004",
+   "color": 71,
+   "at": [
+    8,
+    13,
+    1
+   ],
+   "rot": 90,
+   "step": 6,
+   "status": "inferred"
+  },
+  {
+   "id": "p025",
+   "part": "3004",
+   "color": 71,
+   "at": [
+    1,
+    13,
+    7
+   ],
+   "rot": 90,
+   "step": 6,
+   "status": "inferred"
+  },
+  {
+   "id": "p026",
+   "part": "3005",
+   "color": 71,
+   "at": [
+    2,
+    13,
+    8
+   ],
+   "rot": 0,
+   "step": 6,
+   "status": "inferred"
+  },
+  {
+   "id": "p027",
+   "part": "3005",
+   "color": 71,
+   "at": [
+    1,
+    16,
+    1
+   ],
+   "rot": 0,
+   "step": 7,
+   "status": "inferred"
+  },
+  {
+   "id": "p028",
+   "part": "3004",
+   "color": 71,
+   "at": [
+    7,
+    16,
+    1
+   ],
+   "rot": 0,
+   "step": 7,
+   "status": "inferred"
+  },
+  {
+   "id": "p029",
+   "part": "3005",
+   "color": 71,
+   "at": [
+    8,
+    16,
+    2
+   ],
+   "rot": 0,
+   "step": 7,
+   "status": "inferred"
+  },
+  {
+   "id": "p030",
+   "part": "3005",
+   "color": 71,
+   "at": [
+    1,
+    16,
+    7
+   ],
+   "rot": 0,
+   "step": 7,
+   "status": "inferred"
+  },
+  {
+   "id": "p031",
+   "part": "3004",
+   "color": 71,
+   "at": [
+    1,
+    16,
+    8
+   ],
+   "rot": 0,
+   "step": 7,
+   "status": "inferred"
+  },
+  {
+   "id": "p032",
+   "part": "3005",
+   "color": 71,
+   "at": [
+    1,
+    19,
+    1
+   ],
+   "rot": 0,
+   "step": 8,
+   "status": "inferred"
+  },
+  {
+   "id": "p033",
+   "part": "3005",
+   "color": 71,
+   "at": [
+    7,
+    19,
+    1
+   ],
+   "rot": 0,
+   "step": 8,
+   "status": "inferred"
+  },
+  {
+   "id": "p034",
+   "part": "3004",
+   "color": 71,
+   "at": [
+    8,
+    19,
+    1
+   ],
+   "rot": 90,
+   "step": 8,
+   "status": "inferred"
+  },
+  {
+   "id": "p035",
+   "part": "3004",
+   "color": 71,
+   "at": [
+    1,
+    19,
+    7
+   ],
+   "rot": 90,
+   "step": 8,
+   "status": "inferred"
+  },
+  {
+   "id": "p036",
+   "part": "3005",
+   "color": 71,
+   "at": [
+    2,
+    19,
+    8
+   ],
+   "rot": 0,
+   "step": 8,
+   "status": "inferred"
+  },
+  {
+   "id": "p037",
+   "part": "3005",
+   "color": 71,
+   "at": [
+    1,
+    22,
+    1
+   ],
+   "rot": 0,
+   "step": 9,
+   "status": "inferred"
+  },
+  {
+   "id": "p038",
+   "part": "3004",
+   "color": 71,
+   "at": [
+    7,
+    22,
+    1
+   ],
+   "rot": 0,
+   "step": 9,
+   "status": "inferred"
+  },
+  {
+   "id": "p039",
+   "part": "3005",
+   "color": 71,
+   "at": [
+    8,
+    22,
+    2
+   ],
+   "rot": 0,
+   "step": 9,
+   "status": "inferred"
+  },
+  {
+   "id": "p040",
+   "part": "3005",
+   "color": 71,
+   "at": [
+    1,
+    22,
+    7
+   ],
+   "rot": 0,
+   "step": 9,
+   "status": "inferred"
+  },
+  {
+   "id": "p041",
+   "part": "3004",
+   "color": 71,
+   "at": [
+    1,
+    22,
+    8
+   ],
+   "rot": 0,
+   "step": 9,
+   "status": "inferred"
+  },
+  {
+   "id": "p042",
+   "part": "3005",
+   "color": 71,
+   "at": [
+    1,
+    25,
+    1
+   ],
+   "rot": 0,
+   "step": 10,
+   "status": "inferred"
+  },
+  {
+   "id": "p043",
+   "part": "3005",
+   "color": 71,
+   "at": [
+    7,
+    25,
+    1
+   ],
+   "rot": 0,
+   "step": 10,
+   "status": "inferred"
+  },
+  {
+   "id": "p044",
+   "part": "3004",
+   "color": 71,
+   "at": [
+    8,
+    25,
+    1
+   ],
+   "rot": 90,
+   "step": 10,
+   "status": "inferred"
+  },
+  {
+   "id": "p045",
+   "part": "3004",
+   "color": 71,
+   "at": [
+    1,
+    25,
+    7
+   ],
+   "rot": 90,
+   "step": 10,
+   "status": "inferred"
+  },
+  {
+   "id": "p046",
+   "part": "3005",
+   "color": 71,
+   "at": [
+    2,
+    25,
+    8
+   ],
+   "rot": 0,
+   "step": 10,
+   "status": "inferred"
+  },
+  {
+   "id": "p047",
+   "part": "3005",
+   "color": 71,
+   "at": [
+    1,
+    28,
+    1
+   ],
+   "rot": 0,
+   "step": 11,
+   "status": "inferred"
+  },
+  {
+   "id": "p048",
+   "part": "3004",
+   "color": 71,
+   "at": [
+    7,
+    28,
+    1
+   ],
+   "rot": 0,
+   "step": 11,
+   "status": "inferred"
+  },
+  {
+   "id": "p049",
+   "part": "3005",
+   "color": 71,
+   "at": [
+    8,
+    28,
+    2
+   ],
+   "rot": 0,
+   "step": 11,
+   "status": "inferred"
+  },
+  {
+   "id": "p050",
+   "part": "3005",
+   "color": 71,
+   "at": [
+    1,
+    28,
+    7
+   ],
+   "rot": 0,
+   "step": 11,
+   "status": "inferred"
+  },
+  {
+   "id": "p051",
+   "part": "3004",
+   "color": 71,
+   "at": [
+    1,
+    28,
+    8
+   ],
+   "rot": 0,
+   "step": 11,
+   "status": "inferred"
+  },
+  {
+   "id": "p052",
+   "part": "3005",
+   "color": 71,
+   "at": [
+    1,
+    31,
+    1
+   ],
+   "rot": 0,
+   "step": 12,
+   "status": "inferred"
+  },
+  {
+   "id": "p053",
+   "part": "3005",
+   "color": 71,
+   "at": [
+    7,
+    31,
+    1
+   ],
+   "rot": 0,
+   "step": 12,
+   "status": "inferred"
+  },
+  {
+   "id": "p054",
+   "part": "3004",
+   "color": 71,
+   "at": [
+    8,
+    31,
+    1
+   ],
+   "rot": 90,
+   "step": 12,
+   "status": "inferred"
+  },
+  {
+   "id": "p055",
+   "part": "3004",
+   "color": 71,
+   "at": [
+    1,
+    31,
+    7
+   ],
+   "rot": 90,
+   "step": 12,
+   "status": "inferred"
+  },
+  {
+   "id": "p056",
+   "part": "3005",
+   "color": 71,
+   "at": [
+    2,
+    31,
+    8
+   ],
+   "rot": 0,
+   "step": 12,
+   "status": "inferred"
+  },
+  {
+   "id": "p057",
+   "part": "3024",
+   "color": 71,
+   "at": [
+    1,
+    34,
+    1
+   ],
+   "rot": 0,
+   "step": 13,
+   "status": "inferred"
+  },
+  {
+   "id": "p058",
+   "part": "3023",
+   "color": 71,
+   "at": [
+    7,
+    34,
+    1
+   ],
+   "rot": 0,
+   "step": 13,
+   "status": "inferred"
+  },
+  {
+   "id": "p059",
+   "part": "3024",
+   "color": 71,
+   "at": [
+    8,
+    34,
+    2
+   ],
+   "rot": 0,
+   "step": 13,
+   "status": "inferred"
+  },
+  {
+   "id": "p060",
+   "part": "3024",
+   "color": 71,
+   "at": [
+    1,
+    34,
+    7
+   ],
+   "rot": 0,
+   "step": 13,
+   "status": "inferred"
+  },
+  {
+   "id": "p061",
+   "part": "3023",
+   "color": 71,
+   "at": [
+    1,
+    34,
+    8
+   ],
+   "rot": 0,
+   "step": 13,
+   "status": "inferred"
+  },
+  {
+   "id": "p062",
+   "part": "41539",
+   "color": 71,
+   "at": [
+    1,
+    35,
+    1
+   ],
+   "rot": 0,
+   "step": 14,
+   "status": "inferred"
+  }
+ ]
+}

@@ -1,0 +1,72 @@
+{
+  "format": "brickbuild",
+  "version": "0.2",
+  "meta": {
+    "name": "D2-multiroot"
+  },
+  "parts": [
+    {
+      "id": "base",
+      "part": "3035",
+      "color": 4,
+      "at": [
+        0,
+        0,
+        0
+      ],
+      "step": 1
+    },
+    {
+      "id": "legA",
+      "part": "3004",
+      "color": 4,
+      "at": [
+        0,
+        1,
+        0
+      ],
+      "step": 2
+    },
+    {
+      "id": "legB",
+      "part": "3004",
+      "color": 4,
+      "at": [
+        6,
+        1,
+        0
+      ],
+      "step": 3
+    },
+    {
+      "id": "top",
+      "part": "967",
+      "color": 4,
+      "at": [
+        0,
+        4,
+        0
+      ],
+      "step": 4
+    }
+  ],
+  "steps": [
+    {
+      "n": 1,
+      "title": "step 1"
+    },
+    {
+      "n": 2,
+      "title": "step 2"
+    },
+    {
+      "n": 3,
+      "title": "step 3"
+    },
+    {
+      "n": 4,
+      "title": "step 4"
+    }
+  ],
+  "name": "D2-multiroot"
+}

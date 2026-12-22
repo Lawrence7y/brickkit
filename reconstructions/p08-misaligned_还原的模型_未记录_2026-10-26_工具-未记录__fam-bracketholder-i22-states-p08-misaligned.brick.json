@@ -1,0 +1,469 @@
+{
+  "model": {
+    "format": "brickbuild",
+    "version": "0.2",
+    "meta": {
+      "name": "fam-bracketholder-i22-p08-misaligned"
+    },
+    "parts": [
+      {
+        "id": "p001",
+        "part": "3020",
+        "color": 0,
+        "at": [
+          0,
+          0,
+          0
+        ],
+        "rot": 0,
+        "up": "+y",
+        "snot": 0,
+        "step": 1
+      },
+      {
+        "id": "p002",
+        "part": "3020",
+        "color": 0,
+        "at": [
+          0,
+          0,
+          2
+        ],
+        "rot": 0,
+        "up": "+y",
+        "snot": 0,
+        "step": 2
+      },
+      {
+        "id": "p003",
+        "part": "3004",
+        "color": 14,
+        "at": [
+          0,
+          1,
+          0
+        ],
+        "rot": 90,
+        "up": "+y",
+        "snot": 0,
+        "step": 3
+      },
+      {
+        "id": "p004",
+        "part": "3004",
+        "color": 14,
+        "at": [
+          0,
+          1,
+          2
+        ],
+        "rot": 90,
+        "up": "+y",
+        "snot": 0,
+        "step": 4
+      },
+      {
+        "id": "p005",
+        "part": "3004",
+        "color": 14,
+        "at": [
+          3,
+          1,
+          0
+        ],
+        "rot": 90,
+        "up": "+y",
+        "snot": 0,
+        "step": 5
+      },
+      {
+        "id": "p006",
+        "part": "3004",
+        "color": 14,
+        "at": [
+          3,
+          1,
+          2
+        ],
+        "rot": 90,
+        "up": "+y",
+        "snot": 0,
+        "step": 6
+      },
+      {
+        "id": "p007",
+        "part": "3010",
+        "color": 14,
+        "at": [
+          0,
+          4,
+          0
+        ],
+        "rot": 0,
+        "up": "+y",
+        "snot": 0,
+        "step": 7
+      },
+      {
+        "id": "p008",
+        "part": "3010",
+        "color": 14,
+        "at": [
+          0,
+          4,
+          2
+        ],
+        "rot": 0,
+        "up": "+y",
+        "snot": 0,
+        "step": 8
+      },
+      {
+        "id": "p009",
+        "part": "99780",
+        "color": 28,
+        "at": [
+          0,
+          7,
+          0
+        ],
+        "rot": 0,
+        "up": "+y",
+        "snot": 0,
+        "step": 9
+      },
+      {
+        "id": "p010",
+        "part": "99780",
+        "color": 6,
+        "at": [
+          0,
+          7,
+          2
+        ],
+        "rot": 180,
+        "up": "+y",
+        "snot": 0,
+        "step": 10
+      },
+      {
+        "id": "p011",
+        "part": "3024",
+        "color": 14,
+        "at": [
+          0,
+          7,
+          1.2
+        ],
+        "rot": 0,
+        "up": "+z",
+        "snot": 0,
+        "mount": "p009",
+        "step": 11
+      },
+      {
+        "id": "p012",
+        "part": "3024",
+        "color": 19,
+        "at": [
+          3,
+          7,
+          1.8
+        ],
+        "rot": 180,
+        "up": "-z",
+        "snot": 0,
+        "step": 16
+      },
+      {
+        "id": "p013",
+        "part": "99780",
+        "color": 28,
+        "at": [
+          2,
+          7,
+          0
+        ],
+        "rot": 0,
+        "up": "+y",
+        "snot": 0,
+        "step": 12
+      },
+      {
+        "id": "p014",
+        "part": "99780",
+        "color": 6,
+        "at": [
+          2,
+          7,
+          2
+        ],
+        "rot": 180,
+        "up": "+y",
+        "snot": 0,
+        "step": 13
+      },
+      {
+        "id": "p015",
+        "part": "3003",
+        "color": 19,
+        "at": [
+          1,
+          1,
+          1
+        ],
+        "rot": 0,
+        "up": "+y",
+        "snot": 0,
+        "step": 14
+      },
+      {
+        "id": "p016",
+        "part": "3062b",
+        "color": 0,
+        "at": [
+          1,
+          4,
+          1
+        ],
+        "rot": 0,
+        "up": "+y",
+        "snot": 0,
+        "step": 15
+      }
+    ]
+  },
+  "role": "perturbed",
+  "instanceId": "fam-bracketholder-i22",
+  "perturbationType": "misaligned",
+  "pertMeta": {
+    "movedPartId": "p012",
+    "candidateId": "cand-0cb7da4450b6"
+  },
+  "stateHash": "f97352be6787c4df0f3231f795808f650bbadbc149a7f8711ce3782436e64b60",
+  "modelOnlyStateHash": "59118b9898201c31b4213771bb21fd951cb068d5e3f63710654078e990234c00",
+  "inventory": [
+    {
+      "token": "tok-fam-bracketholder-i22-000",
+      "partId": "3020",
+      "colorId": 0,
+      "color": 0,
+      "instanceId": "p001",
+      "state": "consumed",
+      "consumedBy": "p001",
+      "consumedAt": "transaction"
+    },
+    {
+      "token": "tok-fam-bracketholder-i22-001",
+      "partId": "3020",
+      "colorId": 0,
+      "color": 0,
+      "instanceId": "p002",
+      "state": "consumed",
+      "consumedBy": "p002",
+      "consumedAt": "transaction"
+    },
+    {
+      "token": "tok-fam-bracketholder-i22-002",
+      "partId": "3004",
+      "colorId": 14,
+      "color": 14,
+      "instanceId": "p003",
+      "state": "consumed",
+      "consumedBy": "p003",
+      "consumedAt": "transaction"
+    },
+    {
+      "token": "tok-fam-bracketholder-i22-003",
+      "partId": "3004",
+      "colorId": 14,
+      "color": 14,
+      "instanceId": "p004",
+      "state": "consumed",
+      "consumedBy": "p004",
+      "consumedAt": "transaction"
+    },
+    {
+      "token": "tok-fam-bracketholder-i22-004",
+      "partId": "3004",
+      "colorId": 14,
+      "color": 14,
+      "instanceId": "p005",
+      "state": "consumed",
+      "consumedBy": "p005",
+      "consumedAt": "transaction"
+    },
+    {
+      "token": "tok-fam-bracketholder-i22-005",
+      "partId": "3004",
+      "colorId": 14,
+      "color": 14,
+      "instanceId": "p006",
+      "state": "consumed",
+      "consumedBy": "p006",
+      "consumedAt": "transaction"
+    },
+    {
+      "token": "tok-fam-bracketholder-i22-006",
+      "partId": "3010",
+      "colorId": 14,
+      "color": 14,
+      "instanceId": "p007",
+      "state": "consumed",
+      "consumedBy": "p007",
+      "consumedAt": "transaction"
+    },
+    {
+      "token": "tok-fam-bracketholder-i22-007",
+      "partId": "3010",
+      "colorId": 14,
+      "color": 14,
+      "instanceId": "p008",
+      "state": "consumed",
+      "consumedBy": "p008",
+      "consumedAt": "transaction"
+    },
+    {
+      "token": "tok-fam-bracketholder-i22-008",
+      "partId": "99780",
+      "colorId": 28,
+      "color": 28,
+      "instanceId": "p009",
+      "state": "consumed",
+      "consumedBy": "p009",
+      "consumedAt": "transaction"
+    },
+    {
+      "token": "tok-fam-bracketholder-i22-009",
+      "partId": "99780",
+      "colorId": 6,
+      "color": 6,
+      "instanceId": "p010",
+      "state": "consumed",
+      "consumedBy": "p010",
+      "consumedAt": "transaction"
+    },
+    {
+      "token": "tok-fam-bracketholder-i22-010",
+      "partId": "3024",
+      "colorId": 14,
+      "color": 14,
+      "instanceId": "p011",
+      "state": "consumed",
+      "consumedBy": "p011",
+      "consumedAt": "transaction"
+    },
+    {
+      "token": "tok-fam-bracketholder-i22-011",
+      "partId": "3024",
+      "colorId": 19,
+      "color": 19,
+      "instanceId": "p012",
+      "state": "consumed",
+      "consumedBy": "p012",
+      "consumedAt": "transaction"
+    },
+    {
+      "token": "tok-fam-bracketholder-i22-012",
+      "partId": "99780",
+      "colorId": 28,
+      "color": 28,
+      "instanceId": "p013",
+      "state": "consumed",
+      "consumedBy": "p013",
+      "consumedAt": "transaction"
+    },
+    {
+      "token": "tok-fam-bracketholder-i22-013",
+      "partId": "99780",
+      "colorId": 6,
+      "color": 6,
+      "instanceId": "p014",
+      "state": "consumed",
+      "consumedBy": "p014",
+      "consumedAt": "transaction"
+    },
+    {
+      "token": "tok-fam-bracketholder-i22-014",
+      "partId": "3003",
+      "colorId": 19,
+      "color": 19,
+      "instanceId": "p015",
+      "state": "consumed",
+      "consumedBy": "p015",
+      "consumedAt": "transaction"
+    },
+    {
+      "token": "tok-fam-bracketholder-i22-015",
+      "partId": "3062b",
+      "colorId": 0,
+      "color": 0,
+      "instanceId": "p016",
+      "state": "consumed",
+      "consumedBy": "p016",
+      "consumedAt": "transaction"
+    },
+    {
+      "token": "tok-fam-bracketholder-i22-spare-3003",
+      "partId": "3003",
+      "colorId": 19,
+      "color": 19,
+      "spare": true,
+      "state": "available"
+    },
+    {
+      "token": "tok-fam-bracketholder-i22-spare-3004",
+      "partId": "3004",
+      "colorId": 14,
+      "color": 14,
+      "spare": true,
+      "state": "available"
+    },
+    {
+      "token": "tok-fam-bracketholder-i22-spare-3010",
+      "partId": "3010",
+      "colorId": 14,
+      "color": 14,
+      "spare": true,
+      "state": "available"
+    },
+    {
+      "token": "tok-fam-bracketholder-i22-spare-3020",
+      "partId": "3020",
+      "colorId": 0,
+      "color": 0,
+      "spare": true,
+      "state": "available"
+    },
+    {
+      "token": "tok-fam-bracketholder-i22-spare-3024",
+      "partId": "3024",
+      "colorId": 14,
+      "color": 14,
+      "spare": true,
+      "state": "available"
+    },
+    {
+      "token": "tok-fam-bracketholder-i22-spare-3062b",
+      "partId": "3062b",
+      "colorId": 0,
+      "color": 0,
+      "spare": true,
+      "state": "available"
+    },
+    {
+      "token": "tok-fam-bracketholder-i22-spare-99780",
+      "partId": "99780",
+      "colorId": 28,
+      "color": 28,
+      "spare": true,
+      "state": "available"
+    }
+  ],
+  "validation": {
+    "ok": true,
+    "errors": 0,
+    "warnings": 0
+  },
+  "derivation": "engine enumerateCandidates 真实落位（wrong-but-plausible）"
+}

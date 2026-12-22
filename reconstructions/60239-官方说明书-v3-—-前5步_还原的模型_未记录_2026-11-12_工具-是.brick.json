@@ -1,0 +1,1032 @@
+{
+  "format": "brickbuild",
+  "version": "0.2",
+  "meta": {
+    "name": "60239 官方说明书 v3 — 前5步",
+    "front": "-x",
+    "generator": "scripts/gen-60239-manual-v3.mjs",
+    "minifigCavityCalibration": true,
+    "status": "manual-prefix-verified",
+    "incomplete": true,
+    "verifiedThroughStep": 5,
+    "requestedThroughStep": 5,
+    "buildTrace": [
+      {
+        "step": 1,
+        "page": 5,
+        "pagePng": "page-05.png",
+        "pageSha256": "b90b67692b26b914145153f6f79e01ec5daae4229ce12ae48d33ee9cff261145",
+        "part": "28324",
+        "color": 15,
+        "label": "底盘",
+        "level": "FACT",
+        "source": "p5 Step1 蓝框图例 1× 28324；整个模型唯一的显式车体坐标",
+        "requested": {
+          "at": [
+            0,
+            0,
+            0
+          ]
+        },
+        "attempts": [
+          {
+            "contract": {
+              "at": [
+                0,
+                0,
+                0
+              ]
+            },
+            "ok": true,
+            "code": null
+          }
+        ],
+        "status": "placed",
+        "actual": {
+          "id": "chassis",
+          "at": [
+            0,
+            0,
+            0
+          ],
+          "rot": 0,
+          "up": "+y",
+          "parent": null,
+          "engagedOnParent": null
+        }
+      },
+      {
+        "step": 2,
+        "page": 6,
+        "pagePng": "page-06.png",
+        "pageSha256": "19e27cde3c91d9576d547a4ae43f1aa39237572a45492fa771131c7e3bb286f8",
+        "part": "3710",
+        "color": 272,
+        "label": "低台 1×4 板 1",
+        "level": "INFERENCE",
+        "source": "p6 Step2：近侧凸缘4格深蓝板。",
+        "requested": {
+          "parents": [
+            "chassis"
+          ],
+          "generic": false,
+          "anyInterface": false,
+          "under": false,
+          "requireStudKinds": [
+            "top"
+          ],
+          "requireReceptorKinds": [
+            "antistud"
+          ],
+          "minEngaged": 4,
+          "region": {
+            "x": [
+              4,
+              8
+            ],
+            "z": [
+              0,
+              1
+            ]
+          },
+          "anchor": null,
+          "anchorRadius": null,
+          "pinsAxis": null
+        },
+        "settledTier": 0,
+        "attempts": [
+          {
+            "contract": {
+              "parents": [
+                "chassis"
+              ],
+              "generic": false,
+              "anyInterface": false,
+              "under": false,
+              "requireStudKinds": [
+                "top"
+              ],
+              "requireReceptorKinds": [
+                "antistud"
+              ],
+              "minEngaged": 4,
+              "region": {
+                "x": [
+                  4,
+                  8
+                ],
+                "z": [
+                  0,
+                  1
+                ]
+              },
+              "anchor": null,
+              "anchorRadius": null,
+              "pinsAxis": null
+            },
+            "ok": true,
+            "code": null,
+            "error": null,
+            "rejected": {
+              "engagement": 0,
+              "pinsAxis": 0,
+              "geometry": 0,
+              "region": 53,
+              "bounds": 4,
+              "builder": {
+                "parent": 0,
+                "studKind": 0,
+                "receptorKind": 0,
+                "engagement": 0,
+                "collision": 24,
+                "intrusion": 0,
+                "other": 0
+              }
+            },
+            "candidateCount": 1
+          }
+        ],
+        "status": "placed",
+        "actual": {
+          "id": "railLow",
+          "at": [
+            4,
+            1.5,
+            0
+          ],
+          "rot": 0,
+          "up": "+y",
+          "under": false,
+          "parent": "chassis",
+          "stud": 8,
+          "receptor": 0,
+          "engagedOnParent": 4,
+          "pinsAxis": null
+        }
+      },
+      {
+        "step": 2,
+        "page": 6,
+        "pagePng": "page-06.png",
+        "pageSha256": "19e27cde3c91d9576d547a4ae43f1aa39237572a45492fa771131c7e3bb286f8",
+        "part": "3710",
+        "color": 272,
+        "label": "低台 1×4 板 2",
+        "level": "INFERENCE",
+        "source": "p6 Step2：远侧凸缘4格深蓝板。",
+        "requested": {
+          "parents": [
+            "chassis"
+          ],
+          "generic": false,
+          "anyInterface": false,
+          "under": false,
+          "requireStudKinds": [
+            "top"
+          ],
+          "requireReceptorKinds": [
+            "antistud"
+          ],
+          "minEngaged": 4,
+          "region": {
+            "x": [
+              4,
+              8
+            ],
+            "z": [
+              5,
+              6
+            ]
+          },
+          "anchor": null,
+          "anchorRadius": null,
+          "pinsAxis": null
+        },
+        "settledTier": 0,
+        "attempts": [
+          {
+            "contract": {
+              "parents": [
+                "chassis"
+              ],
+              "generic": false,
+              "anyInterface": false,
+              "under": false,
+              "requireStudKinds": [
+                "top"
+              ],
+              "requireReceptorKinds": [
+                "antistud"
+              ],
+              "minEngaged": 4,
+              "region": {
+                "x": [
+                  4,
+                  8
+                ],
+                "z": [
+                  5,
+                  6
+                ]
+              },
+              "anchor": null,
+              "anchorRadius": null,
+              "pinsAxis": null
+            },
+            "ok": true,
+            "code": null,
+            "error": null,
+            "rejected": {
+              "engagement": 0,
+              "pinsAxis": 0,
+              "geometry": 0,
+              "region": 46,
+              "bounds": 4,
+              "builder": {
+                "parent": 0,
+                "studKind": 0,
+                "receptorKind": 0,
+                "engagement": 0,
+                "collision": 40,
+                "intrusion": 0,
+                "other": 0
+              }
+            },
+            "candidateCount": 1
+          }
+        ],
+        "status": "placed",
+        "actual": {
+          "id": "railHigh",
+          "at": [
+            4,
+            1.5,
+            5
+          ],
+          "rot": 0,
+          "up": "+y",
+          "under": false,
+          "parent": "chassis",
+          "stud": 13,
+          "receptor": 0,
+          "engagedOnParent": 4,
+          "pinsAxis": null
+        }
+      },
+      {
+        "step": 3,
+        "page": 7,
+        "pagePng": "page-07.png",
+        "pageSha256": "f60bcce12b57f5e9a45c48bc6013cbec95e5f906a5dfee873d1b87a20524ed60",
+        "part": "3021",
+        "color": 4,
+        "label": "红色 2×3 板",
+        "level": "INFERENCE",
+        "source": "p7 Step3：底管朝外，红板位于远端底面。",
+        "requested": {
+          "parents": [
+            "chassis"
+          ],
+          "generic": false,
+          "anyInterface": false,
+          "under": true,
+          "requireStudKinds": [
+            "top"
+          ],
+          "requireReceptorKinds": [
+            "antistud"
+          ],
+          "minEngaged": 4,
+          "region": {
+            "x": [
+              9,
+              12
+            ],
+            "z": [
+              2,
+              4
+            ]
+          },
+          "anchor": null,
+          "anchorRadius": null,
+          "pinsAxis": null
+        },
+        "settledTier": 0,
+        "attempts": [
+          {
+            "contract": {
+              "parents": [
+                "chassis"
+              ],
+              "generic": false,
+              "anyInterface": false,
+              "under": true,
+              "requireStudKinds": [
+                "top"
+              ],
+              "requireReceptorKinds": [
+                "antistud"
+              ],
+              "minEngaged": 4,
+              "region": {
+                "x": [
+                  9,
+                  12
+                ],
+                "z": [
+                  2,
+                  4
+                ]
+              },
+              "anchor": null,
+              "anchorRadius": null,
+              "pinsAxis": null
+            },
+            "ok": true,
+            "code": null,
+            "error": null,
+            "rejected": {
+              "engagement": 0,
+              "pinsAxis": 0,
+              "geometry": 0,
+              "region": 17,
+              "bounds": 0,
+              "builder": {
+                "parent": 0,
+                "studKind": 0,
+                "receptorKind": 0,
+                "engagement": 0,
+                "collision": 104,
+                "intrusion": 0,
+                "other": 0
+              }
+            },
+            "candidateCount": 1
+          }
+        ],
+        "status": "placed",
+        "actual": {
+          "id": "redDeck",
+          "at": [
+            9,
+            0.5,
+            2
+          ],
+          "rot": 0,
+          "up": "+y",
+          "under": true,
+          "parent": "chassis",
+          "stud": 20,
+          "receptor": 2,
+          "engagedOnParent": 4,
+          "pinsAxis": null
+        }
+      },
+      {
+        "step": 3,
+        "page": 7,
+        "pagePng": "page-07.png",
+        "pageSha256": "f60bcce12b57f5e9a45c48bc6013cbec95e5f906a5dfee873d1b87a20524ed60",
+        "part": "3023b",
+        "color": 272,
+        "label": "深蓝 1×2 板",
+        "level": "INFERENCE",
+        "source": "p7 Step3底装；x1..2格域由p9灰砖座面及p10轮轴、p15四轮拱共同约束。",
+        "requested": {
+          "parents": [
+            "chassis"
+          ],
+          "generic": false,
+          "anyInterface": false,
+          "under": true,
+          "requireStudKinds": [
+            "top"
+          ],
+          "requireReceptorKinds": [
+            "antistud"
+          ],
+          "minEngaged": 2,
+          "region": {
+            "x": [
+              1,
+              2
+            ],
+            "z": [
+              2,
+              4
+            ]
+          },
+          "anchor": null,
+          "anchorRadius": null,
+          "pinsAxis": null
+        },
+        "settledTier": 0,
+        "attempts": [
+          {
+            "contract": {
+              "parents": [
+                "chassis"
+              ],
+              "generic": false,
+              "anyInterface": false,
+              "under": true,
+              "requireStudKinds": [
+                "top"
+              ],
+              "requireReceptorKinds": [
+                "antistud"
+              ],
+              "minEngaged": 2,
+              "region": {
+                "x": [
+                  1,
+                  2
+                ],
+                "z": [
+                  2,
+                  4
+                ]
+              },
+              "anchor": null,
+              "anchorRadius": null,
+              "pinsAxis": null
+            },
+            "ok": true,
+            "code": null,
+            "error": null,
+            "rejected": {
+              "engagement": 0,
+              "pinsAxis": 0,
+              "geometry": 0,
+              "region": 5,
+              "bounds": 0,
+              "builder": {
+                "parent": 0,
+                "studKind": 0,
+                "receptorKind": 0,
+                "engagement": 0,
+                "collision": 40,
+                "intrusion": 0,
+                "other": 0
+              }
+            },
+            "candidateCount": 1
+          }
+        ],
+        "status": "placed",
+        "actual": {
+          "id": "bluePlate",
+          "at": [
+            1,
+            0.5,
+            2
+          ],
+          "rot": 90,
+          "up": "+y",
+          "under": true,
+          "parent": "chassis",
+          "stud": 2,
+          "receptor": 1,
+          "engagedOnParent": 2,
+          "pinsAxis": null
+        }
+      },
+      {
+        "step": 4,
+        "page": 7,
+        "pagePng": "page-07.png",
+        "pageSha256": "f60bcce12b57f5e9a45c48bc6013cbec95e5f906a5dfee873d1b87a20524ed60",
+        "part": "52107",
+        "color": 4,
+        "label": "红色四凸点砖",
+        "level": "INFERENCE",
+        "source": "p7 Step4翻回正面；父件为底盘而非底面的红板。",
+        "requested": {
+          "parents": [
+            "chassis"
+          ],
+          "generic": false,
+          "anyInterface": false,
+          "under": false,
+          "requireStudKinds": [
+            "top"
+          ],
+          "requireReceptorKinds": [
+            "antistud"
+          ],
+          "minEngaged": 2,
+          "region": {
+            "x": [
+              11,
+              12
+            ],
+            "z": [
+              2,
+              4
+            ]
+          },
+          "anchor": null,
+          "anchorRadius": null,
+          "pinsAxis": null
+        },
+        "settledTier": 0,
+        "attempts": [
+          {
+            "contract": {
+              "parents": [
+                "chassis"
+              ],
+              "generic": false,
+              "anyInterface": false,
+              "under": false,
+              "requireStudKinds": [
+                "top"
+              ],
+              "requireReceptorKinds": [
+                "antistud"
+              ],
+              "minEngaged": 2,
+              "region": {
+                "x": [
+                  11,
+                  12
+                ],
+                "z": [
+                  2,
+                  4
+                ]
+              },
+              "anchor": null,
+              "anchorRadius": null,
+              "pinsAxis": null
+            },
+            "ok": true,
+            "code": null,
+            "error": null,
+            "rejected": {
+              "engagement": 0,
+              "pinsAxis": 0,
+              "geometry": 0,
+              "region": 43,
+              "bounds": 0,
+              "builder": {
+                "parent": 0,
+                "studKind": 0,
+                "receptorKind": 0,
+                "engagement": 0,
+                "collision": 24,
+                "intrusion": 0,
+                "other": 0
+              }
+            },
+            "candidateCount": 1
+          }
+        ],
+        "status": "placed",
+        "actual": {
+          "id": "redKnob",
+          "at": [
+            11,
+            2.5,
+            2
+          ],
+          "rot": 90,
+          "up": "+y",
+          "under": false,
+          "parent": "chassis",
+          "stud": 38,
+          "receptor": 1,
+          "engagedOnParent": 2,
+          "pinsAxis": null
+        }
+      },
+      {
+        "step": 5,
+        "page": 8,
+        "pagePng": "page-08.png",
+        "pageSha256": "a7eb969b111270aca9abdfc3f57914db63d69e8876374711a0fa70b277d1e104",
+        "part": "73081",
+        "color": 14,
+        "label": "黄色方向盘台",
+        "level": "INFERENCE",
+        "source": "p8 Step5：方向盘台在座舱前侧、横跨两格宽。",
+        "requested": {
+          "parents": [
+            "chassis"
+          ],
+          "generic": false,
+          "anyInterface": false,
+          "under": false,
+          "requireStudKinds": [
+            "top"
+          ],
+          "requireReceptorKinds": [
+            "antistud"
+          ],
+          "minEngaged": 2,
+          "region": {
+            "x": [
+              4,
+              5.5
+            ],
+            "z": [
+              2,
+              4
+            ]
+          },
+          "anchor": null,
+          "anchorRadius": null,
+          "pinsAxis": null
+        },
+        "settledTier": 0,
+        "attempts": [
+          {
+            "contract": {
+              "parents": [
+                "chassis"
+              ],
+              "generic": false,
+              "anyInterface": false,
+              "under": false,
+              "requireStudKinds": [
+                "top"
+              ],
+              "requireReceptorKinds": [
+                "antistud"
+              ],
+              "minEngaged": 2,
+              "region": {
+                "x": [
+                  4,
+                  5.5
+                ],
+                "z": [
+                  2,
+                  4
+                ]
+              },
+              "anchor": null,
+              "anchorRadius": null,
+              "pinsAxis": null
+            },
+            "ok": true,
+            "code": null,
+            "error": null,
+            "rejected": {
+              "engagement": 0,
+              "pinsAxis": 0,
+              "geometry": 0,
+              "region": 37,
+              "bounds": 0,
+              "builder": {
+                "parent": 0,
+                "studKind": 0,
+                "receptorKind": 0,
+                "engagement": 0,
+                "collision": 28,
+                "intrusion": 4,
+                "other": 0
+              }
+            },
+            "candidateCount": 1
+          }
+        ],
+        "status": "placed",
+        "actual": {
+          "id": "steering",
+          "at": [
+            4,
+            0.5,
+            2
+          ],
+          "rot": 90,
+          "up": "+y",
+          "under": false,
+          "parent": "chassis",
+          "stud": 10,
+          "receptor": 1,
+          "engagedOnParent": 2,
+          "pinsAxis": null
+        }
+      },
+      {
+        "step": 5,
+        "page": 8,
+        "pagePng": "page-08.png",
+        "pageSha256": "a7eb969b111270aca9abdfc3f57914db63d69e8876374711a0fa70b277d1e104",
+        "part": "2432",
+        "color": 14,
+        "label": "黄色 1×2 带把手光板",
+        "level": "INFERENCE",
+        "source": "p8 Step5：黄色带把手件横跨座舱两格宽，为座椅靠背，不是方向盘护板。",
+        "requested": {
+          "parents": [
+            "chassis"
+          ],
+          "generic": false,
+          "anyInterface": false,
+          "under": false,
+          "requireStudKinds": [
+            "top"
+          ],
+          "requireReceptorKinds": [
+            "antistud"
+          ],
+          "minEngaged": 2,
+          "region": {
+            "x": [
+              7,
+              8
+            ],
+            "z": [
+              2,
+              4
+            ]
+          },
+          "anchor": null,
+          "anchorRadius": null,
+          "pinsAxis": null
+        },
+        "settledTier": 0,
+        "attempts": [
+          {
+            "contract": {
+              "parents": [
+                "chassis"
+              ],
+              "generic": false,
+              "anyInterface": false,
+              "under": false,
+              "requireStudKinds": [
+                "top"
+              ],
+              "requireReceptorKinds": [
+                "antistud"
+              ],
+              "minEngaged": 2,
+              "region": {
+                "x": [
+                  7,
+                  8
+                ],
+                "z": [
+                  2,
+                  4
+                ]
+              },
+              "anchor": null,
+              "anchorRadius": null,
+              "pinsAxis": null
+            },
+            "ok": true,
+            "code": null,
+            "error": null,
+            "rejected": {
+              "engagement": 0,
+              "pinsAxis": 0,
+              "geometry": 0,
+              "region": 37,
+              "bounds": 0,
+              "builder": {
+                "parent": 0,
+                "studKind": 0,
+                "receptorKind": 0,
+                "engagement": 0,
+                "collision": 32,
+                "intrusion": 0,
+                "other": 0
+              }
+            },
+            "candidateCount": 1
+          }
+        ],
+        "status": "placed",
+        "actual": {
+          "id": "steerGuard",
+          "at": [
+            7,
+            0.5,
+            2
+          ],
+          "rot": 270,
+          "up": "+y",
+          "under": false,
+          "parent": "chassis",
+          "stud": 28,
+          "receptor": 0,
+          "engagedOnParent": 2,
+          "pinsAxis": null
+        }
+      }
+    ],
+    "inputs": {
+      "constraintsSha256": "93163a90a3a852276c6205e05c2177a21bf11b47a609f58f51fa100b1da48546",
+      "pdfSha256": "35e59021f29942d9d19c3ac62a28a8915d35506ffbe546f89ace710c6a887436",
+      "catalogSha256": "72fe389ccf81ee5216071e4b0bbbf6be09e84561abdc5067e5e638b26b5a3319",
+      "extendedCatalogSha256": "a6bbcb803bb42881943af199f6244abaaf44ef97ad0d562f9615b256fe3a34e3",
+      "coreSha256": "987b51d464824864d1aa3d17b32276eb7a1c57488fbf3a89cab4dc2e1d4fe612",
+      "generatorSha256": "020f57b95335e5361b445b91deda4259880f3b6d141611fc98f79cd204c74a9c"
+    },
+    "unresolved": [],
+    "knownIssues": [
+      "本模型只含已复核前缀，整车未验收。"
+    ]
+  },
+  "parts": [
+    {
+      "id": "chassis",
+      "part": "28324",
+      "color": 15,
+      "at": [
+        0,
+        0,
+        0
+      ],
+      "rootAt": [
+        0,
+        0,
+        0
+      ],
+      "snot": 0,
+      "step": 1,
+      "note": "底盘@1"
+    },
+    {
+      "id": "railLow",
+      "part": "3710",
+      "color": 272,
+      "rot": 0,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        4,
+        1.5,
+        0
+      ],
+      "snap": {
+        "on": "chassis",
+        "stud": 8,
+        "receptor": 0,
+        "rot": 0,
+        "up": "+y"
+      },
+      "step": 2,
+      "note": "低台 1×4 板 1@step2",
+      "evidence": [
+        "page-06"
+      ]
+    },
+    {
+      "id": "railHigh",
+      "part": "3710",
+      "color": 272,
+      "rot": 0,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        4,
+        1.5,
+        5
+      ],
+      "snap": {
+        "on": "chassis",
+        "stud": 13,
+        "receptor": 0,
+        "rot": 0,
+        "up": "+y"
+      },
+      "step": 2,
+      "note": "低台 1×4 板 2@step2",
+      "evidence": [
+        "page-06"
+      ]
+    },
+    {
+      "id": "redDeck",
+      "part": "3021",
+      "color": 4,
+      "rot": 0,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        9,
+        0.5,
+        2
+      ],
+      "snap": {
+        "on": "chassis",
+        "stud": 20,
+        "receptor": 2,
+        "under": true,
+        "rot": 0,
+        "up": "+y"
+      },
+      "step": 3,
+      "note": "红色 2×3 板@step3",
+      "evidence": [
+        "page-07"
+      ]
+    },
+    {
+      "id": "bluePlate",
+      "part": "3023b",
+      "color": 272,
+      "rot": 90,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        1,
+        0.5,
+        2
+      ],
+      "snap": {
+        "on": "chassis",
+        "stud": 2,
+        "receptor": 1,
+        "under": true,
+        "rot": 90,
+        "up": "+y"
+      },
+      "step": 3,
+      "note": "深蓝 1×2 板@step3",
+      "evidence": [
+        "page-07"
+      ]
+    },
+    {
+      "id": "redKnob",
+      "part": "52107",
+      "color": 4,
+      "rot": 90,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        11,
+        2.5,
+        2
+      ],
+      "snap": {
+        "on": "chassis",
+        "stud": 38,
+        "receptor": 1,
+        "rot": 90,
+        "up": "+y"
+      },
+      "step": 4,
+      "note": "红色四凸点砖@step4",
+      "evidence": [
+        "page-07"
+      ]
+    },
+    {
+      "id": "steering",
+      "part": "73081",
+      "color": 14,
+      "rot": 90,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        4,
+        0.5,
+        2
+      ],
+      "snap": {
+        "on": "chassis",
+        "stud": 10,
+        "receptor": 1,
+        "rot": 90,
+        "up": "+y"
+      },
+      "step": 5,
+      "note": "黄色方向盘台@step5",
+      "evidence": [
+        "page-08"
+      ]
+    },
+    {
+      "id": "steerGuard",
+      "part": "2432",
+      "color": 14,
+      "rot": 270,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        7,
+        0.5,
+        2
+      ],
+      "snap": {
+        "on": "chassis",
+        "stud": 28,
+        "receptor": 0,
+        "rot": 270,
+        "up": "+y"
+      },
+      "step": 5,
+      "note": "黄色 1×2 带把手光板@step5",
+      "evidence": [
+        "page-08"
+      ]
+    }
+  ]
+}

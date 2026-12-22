@@ -1,0 +1,29 @@
+{
+  "format": "brickbuild",
+  "version": "0.2",
+  "parts": [
+    {
+      "id": "base",
+      "part": "3001",
+      "color": 0,
+      "at": [
+        0,
+        0,
+        0
+      ],
+      "step": 1
+    },
+    {
+      "id": "remote",
+      "part": "3024",
+      "color": 0,
+      "at": [
+        100,
+        30,
+        100
+      ],
+      "step": 1,
+      "mount": "base"
+    }
+  ]
+}

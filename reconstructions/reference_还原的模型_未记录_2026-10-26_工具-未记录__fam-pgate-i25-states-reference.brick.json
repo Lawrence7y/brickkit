@@ -1,0 +1,702 @@
+{
+  "model": {
+    "format": "brickbuild",
+    "version": "0.2",
+    "meta": {
+      "name": "fam-pgate-i25-reference"
+    },
+    "parts": [
+      {
+        "id": "p001",
+        "part": "3020",
+        "color": 0,
+        "at": [
+          0,
+          0,
+          0
+        ],
+        "rot": 0,
+        "up": "+y",
+        "snot": 0,
+        "step": 1
+      },
+      {
+        "id": "p002",
+        "part": "3020",
+        "color": 0,
+        "at": [
+          0,
+          0,
+          2
+        ],
+        "rot": 0,
+        "up": "+y",
+        "snot": 0,
+        "step": 2
+      },
+      {
+        "id": "p003",
+        "part": "3005",
+        "color": 71,
+        "at": [
+          0,
+          1,
+          0
+        ],
+        "rot": 0,
+        "up": "+y",
+        "snot": 0,
+        "step": 3
+      },
+      {
+        "id": "p004",
+        "part": "3005",
+        "color": 72,
+        "at": [
+          3,
+          1,
+          0
+        ],
+        "rot": 0,
+        "up": "+y",
+        "snot": 0,
+        "step": 4
+      },
+      {
+        "id": "p005",
+        "part": "3005",
+        "color": 71,
+        "at": [
+          0,
+          1,
+          2
+        ],
+        "rot": 0,
+        "up": "+y",
+        "snot": 0,
+        "step": 5
+      },
+      {
+        "id": "p006",
+        "part": "3005",
+        "color": 72,
+        "at": [
+          3,
+          1,
+          2
+        ],
+        "rot": 0,
+        "up": "+y",
+        "snot": 0,
+        "step": 6
+      },
+      {
+        "id": "p007",
+        "part": "3005",
+        "color": 72,
+        "at": [
+          0,
+          4,
+          0
+        ],
+        "rot": 0,
+        "up": "+y",
+        "snot": 0,
+        "step": 7
+      },
+      {
+        "id": "p008",
+        "part": "3005",
+        "color": 71,
+        "at": [
+          3,
+          4,
+          0
+        ],
+        "rot": 0,
+        "up": "+y",
+        "snot": 0,
+        "step": 8
+      },
+      {
+        "id": "p009",
+        "part": "3005",
+        "color": 72,
+        "at": [
+          0,
+          4,
+          2
+        ],
+        "rot": 0,
+        "up": "+y",
+        "snot": 0,
+        "step": 9
+      },
+      {
+        "id": "p010",
+        "part": "3005",
+        "color": 71,
+        "at": [
+          3,
+          4,
+          2
+        ],
+        "rot": 0,
+        "up": "+y",
+        "snot": 0,
+        "step": 10
+      },
+      {
+        "id": "p011",
+        "part": "3005",
+        "color": 71,
+        "at": [
+          0,
+          7,
+          0
+        ],
+        "rot": 0,
+        "up": "+y",
+        "snot": 0,
+        "step": 11
+      },
+      {
+        "id": "p012",
+        "part": "3005",
+        "color": 72,
+        "at": [
+          3,
+          7,
+          0
+        ],
+        "rot": 0,
+        "up": "+y",
+        "snot": 0,
+        "step": 12
+      },
+      {
+        "id": "p013",
+        "part": "3005",
+        "color": 71,
+        "at": [
+          0,
+          7,
+          2
+        ],
+        "rot": 0,
+        "up": "+y",
+        "snot": 0,
+        "step": 13
+      },
+      {
+        "id": "p014",
+        "part": "3005",
+        "color": 72,
+        "at": [
+          3,
+          7,
+          2
+        ],
+        "rot": 0,
+        "up": "+y",
+        "snot": 0,
+        "step": 14
+      },
+      {
+        "id": "p015",
+        "part": "3010",
+        "color": 4,
+        "at": [
+          0,
+          10,
+          0
+        ],
+        "rot": 0,
+        "up": "+y",
+        "snot": 0,
+        "step": 15
+      },
+      {
+        "id": "p016",
+        "part": "3010",
+        "color": 4,
+        "at": [
+          0,
+          10,
+          2
+        ],
+        "rot": 0,
+        "up": "+y",
+        "snot": 0,
+        "step": 16
+      },
+      {
+        "id": "p017",
+        "part": "3020",
+        "color": 14,
+        "at": [
+          0,
+          13,
+          0
+        ],
+        "rot": 0,
+        "up": "+y",
+        "snot": 0,
+        "step": 17
+      },
+      {
+        "id": "p018",
+        "part": "3020",
+        "color": 14,
+        "at": [
+          0,
+          13,
+          2
+        ],
+        "rot": 0,
+        "up": "+y",
+        "snot": 0,
+        "step": 18
+      },
+      {
+        "id": "p019",
+        "part": "3039",
+        "color": 71,
+        "at": [
+          0,
+          14,
+          0
+        ],
+        "rot": 0,
+        "up": "+y",
+        "snot": 0,
+        "step": 19
+      },
+      {
+        "id": "p020",
+        "part": "3039",
+        "color": 72,
+        "at": [
+          2,
+          14,
+          0
+        ],
+        "rot": 0,
+        "up": "+y",
+        "snot": 0,
+        "step": 20
+      },
+      {
+        "id": "p021",
+        "part": "3005",
+        "color": 14,
+        "at": [
+          0,
+          14,
+          2
+        ],
+        "rot": 0,
+        "up": "+y",
+        "snot": 0,
+        "step": 21
+      },
+      {
+        "id": "p022",
+        "part": "3003",
+        "color": 4,
+        "at": [
+          1,
+          14,
+          2
+        ],
+        "rot": 0,
+        "up": "+y",
+        "snot": 0,
+        "step": 22
+      },
+      {
+        "id": "p023",
+        "part": "3005",
+        "color": 0,
+        "at": [
+          3,
+          14,
+          2
+        ],
+        "rot": 0,
+        "up": "+y",
+        "snot": 0,
+        "step": 23
+      },
+      {
+        "id": "p024",
+        "part": "3062b",
+        "color": 71,
+        "at": [
+          0,
+          17,
+          2
+        ],
+        "rot": 0,
+        "up": "+y",
+        "snot": 0,
+        "step": 24
+      },
+      {
+        "id": "p025",
+        "part": "4073",
+        "color": 0,
+        "at": [
+          1,
+          17,
+          2
+        ],
+        "rot": 0,
+        "up": "+y",
+        "snot": 0,
+        "step": 25
+      },
+      {
+        "id": "p026",
+        "part": "3062b",
+        "color": 72,
+        "at": [
+          3,
+          17,
+          2
+        ],
+        "rot": 0,
+        "up": "+y",
+        "snot": 0,
+        "step": 26
+      }
+    ]
+  },
+  "role": "reference",
+  "instanceId": "fam-pgate-i25",
+  "stateHash": "28d10b959eaf8e9c42a85f7e1621f3cb3faa67e66f73f3bfa241d7a9809f9ac6",
+  "modelOnlyStateHash": "d9167bf3b3b8a009b0c5644247404f86c51c61a75a5924f55f2ec8435df31654",
+  "inventory": [
+    {
+      "token": "tok-fam-pgate-i25-000",
+      "partId": "3020",
+      "colorId": 0,
+      "color": 0,
+      "instanceId": "p001",
+      "state": "consumed",
+      "consumedBy": "p001",
+      "consumedAt": "transaction"
+    },
+    {
+      "token": "tok-fam-pgate-i25-001",
+      "partId": "3020",
+      "colorId": 0,
+      "color": 0,
+      "instanceId": "p002",
+      "state": "consumed",
+      "consumedBy": "p002",
+      "consumedAt": "transaction"
+    },
+    {
+      "token": "tok-fam-pgate-i25-002",
+      "partId": "3005",
+      "colorId": 71,
+      "color": 71,
+      "instanceId": "p003",
+      "state": "consumed",
+      "consumedBy": "p003",
+      "consumedAt": "transaction"
+    },
+    {
+      "token": "tok-fam-pgate-i25-003",
+      "partId": "3005",
+      "colorId": 72,
+      "color": 72,
+      "instanceId": "p004",
+      "state": "consumed",
+      "consumedBy": "p004",
+      "consumedAt": "transaction"
+    },
+    {
+      "token": "tok-fam-pgate-i25-004",
+      "partId": "3005",
+      "colorId": 71,
+      "color": 71,
+      "instanceId": "p005",
+      "state": "consumed",
+      "consumedBy": "p005",
+      "consumedAt": "transaction"
+    },
+    {
+      "token": "tok-fam-pgate-i25-005",
+      "partId": "3005",
+      "colorId": 72,
+      "color": 72,
+      "instanceId": "p006",
+      "state": "consumed",
+      "consumedBy": "p006",
+      "consumedAt": "transaction"
+    },
+    {
+      "token": "tok-fam-pgate-i25-006",
+      "partId": "3005",
+      "colorId": 72,
+      "color": 72,
+      "instanceId": "p007",
+      "state": "consumed",
+      "consumedBy": "p007",
+      "consumedAt": "transaction"
+    },
+    {
+      "token": "tok-fam-pgate-i25-007",
+      "partId": "3005",
+      "colorId": 71,
+      "color": 71,
+      "instanceId": "p008",
+      "state": "consumed",
+      "consumedBy": "p008",
+      "consumedAt": "transaction"
+    },
+    {
+      "token": "tok-fam-pgate-i25-008",
+      "partId": "3005",
+      "colorId": 72,
+      "color": 72,
+      "instanceId": "p009",
+      "state": "consumed",
+      "consumedBy": "p009",
+      "consumedAt": "transaction"
+    },
+    {
+      "token": "tok-fam-pgate-i25-009",
+      "partId": "3005",
+      "colorId": 71,
+      "color": 71,
+      "instanceId": "p010",
+      "state": "consumed",
+      "consumedBy": "p010",
+      "consumedAt": "transaction"
+    },
+    {
+      "token": "tok-fam-pgate-i25-010",
+      "partId": "3005",
+      "colorId": 71,
+      "color": 71,
+      "instanceId": "p011",
+      "state": "consumed",
+      "consumedBy": "p011",
+      "consumedAt": "transaction"
+    },
+    {
+      "token": "tok-fam-pgate-i25-011",
+      "partId": "3005",
+      "colorId": 72,
+      "color": 72,
+      "instanceId": "p012",
+      "state": "consumed",
+      "consumedBy": "p012",
+      "consumedAt": "transaction"
+    },
+    {
+      "token": "tok-fam-pgate-i25-012",
+      "partId": "3005",
+      "colorId": 71,
+      "color": 71,
+      "instanceId": "p013",
+      "state": "consumed",
+      "consumedBy": "p013",
+      "consumedAt": "transaction"
+    },
+    {
+      "token": "tok-fam-pgate-i25-013",
+      "partId": "3005",
+      "colorId": 72,
+      "color": 72,
+      "instanceId": "p014",
+      "state": "consumed",
+      "consumedBy": "p014",
+      "consumedAt": "transaction"
+    },
+    {
+      "token": "tok-fam-pgate-i25-014",
+      "partId": "3010",
+      "colorId": 4,
+      "color": 4,
+      "instanceId": "p015",
+      "state": "consumed",
+      "consumedBy": "p015",
+      "consumedAt": "transaction"
+    },
+    {
+      "token": "tok-fam-pgate-i25-015",
+      "partId": "3010",
+      "colorId": 4,
+      "color": 4,
+      "instanceId": "p016",
+      "state": "consumed",
+      "consumedBy": "p016",
+      "consumedAt": "transaction"
+    },
+    {
+      "token": "tok-fam-pgate-i25-016",
+      "partId": "3020",
+      "colorId": 14,
+      "color": 14,
+      "instanceId": "p017",
+      "state": "consumed",
+      "consumedBy": "p017",
+      "consumedAt": "transaction"
+    },
+    {
+      "token": "tok-fam-pgate-i25-017",
+      "partId": "3020",
+      "colorId": 14,
+      "color": 14,
+      "instanceId": "p018",
+      "state": "consumed",
+      "consumedBy": "p018",
+      "consumedAt": "transaction"
+    },
+    {
+      "token": "tok-fam-pgate-i25-018",
+      "partId": "3039",
+      "colorId": 71,
+      "color": 71,
+      "instanceId": "p019",
+      "state": "consumed",
+      "consumedBy": "p019",
+      "consumedAt": "transaction"
+    },
+    {
+      "token": "tok-fam-pgate-i25-019",
+      "partId": "3039",
+      "colorId": 72,
+      "color": 72,
+      "instanceId": "p020",
+      "state": "consumed",
+      "consumedBy": "p020",
+      "consumedAt": "transaction"
+    },
+    {
+      "token": "tok-fam-pgate-i25-020",
+      "partId": "3005",
+      "colorId": 14,
+      "color": 14,
+      "instanceId": "p021",
+      "state": "consumed",
+      "consumedBy": "p021",
+      "consumedAt": "transaction"
+    },
+    {
+      "token": "tok-fam-pgate-i25-021",
+      "partId": "3003",
+      "colorId": 4,
+      "color": 4,
+      "instanceId": "p022",
+      "state": "consumed",
+      "consumedBy": "p022",
+      "consumedAt": "transaction"
+    },
+    {
+      "token": "tok-fam-pgate-i25-022",
+      "partId": "3005",
+      "colorId": 0,
+      "color": 0,
+      "instanceId": "p023",
+      "state": "consumed",
+      "consumedBy": "p023",
+      "consumedAt": "transaction"
+    },
+    {
+      "token": "tok-fam-pgate-i25-023",
+      "partId": "3062b",
+      "colorId": 71,
+      "color": 71,
+      "instanceId": "p024",
+      "state": "consumed",
+      "consumedBy": "p024",
+      "consumedAt": "transaction"
+    },
+    {
+      "token": "tok-fam-pgate-i25-024",
+      "partId": "4073",
+      "colorId": 0,
+      "color": 0,
+      "instanceId": "p025",
+      "state": "consumed",
+      "consumedBy": "p025",
+      "consumedAt": "transaction"
+    },
+    {
+      "token": "tok-fam-pgate-i25-025",
+      "partId": "3062b",
+      "colorId": 72,
+      "color": 72,
+      "instanceId": "p026",
+      "state": "consumed",
+      "consumedBy": "p026",
+      "consumedAt": "transaction"
+    },
+    {
+      "token": "tok-fam-pgate-i25-spare-3003",
+      "partId": "3003",
+      "colorId": 4,
+      "color": 4,
+      "spare": true,
+      "state": "available"
+    },
+    {
+      "token": "tok-fam-pgate-i25-spare-3005",
+      "partId": "3005",
+      "colorId": 71,
+      "color": 71,
+      "spare": true,
+      "state": "available"
+    },
+    {
+      "token": "tok-fam-pgate-i25-spare-3010",
+      "partId": "3010",
+      "colorId": 4,
+      "color": 4,
+      "spare": true,
+      "state": "available"
+    },
+    {
+      "token": "tok-fam-pgate-i25-spare-3020",
+      "partId": "3020",
+      "colorId": 0,
+      "color": 0,
+      "spare": true,
+      "state": "available"
+    },
+    {
+      "token": "tok-fam-pgate-i25-spare-3039",
+      "partId": "3039",
+      "colorId": 71,
+      "color": 71,
+      "spare": true,
+      "state": "available"
+    },
+    {
+      "token": "tok-fam-pgate-i25-spare-3062b",
+      "partId": "3062b",
+      "colorId": 71,
+      "color": 71,
+      "spare": true,
+      "state": "available"
+    },
+    {
+      "token": "tok-fam-pgate-i25-spare-4073",
+      "partId": "4073",
+      "colorId": 0,
+      "color": 0,
+      "spare": true,
+      "state": "available"
+    }
+  ],
+  "validation": {
+    "ok": true,
+    "errors": 0,
+    "warnings": 0
+  }
+}

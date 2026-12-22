@@ -1,0 +1,30 @@
+{
+  "format": "brickbuild",
+  "version": "0.2",
+  "parts": [
+    {
+      "id": "base",
+      "part": "3001",
+      "color": 0,
+      "at": [
+        0,
+        0,
+        0
+      ],
+      "step": 1
+    },
+    {
+      "id": "side",
+      "part": "3068b",
+      "color": 0,
+      "at": [
+        0,
+        1,
+        2
+      ],
+      "step": 1,
+      "up": "+z",
+      "mount": "base"
+    }
+  ]
+}

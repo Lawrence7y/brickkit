@@ -1,0 +1,134 @@
+{
+  "model": {
+    "format": "brickbuild",
+    "version": "0.2",
+    "meta": {
+      "name": "a03-snotchain-s5"
+    },
+    "parts": [
+      {
+        "id": "base",
+        "part": "3001",
+        "color": 15,
+        "at": [
+          0,
+          0,
+          0
+        ],
+        "rot": 0,
+        "up": "+y",
+        "snot": 0,
+        "step": 1
+      },
+      {
+        "id": "sb",
+        "part": "4733",
+        "color": 15,
+        "at": [
+          1,
+          3,
+          1
+        ],
+        "rot": 0,
+        "up": "+y",
+        "snot": 0,
+        "step": 2
+      },
+      {
+        "id": "l1",
+        "part": "3024",
+        "color": 0,
+        "at": [
+          1,
+          3.5,
+          2
+        ],
+        "rot": 0,
+        "up": "+z",
+        "snot": 0,
+        "step": 3
+      },
+      {
+        "id": "l2",
+        "part": "3024",
+        "color": 0,
+        "at": [
+          1,
+          3.5,
+          2.4
+        ],
+        "rot": 0,
+        "up": "+z",
+        "snot": 0,
+        "step": 4
+      },
+      {
+        "id": "l3",
+        "part": "3024",
+        "color": 0,
+        "at": [
+          1,
+          3.5,
+          2.8
+        ],
+        "rot": 0,
+        "up": "+z",
+        "snot": 0,
+        "step": 5
+      }
+    ]
+  },
+  "inventory": [
+    {
+      "token": "tok-a03-snotchain-000",
+      "partId": "3001",
+      "colorId": 15,
+      "color": 15,
+      "state": "consumed",
+      "consumedBy": "base",
+      "consumedAt": "transaction"
+    },
+    {
+      "token": "tok-a03-snotchain-001",
+      "partId": "4733",
+      "colorId": 15,
+      "color": 15,
+      "state": "consumed",
+      "consumedBy": "sb",
+      "consumedAt": "transaction"
+    },
+    {
+      "token": "tok-a03-snotchain-002",
+      "partId": "3024",
+      "colorId": 0,
+      "color": 0,
+      "state": "consumed",
+      "consumedBy": "l1",
+      "consumedAt": "transaction"
+    },
+    {
+      "token": "tok-a03-snotchain-003",
+      "partId": "3024",
+      "colorId": 0,
+      "color": 0,
+      "state": "consumed",
+      "consumedBy": "l2",
+      "consumedAt": "transaction"
+    },
+    {
+      "token": "tok-a03-snotchain-004",
+      "partId": "3024",
+      "colorId": 0,
+      "color": 0,
+      "state": "consumed",
+      "consumedBy": "l3",
+      "consumedAt": "transaction"
+    }
+  ],
+  "stateHash": "8e39d0377c159d3e29f514f21f93afa71cbd76084fbb3dbccf64363c0cde8379",
+  "validation": {
+    "ok": true,
+    "errors": 0,
+    "warnings": 0
+  }
+}

@@ -1,0 +1,2678 @@
+{
+  "format": "brickbuild",
+  "version": "0.2",
+  "meta": {
+    "name": "pink-lantern-qwen4-max",
+    "front": "+z",
+    "buildScript": "out/tier-eval-20261211/qwen4-max/lantern/gen.mjs",
+    "photoSet": "examples/lantern.photos.gt.json"
+  },
+  "parts": [
+    {
+      "id": "p001",
+      "part": "3022",
+      "color": 378,
+      "at": [
+        4,
+        0,
+        4
+      ],
+      "rootAt": [
+        4,
+        0,
+        4
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 1,
+      "module": "base-mint",
+      "note": "薄荷十字端面（正交叠板）",
+      "status": "inferred"
+    },
+    {
+      "id": "p002",
+      "part": "3623",
+      "color": 378,
+      "at": [
+        6,
+        0,
+        4
+      ],
+      "rootAt": [
+        6,
+        0,
+        4
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 1,
+      "module": "base-mint",
+      "note": "薄荷十字端面（正交叠板）",
+      "status": "inferred"
+    },
+    {
+      "id": "p003",
+      "part": "3623",
+      "color": 378,
+      "at": [
+        1,
+        0,
+        5
+      ],
+      "rootAt": [
+        1,
+        0,
+        5
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 1,
+      "module": "base-mint",
+      "note": "薄荷十字端面（正交叠板）",
+      "status": "inferred"
+    },
+    {
+      "id": "p004",
+      "part": "3623",
+      "color": 378,
+      "at": [
+        4,
+        0,
+        6
+      ],
+      "rootAt": [
+        4,
+        0,
+        6
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 1,
+      "module": "base-mint",
+      "note": "薄荷十字端面（正交叠板）",
+      "status": "inferred"
+    },
+    {
+      "id": "p005",
+      "part": "3623",
+      "color": 378,
+      "at": [
+        5,
+        0,
+        1
+      ],
+      "rootAt": [
+        5,
+        0,
+        1
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 1,
+      "module": "base-mint",
+      "note": "薄荷十字端面（正交叠板）",
+      "status": "inferred"
+    },
+    {
+      "id": "p006",
+      "part": "4073",
+      "color": 26,
+      "at": [
+        9,
+        0,
+        4
+      ],
+      "rootAt": [
+        9,
+        0,
+        4
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 1,
+      "module": "base-mint",
+      "note": "臂尖品红柱脚垫",
+      "status": "inferred"
+    },
+    {
+      "id": "p007",
+      "part": "4073",
+      "color": 26,
+      "at": [
+        0,
+        0,
+        5
+      ],
+      "rootAt": [
+        0,
+        0,
+        5
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 1,
+      "module": "base-mint",
+      "note": "臂尖品红柱脚垫",
+      "status": "inferred"
+    },
+    {
+      "id": "p008",
+      "part": "4073",
+      "color": 26,
+      "at": [
+        4,
+        0,
+        9
+      ],
+      "rootAt": [
+        4,
+        0,
+        9
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 1,
+      "module": "base-mint",
+      "note": "臂尖品红柱脚垫",
+      "status": "inferred"
+    },
+    {
+      "id": "p009",
+      "part": "4073",
+      "color": 26,
+      "at": [
+        5,
+        0,
+        0
+      ],
+      "rootAt": [
+        5,
+        0,
+        0
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 1,
+      "module": "base-mint",
+      "note": "臂尖品红柱脚垫",
+      "status": "inferred"
+    },
+    {
+      "id": "p010",
+      "part": "3024",
+      "color": 29,
+      "at": [
+        9,
+        1,
+        4
+      ],
+      "rootAt": [
+        9,
+        1,
+        4
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 2,
+      "module": "base-cap",
+      "note": "品红垫后粉板露边",
+      "status": "inferred"
+    },
+    {
+      "id": "p011",
+      "part": "3024",
+      "color": 29,
+      "at": [
+        0,
+        1,
+        5
+      ],
+      "rootAt": [
+        0,
+        1,
+        5
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 2,
+      "module": "base-cap",
+      "note": "品红垫后粉板露边",
+      "status": "inferred"
+    },
+    {
+      "id": "p012",
+      "part": "3024",
+      "color": 29,
+      "at": [
+        4,
+        1,
+        9
+      ],
+      "rootAt": [
+        4,
+        1,
+        9
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 2,
+      "module": "base-cap",
+      "note": "品红垫后粉板露边",
+      "status": "inferred"
+    },
+    {
+      "id": "p013",
+      "part": "3024",
+      "color": 29,
+      "at": [
+        5,
+        1,
+        0
+      ],
+      "rootAt": [
+        5,
+        1,
+        0
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 2,
+      "module": "base-cap",
+      "note": "品红垫后粉板露边",
+      "status": "inferred"
+    },
+    {
+      "id": "p014",
+      "part": "3023",
+      "color": 29,
+      "at": [
+        7,
+        1,
+        4
+      ],
+      "rootAt": [
+        7,
+        1,
+        4
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 2,
+      "module": "base-cap",
+      "note": "薄荷十字后粉板层",
+      "status": "inferred"
+    },
+    {
+      "id": "p015",
+      "part": "3023",
+      "color": 29,
+      "at": [
+        1,
+        1,
+        5
+      ],
+      "rootAt": [
+        1,
+        1,
+        5
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 2,
+      "module": "base-cap",
+      "note": "薄荷十字后粉板层",
+      "status": "inferred"
+    },
+    {
+      "id": "p016",
+      "part": "3023",
+      "color": 29,
+      "at": [
+        4,
+        1,
+        7
+      ],
+      "rootAt": [
+        4,
+        1,
+        7
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 2,
+      "module": "base-cap",
+      "note": "薄荷十字后粉板层",
+      "status": "inferred"
+    },
+    {
+      "id": "p017",
+      "part": "3023",
+      "color": 29,
+      "at": [
+        5,
+        1,
+        1
+      ],
+      "rootAt": [
+        5,
+        1,
+        1
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 2,
+      "module": "base-cap",
+      "note": "薄荷十字后粉板层",
+      "status": "inferred"
+    },
+    {
+      "id": "p018",
+      "part": "3024",
+      "color": 29,
+      "at": [
+        4,
+        1,
+        4
+      ],
+      "rootAt": [
+        4,
+        1,
+        4
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 2,
+      "module": "base-cap",
+      "note": "中心垫板",
+      "status": "inferred"
+    },
+    {
+      "id": "p019",
+      "part": "3022",
+      "color": 29,
+      "at": [
+        5,
+        1,
+        3
+      ],
+      "rootAt": [
+        5,
+        1,
+        3
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 2,
+      "module": "base-cap",
+      "note": "跨缝跳板（锁中心↔臂接缝）",
+      "status": "inferred"
+    },
+    {
+      "id": "p020",
+      "part": "3022",
+      "color": 29,
+      "at": [
+        3,
+        1,
+        5
+      ],
+      "rootAt": [
+        3,
+        1,
+        5
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 2,
+      "module": "base-cap",
+      "note": "跨缝跳板（锁中心↔臂接缝）",
+      "status": "inferred"
+    },
+    {
+      "id": "p021",
+      "part": "3003",
+      "color": 29,
+      "at": [
+        4,
+        2,
+        4
+      ],
+      "rootAt": [
+        4,
+        2,
+        4
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 3,
+      "module": "base-cap",
+      "status": "inferred"
+    },
+    {
+      "id": "p022",
+      "part": "3010",
+      "color": 29,
+      "at": [
+        6,
+        2,
+        4
+      ],
+      "rootAt": [
+        6,
+        2,
+        4
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 3,
+      "module": "base-cap",
+      "status": "inferred"
+    },
+    {
+      "id": "p023",
+      "part": "3010",
+      "color": 29,
+      "at": [
+        0,
+        2,
+        5
+      ],
+      "rootAt": [
+        0,
+        2,
+        5
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 3,
+      "module": "base-cap",
+      "status": "inferred"
+    },
+    {
+      "id": "p024",
+      "part": "3010",
+      "color": 29,
+      "at": [
+        4,
+        2,
+        6
+      ],
+      "rootAt": [
+        4,
+        2,
+        6
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 3,
+      "module": "base-cap",
+      "status": "inferred"
+    },
+    {
+      "id": "p025",
+      "part": "3010",
+      "color": 29,
+      "at": [
+        5,
+        2,
+        0
+      ],
+      "rootAt": [
+        5,
+        2,
+        0
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 3,
+      "module": "base-cap",
+      "status": "inferred"
+    },
+    {
+      "id": "p026",
+      "part": "3003",
+      "color": 29,
+      "at": [
+        4,
+        5,
+        4
+      ],
+      "rootAt": [
+        4,
+        5,
+        4
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 4,
+      "module": "base-cap",
+      "status": "inferred"
+    },
+    {
+      "id": "p027",
+      "part": "3004",
+      "color": 29,
+      "at": [
+        7,
+        5,
+        4
+      ],
+      "rootAt": [
+        7,
+        5,
+        4
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 4,
+      "module": "base-cap",
+      "status": "inferred"
+    },
+    {
+      "id": "p028",
+      "part": "3004",
+      "color": 29,
+      "at": [
+        1,
+        5,
+        5
+      ],
+      "rootAt": [
+        1,
+        5,
+        5
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 4,
+      "module": "base-cap",
+      "status": "inferred"
+    },
+    {
+      "id": "p029",
+      "part": "3004",
+      "color": 29,
+      "at": [
+        4,
+        5,
+        7
+      ],
+      "rootAt": [
+        4,
+        5,
+        7
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 4,
+      "module": "base-cap",
+      "status": "inferred"
+    },
+    {
+      "id": "p030",
+      "part": "3004",
+      "color": 29,
+      "at": [
+        5,
+        5,
+        1
+      ],
+      "rootAt": [
+        5,
+        5,
+        1
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 4,
+      "module": "base-cap",
+      "status": "inferred"
+    },
+    {
+      "id": "p031",
+      "part": "3005",
+      "color": 29,
+      "at": [
+        9,
+        5,
+        4
+      ],
+      "rootAt": [
+        9,
+        5,
+        4
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 5,
+      "module": "base-cap",
+      "note": "臂尖柱脚承砖",
+      "status": "inferred"
+    },
+    {
+      "id": "p032",
+      "part": "3005",
+      "color": 29,
+      "at": [
+        0,
+        5,
+        5
+      ],
+      "rootAt": [
+        0,
+        5,
+        5
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 5,
+      "module": "base-cap",
+      "note": "臂尖柱脚承砖",
+      "status": "inferred"
+    },
+    {
+      "id": "p033",
+      "part": "3005",
+      "color": 29,
+      "at": [
+        4,
+        5,
+        9
+      ],
+      "rootAt": [
+        4,
+        5,
+        9
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 5,
+      "module": "base-cap",
+      "note": "臂尖柱脚承砖",
+      "status": "inferred"
+    },
+    {
+      "id": "p034",
+      "part": "3005",
+      "color": 29,
+      "at": [
+        5,
+        5,
+        0
+      ],
+      "rootAt": [
+        5,
+        5,
+        0
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 5,
+      "module": "base-cap",
+      "note": "臂尖柱脚承砖",
+      "status": "inferred"
+    },
+    {
+      "id": "p035",
+      "part": "4073",
+      "color": 29,
+      "up": "+y",
+      "rot": 0,
+      "snot": 0,
+      "at": [
+        9,
+        8,
+        4
+      ],
+      "snap": {
+        "on": "p031",
+        "stud": 0,
+        "receptor": 0
+      },
+      "step": 6,
+      "module": "col0",
+      "note": "细柱圆板节",
+      "status": "inferred"
+    },
+    {
+      "id": "p036",
+      "part": "3062b",
+      "color": 29,
+      "up": "+y",
+      "rot": 0,
+      "snot": 0,
+      "at": [
+        9,
+        9,
+        4
+      ],
+      "snap": {
+        "on": "p035",
+        "stud": 0,
+        "receptor": 0
+      },
+      "step": 7,
+      "module": "col0",
+      "note": "细柱圆砖节",
+      "status": "inferred"
+    },
+    {
+      "id": "p037",
+      "part": "4073",
+      "color": 29,
+      "up": "+y",
+      "rot": 0,
+      "snot": 0,
+      "at": [
+        9,
+        12,
+        4
+      ],
+      "snap": {
+        "on": "p036",
+        "stud": 0,
+        "receptor": 0
+      },
+      "step": 8,
+      "module": "col0",
+      "note": "细柱圆板节",
+      "status": "inferred"
+    },
+    {
+      "id": "p038",
+      "part": "3062b",
+      "color": 29,
+      "up": "+y",
+      "rot": 0,
+      "snot": 0,
+      "at": [
+        9,
+        13,
+        4
+      ],
+      "snap": {
+        "on": "p037",
+        "stud": 0,
+        "receptor": 0
+      },
+      "step": 9,
+      "module": "col0",
+      "note": "细柱圆砖节",
+      "status": "inferred"
+    },
+    {
+      "id": "p039",
+      "part": "4073",
+      "color": 29,
+      "up": "+y",
+      "rot": 0,
+      "snot": 0,
+      "at": [
+        9,
+        16,
+        4
+      ],
+      "snap": {
+        "on": "p038",
+        "stud": 0,
+        "receptor": 0
+      },
+      "step": 10,
+      "module": "col0",
+      "note": "细柱圆板节",
+      "status": "inferred"
+    },
+    {
+      "id": "p040",
+      "part": "3062b",
+      "color": 29,
+      "up": "+y",
+      "rot": 0,
+      "snot": 0,
+      "at": [
+        9,
+        17,
+        4
+      ],
+      "snap": {
+        "on": "p039",
+        "stud": 0,
+        "receptor": 0
+      },
+      "step": 11,
+      "module": "col0",
+      "note": "细柱圆砖节",
+      "status": "inferred"
+    },
+    {
+      "id": "p041",
+      "part": "4073",
+      "color": 29,
+      "up": "+y",
+      "rot": 0,
+      "snot": 0,
+      "at": [
+        9,
+        20,
+        4
+      ],
+      "snap": {
+        "on": "p040",
+        "stud": 0,
+        "receptor": 0
+      },
+      "step": 12,
+      "module": "col0",
+      "note": "细柱圆板节",
+      "status": "inferred"
+    },
+    {
+      "id": "p042",
+      "part": "3062b",
+      "color": 29,
+      "up": "+y",
+      "rot": 0,
+      "snot": 0,
+      "at": [
+        9,
+        21,
+        4
+      ],
+      "snap": {
+        "on": "p041",
+        "stud": 0,
+        "receptor": 0
+      },
+      "step": 13,
+      "module": "col0",
+      "note": "细柱圆砖节",
+      "status": "inferred"
+    },
+    {
+      "id": "p043",
+      "part": "4073",
+      "color": 29,
+      "up": "+y",
+      "rot": 0,
+      "snot": 0,
+      "at": [
+        9,
+        24,
+        4
+      ],
+      "snap": {
+        "on": "p042",
+        "stud": 0,
+        "receptor": 0
+      },
+      "step": 14,
+      "module": "col0",
+      "note": "细柱圆板节",
+      "status": "inferred"
+    },
+    {
+      "id": "p044",
+      "part": "3062b",
+      "color": 29,
+      "up": "+y",
+      "rot": 0,
+      "snot": 0,
+      "at": [
+        9,
+        25,
+        4
+      ],
+      "snap": {
+        "on": "p043",
+        "stud": 0,
+        "receptor": 0
+      },
+      "step": 15,
+      "module": "col0",
+      "note": "细柱圆砖节",
+      "status": "inferred"
+    },
+    {
+      "id": "p045",
+      "part": "4073",
+      "color": 29,
+      "up": "+y",
+      "rot": 0,
+      "snot": 0,
+      "at": [
+        9,
+        28,
+        4
+      ],
+      "snap": {
+        "on": "p044",
+        "stud": 0,
+        "receptor": 0
+      },
+      "step": 16,
+      "module": "col0",
+      "note": "细柱顶圆板节",
+      "status": "inferred"
+    },
+    {
+      "id": "p046",
+      "part": "4073",
+      "color": 29,
+      "up": "+y",
+      "rot": 0,
+      "snot": 0,
+      "at": [
+        9,
+        29,
+        4
+      ],
+      "snap": {
+        "on": "p045",
+        "stud": 0,
+        "receptor": 0
+      },
+      "step": 17,
+      "module": "col0",
+      "note": "细柱顶圆板节",
+      "status": "inferred"
+    },
+    {
+      "id": "p047",
+      "part": "4073",
+      "color": 29,
+      "up": "+y",
+      "rot": 0,
+      "snot": 0,
+      "at": [
+        0,
+        8,
+        5
+      ],
+      "snap": {
+        "on": "p032",
+        "stud": 0,
+        "receptor": 0
+      },
+      "step": 18,
+      "module": "col1",
+      "note": "细柱圆板节",
+      "status": "inferred"
+    },
+    {
+      "id": "p048",
+      "part": "3062b",
+      "color": 29,
+      "up": "+y",
+      "rot": 0,
+      "snot": 0,
+      "at": [
+        0,
+        9,
+        5
+      ],
+      "snap": {
+        "on": "p047",
+        "stud": 0,
+        "receptor": 0
+      },
+      "step": 19,
+      "module": "col1",
+      "note": "细柱圆砖节",
+      "status": "inferred"
+    },
+    {
+      "id": "p049",
+      "part": "4073",
+      "color": 29,
+      "up": "+y",
+      "rot": 0,
+      "snot": 0,
+      "at": [
+        0,
+        12,
+        5
+      ],
+      "snap": {
+        "on": "p048",
+        "stud": 0,
+        "receptor": 0
+      },
+      "step": 20,
+      "module": "col1",
+      "note": "细柱圆板节",
+      "status": "inferred"
+    },
+    {
+      "id": "p050",
+      "part": "3062b",
+      "color": 29,
+      "up": "+y",
+      "rot": 0,
+      "snot": 0,
+      "at": [
+        0,
+        13,
+        5
+      ],
+      "snap": {
+        "on": "p049",
+        "stud": 0,
+        "receptor": 0
+      },
+      "step": 21,
+      "module": "col1",
+      "note": "细柱圆砖节",
+      "status": "inferred"
+    },
+    {
+      "id": "p051",
+      "part": "4073",
+      "color": 29,
+      "up": "+y",
+      "rot": 0,
+      "snot": 0,
+      "at": [
+        0,
+        16,
+        5
+      ],
+      "snap": {
+        "on": "p050",
+        "stud": 0,
+        "receptor": 0
+      },
+      "step": 22,
+      "module": "col1",
+      "note": "细柱圆板节",
+      "status": "inferred"
+    },
+    {
+      "id": "p052",
+      "part": "3062b",
+      "color": 29,
+      "up": "+y",
+      "rot": 0,
+      "snot": 0,
+      "at": [
+        0,
+        17,
+        5
+      ],
+      "snap": {
+        "on": "p051",
+        "stud": 0,
+        "receptor": 0
+      },
+      "step": 23,
+      "module": "col1",
+      "note": "细柱圆砖节",
+      "status": "inferred"
+    },
+    {
+      "id": "p053",
+      "part": "4073",
+      "color": 29,
+      "up": "+y",
+      "rot": 0,
+      "snot": 0,
+      "at": [
+        0,
+        20,
+        5
+      ],
+      "snap": {
+        "on": "p052",
+        "stud": 0,
+        "receptor": 0
+      },
+      "step": 24,
+      "module": "col1",
+      "note": "细柱圆板节",
+      "status": "inferred"
+    },
+    {
+      "id": "p054",
+      "part": "3062b",
+      "color": 29,
+      "up": "+y",
+      "rot": 0,
+      "snot": 0,
+      "at": [
+        0,
+        21,
+        5
+      ],
+      "snap": {
+        "on": "p053",
+        "stud": 0,
+        "receptor": 0
+      },
+      "step": 25,
+      "module": "col1",
+      "note": "细柱圆砖节",
+      "status": "inferred"
+    },
+    {
+      "id": "p055",
+      "part": "4073",
+      "color": 29,
+      "up": "+y",
+      "rot": 0,
+      "snot": 0,
+      "at": [
+        0,
+        24,
+        5
+      ],
+      "snap": {
+        "on": "p054",
+        "stud": 0,
+        "receptor": 0
+      },
+      "step": 26,
+      "module": "col1",
+      "note": "细柱圆板节",
+      "status": "inferred"
+    },
+    {
+      "id": "p056",
+      "part": "3062b",
+      "color": 29,
+      "up": "+y",
+      "rot": 0,
+      "snot": 0,
+      "at": [
+        0,
+        25,
+        5
+      ],
+      "snap": {
+        "on": "p055",
+        "stud": 0,
+        "receptor": 0
+      },
+      "step": 27,
+      "module": "col1",
+      "note": "细柱圆砖节",
+      "status": "inferred"
+    },
+    {
+      "id": "p057",
+      "part": "4073",
+      "color": 29,
+      "up": "+y",
+      "rot": 0,
+      "snot": 0,
+      "at": [
+        0,
+        28,
+        5
+      ],
+      "snap": {
+        "on": "p056",
+        "stud": 0,
+        "receptor": 0
+      },
+      "step": 28,
+      "module": "col1",
+      "note": "细柱顶圆板节",
+      "status": "inferred"
+    },
+    {
+      "id": "p058",
+      "part": "4073",
+      "color": 29,
+      "up": "+y",
+      "rot": 0,
+      "snot": 0,
+      "at": [
+        0,
+        29,
+        5
+      ],
+      "snap": {
+        "on": "p057",
+        "stud": 0,
+        "receptor": 0
+      },
+      "step": 29,
+      "module": "col1",
+      "note": "细柱顶圆板节",
+      "status": "inferred"
+    },
+    {
+      "id": "p059",
+      "part": "4073",
+      "color": 29,
+      "up": "+y",
+      "rot": 0,
+      "snot": 0,
+      "at": [
+        4,
+        8,
+        9
+      ],
+      "snap": {
+        "on": "p033",
+        "stud": 0,
+        "receptor": 0
+      },
+      "step": 30,
+      "module": "col2",
+      "note": "细柱圆板节",
+      "status": "inferred"
+    },
+    {
+      "id": "p060",
+      "part": "3062b",
+      "color": 29,
+      "up": "+y",
+      "rot": 0,
+      "snot": 0,
+      "at": [
+        4,
+        9,
+        9
+      ],
+      "snap": {
+        "on": "p059",
+        "stud": 0,
+        "receptor": 0
+      },
+      "step": 31,
+      "module": "col2",
+      "note": "细柱圆砖节",
+      "status": "inferred"
+    },
+    {
+      "id": "p061",
+      "part": "4073",
+      "color": 29,
+      "up": "+y",
+      "rot": 0,
+      "snot": 0,
+      "at": [
+        4,
+        12,
+        9
+      ],
+      "snap": {
+        "on": "p060",
+        "stud": 0,
+        "receptor": 0
+      },
+      "step": 32,
+      "module": "col2",
+      "note": "细柱圆板节",
+      "status": "inferred"
+    },
+    {
+      "id": "p062",
+      "part": "3062b",
+      "color": 29,
+      "up": "+y",
+      "rot": 0,
+      "snot": 0,
+      "at": [
+        4,
+        13,
+        9
+      ],
+      "snap": {
+        "on": "p061",
+        "stud": 0,
+        "receptor": 0
+      },
+      "step": 33,
+      "module": "col2",
+      "note": "细柱圆砖节",
+      "status": "inferred"
+    },
+    {
+      "id": "p063",
+      "part": "4073",
+      "color": 29,
+      "up": "+y",
+      "rot": 0,
+      "snot": 0,
+      "at": [
+        4,
+        16,
+        9
+      ],
+      "snap": {
+        "on": "p062",
+        "stud": 0,
+        "receptor": 0
+      },
+      "step": 34,
+      "module": "col2",
+      "note": "细柱圆板节",
+      "status": "inferred"
+    },
+    {
+      "id": "p064",
+      "part": "3062b",
+      "color": 29,
+      "up": "+y",
+      "rot": 0,
+      "snot": 0,
+      "at": [
+        4,
+        17,
+        9
+      ],
+      "snap": {
+        "on": "p063",
+        "stud": 0,
+        "receptor": 0
+      },
+      "step": 35,
+      "module": "col2",
+      "note": "细柱圆砖节",
+      "status": "inferred"
+    },
+    {
+      "id": "p065",
+      "part": "4073",
+      "color": 29,
+      "up": "+y",
+      "rot": 0,
+      "snot": 0,
+      "at": [
+        4,
+        20,
+        9
+      ],
+      "snap": {
+        "on": "p064",
+        "stud": 0,
+        "receptor": 0
+      },
+      "step": 36,
+      "module": "col2",
+      "note": "细柱圆板节",
+      "status": "inferred"
+    },
+    {
+      "id": "p066",
+      "part": "3062b",
+      "color": 29,
+      "up": "+y",
+      "rot": 0,
+      "snot": 0,
+      "at": [
+        4,
+        21,
+        9
+      ],
+      "snap": {
+        "on": "p065",
+        "stud": 0,
+        "receptor": 0
+      },
+      "step": 37,
+      "module": "col2",
+      "note": "细柱圆砖节",
+      "status": "inferred"
+    },
+    {
+      "id": "p067",
+      "part": "4073",
+      "color": 29,
+      "up": "+y",
+      "rot": 0,
+      "snot": 0,
+      "at": [
+        4,
+        24,
+        9
+      ],
+      "snap": {
+        "on": "p066",
+        "stud": 0,
+        "receptor": 0
+      },
+      "step": 38,
+      "module": "col2",
+      "note": "细柱圆板节",
+      "status": "inferred"
+    },
+    {
+      "id": "p068",
+      "part": "3062b",
+      "color": 29,
+      "up": "+y",
+      "rot": 0,
+      "snot": 0,
+      "at": [
+        4,
+        25,
+        9
+      ],
+      "snap": {
+        "on": "p067",
+        "stud": 0,
+        "receptor": 0
+      },
+      "step": 39,
+      "module": "col2",
+      "note": "细柱圆砖节",
+      "status": "inferred"
+    },
+    {
+      "id": "p069",
+      "part": "4073",
+      "color": 29,
+      "up": "+y",
+      "rot": 0,
+      "snot": 0,
+      "at": [
+        4,
+        28,
+        9
+      ],
+      "snap": {
+        "on": "p068",
+        "stud": 0,
+        "receptor": 0
+      },
+      "step": 40,
+      "module": "col2",
+      "note": "细柱顶圆板节",
+      "status": "inferred"
+    },
+    {
+      "id": "p070",
+      "part": "4073",
+      "color": 29,
+      "up": "+y",
+      "rot": 0,
+      "snot": 0,
+      "at": [
+        4,
+        29,
+        9
+      ],
+      "snap": {
+        "on": "p069",
+        "stud": 0,
+        "receptor": 0
+      },
+      "step": 41,
+      "module": "col2",
+      "note": "细柱顶圆板节",
+      "status": "inferred"
+    },
+    {
+      "id": "p071",
+      "part": "4073",
+      "color": 29,
+      "up": "+y",
+      "rot": 0,
+      "snot": 0,
+      "at": [
+        5,
+        8,
+        0
+      ],
+      "snap": {
+        "on": "p034",
+        "stud": 0,
+        "receptor": 0
+      },
+      "step": 42,
+      "module": "col3",
+      "note": "细柱圆板节",
+      "status": "inferred"
+    },
+    {
+      "id": "p072",
+      "part": "3062b",
+      "color": 29,
+      "up": "+y",
+      "rot": 0,
+      "snot": 0,
+      "at": [
+        5,
+        9,
+        0
+      ],
+      "snap": {
+        "on": "p071",
+        "stud": 0,
+        "receptor": 0
+      },
+      "step": 43,
+      "module": "col3",
+      "note": "细柱圆砖节",
+      "status": "inferred"
+    },
+    {
+      "id": "p073",
+      "part": "4073",
+      "color": 29,
+      "up": "+y",
+      "rot": 0,
+      "snot": 0,
+      "at": [
+        5,
+        12,
+        0
+      ],
+      "snap": {
+        "on": "p072",
+        "stud": 0,
+        "receptor": 0
+      },
+      "step": 44,
+      "module": "col3",
+      "note": "细柱圆板节",
+      "status": "inferred"
+    },
+    {
+      "id": "p074",
+      "part": "3062b",
+      "color": 29,
+      "up": "+y",
+      "rot": 0,
+      "snot": 0,
+      "at": [
+        5,
+        13,
+        0
+      ],
+      "snap": {
+        "on": "p073",
+        "stud": 0,
+        "receptor": 0
+      },
+      "step": 45,
+      "module": "col3",
+      "note": "细柱圆砖节",
+      "status": "inferred"
+    },
+    {
+      "id": "p075",
+      "part": "4073",
+      "color": 29,
+      "up": "+y",
+      "rot": 0,
+      "snot": 0,
+      "at": [
+        5,
+        16,
+        0
+      ],
+      "snap": {
+        "on": "p074",
+        "stud": 0,
+        "receptor": 0
+      },
+      "step": 46,
+      "module": "col3",
+      "note": "细柱圆板节",
+      "status": "inferred"
+    },
+    {
+      "id": "p076",
+      "part": "3062b",
+      "color": 29,
+      "up": "+y",
+      "rot": 0,
+      "snot": 0,
+      "at": [
+        5,
+        17,
+        0
+      ],
+      "snap": {
+        "on": "p075",
+        "stud": 0,
+        "receptor": 0
+      },
+      "step": 47,
+      "module": "col3",
+      "note": "细柱圆砖节",
+      "status": "inferred"
+    },
+    {
+      "id": "p077",
+      "part": "4073",
+      "color": 29,
+      "up": "+y",
+      "rot": 0,
+      "snot": 0,
+      "at": [
+        5,
+        20,
+        0
+      ],
+      "snap": {
+        "on": "p076",
+        "stud": 0,
+        "receptor": 0
+      },
+      "step": 48,
+      "module": "col3",
+      "note": "细柱圆板节",
+      "status": "inferred"
+    },
+    {
+      "id": "p078",
+      "part": "3062b",
+      "color": 29,
+      "up": "+y",
+      "rot": 0,
+      "snot": 0,
+      "at": [
+        5,
+        21,
+        0
+      ],
+      "snap": {
+        "on": "p077",
+        "stud": 0,
+        "receptor": 0
+      },
+      "step": 49,
+      "module": "col3",
+      "note": "细柱圆砖节",
+      "status": "inferred"
+    },
+    {
+      "id": "p079",
+      "part": "4073",
+      "color": 29,
+      "up": "+y",
+      "rot": 0,
+      "snot": 0,
+      "at": [
+        5,
+        24,
+        0
+      ],
+      "snap": {
+        "on": "p078",
+        "stud": 0,
+        "receptor": 0
+      },
+      "step": 50,
+      "module": "col3",
+      "note": "细柱圆板节",
+      "status": "inferred"
+    },
+    {
+      "id": "p080",
+      "part": "3062b",
+      "color": 29,
+      "up": "+y",
+      "rot": 0,
+      "snot": 0,
+      "at": [
+        5,
+        25,
+        0
+      ],
+      "snap": {
+        "on": "p079",
+        "stud": 0,
+        "receptor": 0
+      },
+      "step": 51,
+      "module": "col3",
+      "note": "细柱圆砖节",
+      "status": "inferred"
+    },
+    {
+      "id": "p081",
+      "part": "4073",
+      "color": 29,
+      "up": "+y",
+      "rot": 0,
+      "snot": 0,
+      "at": [
+        5,
+        28,
+        0
+      ],
+      "snap": {
+        "on": "p080",
+        "stud": 0,
+        "receptor": 0
+      },
+      "step": 52,
+      "module": "col3",
+      "note": "细柱顶圆板节",
+      "status": "inferred"
+    },
+    {
+      "id": "p082",
+      "part": "4073",
+      "color": 29,
+      "up": "+y",
+      "rot": 0,
+      "snot": 0,
+      "at": [
+        5,
+        29,
+        0
+      ],
+      "snap": {
+        "on": "p081",
+        "stud": 0,
+        "receptor": 0
+      },
+      "step": 53,
+      "module": "col3",
+      "note": "细柱顶圆板节",
+      "status": "inferred"
+    },
+    {
+      "id": "p083",
+      "part": "3022",
+      "color": 272,
+      "at": [
+        4,
+        8,
+        4
+      ],
+      "rootAt": [
+        4,
+        8,
+        4
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 54,
+      "module": "flange-base",
+      "note": "底法兰十字（中心+4臂）",
+      "status": "inferred"
+    },
+    {
+      "id": "p084",
+      "part": "3023",
+      "color": 272,
+      "at": [
+        6,
+        8,
+        4
+      ],
+      "rootAt": [
+        6,
+        8,
+        4
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 54,
+      "module": "flange-base",
+      "note": "底法兰十字（中心+4臂）",
+      "status": "inferred"
+    },
+    {
+      "id": "p085",
+      "part": "3023",
+      "color": 272,
+      "at": [
+        2,
+        8,
+        5
+      ],
+      "rootAt": [
+        2,
+        8,
+        5
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 54,
+      "module": "flange-base",
+      "note": "底法兰十字（中心+4臂）",
+      "status": "inferred"
+    },
+    {
+      "id": "p086",
+      "part": "3023",
+      "color": 272,
+      "at": [
+        4,
+        8,
+        6
+      ],
+      "rootAt": [
+        4,
+        8,
+        6
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 54,
+      "module": "flange-base",
+      "note": "底法兰十字（中心+4臂）",
+      "status": "inferred"
+    },
+    {
+      "id": "p087",
+      "part": "3023",
+      "color": 272,
+      "at": [
+        5,
+        8,
+        2
+      ],
+      "rootAt": [
+        5,
+        8,
+        2
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 54,
+      "module": "flange-base",
+      "note": "底法兰十字（中心+4臂）",
+      "status": "inferred"
+    },
+    {
+      "id": "p088",
+      "part": "4032",
+      "color": 2,
+      "at": [
+        4,
+        9,
+        4
+      ],
+      "rootAt": [
+        4,
+        9,
+        4
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 55,
+      "module": "core",
+      "note": "绿垫圈",
+      "status": "inferred"
+    },
+    {
+      "id": "p089",
+      "part": "3941",
+      "color": 4,
+      "up": "+y",
+      "rot": 0,
+      "snot": 0,
+      "at": [
+        4,
+        10,
+        4
+      ],
+      "snap": {
+        "on": "p088",
+        "stud": 0,
+        "receptor": 0
+      },
+      "step": 56,
+      "module": "core",
+      "note": "中轴圆砖 2×2",
+      "status": "inferred"
+    },
+    {
+      "id": "p090",
+      "part": "3941",
+      "color": 4,
+      "up": "+y",
+      "rot": 0,
+      "snot": 0,
+      "at": [
+        4,
+        13,
+        4
+      ],
+      "snap": {
+        "on": "p089",
+        "stud": 0,
+        "receptor": 0
+      },
+      "step": 57,
+      "module": "core",
+      "note": "中轴圆砖 2×2",
+      "status": "inferred"
+    },
+    {
+      "id": "p091",
+      "part": "3941",
+      "color": 5,
+      "up": "+y",
+      "rot": 0,
+      "snot": 0,
+      "at": [
+        4,
+        16,
+        4
+      ],
+      "snap": {
+        "on": "p090",
+        "stud": 0,
+        "receptor": 0
+      },
+      "step": 58,
+      "module": "core",
+      "note": "中轴圆砖 2×2",
+      "status": "inferred"
+    },
+    {
+      "id": "p092",
+      "part": "3941",
+      "color": 4,
+      "up": "+y",
+      "rot": 0,
+      "snot": 0,
+      "at": [
+        4,
+        19,
+        4
+      ],
+      "snap": {
+        "on": "p091",
+        "stud": 0,
+        "receptor": 0
+      },
+      "step": 59,
+      "module": "core",
+      "note": "中轴圆砖 2×2",
+      "status": "inferred"
+    },
+    {
+      "id": "p093",
+      "part": "3941",
+      "color": 5,
+      "up": "+y",
+      "rot": 0,
+      "snot": 0,
+      "at": [
+        4,
+        22,
+        4
+      ],
+      "snap": {
+        "on": "p092",
+        "stud": 0,
+        "receptor": 0
+      },
+      "step": 60,
+      "module": "core",
+      "note": "中轴圆砖 2×2",
+      "status": "inferred"
+    },
+    {
+      "id": "p094",
+      "part": "3941",
+      "color": 4,
+      "up": "+y",
+      "rot": 0,
+      "snot": 0,
+      "at": [
+        4,
+        25,
+        4
+      ],
+      "snap": {
+        "on": "p093",
+        "stud": 0,
+        "receptor": 0
+      },
+      "step": 61,
+      "module": "core",
+      "note": "中轴圆砖 2×2",
+      "status": "inferred"
+    },
+    {
+      "id": "p095",
+      "part": "4032",
+      "color": 2,
+      "up": "+y",
+      "rot": 0,
+      "snot": 0,
+      "at": [
+        4,
+        28,
+        4
+      ],
+      "snap": {
+        "on": "p094",
+        "stud": 0,
+        "receptor": 0
+      },
+      "step": 62,
+      "module": "core",
+      "note": "绿垫圈（顶 1）",
+      "status": "inferred"
+    },
+    {
+      "id": "p096",
+      "part": "4032",
+      "color": 2,
+      "up": "+y",
+      "rot": 0,
+      "snot": 0,
+      "at": [
+        4,
+        29,
+        4
+      ],
+      "snap": {
+        "on": "p095",
+        "stud": 0,
+        "receptor": 0
+      },
+      "step": 63,
+      "module": "core",
+      "note": "绿垫圈（顶 2）",
+      "status": "inferred"
+    },
+    {
+      "id": "p097",
+      "part": "3031",
+      "color": 29,
+      "at": [
+        3,
+        30,
+        3
+      ],
+      "rootAt": [
+        3,
+        30,
+        3
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 64,
+      "module": "top-cap",
+      "note": "顶盖 4×4 承压板（扣中轴顶+四柱顶）",
+      "status": "inferred"
+    },
+    {
+      "id": "p098",
+      "part": "3024",
+      "color": 29,
+      "at": [
+        9,
+        30,
+        4
+      ],
+      "rootAt": [
+        9,
+        30,
+        4
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 65,
+      "module": "top-cap",
+      "note": "柱顶转接板（接臂尖底孔）",
+      "status": "inferred"
+    },
+    {
+      "id": "p099",
+      "part": "3024",
+      "color": 29,
+      "at": [
+        0,
+        30,
+        5
+      ],
+      "rootAt": [
+        0,
+        30,
+        5
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 65,
+      "module": "top-cap",
+      "note": "柱顶转接板（接臂尖底孔）",
+      "status": "inferred"
+    },
+    {
+      "id": "p100",
+      "part": "3024",
+      "color": 29,
+      "at": [
+        4,
+        30,
+        9
+      ],
+      "rootAt": [
+        4,
+        30,
+        9
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 65,
+      "module": "top-cap",
+      "note": "柱顶转接板（接臂尖底孔）",
+      "status": "inferred"
+    },
+    {
+      "id": "p101",
+      "part": "3024",
+      "color": 29,
+      "at": [
+        5,
+        30,
+        0
+      ],
+      "rootAt": [
+        5,
+        30,
+        0
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 65,
+      "module": "top-cap",
+      "note": "柱顶转接板（接臂尖底孔）",
+      "status": "inferred"
+    },
+    {
+      "id": "p102",
+      "part": "3003",
+      "color": 29,
+      "at": [
+        4,
+        31,
+        4
+      ],
+      "rootAt": [
+        4,
+        31,
+        4
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 66,
+      "module": "top-cap",
+      "status": "inferred"
+    },
+    {
+      "id": "p103",
+      "part": "3010",
+      "color": 29,
+      "at": [
+        6,
+        31,
+        4
+      ],
+      "rootAt": [
+        6,
+        31,
+        4
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 66,
+      "module": "top-cap",
+      "status": "inferred"
+    },
+    {
+      "id": "p104",
+      "part": "3010",
+      "color": 29,
+      "at": [
+        0,
+        31,
+        5
+      ],
+      "rootAt": [
+        0,
+        31,
+        5
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 66,
+      "module": "top-cap",
+      "status": "inferred"
+    },
+    {
+      "id": "p105",
+      "part": "3010",
+      "color": 29,
+      "at": [
+        4,
+        31,
+        6
+      ],
+      "rootAt": [
+        4,
+        31,
+        6
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 66,
+      "module": "top-cap",
+      "status": "inferred"
+    },
+    {
+      "id": "p106",
+      "part": "3010",
+      "color": 29,
+      "at": [
+        5,
+        31,
+        0
+      ],
+      "rootAt": [
+        5,
+        31,
+        0
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 66,
+      "module": "top-cap",
+      "status": "inferred"
+    },
+    {
+      "id": "p107",
+      "part": "3022",
+      "color": 272,
+      "at": [
+        4,
+        34,
+        4
+      ],
+      "rootAt": [
+        4,
+        34,
+        4
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 67,
+      "module": "flange-top",
+      "note": "顶法兰十字",
+      "status": "inferred"
+    },
+    {
+      "id": "p108",
+      "part": "3023",
+      "color": 272,
+      "at": [
+        7,
+        34,
+        4
+      ],
+      "rootAt": [
+        7,
+        34,
+        4
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 67,
+      "module": "flange-top",
+      "note": "顶法兰十字",
+      "status": "inferred"
+    },
+    {
+      "id": "p109",
+      "part": "3023",
+      "color": 272,
+      "at": [
+        1,
+        34,
+        5
+      ],
+      "rootAt": [
+        1,
+        34,
+        5
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 67,
+      "module": "flange-top",
+      "note": "顶法兰十字",
+      "status": "inferred"
+    },
+    {
+      "id": "p110",
+      "part": "3023",
+      "color": 272,
+      "at": [
+        4,
+        34,
+        7
+      ],
+      "rootAt": [
+        4,
+        34,
+        7
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 67,
+      "module": "flange-top",
+      "note": "顶法兰十字",
+      "status": "inferred"
+    },
+    {
+      "id": "p111",
+      "part": "3023",
+      "color": 272,
+      "at": [
+        5,
+        34,
+        1
+      ],
+      "rootAt": [
+        5,
+        34,
+        1
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 67,
+      "module": "flange-top",
+      "note": "顶法兰十字",
+      "status": "inferred"
+    },
+    {
+      "id": "p112",
+      "part": "3021",
+      "color": 31,
+      "at": [
+        3,
+        35,
+        4
+      ],
+      "rootAt": [
+        3,
+        35,
+        4
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 68,
+      "module": "top-cap",
+      "note": "淡紫 2×3 板 A",
+      "status": "inferred"
+    },
+    {
+      "id": "p113",
+      "part": "3021",
+      "color": 31,
+      "at": [
+        5,
+        35,
+        4
+      ],
+      "rootAt": [
+        5,
+        35,
+        4
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 68,
+      "module": "top-cap",
+      "note": "淡紫 2×3 板 B",
+      "status": "inferred"
+    },
+    {
+      "id": "p114",
+      "part": "3023",
+      "color": 29,
+      "at": [
+        7,
+        35,
+        4
+      ],
+      "rootAt": [
+        7,
+        35,
+        4
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 68,
+      "module": "top-cap",
+      "note": "顶 +x 臂外板",
+      "status": "inferred"
+    },
+    {
+      "id": "p115",
+      "part": "3023",
+      "color": 29,
+      "at": [
+        1,
+        35,
+        5
+      ],
+      "rootAt": [
+        1,
+        35,
+        5
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 68,
+      "module": "top-cap",
+      "note": "顶 -x 臂外板",
+      "status": "inferred"
+    },
+    {
+      "id": "p116",
+      "part": "3023",
+      "color": 29,
+      "at": [
+        4,
+        35,
+        7
+      ],
+      "rootAt": [
+        4,
+        35,
+        7
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 68,
+      "module": "top-cap",
+      "note": "顶 +z 臂外板",
+      "status": "inferred"
+    },
+    {
+      "id": "p117",
+      "part": "3023",
+      "color": 29,
+      "at": [
+        5,
+        35,
+        1
+      ],
+      "rootAt": [
+        5,
+        35,
+        1
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 68,
+      "module": "top-cap",
+      "note": "顶 -z 臂外板",
+      "status": "inferred"
+    },
+    {
+      "id": "p118",
+      "part": "3024",
+      "color": 29,
+      "at": [
+        9,
+        34,
+        4
+      ],
+      "rootAt": [
+        9,
+        34,
+        4
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 68,
+      "module": "top-cap",
+      "note": "顶臂尖垫板",
+      "status": "inferred"
+    },
+    {
+      "id": "p119",
+      "part": "3024",
+      "color": 29,
+      "at": [
+        9,
+        35,
+        4
+      ],
+      "rootAt": [
+        9,
+        35,
+        4
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 68,
+      "module": "top-cap",
+      "note": "顶臂尖板",
+      "status": "inferred"
+    },
+    {
+      "id": "p120",
+      "part": "3024",
+      "color": 29,
+      "at": [
+        0,
+        34,
+        5
+      ],
+      "rootAt": [
+        0,
+        34,
+        5
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 68,
+      "module": "top-cap",
+      "note": "顶臂尖垫板",
+      "status": "inferred"
+    },
+    {
+      "id": "p121",
+      "part": "3024",
+      "color": 29,
+      "at": [
+        0,
+        35,
+        5
+      ],
+      "rootAt": [
+        0,
+        35,
+        5
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 68,
+      "module": "top-cap",
+      "note": "顶臂尖板",
+      "status": "inferred"
+    },
+    {
+      "id": "p122",
+      "part": "3024",
+      "color": 29,
+      "at": [
+        4,
+        34,
+        9
+      ],
+      "rootAt": [
+        4,
+        34,
+        9
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 68,
+      "module": "top-cap",
+      "note": "顶臂尖垫板",
+      "status": "inferred"
+    },
+    {
+      "id": "p123",
+      "part": "3024",
+      "color": 29,
+      "at": [
+        4,
+        35,
+        9
+      ],
+      "rootAt": [
+        4,
+        35,
+        9
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 68,
+      "module": "top-cap",
+      "note": "顶臂尖板",
+      "status": "inferred"
+    },
+    {
+      "id": "p124",
+      "part": "3024",
+      "color": 29,
+      "at": [
+        5,
+        34,
+        0
+      ],
+      "rootAt": [
+        5,
+        34,
+        0
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 68,
+      "module": "top-cap",
+      "note": "顶臂尖垫板",
+      "status": "inferred"
+    },
+    {
+      "id": "p125",
+      "part": "3024",
+      "color": 29,
+      "at": [
+        5,
+        35,
+        0
+      ],
+      "rootAt": [
+        5,
+        35,
+        0
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 68,
+      "module": "top-cap",
+      "note": "顶臂尖板",
+      "status": "inferred"
+    }
+  ]
+}

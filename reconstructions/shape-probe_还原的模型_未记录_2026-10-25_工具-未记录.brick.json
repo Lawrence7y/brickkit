@@ -1,0 +1,58 @@
+{
+  "format": "brickbuild",
+  "version": "0.2",
+  "meta": {
+    "name": "shape-probe",
+    "front": "+z"
+  },
+  "parts": [
+    {
+      "id": "p001",
+      "part": "93273",
+      "color": 15,
+      "at": [
+        0,
+        0,
+        0
+      ],
+      "snot": 0,
+      "step": 1
+    },
+    {
+      "id": "p002",
+      "part": "60477",
+      "color": 15,
+      "at": [
+        3,
+        0,
+        0
+      ],
+      "snot": 0,
+      "step": 1
+    },
+    {
+      "id": "p003",
+      "part": "27263",
+      "color": 15,
+      "at": [
+        6,
+        0,
+        0
+      ],
+      "snot": 0,
+      "step": 1
+    },
+    {
+      "id": "p004",
+      "part": "29119",
+      "color": 15,
+      "at": [
+        6,
+        0,
+        3
+      ],
+      "snot": 0,
+      "step": 1
+    }
+  ]
+}

@@ -1,0 +1,3092 @@
+{
+  "format": "brickbuild",
+  "version": "0.2",
+  "meta": {
+    "name": "60239 Police Patrol Car（说明书驱动 v2）",
+    "front": "+x",
+    "buildTrace": [
+      {
+        "step": 1,
+        "page": 5,
+        "pagePng": "page-05.png",
+        "pageSha256": "b90b67692b26b914145153f6f79e01ec5daae4229ce12ae48d33ee9cff261145",
+        "part": "28324",
+        "color": 15,
+        "label": "底盘",
+        "level": "FACT",
+        "source": "p5 Step1 蓝框图例 1× 28324；整个模型唯一的显式车体坐标",
+        "requested": {
+          "at": [
+            0,
+            0,
+            0
+          ]
+        },
+        "attempts": [
+          {
+            "contract": {
+              "at": [
+                0,
+                0,
+                0
+              ]
+            },
+            "ok": true,
+            "code": null
+          }
+        ],
+        "status": "placed",
+        "actual": {
+          "id": "chassis",
+          "at": [
+            0,
+            0,
+            0
+          ],
+          "rot": 0,
+          "up": "+y",
+          "parent": null,
+          "engagedOnParent": null
+        }
+      },
+      {
+        "step": 2,
+        "page": 6,
+        "pagePng": "page-06.png",
+        "pageSha256": "19e27cde3c91d9576d547a4ae43f1aa39237572a45492fa771131c7e3bb286f8",
+        "part": "3710",
+        "color": 272,
+        "label": "低台 1×4 板 1",
+        "level": "FACT",
+        "source": "p6 Step2 图例 2× 深蓝 1×4；BOM 深蓝 1×4 仅 3710（3 件）",
+        "requested": {
+          "parents": [
+            "chassis"
+          ],
+          "generic": false,
+          "anyInterface": false,
+          "under": false,
+          "requireStudKinds": [
+            "top"
+          ],
+          "requireReceptorKinds": null,
+          "minEngaged": 4,
+          "region": {
+            "x": [
+              4,
+              8
+            ],
+            "z": [
+              0,
+              1
+            ]
+          },
+          "anchor": null,
+          "anchorRadius": null,
+          "pinsAxis": null
+        },
+        "settledTier": 0,
+        "attempts": [
+          {
+            "contract": {
+              "parents": [
+                "chassis"
+              ],
+              "generic": false,
+              "anyInterface": false,
+              "under": false,
+              "requireStudKinds": [
+                "top"
+              ],
+              "requireReceptorKinds": null,
+              "minEngaged": 4,
+              "region": {
+                "x": [
+                  4,
+                  8
+                ],
+                "z": [
+                  0,
+                  1
+                ]
+              },
+              "anchor": null,
+              "anchorRadius": null,
+              "pinsAxis": null
+            },
+            "ok": true,
+            "code": null,
+            "error": null,
+            "rejected": {
+              "engagement": 0,
+              "pinsAxis": 0,
+              "geometry": 0,
+              "region": 242,
+              "bounds": 24,
+              "builder": {
+                "parent": 0,
+                "studKind": 0,
+                "receptorKind": 0,
+                "engagement": 0,
+                "collision": 160,
+                "intrusion": 0,
+                "other": 0
+              }
+            },
+            "candidateCount": 2
+          }
+        ],
+        "status": "placed",
+        "actual": {
+          "id": "railLow",
+          "at": [
+            4,
+            1.5,
+            0
+          ],
+          "rot": 0,
+          "up": "+y",
+          "under": false,
+          "parent": "chassis",
+          "stud": 8,
+          "receptor": 0,
+          "engagedOnParent": 4,
+          "pinsAxis": null
+        }
+      },
+      {
+        "step": 2,
+        "page": 6,
+        "pagePng": "page-06.png",
+        "pageSha256": "19e27cde3c91d9576d547a4ae43f1aa39237572a45492fa771131c7e3bb286f8",
+        "part": "3710",
+        "color": 272,
+        "label": "低台 1×4 板 2",
+        "level": "FACT",
+        "source": null,
+        "requested": {
+          "parents": [
+            "chassis"
+          ],
+          "generic": false,
+          "anyInterface": false,
+          "under": false,
+          "requireStudKinds": [
+            "top"
+          ],
+          "requireReceptorKinds": null,
+          "minEngaged": 4,
+          "region": {
+            "x": [
+              4,
+              8
+            ],
+            "z": [
+              5,
+              6
+            ]
+          },
+          "anchor": null,
+          "anchorRadius": null,
+          "pinsAxis": null
+        },
+        "settledTier": 0,
+        "attempts": [
+          {
+            "contract": {
+              "parents": [
+                "chassis"
+              ],
+              "generic": false,
+              "anyInterface": false,
+              "under": false,
+              "requireStudKinds": [
+                "top"
+              ],
+              "requireReceptorKinds": null,
+              "minEngaged": 4,
+              "region": {
+                "x": [
+                  4,
+                  8
+                ],
+                "z": [
+                  5,
+                  6
+                ]
+              },
+              "anchor": null,
+              "anchorRadius": null,
+              "pinsAxis": null
+            },
+            "ok": true,
+            "code": null,
+            "error": null,
+            "rejected": {
+              "engagement": 0,
+              "pinsAxis": 0,
+              "geometry": 0,
+              "region": 228,
+              "bounds": 16,
+              "builder": {
+                "parent": 0,
+                "studKind": 0,
+                "receptorKind": 0,
+                "engagement": 0,
+                "collision": 200,
+                "intrusion": 0,
+                "other": 0
+              }
+            },
+            "candidateCount": 2
+          }
+        ],
+        "status": "placed",
+        "actual": {
+          "id": "railHigh",
+          "at": [
+            4,
+            1.5,
+            5
+          ],
+          "rot": 0,
+          "up": "+y",
+          "under": false,
+          "parent": "chassis",
+          "stud": 13,
+          "receptor": 0,
+          "engagedOnParent": 4,
+          "pinsAxis": null
+        }
+      },
+      {
+        "step": 3,
+        "page": 7,
+        "pagePng": "page-07.png",
+        "pageSha256": "f60bcce12b57f5e9a45c48bc6013cbec95e5f906a5dfee873d1b87a20524ed60",
+        "part": "3021",
+        "color": 4,
+        "label": "红色 2×3 板",
+        "level": "FACT",
+        "source": "p7 Step3 左图：红板压在轮销端平台中央",
+        "requested": {
+          "parents": [
+            "chassis"
+          ],
+          "generic": false,
+          "anyInterface": false,
+          "under": false,
+          "requireStudKinds": [
+            "top"
+          ],
+          "requireReceptorKinds": null,
+          "minEngaged": 6,
+          "region": {
+            "x": [
+              9,
+              12
+            ],
+            "z": [
+              2,
+              4
+            ]
+          },
+          "anchor": null,
+          "anchorRadius": null,
+          "pinsAxis": null
+        },
+        "settledTier": 0,
+        "attempts": [
+          {
+            "contract": {
+              "parents": [
+                "chassis"
+              ],
+              "generic": false,
+              "anyInterface": false,
+              "under": false,
+              "requireStudKinds": [
+                "top"
+              ],
+              "requireReceptorKinds": null,
+              "minEngaged": 6,
+              "region": {
+                "x": [
+                  9,
+                  12
+                ],
+                "z": [
+                  2,
+                  4
+                ]
+              },
+              "anchor": null,
+              "anchorRadius": null,
+              "pinsAxis": null
+            },
+            "ok": true,
+            "code": null,
+            "error": null,
+            "rejected": {
+              "engagement": 0,
+              "pinsAxis": 0,
+              "geometry": 0,
+              "region": 310,
+              "bounds": 0,
+              "builder": {
+                "parent": 0,
+                "studKind": 0,
+                "receptorKind": 0,
+                "engagement": 0,
+                "collision": 424,
+                "intrusion": 16,
+                "other": 0
+              }
+            },
+            "candidateCount": 2
+          }
+        ],
+        "status": "placed",
+        "actual": {
+          "id": "redDeck",
+          "at": [
+            9,
+            2.5,
+            2
+          ],
+          "rot": 0,
+          "up": "+y",
+          "under": false,
+          "parent": "chassis",
+          "stud": 34,
+          "receptor": 0,
+          "engagedOnParent": 6,
+          "pinsAxis": null
+        }
+      },
+      {
+        "step": 3,
+        "page": 7,
+        "pagePng": "page-07.png",
+        "pageSha256": "f60bcce12b57f5e9a45c48bc6013cbec95e5f906a5dfee873d1b87a20524ed60",
+        "part": "3023b",
+        "color": 272,
+        "label": "深蓝 1×2 板",
+        "level": "FACT",
+        "source": "p7 Step3 左图：深蓝 1×2 在车身另一端（与红板分居两端）—— 本实现格位未定，见上方「已知未解决偏差」",
+        "requested": {
+          "parents": [
+            "chassis"
+          ],
+          "generic": false,
+          "anyInterface": false,
+          "under": false,
+          "requireStudKinds": [
+            "top"
+          ],
+          "requireReceptorKinds": null,
+          "minEngaged": 2,
+          "region": {
+            "x": [
+              8,
+              9
+            ],
+            "z": [
+              2,
+              4
+            ]
+          },
+          "anchor": null,
+          "anchorRadius": null,
+          "pinsAxis": null
+        },
+        "settledTier": 0,
+        "attempts": [
+          {
+            "contract": {
+              "parents": [
+                "chassis"
+              ],
+              "generic": false,
+              "anyInterface": false,
+              "under": false,
+              "requireStudKinds": [
+                "top"
+              ],
+              "requireReceptorKinds": null,
+              "minEngaged": 2,
+              "region": {
+                "x": [
+                  8,
+                  9
+                ],
+                "z": [
+                  2,
+                  4
+                ]
+              },
+              "anchor": null,
+              "anchorRadius": null,
+              "pinsAxis": null
+            },
+            "ok": true,
+            "code": null,
+            "error": null,
+            "rejected": {
+              "engagement": 0,
+              "pinsAxis": 0,
+              "geometry": 0,
+              "region": 34,
+              "bounds": 0,
+              "builder": {
+                "parent": 0,
+                "studKind": 0,
+                "receptorKind": 0,
+                "engagement": 0,
+                "collision": 36,
+                "intrusion": 0,
+                "other": 0
+              }
+            },
+            "candidateCount": 1
+          }
+        ],
+        "status": "placed",
+        "actual": {
+          "id": "bluePlate",
+          "at": [
+            8,
+            2.5,
+            2
+          ],
+          "rot": 90,
+          "up": "+y",
+          "under": false,
+          "parent": "chassis",
+          "stud": 32,
+          "receptor": 1,
+          "engagedOnParent": 2,
+          "pinsAxis": null
+        }
+      },
+      {
+        "step": 4,
+        "page": 7,
+        "pagePng": "page-07.png",
+        "pageSha256": "f60bcce12b57f5e9a45c48bc6013cbec95e5f906a5dfee873d1b87a20524ed60",
+        "part": "52107",
+        "color": 4,
+        "label": "红色四凸点砖",
+        "level": "FACT",
+        "source": "p7 Step4：红色四侧凸点砖压在红 2×3 板上",
+        "requested": {
+          "parents": [
+            "redDeck"
+          ],
+          "generic": false,
+          "anyInterface": false,
+          "under": false,
+          "requireStudKinds": [
+            "top"
+          ],
+          "requireReceptorKinds": null,
+          "minEngaged": 2,
+          "region": null,
+          "anchor": null,
+          "anchorRadius": null,
+          "pinsAxis": null
+        },
+        "settledTier": 0,
+        "attempts": [
+          {
+            "contract": {
+              "parents": [
+                "redDeck"
+              ],
+              "generic": false,
+              "anyInterface": false,
+              "under": false,
+              "requireStudKinds": [
+                "top"
+              ],
+              "requireReceptorKinds": null,
+              "minEngaged": 2,
+              "region": null,
+              "anchor": null,
+              "anchorRadius": null,
+              "pinsAxis": null
+            },
+            "ok": true,
+            "code": null,
+            "error": null,
+            "rejected": {
+              "engagement": 20,
+              "pinsAxis": 0,
+              "geometry": 0,
+              "region": 0,
+              "bounds": 0,
+              "builder": {
+                "parent": 0,
+                "studKind": 0,
+                "receptorKind": 0,
+                "engagement": 0,
+                "collision": 0,
+                "intrusion": 0,
+                "other": 0
+              }
+            },
+            "candidateCount": 14
+          }
+        ],
+        "status": "placed",
+        "actual": {
+          "id": "redKnob",
+          "at": [
+            9,
+            3.5,
+            2
+          ],
+          "rot": 0,
+          "up": "+y",
+          "under": false,
+          "parent": "redDeck",
+          "stud": 0,
+          "receptor": 0,
+          "engagedOnParent": 2,
+          "pinsAxis": null
+        }
+      },
+      {
+        "step": 5,
+        "page": 8,
+        "pagePng": "page-08.png",
+        "pageSha256": "a7eb969b111270aca9abdfc3f57914db63d69e8876374711a0fa70b277d1e104",
+        "part": "73081",
+        "color": 14,
+        "label": "黄色方向盘台",
+        "level": "FACT",
+        "source": "p8 Step5：方向盘台落座舱地板（车头一侧）",
+        "requested": {
+          "parents": [
+            "chassis"
+          ],
+          "generic": false,
+          "anyInterface": false,
+          "under": false,
+          "requireStudKinds": [
+            "top"
+          ],
+          "requireReceptorKinds": null,
+          "minEngaged": 2,
+          "region": {
+            "x": [
+              4,
+              5.5
+            ],
+            "z": [
+              2,
+              4
+            ]
+          },
+          "anchor": null,
+          "anchorRadius": null,
+          "pinsAxis": null
+        },
+        "settledTier": 0,
+        "attempts": [
+          {
+            "contract": {
+              "parents": [
+                "chassis"
+              ],
+              "generic": false,
+              "anyInterface": false,
+              "under": false,
+              "requireStudKinds": [
+                "top"
+              ],
+              "requireReceptorKinds": null,
+              "minEngaged": 2,
+              "region": {
+                "x": [
+                  4,
+                  5.5
+                ],
+                "z": [
+                  2,
+                  4
+                ]
+              },
+              "anchor": null,
+              "anchorRadius": null,
+              "pinsAxis": null
+            },
+            "ok": true,
+            "code": null,
+            "error": null,
+            "rejected": {
+              "engagement": 0,
+              "pinsAxis": 0,
+              "geometry": 0,
+              "region": 115,
+              "bounds": 0,
+              "builder": {
+                "parent": 0,
+                "studKind": 0,
+                "receptorKind": 0,
+                "engagement": 0,
+                "collision": 152,
+                "intrusion": 0,
+                "other": 0
+              }
+            },
+            "candidateCount": 1
+          }
+        ],
+        "status": "placed",
+        "actual": {
+          "id": "steering",
+          "at": [
+            4,
+            0.5,
+            2
+          ],
+          "rot": 90,
+          "up": "+y",
+          "under": false,
+          "parent": "chassis",
+          "stud": 10,
+          "receptor": 1,
+          "engagedOnParent": 2,
+          "pinsAxis": null
+        }
+      },
+      {
+        "step": 5,
+        "page": 8,
+        "pagePng": "page-08.png",
+        "pageSha256": "a7eb969b111270aca9abdfc3f57914db63d69e8876374711a0fa70b277d1e104",
+        "part": "2432",
+        "color": 14,
+        "label": "黄色 1×2 带把手光板",
+        "level": "UNKNOWN",
+        "source": "p8 Step5；2432↔73081 目录无凸点（实跑 0 候选）→ 扣座舱地板（knownIssue）",
+        "requested": {
+          "parents": [
+            "chassis"
+          ],
+          "generic": false,
+          "anyInterface": false,
+          "under": false,
+          "requireStudKinds": [
+            "top"
+          ],
+          "requireReceptorKinds": null,
+          "minEngaged": 2,
+          "region": {
+            "x": [
+              6,
+              8
+            ],
+            "z": [
+              2,
+              4
+            ]
+          },
+          "anchor": null,
+          "anchorRadius": null,
+          "pinsAxis": null
+        },
+        "settledTier": 0,
+        "attempts": [
+          {
+            "contract": {
+              "parents": [
+                "chassis"
+              ],
+              "generic": false,
+              "anyInterface": false,
+              "under": false,
+              "requireStudKinds": [
+                "top"
+              ],
+              "requireReceptorKinds": null,
+              "minEngaged": 2,
+              "region": {
+                "x": [
+                  6,
+                  8
+                ],
+                "z": [
+                  2,
+                  4
+                ]
+              },
+              "anchor": null,
+              "anchorRadius": null,
+              "pinsAxis": null
+            },
+            "ok": true,
+            "code": null,
+            "error": null,
+            "rejected": {
+              "engagement": 0,
+              "pinsAxis": 0,
+              "geometry": 0,
+              "region": 94,
+              "bounds": 0,
+              "builder": {
+                "parent": 0,
+                "studKind": 0,
+                "receptorKind": 0,
+                "engagement": 0,
+                "collision": 172,
+                "intrusion": 0,
+                "other": 0
+              }
+            },
+            "candidateCount": 8
+          }
+        ],
+        "status": "placed",
+        "actual": {
+          "id": "steerGuard",
+          "at": [
+            6,
+            0.5,
+            2
+          ],
+          "rot": 0,
+          "up": "+y",
+          "under": false,
+          "parent": "chassis",
+          "stud": 22,
+          "receptor": 0,
+          "engagedOnParent": 2,
+          "pinsAxis": null
+        }
+      },
+      {
+        "step": 6,
+        "page": 9,
+        "pagePng": "page-09.png",
+        "pageSha256": "0acd1103bfd93a6c641001dbd2d74e4ed847fadf3125de5cc80e61f07ec2769b",
+        "part": "3002",
+        "color": 19,
+        "label": "沙色 2×3 砖",
+        "level": "FACT",
+        "source": "p9 Step6：沙色砖紧贴灰砖向车尾占 x1..4（6 凸点）",
+        "requested": {
+          "parents": [
+            "chassis"
+          ],
+          "generic": false,
+          "anyInterface": false,
+          "under": false,
+          "requireStudKinds": [
+            "top"
+          ],
+          "requireReceptorKinds": null,
+          "minEngaged": 6,
+          "region": {
+            "x": [
+              1,
+              4
+            ],
+            "z": [
+              2,
+              4
+            ]
+          },
+          "anchor": null,
+          "anchorRadius": null,
+          "pinsAxis": null
+        },
+        "settledTier": 0,
+        "attempts": [
+          {
+            "contract": {
+              "parents": [
+                "chassis"
+              ],
+              "generic": false,
+              "anyInterface": false,
+              "under": false,
+              "requireStudKinds": [
+                "top"
+              ],
+              "requireReceptorKinds": null,
+              "minEngaged": 6,
+              "region": {
+                "x": [
+                  1,
+                  4
+                ],
+                "z": [
+                  2,
+                  4
+                ]
+              },
+              "anchor": null,
+              "anchorRadius": null,
+              "pinsAxis": null
+            },
+            "ok": true,
+            "code": null,
+            "error": null,
+            "rejected": {
+              "engagement": 0,
+              "pinsAxis": 0,
+              "geometry": 0,
+              "region": 128,
+              "bounds": 0,
+              "builder": {
+                "parent": 0,
+                "studKind": 0,
+                "receptorKind": 0,
+                "engagement": 0,
+                "collision": 842,
+                "intrusion": 4,
+                "other": 0
+              }
+            },
+            "candidateCount": 2
+          }
+        ],
+        "status": "placed",
+        "actual": {
+          "id": "sandBrick",
+          "at": [
+            1,
+            2.5,
+            2
+          ],
+          "rot": 0,
+          "up": "+y",
+          "under": false,
+          "parent": "chassis",
+          "stud": 2,
+          "receptor": 0,
+          "engagedOnParent": 6,
+          "pinsAxis": null
+        }
+      },
+      {
+        "step": 6,
+        "page": 9,
+        "pagePng": "page-09.png",
+        "pageSha256": "0acd1103bfd93a6c641001dbd2d74e4ed847fadf3125de5cc80e61f07ec2769b",
+        "part": "30414",
+        "color": 71,
+        "label": "浅灰 1×4 侧凸点砖",
+        "level": "FACT",
+        "source": "p9 Step6 左图：灰砖横放在车头端 x0..1，四侧凸点朝车头（前杠 87609 的竖直面接口）",
+        "requested": {
+          "parents": [
+            "chassis"
+          ],
+          "generic": false,
+          "anyInterface": false,
+          "under": false,
+          "requireStudKinds": [
+            "top"
+          ],
+          "requireReceptorKinds": null,
+          "minEngaged": 2,
+          "region": {
+            "x": [
+              0,
+              1
+            ],
+            "z": [
+              1,
+              5
+            ]
+          },
+          "anchor": null,
+          "anchorRadius": null,
+          "pinsAxis": null
+        },
+        "settledTier": 0,
+        "attempts": [
+          {
+            "contract": {
+              "parents": [
+                "chassis"
+              ],
+              "generic": false,
+              "anyInterface": false,
+              "under": false,
+              "requireStudKinds": [
+                "top"
+              ],
+              "requireReceptorKinds": null,
+              "minEngaged": 2,
+              "region": {
+                "x": [
+                  0,
+                  1
+                ],
+                "z": [
+                  1,
+                  5
+                ]
+              },
+              "anchor": null,
+              "anchorRadius": null,
+              "pinsAxis": null
+            },
+            "ok": true,
+            "code": null,
+            "error": null,
+            "rejected": {
+              "engagement": 0,
+              "pinsAxis": 0,
+              "geometry": 0,
+              "region": 14,
+              "bounds": 0,
+              "builder": {
+                "parent": 0,
+                "studKind": 0,
+                "receptorKind": 0,
+                "engagement": 0,
+                "collision": 136,
+                "intrusion": 6,
+                "other": 0
+              }
+            },
+            "candidateCount": 1
+          }
+        ],
+        "status": "placed",
+        "actual": {
+          "id": "snotBrick",
+          "at": [
+            0,
+            2.5,
+            1
+          ],
+          "rot": 270,
+          "up": "+y",
+          "under": false,
+          "parent": "chassis",
+          "stud": 0,
+          "receptor": 1,
+          "engagedOnParent": 2,
+          "pinsAxis": null
+        }
+      },
+      {
+        "step": 7,
+        "page": 9,
+        "pagePng": "page-09.png",
+        "pageSha256": "0acd1103bfd93a6c641001dbd2d74e4ed847fadf3125de5cc80e61f07ec2769b",
+        "part": "22889",
+        "color": 1,
+        "label": "侧围 6×2 倒斜 1",
+        "level": "FACT",
+        "source": "p9 Step7 图例 2×；凹槽朝座舱内侧",
+        "requested": {
+          "parents": [
+            "chassis"
+          ],
+          "generic": false,
+          "anyInterface": false,
+          "under": false,
+          "requireStudKinds": [
+            "top"
+          ],
+          "requireReceptorKinds": null,
+          "minEngaged": 4,
+          "region": {
+            "x": [
+              2,
+              10
+            ],
+            "z": [
+              4,
+              6
+            ]
+          },
+          "anchor": null,
+          "anchorRadius": null,
+          "pinsAxis": null
+        },
+        "settledTier": 0,
+        "attempts": [
+          {
+            "contract": {
+              "parents": [
+                "chassis"
+              ],
+              "generic": false,
+              "anyInterface": false,
+              "under": false,
+              "requireStudKinds": [
+                "top"
+              ],
+              "requireReceptorKinds": null,
+              "minEngaged": 4,
+              "region": {
+                "x": [
+                  2,
+                  10
+                ],
+                "z": [
+                  4,
+                  6
+                ]
+              },
+              "anchor": null,
+              "anchorRadius": null,
+              "pinsAxis": null
+            },
+            "ok": true,
+            "code": null,
+            "error": null,
+            "rejected": {
+              "engagement": 2,
+              "pinsAxis": 0,
+              "geometry": 0,
+              "region": 7,
+              "bounds": 0,
+              "builder": {
+                "parent": 0,
+                "studKind": 0,
+                "receptorKind": 0,
+                "engagement": 0,
+                "collision": 290,
+                "intrusion": 5,
+                "other": 0
+              }
+            },
+            "candidateCount": 1
+          }
+        ],
+        "status": "placed",
+        "actual": {
+          "id": "sideWall1",
+          "at": [
+            3,
+            2.5,
+            4
+          ],
+          "rot": 90,
+          "up": "+y",
+          "under": false,
+          "parent": "chassis",
+          "stud": 12,
+          "receptor": 4,
+          "engagedOnParent": 4,
+          "pinsAxis": null
+        }
+      },
+      {
+        "step": 7,
+        "page": 9,
+        "pagePng": "page-09.png",
+        "pageSha256": "0acd1103bfd93a6c641001dbd2d74e4ed847fadf3125de5cc80e61f07ec2769b",
+        "part": "22889",
+        "color": 1,
+        "label": "侧围 6×2 倒斜 2",
+        "level": "FACT",
+        "source": null,
+        "requested": {
+          "parents": [
+            "chassis"
+          ],
+          "generic": false,
+          "anyInterface": false,
+          "under": false,
+          "requireStudKinds": [
+            "top"
+          ],
+          "requireReceptorKinds": null,
+          "minEngaged": 4,
+          "region": {
+            "x": [
+              2,
+              10
+            ],
+            "z": [
+              0,
+              2
+            ]
+          },
+          "anchor": null,
+          "anchorRadius": null,
+          "pinsAxis": null
+        },
+        "settledTier": 0,
+        "attempts": [
+          {
+            "contract": {
+              "parents": [
+                "chassis"
+              ],
+              "generic": false,
+              "anyInterface": false,
+              "under": false,
+              "requireStudKinds": [
+                "top"
+              ],
+              "requireReceptorKinds": null,
+              "minEngaged": 4,
+              "region": {
+                "x": [
+                  2,
+                  10
+                ],
+                "z": [
+                  0,
+                  2
+                ]
+              },
+              "anchor": null,
+              "anchorRadius": null,
+              "pinsAxis": null
+            },
+            "ok": true,
+            "code": null,
+            "error": null,
+            "rejected": {
+              "engagement": 1,
+              "pinsAxis": 0,
+              "geometry": 0,
+              "region": 2,
+              "bounds": 0,
+              "builder": {
+                "parent": 0,
+                "studKind": 0,
+                "receptorKind": 0,
+                "engagement": 0,
+                "collision": 305,
+                "intrusion": 5,
+                "other": 0
+              }
+            },
+            "candidateCount": 1
+          }
+        ],
+        "status": "placed",
+        "actual": {
+          "id": "sideWall2",
+          "at": [
+            3,
+            2.5,
+            0
+          ],
+          "rot": 90,
+          "up": "+y",
+          "under": false,
+          "parent": "chassis",
+          "stud": 9,
+          "receptor": 0,
+          "engagedOnParent": 4,
+          "pinsAxis": null
+        }
+      },
+      {
+        "step": 8,
+        "page": 10,
+        "pagePng": "page-10.png",
+        "pageSha256": "36c15ed1ab81800cb855a14fbdb566a9538ada7212d7b6b5ebade1d64c4c6292",
+        "part": "18892",
+        "color": 0,
+        "label": "前轮轴砖",
+        "level": "FACT",
+        "source": "p10 Step8；两块 180° 相对 → rot 90 让销轴沿车宽（±z）。高度与 axleRear 不共面，见上方「已知未解决偏差」",
+        "requested": {
+          "parents": [
+            "chassis"
+          ],
+          "generic": false,
+          "anyInterface": false,
+          "under": true,
+          "requireStudKinds": [
+            "top"
+          ],
+          "requireReceptorKinds": [
+            "antistud"
+          ],
+          "minEngaged": 2,
+          "region": {
+            "x": [
+              0,
+              3
+            ],
+            "z": [
+              0,
+              6
+            ]
+          },
+          "anchor": null,
+          "anchorRadius": null,
+          "pinsAxis": null
+        },
+        "settledTier": 0,
+        "attempts": [
+          {
+            "contract": {
+              "parents": [
+                "chassis"
+              ],
+              "generic": false,
+              "anyInterface": false,
+              "under": true,
+              "requireStudKinds": [
+                "top"
+              ],
+              "requireReceptorKinds": [
+                "antistud"
+              ],
+              "minEngaged": 2,
+              "region": {
+                "x": [
+                  0,
+                  3
+                ],
+                "z": [
+                  0,
+                  6
+                ]
+              },
+              "anchor": null,
+              "anchorRadius": null,
+              "pinsAxis": null
+            },
+            "ok": true,
+            "code": null,
+            "error": null,
+            "rejected": {
+              "engagement": 2,
+              "pinsAxis": 0,
+              "geometry": 0,
+              "region": 23,
+              "bounds": 0,
+              "builder": {
+                "parent": 0,
+                "studKind": 48,
+                "receptorKind": 0,
+                "engagement": 0,
+                "collision": 150,
+                "intrusion": 0,
+                "other": 0
+              }
+            },
+            "candidateCount": 3
+          }
+        ],
+        "status": "placed",
+        "actual": {
+          "id": "axleFront",
+          "at": [
+            0,
+            -1.5,
+            0
+          ],
+          "rot": 90,
+          "up": "+y",
+          "under": true,
+          "parent": "chassis",
+          "stud": 1,
+          "receptor": 0,
+          "engagedOnParent": 2,
+          "pinsAxis": "z"
+        }
+      },
+      {
+        "step": 8,
+        "page": 10,
+        "pagePng": "page-10.png",
+        "pageSha256": "36c15ed1ab81800cb855a14fbdb566a9538ada7212d7b6b5ebade1d64c4c6292",
+        "part": "18892",
+        "color": 0,
+        "label": "后轮轴砖",
+        "level": "FACT",
+        "source": null,
+        "requested": {
+          "parents": [
+            "chassis"
+          ],
+          "generic": false,
+          "anyInterface": false,
+          "under": true,
+          "requireStudKinds": [
+            "top"
+          ],
+          "requireReceptorKinds": [
+            "antistud"
+          ],
+          "minEngaged": 2,
+          "region": {
+            "x": [
+              9,
+              12
+            ],
+            "z": [
+              0,
+              6
+            ]
+          },
+          "anchor": null,
+          "anchorRadius": null,
+          "pinsAxis": null
+        },
+        "settledTier": 0,
+        "attempts": [
+          {
+            "contract": {
+              "parents": [
+                "chassis"
+              ],
+              "generic": false,
+              "anyInterface": false,
+              "under": true,
+              "requireStudKinds": [
+                "top"
+              ],
+              "requireReceptorKinds": [
+                "antistud"
+              ],
+              "minEngaged": 2,
+              "region": {
+                "x": [
+                  9,
+                  12
+                ],
+                "z": [
+                  0,
+                  6
+                ]
+              },
+              "anchor": null,
+              "anchorRadius": null,
+              "pinsAxis": null
+            },
+            "ok": true,
+            "code": null,
+            "error": null,
+            "rejected": {
+              "engagement": 2,
+              "pinsAxis": 0,
+              "geometry": 0,
+              "region": 9,
+              "bounds": 0,
+              "builder": {
+                "parent": 0,
+                "studKind": 48,
+                "receptorKind": 0,
+                "engagement": 0,
+                "collision": 168,
+                "intrusion": 0,
+                "other": 0
+              }
+            },
+            "candidateCount": 4
+          }
+        ],
+        "status": "placed",
+        "actual": {
+          "id": "axleRear",
+          "at": [
+            10,
+            0.5,
+            1
+          ],
+          "rot": 90,
+          "up": "+y",
+          "under": true,
+          "parent": "chassis",
+          "stud": 20,
+          "receptor": 4,
+          "engagedOnParent": 4,
+          "pinsAxis": "z"
+        }
+      },
+      {
+        "step": 9,
+        "page": 11,
+        "pagePng": "page-11.png",
+        "pageSha256": "40b66dc25dc8bfa23e75ffa6066b061f53d3fe22f773d3bd575a4efcde05a5b0",
+        "part": "3021",
+        "color": 4,
+        "label": "红色 2×3 板（第二块）",
+        "level": "FACT",
+        "source": null,
+        "requested": {
+          "parents": [
+            "redKnob"
+          ],
+          "generic": false,
+          "anyInterface": false,
+          "under": false,
+          "requireStudKinds": [
+            "top"
+          ],
+          "requireReceptorKinds": null,
+          "minEngaged": 2,
+          "region": null,
+          "anchor": null,
+          "anchorRadius": null,
+          "pinsAxis": null
+        },
+        "settledTier": 0,
+        "attempts": [
+          {
+            "contract": {
+              "parents": [
+                "redKnob"
+              ],
+              "generic": false,
+              "anyInterface": false,
+              "under": false,
+              "requireStudKinds": [
+                "top"
+              ],
+              "requireReceptorKinds": null,
+              "minEngaged": 2,
+              "region": null,
+              "anchor": null,
+              "anchorRadius": null,
+              "pinsAxis": null
+            },
+            "ok": true,
+            "code": null,
+            "error": null,
+            "rejected": {
+              "engagement": 28,
+              "pinsAxis": 0,
+              "geometry": 0,
+              "region": 0,
+              "bounds": 0,
+              "builder": {
+                "parent": 0,
+                "studKind": 4,
+                "receptorKind": 0,
+                "engagement": 0,
+                "collision": 0,
+                "intrusion": 0,
+                "other": 0
+              }
+            },
+            "candidateCount": 14
+          }
+        ],
+        "status": "placed",
+        "actual": {
+          "id": "redDeck2",
+          "at": [
+            9,
+            6.5,
+            0
+          ],
+          "rot": 90,
+          "up": "+y",
+          "under": false,
+          "parent": "redKnob",
+          "stud": 0,
+          "receptor": 0,
+          "engagedOnParent": 2,
+          "pinsAxis": null
+        }
+      },
+      {
+        "step": 10,
+        "page": 11,
+        "pagePng": "page-11.png",
+        "pageSha256": "40b66dc25dc8bfa23e75ffa6066b061f53d3fe22f773d3bd575a4efcde05a5b0",
+        "part": "15207",
+        "color": 72,
+        "label": "薄壁护板 1",
+        "level": "FACT",
+        "source": "p11 Step10：两块护板沿车长跨在左右侧围上缘",
+        "requested": {
+          "parents": [
+            "sideWall1"
+          ],
+          "generic": false,
+          "anyInterface": false,
+          "under": false,
+          "requireStudKinds": [
+            "top"
+          ],
+          "requireReceptorKinds": null,
+          "minEngaged": 4,
+          "region": null,
+          "anchor": null,
+          "anchorRadius": null,
+          "pinsAxis": null
+        },
+        "settledTier": 0,
+        "attempts": [
+          {
+            "contract": {
+              "parents": [
+                "sideWall1"
+              ],
+              "generic": false,
+              "anyInterface": false,
+              "under": false,
+              "requireStudKinds": [
+                "top"
+              ],
+              "requireReceptorKinds": null,
+              "minEngaged": 4,
+              "region": null,
+              "anchor": null,
+              "anchorRadius": null,
+              "pinsAxis": null
+            },
+            "ok": true,
+            "code": null,
+            "error": null,
+            "rejected": {
+              "engagement": 66,
+              "pinsAxis": 0,
+              "geometry": 0,
+              "region": 0,
+              "bounds": 12,
+              "builder": {
+                "parent": 0,
+                "studKind": 0,
+                "receptorKind": 0,
+                "engagement": 0,
+                "collision": 70,
+                "intrusion": 0,
+                "other": 0
+              }
+            },
+            "candidateCount": 4
+          }
+        ],
+        "status": "placed",
+        "actual": {
+          "id": "wallTop1",
+          "at": [
+            4,
+            3.5,
+            4
+          ],
+          "rot": 0,
+          "up": "+y",
+          "under": false,
+          "parent": "sideWall1",
+          "stud": 7,
+          "receptor": 0,
+          "engagedOnParent": 4,
+          "pinsAxis": null
+        }
+      },
+      {
+        "step": 10,
+        "page": 11,
+        "pagePng": "page-11.png",
+        "pageSha256": "40b66dc25dc8bfa23e75ffa6066b061f53d3fe22f773d3bd575a4efcde05a5b0",
+        "part": "15207",
+        "color": 72,
+        "label": "薄壁护板 2",
+        "level": "FACT",
+        "source": "p11 Step10：两块护板沿车长跨在左右侧围上缘",
+        "requested": {
+          "parents": [
+            "sideWall2"
+          ],
+          "generic": false,
+          "anyInterface": false,
+          "under": false,
+          "requireStudKinds": [
+            "top"
+          ],
+          "requireReceptorKinds": null,
+          "minEngaged": 4,
+          "region": null,
+          "anchor": null,
+          "anchorRadius": null,
+          "pinsAxis": null
+        },
+        "settledTier": 0,
+        "attempts": [
+          {
+            "contract": {
+              "parents": [
+                "sideWall2"
+              ],
+              "generic": false,
+              "anyInterface": false,
+              "under": false,
+              "requireStudKinds": [
+                "top"
+              ],
+              "requireReceptorKinds": null,
+              "minEngaged": 4,
+              "region": null,
+              "anchor": null,
+              "anchorRadius": null,
+              "pinsAxis": null
+            },
+            "ok": true,
+            "code": null,
+            "error": null,
+            "rejected": {
+              "engagement": 48,
+              "pinsAxis": 0,
+              "geometry": 0,
+              "region": 0,
+              "bounds": 12,
+              "builder": {
+                "parent": 0,
+                "studKind": 0,
+                "receptorKind": 0,
+                "engagement": 0,
+                "collision": 92,
+                "intrusion": 0,
+                "other": 0
+              }
+            },
+            "candidateCount": 4
+          }
+        ],
+        "status": "placed",
+        "actual": {
+          "id": "wallTop2",
+          "at": [
+            4,
+            3.5,
+            0
+          ],
+          "rot": 0,
+          "up": "+y",
+          "under": false,
+          "parent": "sideWall2",
+          "stud": 7,
+          "receptor": 0,
+          "engagedOnParent": 4,
+          "pinsAxis": null
+        }
+      },
+      {
+        "step": 11,
+        "page": 12,
+        "pagePng": "page-12.png",
+        "pageSha256": "7c072bbc1e3e13f58412b1e3a32df1565cc65b17565379f208b64e745999f18d",
+        "part": "3010",
+        "color": 1,
+        "label": "POLICE 1×4 砖 1",
+        "level": "INFERENCE",
+        "source": "p12 Step11 贴纸 2；说明书画在侧外壁，目录 22889 无侧凸点",
+        "requested": {
+          "parents": [
+            "sideWall1"
+          ],
+          "generic": false,
+          "anyInterface": false,
+          "under": false,
+          "requireStudKinds": [
+            "top"
+          ],
+          "requireReceptorKinds": null,
+          "minEngaged": 4,
+          "region": null,
+          "anchor": null,
+          "anchorRadius": null,
+          "pinsAxis": null
+        },
+        "settledTier": 0,
+        "attempts": [
+          {
+            "contract": {
+              "parents": [
+                "sideWall1"
+              ],
+              "generic": false,
+              "anyInterface": false,
+              "under": false,
+              "requireStudKinds": [
+                "top"
+              ],
+              "requireReceptorKinds": null,
+              "minEngaged": 4,
+              "region": null,
+              "anchor": null,
+              "anchorRadius": null,
+              "pinsAxis": null
+            },
+            "ok": true,
+            "code": null,
+            "error": null,
+            "rejected": {
+              "engagement": 36,
+              "pinsAxis": 0,
+              "geometry": 0,
+              "region": 0,
+              "bounds": 12,
+              "builder": {
+                "parent": 0,
+                "studKind": 0,
+                "receptorKind": 0,
+                "engagement": 0,
+                "collision": 124,
+                "intrusion": 0,
+                "other": 0
+              }
+            },
+            "candidateCount": 2
+          }
+        ],
+        "status": "placed",
+        "actual": {
+          "id": "police1",
+          "at": [
+            4,
+            3.5,
+            5
+          ],
+          "rot": 0,
+          "up": "+y",
+          "under": false,
+          "parent": "sideWall1",
+          "stud": 1,
+          "receptor": 0,
+          "engagedOnParent": 4,
+          "pinsAxis": null
+        }
+      },
+      {
+        "step": 12,
+        "page": 13,
+        "pagePng": "page-13.png",
+        "pageSha256": "708792b01d366b1ad2cc9eacabf52380f8366002b85e69efb7a77eb0c5ebe0f3",
+        "part": "3010",
+        "color": 1,
+        "label": "POLICE 1×4 砖 2（镜像）",
+        "level": "INFERENCE",
+        "source": "p13 Step12 贴纸 2；说明书画在侧外壁，目录 22889 无侧凸点",
+        "requested": {
+          "parents": [
+            "sideWall2"
+          ],
+          "generic": false,
+          "anyInterface": false,
+          "under": false,
+          "requireStudKinds": [
+            "top"
+          ],
+          "requireReceptorKinds": null,
+          "minEngaged": 4,
+          "region": null,
+          "anchor": null,
+          "anchorRadius": null,
+          "pinsAxis": null
+        },
+        "settledTier": 0,
+        "attempts": [
+          {
+            "contract": {
+              "parents": [
+                "sideWall2"
+              ],
+              "generic": false,
+              "anyInterface": false,
+              "under": false,
+              "requireStudKinds": [
+                "top"
+              ],
+              "requireReceptorKinds": null,
+              "minEngaged": 4,
+              "region": null,
+              "anchor": null,
+              "anchorRadius": null,
+              "pinsAxis": null
+            },
+            "ok": true,
+            "code": null,
+            "error": null,
+            "rejected": {
+              "engagement": 28,
+              "pinsAxis": 0,
+              "geometry": 0,
+              "region": 0,
+              "bounds": 4,
+              "builder": {
+                "parent": 0,
+                "studKind": 0,
+                "receptorKind": 0,
+                "engagement": 0,
+                "collision": 140,
+                "intrusion": 0,
+                "other": 0
+              }
+            },
+            "candidateCount": 2
+          }
+        ],
+        "status": "placed",
+        "actual": {
+          "id": "police2",
+          "at": [
+            4,
+            3.5,
+            1
+          ],
+          "rot": 0,
+          "up": "+y",
+          "under": false,
+          "parent": "sideWall2",
+          "stud": 1,
+          "receptor": 0,
+          "engagedOnParent": 4,
+          "pinsAxis": null
+        }
+      },
+      {
+        "step": 13,
+        "page": 14,
+        "pagePng": "page-14.png",
+        "pageSha256": "2b84aebad5719a3d16a24846bee6adc09f31612ca2cc5920f11b18750212074c",
+        "part": "3666",
+        "color": 1,
+        "label": "1×6 车顶边梁 1",
+        "level": "FACT",
+        "source": null,
+        "requested": {
+          "parents": [
+            "police1"
+          ],
+          "generic": false,
+          "anyInterface": false,
+          "under": false,
+          "requireStudKinds": [
+            "top"
+          ],
+          "requireReceptorKinds": null,
+          "minEngaged": 4,
+          "region": null,
+          "anchor": null,
+          "anchorRadius": null,
+          "pinsAxis": null
+        },
+        "settledTier": 0,
+        "attempts": [
+          {
+            "contract": {
+              "parents": [
+                "police1"
+              ],
+              "generic": false,
+              "anyInterface": false,
+              "under": false,
+              "requireStudKinds": [
+                "top"
+              ],
+              "requireReceptorKinds": null,
+              "minEngaged": 4,
+              "region": null,
+              "anchor": null,
+              "anchorRadius": null,
+              "pinsAxis": null
+            },
+            "ok": true,
+            "code": null,
+            "error": null,
+            "rejected": {
+              "engagement": 36,
+              "pinsAxis": 0,
+              "geometry": 0,
+              "region": 0,
+              "bounds": 24,
+              "builder": {
+                "parent": 0,
+                "studKind": 0,
+                "receptorKind": 0,
+                "engagement": 0,
+                "collision": 0,
+                "intrusion": 0,
+                "other": 0
+              }
+            },
+            "candidateCount": 6
+          }
+        ],
+        "status": "placed",
+        "actual": {
+          "id": "roofRail1",
+          "at": [
+            2,
+            6.5,
+            5
+          ],
+          "rot": 0,
+          "up": "+y",
+          "under": false,
+          "parent": "police1",
+          "stud": 0,
+          "receptor": 2,
+          "engagedOnParent": 4,
+          "pinsAxis": null
+        }
+      },
+      {
+        "step": 13,
+        "page": 14,
+        "pagePng": "page-14.png",
+        "pageSha256": "2b84aebad5719a3d16a24846bee6adc09f31612ca2cc5920f11b18750212074c",
+        "part": "3666",
+        "color": 1,
+        "label": "1×6 车顶边梁 2",
+        "level": "FACT",
+        "source": null,
+        "requested": {
+          "parents": [
+            "police2"
+          ],
+          "generic": false,
+          "anyInterface": false,
+          "under": false,
+          "requireStudKinds": [
+            "top"
+          ],
+          "requireReceptorKinds": null,
+          "minEngaged": 4,
+          "region": null,
+          "anchor": null,
+          "anchorRadius": null,
+          "pinsAxis": null
+        },
+        "settledTier": 0,
+        "attempts": [
+          {
+            "contract": {
+              "parents": [
+                "police2"
+              ],
+              "generic": false,
+              "anyInterface": false,
+              "under": false,
+              "requireStudKinds": [
+                "top"
+              ],
+              "requireReceptorKinds": null,
+              "minEngaged": 4,
+              "region": null,
+              "anchor": null,
+              "anchorRadius": null,
+              "pinsAxis": null
+            },
+            "ok": true,
+            "code": null,
+            "error": null,
+            "rejected": {
+              "engagement": 22,
+              "pinsAxis": 0,
+              "geometry": 0,
+              "region": 0,
+              "bounds": 16,
+              "builder": {
+                "parent": 0,
+                "studKind": 0,
+                "receptorKind": 0,
+                "engagement": 0,
+                "collision": 36,
+                "intrusion": 0,
+                "other": 0
+              }
+            },
+            "candidateCount": 4
+          }
+        ],
+        "status": "placed",
+        "actual": {
+          "id": "roofRail2",
+          "at": [
+            2,
+            6.5,
+            1
+          ],
+          "rot": 0,
+          "up": "+y",
+          "under": false,
+          "parent": "police2",
+          "stud": 0,
+          "receptor": 2,
+          "engagedOnParent": 4,
+          "pinsAxis": null
+        }
+      }
+    ],
+    "decisions": [
+      {
+        "id": "whitePlateIdentity",
+        "level": "INFERENCE",
+        "from": "UNKNOWN",
+        "choice": "85984（1×2×⅔ 斜面）",
+        "qty": {
+          "part": "85984",
+          "color": 15,
+          "count": 2
+        },
+        "step": 19,
+        "page": 17,
+        "evidence": [
+          "600dpi 裁切（out/manual-pages 200dpi 同页复核 + 600dpi 重渲染）：p17 Step19 左侧 2× 白件图标带可见斜切下缘，外形与 85984 的 1×2×⅔ 斜面一致，不是 3023b 的直角薄板。",
+          "BOM 恰好有 85984 白 (c15) ×2，而 constraints 的 45 步图例对 85984 白的使用次数为 0。",
+          "若把 Step19 记为 3023b，则 85984 白 2 件在全部 45 步里没有任何可见落点，剩余差额仍是 2。"
+        ],
+        "residual": [
+          {
+            "key": "85984|15",
+            "legend": 0,
+            "bom": 2,
+            "diff": -2
+          }
+        ]
+      },
+      {
+        "id": "frontBumperLift",
+        "level": "INFERENCE",
+        "from": "UNKNOWN",
+        "choice": "Step30 前保险杠 87609 下方垫 2×3023b 白",
+        "qty": {
+          "part": "3023b",
+          "color": 15,
+          "count": 2
+        },
+        "step": 30,
+        "page": 23,
+        "evidence": [
+          "p23 Step30 白框总成图显示前保险杠 87609 底面有抬高台阶（与 p16 Step16/17 后保险杠同一构型）。",
+          "BOM 3023b 白 6 件：Step17×2 + Step24×2 + 本处×2 = 6，合计回到 91。"
+        ],
+        "residual": [
+          {
+            "key": "85984|15",
+            "legend": 0,
+            "bom": 2,
+            "diff": -2
+          }
+        ]
+      },
+      {
+        "id": "duplicateJumper",
+        "level": "FACT",
+        "from": "UNKNOWN",
+        "choice": "只生成 2×34103（Step23）",
+        "qty": {
+          "part": "34103",
+          "color": 0,
+          "count": 2
+        },
+        "step": 23,
+        "page": 19,
+        "evidence": [
+          "p19 Step23 与 p23 Step31 的图例是同一张「2× 黑色 1×3 双凸点跳线板」图标（同底色、同两凸点位置）。",
+          "BOM 34103 c0 只有 2 件；两页各计 2 件即超件。"
+        ]
+      },
+      {
+        "id": "plateAtBothEnds",
+        "level": "FACT",
+        "from": "UNKNOWN",
+        "choice": "只生成车尾 2431 c15（贴纸 3）",
+        "qty": {
+          "part": "2431",
+          "color": 15,
+          "count": 1
+        },
+        "step": 20,
+        "page": 18,
+        "evidence": [
+          "p18 Step20 黄框两步：素白 1×4 光板 → 贴 3 号贴纸，装在车尾竖直尾面。",
+          "车头 p26/p27/p32/p1/p33 的 PN60239 图案位于前脸竖直面（格栅下方）；BOM 只有 1 件 2431 白。",
+          "取「车头是贴纸/图案，不是第二块光板」——否则 BOM 超件。"
+        ]
+      }
+    ],
+    "knownIssues": [],
+    "unresolved": [
+      {
+        "id": "bom",
+        "code": "bom-mismatch",
+        "missing": [
+          {
+            "key": "54200|15",
+            "expected": 2,
+            "actual": 0,
+            "short": 2
+          },
+          {
+            "key": "29120|15",
+            "expected": 2,
+            "actual": 0,
+            "short": 2
+          },
+          {
+            "key": "29119|15",
+            "expected": 2,
+            "actual": 0,
+            "short": 2
+          },
+          {
+            "key": "43722a|15",
+            "expected": 1,
+            "actual": 0,
+            "short": 1
+          },
+          {
+            "key": "43723a|15",
+            "expected": 1,
+            "actual": 0,
+            "short": 1
+          },
+          {
+            "key": "85984|15",
+            "expected": 2,
+            "actual": 0,
+            "short": 2
+          },
+          {
+            "key": "3023b|15",
+            "expected": 6,
+            "actual": 0,
+            "short": 6
+          },
+          {
+            "key": "27263|15",
+            "expected": 2,
+            "actual": 0,
+            "short": 2
+          },
+          {
+            "key": "50745|15",
+            "expected": 4,
+            "actual": 0,
+            "short": 4
+          },
+          {
+            "key": "2431|15",
+            "expected": 1,
+            "actual": 0,
+            "short": 1
+          },
+          {
+            "key": "93273|15",
+            "expected": 1,
+            "actual": 0,
+            "short": 1
+          },
+          {
+            "key": "60477|15",
+            "expected": 2,
+            "actual": 0,
+            "short": 2
+          },
+          {
+            "key": "93606|15",
+            "expected": 1,
+            "actual": 0,
+            "short": 1
+          },
+          {
+            "key": "87609|15",
+            "expected": 2,
+            "actual": 0,
+            "short": 2
+          },
+          {
+            "key": "98281|15",
+            "expected": 1,
+            "actual": 0,
+            "short": 1
+          },
+          {
+            "key": "4162|15",
+            "expected": 2,
+            "actual": 0,
+            "short": 2
+          },
+          {
+            "key": "2420|1",
+            "expected": 2,
+            "actual": 0,
+            "short": 2
+          },
+          {
+            "key": "32059|1",
+            "expected": 1,
+            "actual": 0,
+            "short": 1
+          },
+          {
+            "key": "3626b|14",
+            "expected": 1,
+            "actual": 0,
+            "short": 1
+          },
+          {
+            "key": "76382|212",
+            "expected": 1,
+            "actual": 0,
+            "short": 1
+          },
+          {
+            "key": "2412a|0",
+            "expected": 1,
+            "actual": 0,
+            "short": 1
+          },
+          {
+            "key": "11209|0",
+            "expected": 4,
+            "actual": 0,
+            "short": 4
+          },
+          {
+            "key": "34103|0",
+            "expected": 2,
+            "actual": 0,
+            "short": 2
+          },
+          {
+            "key": "47456|0",
+            "expected": 1,
+            "actual": 0,
+            "short": 1
+          },
+          {
+            "key": "54200|47",
+            "expected": 2,
+            "actual": 0,
+            "short": 2
+          },
+          {
+            "key": "54200|36",
+            "expected": 2,
+            "actual": 0,
+            "short": 2
+          },
+          {
+            "key": "3069b|43",
+            "expected": 1,
+            "actual": 0,
+            "short": 1
+          },
+          {
+            "key": "57783|43",
+            "expected": 1,
+            "actual": 0,
+            "short": 1
+          },
+          {
+            "key": "98138|33",
+            "expected": 2,
+            "actual": 0,
+            "short": 2
+          },
+          {
+            "key": "2431|33",
+            "expected": 1,
+            "actual": 0,
+            "short": 1
+          },
+          {
+            "key": "59900|25",
+            "expected": 2,
+            "actual": 0,
+            "short": 2
+          },
+          {
+            "key": "11303|272",
+            "expected": 1,
+            "actual": 0,
+            "short": 1
+          },
+          {
+            "key": "73200|272",
+            "expected": 1,
+            "actual": 0,
+            "short": 1
+          },
+          {
+            "key": "3023b|272",
+            "expected": 3,
+            "actual": 1,
+            "short": 2
+          },
+          {
+            "key": "3710|272",
+            "expected": 3,
+            "actual": 2,
+            "short": 1
+          },
+          {
+            "key": "35480|71",
+            "expected": 1,
+            "actual": 0,
+            "short": 1
+          },
+          {
+            "key": "11208|71",
+            "expected": 4,
+            "actual": 0,
+            "short": 4
+          },
+          {
+            "key": "3020|71",
+            "expected": 1,
+            "actual": 0,
+            "short": 1
+          },
+          {
+            "key": "85984|72",
+            "expected": 1,
+            "actual": 0,
+            "short": 1
+          },
+          {
+            "key": "4740|72",
+            "expected": 2,
+            "actual": 0,
+            "short": 2
+          }
+        ],
+        "extra": []
+      },
+      {
+        "id": "minifigInCabin",
+        "code": "roof-missing",
+        "measured": {
+          "ok": false,
+          "code": "roof-missing"
+        }
+      }
+    ],
+    "generator": "scripts/gen-60239-manual-v2.mjs",
+    "constraints": {
+      "path": "examples/60239.manual-constraints.v2.json",
+      "sha256": "c20340b16fd62644314f14bbdf6d98cef5c490e53e68921422158a4f5a447f0b"
+    },
+    "inputs": {
+      "constraints": {
+        "path": "examples/60239.manual-constraints.v2.json",
+        "sha256": "c20340b16fd62644314f14bbdf6d98cef5c490e53e68921422158a4f5a447f0b"
+      },
+      "catalog": {
+        "curated": "catalog/parts.json",
+        "extended": "catalog/parts-ldraw.json",
+        "calibratedInProcess": true,
+        "note": "目录校准只作用于进程内副本；catalog/parts.json 未被改写（目录迁移是独立 blocker）"
+      },
+      "ldraw": {
+        "dir": "catalog/ldraw",
+        "sources": {
+          "catalog/ldraw/parts/73200.dat": "2af56c59d7e53416b62548403ab55edf5426ef36a9554dd9c32c1ddf63fde4a7",
+          "catalog/ldraw/parts/3815c01.dat": "aa9b5ceb0176693142e13ed08b58b9d760a95d8176c535359da3e819477525e9",
+          "catalog/ldraw/parts/3815.dat": "97817b8d90131f69072c3caaff606591ea96aa766f7ec8cd5b570e0bd2abca06",
+          "catalog/ldraw/parts/s/3815s01.dat": "791653113e0304bb4e6b584d1d252d2ea5af85ea50be9c2e0afa9a07526344cb",
+          "catalog/ldraw/parts/76382.dat": "c126609ddcc8cfc0923c146ced4608d9d2e5d79624293f40816230ad8d768b01",
+          "catalog/ldraw/parts/973.dat": "bc916535c228a21d472db6868c591d8e8c7a9c6340b300aba07a7ba22f972ad9",
+          "catalog/ldraw/parts/3626b.dat": "6b9da823327978aef7c639ca16e5305e78e165536ac9de6bdece6daae60856e2",
+          "catalog/ldraw/parts/s/3626bs02.dat": "3196608c3683e7d269f0f740ec1fd0c2f93c1d407067b4837e88d42b6dd6850b",
+          "catalog/ldraw/parts/11303.dat": "694f738fdb2aab5c4a486ecdf13ae2971e93bf070d59fc583315db9c531b68d0"
+        }
+      }
+    },
+    "excludedInputs": [
+      {
+        "path": "examples/60239.brick.json",
+        "why": "历史两轮冻结模型；本生成器不读其 at / note / PLACEMENTS，也不把它当官方尺寸依据"
+      },
+      {
+        "path": "examples/60239.plan.json",
+        "why": "由旧模型反向提取的 even-split 计划，页码已证伪"
+      }
+    ],
+    "minifigDatCalibration": {
+      "applied": true,
+      "rounding": "none",
+      "residuals": [
+        {
+          "partId": "73200",
+          "field": "minifig.pegs",
+          "ly": 5,
+          "exact": "integer",
+          "rounded": false,
+          "residualPlates": 0,
+          "residualLdu": 0
+        },
+        {
+          "partId": "76382",
+          "field": "minifig.pegs",
+          "ly": 4.86,
+          "exact": "fractional (kept as-is)",
+          "rounded": false,
+          "residualPlates": 0,
+          "residualLdu": 0
+        },
+        {
+          "partId": "76382",
+          "field": "minifig.sockets",
+          "ly": 0.86,
+          "exact": "fractional (kept as-is)",
+          "rounded": false,
+          "residualPlates": 0,
+          "residualLdu": 0
+        },
+        {
+          "partId": "3626b",
+          "field": "minifig.sockets",
+          "ly": 0,
+          "exact": "integer",
+          "rounded": false,
+          "residualPlates": 0,
+          "residualLdu": 0
+        }
+      ],
+      "diff": [
+        {
+          "partId": "73200",
+          "field": "minifig.pegs",
+          "before": [
+            [
+              -0.5,
+              6,
+              0
+            ],
+            [
+              0.5,
+              6,
+              0
+            ]
+          ],
+          "after": [
+            [
+              -0.5,
+              5,
+              0
+            ],
+            [
+              0.5,
+              5,
+              0
+            ]
+          ]
+        },
+        {
+          "partId": "76382",
+          "field": "minifig.pegs",
+          "before": [
+            [
+              0,
+              6,
+              0.5
+            ]
+          ],
+          "after": [
+            [
+              0,
+              4.86,
+              0.5
+            ]
+          ]
+        },
+        {
+          "partId": "76382",
+          "field": "minifig.sockets",
+          "before": [
+            [
+              -1,
+              0,
+              -0.5
+            ],
+            [
+              0,
+              0,
+              -0.5
+            ]
+          ],
+          "after": [
+            [
+              -1,
+              0.86,
+              -0.5
+            ],
+            [
+              0,
+              0.86,
+              -0.5
+            ]
+          ]
+        }
+      ],
+      "boxDiff": [],
+      "proxies": [],
+      "assumptions": [
+        "胯榫连接面取基面(5.000)，不取榫尖(6.375)：榫插入躯干壳腔，配合面是壳底开口面",
+        "头顶落座面取躯干肩平面(4.860)，不取颈柱尖(6.360)：头颈孔把整根颈柱吞进去",
+        "帽配合面取头顶凸点基面(3.000)，不取凸点尖(3.500)：帽底是开口裙边，摩擦配合",
+        "11303 不造 minifig.sockets：DAT 里帽底无承榫管（只有帽冠顶部附件插孔）",
+        "躯干/头的 at 保持精确小数（4.14 / 9.0）：引擎支持 1/4 片粒度的小数层，不取整"
+      ],
+      "derived": {
+        "hipTopPlates": 5,
+        "hipStudBasePlates": 5,
+        "hipStudTipPlates": 6.375,
+        "hipStudHeightPlates": 1.375,
+        "torsoOriginPlates": 4.86,
+        "torsoShellBottomPlates": 0.86,
+        "torsoShoulderPlates": 4.86,
+        "torsoNeckTubeTipPlates": 6.36,
+        "headBodyPlates": 3,
+        "headStudBasePlates": 3,
+        "headStudHeightPlates": 0.5,
+        "headTotalPlates": 3.5,
+        "capOriginAboveBottomPlates": 0.99,
+        "capOpeningPlates": 0,
+        "capTopSocketBandPlates": [
+          0.99,
+          1.665
+        ],
+        "capMeshBottomPlates": 0.994,
+        "capMeshTopPlates": 1.3465,
+        "capHeightPlates": 2.3405
+      },
+      "official": {
+        "capAccessoryOffsetLdu": -11,
+        "source": "catalog/ldraw/parts/11303.dat 第 6 行 `0 !HELP Top accessory position: Y = -11`"
+      },
+      "sources": {
+        "catalog/ldraw/parts/73200.dat": "2af56c59d7e53416b62548403ab55edf5426ef36a9554dd9c32c1ddf63fde4a7",
+        "catalog/ldraw/parts/3815c01.dat": "aa9b5ceb0176693142e13ed08b58b9d760a95d8176c535359da3e819477525e9",
+        "catalog/ldraw/parts/3815.dat": "97817b8d90131f69072c3caaff606591ea96aa766f7ec8cd5b570e0bd2abca06",
+        "catalog/ldraw/parts/s/3815s01.dat": "791653113e0304bb4e6b584d1d252d2ea5af85ea50be9c2e0afa9a07526344cb",
+        "catalog/ldraw/parts/76382.dat": "c126609ddcc8cfc0923c146ced4608d9d2e5d79624293f40816230ad8d768b01",
+        "catalog/ldraw/parts/973.dat": "bc916535c228a21d472db6868c591d8e8c7a9c6340b300aba07a7ba22f972ad9",
+        "catalog/ldraw/parts/3626b.dat": "6b9da823327978aef7c639ca16e5305e78e165536ac9de6bdece6daae60856e2",
+        "catalog/ldraw/parts/s/3626bs02.dat": "3196608c3683e7d269f0f740ec1fd0c2f93c1d407067b4837e88d42b6dd6850b",
+        "catalog/ldraw/parts/11303.dat": "694f738fdb2aab5c4a486ecdf13ae2971e93bf070d59fc583315db9c531b68d0"
+      }
+    }
+  },
+  "parts": [
+    {
+      "id": "chassis",
+      "part": "28324",
+      "color": 15,
+      "at": [
+        0,
+        0,
+        0
+      ],
+      "rootAt": [
+        0,
+        0,
+        0
+      ],
+      "snot": 0,
+      "step": 1,
+      "note": "底盘@1"
+    },
+    {
+      "id": "railLow",
+      "part": "3710",
+      "color": 272,
+      "rot": 0,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        4,
+        1.5,
+        0
+      ],
+      "snap": {
+        "on": "chassis",
+        "stud": 8,
+        "receptor": 0,
+        "rot": 0,
+        "up": "+y"
+      },
+      "step": 2,
+      "note": "低台 1×4 板 1@step2",
+      "evidence": [
+        "page-06"
+      ]
+    },
+    {
+      "id": "railHigh",
+      "part": "3710",
+      "color": 272,
+      "rot": 0,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        4,
+        1.5,
+        5
+      ],
+      "snap": {
+        "on": "chassis",
+        "stud": 13,
+        "receptor": 0,
+        "rot": 0,
+        "up": "+y"
+      },
+      "step": 2,
+      "note": "低台 1×4 板 2@step2",
+      "evidence": [
+        "page-06"
+      ]
+    },
+    {
+      "id": "redDeck",
+      "part": "3021",
+      "color": 4,
+      "rot": 0,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        9,
+        2.5,
+        2
+      ],
+      "snap": {
+        "on": "chassis",
+        "stud": 34,
+        "receptor": 0,
+        "rot": 0,
+        "up": "+y"
+      },
+      "step": 3,
+      "note": "红色 2×3 板@step3",
+      "evidence": [
+        "page-07"
+      ]
+    },
+    {
+      "id": "bluePlate",
+      "part": "3023b",
+      "color": 272,
+      "rot": 90,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        8,
+        2.5,
+        2
+      ],
+      "snap": {
+        "on": "chassis",
+        "stud": 32,
+        "receptor": 1,
+        "rot": 90,
+        "up": "+y"
+      },
+      "step": 3,
+      "note": "深蓝 1×2 板@step3",
+      "evidence": [
+        "page-07"
+      ]
+    },
+    {
+      "id": "redKnob",
+      "part": "52107",
+      "color": 4,
+      "rot": 0,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        9,
+        3.5,
+        2
+      ],
+      "snap": {
+        "on": "redDeck",
+        "stud": 0,
+        "receptor": 0,
+        "rot": 0,
+        "up": "+y"
+      },
+      "step": 4,
+      "note": "红色四凸点砖@step4",
+      "evidence": [
+        "page-07"
+      ]
+    },
+    {
+      "id": "steering",
+      "part": "73081",
+      "color": 14,
+      "rot": 90,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        4,
+        0.5,
+        2
+      ],
+      "snap": {
+        "on": "chassis",
+        "stud": 10,
+        "receptor": 1,
+        "rot": 90,
+        "up": "+y"
+      },
+      "step": 5,
+      "note": "黄色方向盘台@step5",
+      "evidence": [
+        "page-08"
+      ]
+    },
+    {
+      "id": "steerGuard",
+      "part": "2432",
+      "color": 14,
+      "rot": 0,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        6,
+        0.5,
+        2
+      ],
+      "snap": {
+        "on": "chassis",
+        "stud": 22,
+        "receptor": 0,
+        "rot": 0,
+        "up": "+y"
+      },
+      "step": 5,
+      "note": "黄色 1×2 带把手光板@step5",
+      "evidence": [
+        "page-08"
+      ]
+    },
+    {
+      "id": "sandBrick",
+      "part": "3002",
+      "color": 19,
+      "rot": 0,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        1,
+        2.5,
+        2
+      ],
+      "snap": {
+        "on": "chassis",
+        "stud": 2,
+        "receptor": 0,
+        "rot": 0,
+        "up": "+y"
+      },
+      "step": 6,
+      "note": "沙色 2×3 砖@step6",
+      "evidence": [
+        "page-09"
+      ]
+    },
+    {
+      "id": "snotBrick",
+      "part": "30414",
+      "color": 71,
+      "rot": 270,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        0,
+        2.5,
+        1
+      ],
+      "snap": {
+        "on": "chassis",
+        "stud": 0,
+        "receptor": 1,
+        "rot": 270,
+        "up": "+y"
+      },
+      "step": 6,
+      "note": "浅灰 1×4 侧凸点砖@step6",
+      "evidence": [
+        "page-09"
+      ]
+    },
+    {
+      "id": "sideWall1",
+      "part": "22889",
+      "color": 1,
+      "rot": 90,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        3,
+        2.5,
+        4
+      ],
+      "snap": {
+        "on": "chassis",
+        "stud": 12,
+        "receptor": 4,
+        "rot": 90,
+        "up": "+y"
+      },
+      "step": 7,
+      "note": "侧围 6×2 倒斜 1@step7",
+      "evidence": [
+        "page-09"
+      ]
+    },
+    {
+      "id": "sideWall2",
+      "part": "22889",
+      "color": 1,
+      "rot": 90,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        3,
+        2.5,
+        0
+      ],
+      "snap": {
+        "on": "chassis",
+        "stud": 9,
+        "receptor": 0,
+        "rot": 90,
+        "up": "+y"
+      },
+      "step": 7,
+      "note": "侧围 6×2 倒斜 2@step7",
+      "evidence": [
+        "page-09"
+      ]
+    },
+    {
+      "id": "axleFront",
+      "part": "18892",
+      "color": 0,
+      "rot": 90,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        0,
+        -1.5,
+        0
+      ],
+      "snap": {
+        "on": "chassis",
+        "stud": 1,
+        "receptor": 0,
+        "under": true,
+        "rot": 90,
+        "up": "+y"
+      },
+      "step": 8,
+      "note": "前轮轴砖@step8",
+      "evidence": [
+        "page-10"
+      ]
+    },
+    {
+      "id": "axleRear",
+      "part": "18892",
+      "color": 0,
+      "rot": 90,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        10,
+        0.5,
+        1
+      ],
+      "snap": {
+        "on": "chassis",
+        "stud": 20,
+        "receptor": 4,
+        "under": true,
+        "rot": 90,
+        "up": "+y"
+      },
+      "step": 8,
+      "note": "后轮轴砖@step8",
+      "evidence": [
+        "page-10"
+      ]
+    },
+    {
+      "id": "redDeck2",
+      "part": "3021",
+      "color": 4,
+      "rot": 90,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        9,
+        6.5,
+        0
+      ],
+      "snap": {
+        "on": "redKnob",
+        "stud": 0,
+        "receptor": 0,
+        "rot": 90,
+        "up": "+y"
+      },
+      "step": 9,
+      "note": "红色 2×3 板（第二块）@step9",
+      "evidence": [
+        "page-11"
+      ]
+    },
+    {
+      "id": "wallTop1",
+      "part": "15207",
+      "color": 72,
+      "rot": 0,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        4,
+        3.5,
+        4
+      ],
+      "snap": {
+        "on": "sideWall1",
+        "stud": 7,
+        "receptor": 0,
+        "rot": 0,
+        "up": "+y"
+      },
+      "step": 10,
+      "note": "薄壁护板 1@step10",
+      "evidence": [
+        "page-11"
+      ]
+    },
+    {
+      "id": "wallTop2",
+      "part": "15207",
+      "color": 72,
+      "rot": 0,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        4,
+        3.5,
+        0
+      ],
+      "snap": {
+        "on": "sideWall2",
+        "stud": 7,
+        "receptor": 0,
+        "rot": 0,
+        "up": "+y"
+      },
+      "step": 10,
+      "note": "薄壁护板 2@step10",
+      "evidence": [
+        "page-11"
+      ]
+    },
+    {
+      "id": "police1",
+      "part": "3010",
+      "color": 1,
+      "rot": 0,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        4,
+        3.5,
+        5
+      ],
+      "snap": {
+        "on": "sideWall1",
+        "stud": 1,
+        "receptor": 0,
+        "rot": 0,
+        "up": "+y"
+      },
+      "step": 11,
+      "note": "POLICE 1×4 砖 1@step11",
+      "evidence": [
+        "page-12"
+      ]
+    },
+    {
+      "id": "police2",
+      "part": "3010",
+      "color": 1,
+      "rot": 0,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        4,
+        3.5,
+        1
+      ],
+      "snap": {
+        "on": "sideWall2",
+        "stud": 1,
+        "receptor": 0,
+        "rot": 0,
+        "up": "+y"
+      },
+      "step": 12,
+      "note": "POLICE 1×4 砖 2（镜像）@step12",
+      "evidence": [
+        "page-13"
+      ]
+    },
+    {
+      "id": "roofRail1",
+      "part": "3666",
+      "color": 1,
+      "rot": 0,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        2,
+        6.5,
+        5
+      ],
+      "snap": {
+        "on": "police1",
+        "stud": 0,
+        "receptor": 2,
+        "rot": 0,
+        "up": "+y"
+      },
+      "step": 13,
+      "note": "1×6 车顶边梁 1@step13",
+      "evidence": [
+        "page-14"
+      ]
+    },
+    {
+      "id": "roofRail2",
+      "part": "3666",
+      "color": 1,
+      "rot": 0,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        2,
+        6.5,
+        1
+      ],
+      "snap": {
+        "on": "police2",
+        "stud": 0,
+        "receptor": 2,
+        "rot": 0,
+        "up": "+y"
+      },
+      "step": 13,
+      "note": "1×6 车顶边梁 2@step13",
+      "evidence": [
+        "page-14"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,2007 @@
+{
+  "format": "brickbuild",
+  "version": "0.2",
+  "meta": {
+    "name": "黄灰小飞船",
+    "front": "+z"
+  },
+  "parts": [
+    {
+      "id": "forward-keel",
+      "part": "3035",
+      "color": 0,
+      "at": [
+        5,
+        0,
+        7
+      ],
+      "rootAt": [
+        5,
+        0,
+        7
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 1
+    },
+    {
+      "id": "aft-keel",
+      "part": "3031",
+      "color": 0,
+      "at": [
+        5,
+        0,
+        3
+      ],
+      "rootAt": [
+        5,
+        0,
+        3
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 1
+    },
+    {
+      "id": "port-runner",
+      "part": "3710",
+      "color": 31,
+      "at": [
+        4,
+        0,
+        11
+      ],
+      "rootAt": [
+        4,
+        0,
+        11
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 1
+    },
+    {
+      "id": "starboard-runner",
+      "part": "3710",
+      "color": 31,
+      "at": [
+        9,
+        0,
+        11
+      ],
+      "rootAt": [
+        9,
+        0,
+        11
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 1
+    },
+    {
+      "id": "keel-joint",
+      "part": "3022",
+      "color": 0,
+      "at": [
+        6,
+        1,
+        6
+      ],
+      "rootAt": [
+        6,
+        1,
+        6
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 2
+    },
+    {
+      "id": "port-mid-keel",
+      "part": "3024",
+      "color": 0,
+      "at": [
+        5,
+        1,
+        7
+      ],
+      "rootAt": [
+        5,
+        1,
+        7
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 3
+    },
+    {
+      "id": "starboard-mid-keel",
+      "part": "3024",
+      "color": 0,
+      "at": [
+        8,
+        1,
+        7
+      ],
+      "rootAt": [
+        8,
+        1,
+        7
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 3
+    },
+    {
+      "id": "wing-saddle",
+      "part": "3795",
+      "color": 272,
+      "at": [
+        4,
+        1,
+        8
+      ],
+      "rootAt": [
+        4,
+        1,
+        8
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 3
+    },
+    {
+      "id": "wing-saddle-front",
+      "part": "3666",
+      "color": 2,
+      "at": [
+        4,
+        1,
+        10
+      ],
+      "rootAt": [
+        4,
+        1,
+        10
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 3
+    },
+    {
+      "id": "runner-cross-tie",
+      "part": "3795",
+      "color": 2,
+      "at": [
+        4,
+        1,
+        11
+      ],
+      "rootAt": [
+        4,
+        1,
+        11
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 3
+    },
+    {
+      "id": "bow-cross-tie",
+      "part": "3710",
+      "color": 0,
+      "at": [
+        5,
+        1,
+        13
+      ],
+      "rootAt": [
+        5,
+        1,
+        13
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 3
+    },
+    {
+      "id": "intake-floor",
+      "part": "3023",
+      "color": 0,
+      "at": [
+        6,
+        1,
+        14
+      ],
+      "rootAt": [
+        6,
+        1,
+        14
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 3
+    },
+    {
+      "id": "port-bow-point",
+      "part": "49668",
+      "color": 0,
+      "at": [
+        5,
+        1,
+        14
+      ],
+      "rootAt": [
+        5,
+        1,
+        14
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 4
+    },
+    {
+      "id": "starboard-bow-point",
+      "part": "49668",
+      "color": 0,
+      "at": [
+        8,
+        1,
+        14
+      ],
+      "rootAt": [
+        8,
+        1,
+        14
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 4
+    },
+    {
+      "id": "port-bow-skirt",
+      "part": "50950",
+      "color": 320,
+      "at": [
+        4,
+        1,
+        13
+      ],
+      "rootAt": [
+        4,
+        1,
+        13
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 4
+    },
+    {
+      "id": "starboard-bow-skirt",
+      "part": "50950",
+      "color": 4,
+      "at": [
+        9,
+        1,
+        13
+      ],
+      "rootAt": [
+        9,
+        1,
+        13
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 4
+    },
+    {
+      "id": "port-intake-jamb",
+      "part": "3004",
+      "color": 70,
+      "at": [
+        5,
+        2,
+        13
+      ],
+      "rootAt": [
+        5,
+        2,
+        13
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 5
+    },
+    {
+      "id": "starboard-intake-jamb",
+      "part": "3004",
+      "color": 19,
+      "at": [
+        8,
+        2,
+        13
+      ],
+      "rootAt": [
+        8,
+        2,
+        13
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 5
+    },
+    {
+      "id": "intake-mouth",
+      "part": "93095",
+      "color": 71,
+      "at": [
+        6,
+        2,
+        14
+      ],
+      "rootAt": [
+        6,
+        2,
+        14
+      ],
+      "rot": 180,
+      "snot": 0,
+      "step": 7
+    },
+    {
+      "id": "intake-backing-lower",
+      "part": "3023",
+      "color": 72,
+      "at": [
+        6,
+        2,
+        13
+      ],
+      "rootAt": [
+        6,
+        2,
+        13
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 6
+    },
+    {
+      "id": "intake-backing-upper",
+      "part": "3023",
+      "color": 72,
+      "at": [
+        6,
+        3,
+        13
+      ],
+      "rootAt": [
+        6,
+        3,
+        13
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 8
+    },
+    {
+      "id": "intake-backing-cap",
+      "part": "3069b",
+      "color": 72,
+      "at": [
+        6,
+        4,
+        13
+      ],
+      "rootAt": [
+        6,
+        4,
+        13
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 13
+    },
+    {
+      "id": "port-nose-wall",
+      "part": "3004",
+      "color": 1,
+      "at": [
+        4,
+        2,
+        11
+      ],
+      "rootAt": [
+        4,
+        2,
+        11
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 5
+    },
+    {
+      "id": "starboard-nose-wall",
+      "part": "3004",
+      "color": 14,
+      "at": [
+        9,
+        2,
+        11
+      ],
+      "rootAt": [
+        9,
+        2,
+        11
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 6
+    },
+    {
+      "id": "nose-bulkhead",
+      "part": "3001",
+      "color": 14,
+      "at": [
+        5,
+        2,
+        11
+      ],
+      "rootAt": [
+        5,
+        2,
+        11
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 5
+    },
+    {
+      "id": "cream-bonnet",
+      "part": "93604",
+      "color": 19,
+      "at": [
+        5,
+        5,
+        12
+      ],
+      "rootAt": [
+        5,
+        5,
+        12
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 11
+    },
+    {
+      "id": "port-nose-curve",
+      "part": "50950",
+      "color": 272,
+      "at": [
+        4,
+        5,
+        11
+      ],
+      "rootAt": [
+        4,
+        5,
+        11
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 11
+    },
+    {
+      "id": "starboard-nose-curve",
+      "part": "50950",
+      "color": 272,
+      "at": [
+        9,
+        5,
+        11
+      ],
+      "rootAt": [
+        9,
+        5,
+        11
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 11
+    },
+    {
+      "id": "port-lower-wing",
+      "part": "78443",
+      "color": 1,
+      "at": [
+        0,
+        2,
+        8
+      ],
+      "rootAt": [
+        0,
+        2,
+        8
+      ],
+      "rot": 270,
+      "snot": 0,
+      "step": 7
+    },
+    {
+      "id": "starboard-lower-wing",
+      "part": "78444",
+      "color": 272,
+      "at": [
+        8,
+        2,
+        8
+      ],
+      "rootAt": [
+        8,
+        2,
+        8
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 7
+    },
+    {
+      "id": "port-wing-insert",
+      "part": "41770",
+      "color": 2,
+      "at": [
+        1,
+        3,
+        8
+      ],
+      "rootAt": [
+        1,
+        3,
+        8
+      ],
+      "rot": 270,
+      "snot": 0,
+      "step": 9
+    },
+    {
+      "id": "starboard-wing-insert",
+      "part": "41769",
+      "color": 4,
+      "at": [
+        9,
+        3,
+        8
+      ],
+      "rootAt": [
+        9,
+        3,
+        8
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 9
+    },
+    {
+      "id": "port-white-wing",
+      "part": "41770",
+      "color": 15,
+      "at": [
+        1,
+        4,
+        8
+      ],
+      "rootAt": [
+        1,
+        4,
+        8
+      ],
+      "rot": 270,
+      "snot": 0,
+      "step": 12
+    },
+    {
+      "id": "starboard-white-wing",
+      "part": "41769",
+      "color": 15,
+      "at": [
+        9,
+        4,
+        8
+      ],
+      "rootAt": [
+        9,
+        4,
+        8
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 12
+    },
+    {
+      "id": "port-tip-base",
+      "part": "3024",
+      "color": 272,
+      "at": [
+        0,
+        3,
+        8
+      ],
+      "rootAt": [
+        0,
+        3,
+        8
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 8
+    },
+    {
+      "id": "starboard-tip-base",
+      "part": "3024",
+      "color": 272,
+      "at": [
+        13,
+        3,
+        8
+      ],
+      "rootAt": [
+        13,
+        3,
+        8
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 8
+    },
+    {
+      "id": "port-tip-cap",
+      "part": "3070b",
+      "color": 272,
+      "at": [
+        0,
+        4,
+        8
+      ],
+      "rootAt": [
+        0,
+        4,
+        8
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 12
+    },
+    {
+      "id": "starboard-tip-cap",
+      "part": "3070b",
+      "color": 272,
+      "at": [
+        13,
+        4,
+        8
+      ],
+      "rootAt": [
+        13,
+        4,
+        8
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 12
+    },
+    {
+      "id": "wing-box-floor",
+      "part": "3021",
+      "color": 14,
+      "at": [
+        6,
+        2,
+        8
+      ],
+      "rootAt": [
+        6,
+        2,
+        8
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 6
+    },
+    {
+      "id": "port-wing-root",
+      "part": "3002",
+      "color": 14,
+      "at": [
+        5,
+        3,
+        8
+      ],
+      "rootAt": [
+        5,
+        3,
+        8
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 8
+    },
+    {
+      "id": "starboard-wing-root",
+      "part": "3002",
+      "color": 4,
+      "at": [
+        7,
+        3,
+        8
+      ],
+      "rootAt": [
+        7,
+        3,
+        8
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 8
+    },
+    {
+      "id": "port-root-plate",
+      "part": "3024",
+      "color": 19,
+      "at": [
+        4,
+        2,
+        10
+      ],
+      "rootAt": [
+        4,
+        2,
+        10
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 6
+    },
+    {
+      "id": "starboard-root-plate",
+      "part": "3024",
+      "color": 14,
+      "at": [
+        9,
+        2,
+        10
+      ],
+      "rootAt": [
+        9,
+        2,
+        10
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 6
+    },
+    {
+      "id": "port-pod-floor",
+      "part": "3021",
+      "color": 0,
+      "at": [
+        4,
+        1,
+        4
+      ],
+      "rootAt": [
+        4,
+        1,
+        4
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 2
+    },
+    {
+      "id": "starboard-pod-floor",
+      "part": "3021",
+      "color": 1,
+      "at": [
+        8,
+        1,
+        4
+      ],
+      "rootAt": [
+        8,
+        1,
+        4
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 2
+    },
+    {
+      "id": "port-pod-body",
+      "part": "3004",
+      "color": 0,
+      "at": [
+        4,
+        2,
+        5
+      ],
+      "rootAt": [
+        4,
+        2,
+        5
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 5
+    },
+    {
+      "id": "starboard-pod-body",
+      "part": "3004",
+      "color": 4,
+      "at": [
+        9,
+        2,
+        5
+      ],
+      "rootAt": [
+        9,
+        2,
+        5
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 6
+    },
+    {
+      "id": "aft-bulkhead",
+      "part": "3001",
+      "color": 0,
+      "at": [
+        5,
+        2,
+        6
+      ],
+      "rootAt": [
+        5,
+        2,
+        6
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 5
+    },
+    {
+      "id": "port-side-handle",
+      "part": "48336",
+      "color": 19,
+      "at": [
+        4,
+        5,
+        5
+      ],
+      "rootAt": [
+        4,
+        5,
+        5
+      ],
+      "rot": 270,
+      "snot": 0,
+      "step": 10
+    },
+    {
+      "id": "starboard-side-handle",
+      "part": "48336",
+      "color": 19,
+      "at": [
+        9,
+        5,
+        5
+      ],
+      "rootAt": [
+        9,
+        5,
+        5
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 10
+    },
+    {
+      "id": "port-pod-cover",
+      "part": "3023",
+      "color": 70,
+      "at": [
+        4,
+        6,
+        5
+      ],
+      "rootAt": [
+        4,
+        6,
+        5
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 13
+    },
+    {
+      "id": "starboard-pod-cover",
+      "part": "3023",
+      "color": 4,
+      "at": [
+        9,
+        6,
+        5
+      ],
+      "rootAt": [
+        9,
+        6,
+        5
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 14
+    },
+    {
+      "id": "port-grille-foot",
+      "part": "3024",
+      "color": 0,
+      "at": [
+        5,
+        3,
+        5
+      ],
+      "rootAt": [
+        5,
+        3,
+        5
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 9
+    },
+    {
+      "id": "port-grille-spacer",
+      "part": "3024",
+      "color": 0,
+      "at": [
+        5,
+        4,
+        5
+      ],
+      "rootAt": [
+        5,
+        4,
+        5
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 12
+    },
+    {
+      "id": "port-grille-saddle",
+      "part": "3023",
+      "color": 4,
+      "at": [
+        5,
+        5,
+        5
+      ],
+      "rootAt": [
+        5,
+        5,
+        5
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 10
+    },
+    {
+      "id": "port-rear-grille",
+      "part": "2412b",
+      "color": 4,
+      "at": [
+        5,
+        6,
+        5
+      ],
+      "rootAt": [
+        5,
+        6,
+        5
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 14
+    },
+    {
+      "id": "starboard-grille-foot",
+      "part": "3024",
+      "color": 0,
+      "at": [
+        8,
+        3,
+        5
+      ],
+      "rootAt": [
+        8,
+        3,
+        5
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 9
+    },
+    {
+      "id": "starboard-grille-spacer",
+      "part": "3024",
+      "color": 0,
+      "at": [
+        8,
+        4,
+        5
+      ],
+      "rootAt": [
+        8,
+        4,
+        5
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 12
+    },
+    {
+      "id": "starboard-grille-saddle",
+      "part": "3023",
+      "color": 4,
+      "at": [
+        8,
+        5,
+        5
+      ],
+      "rootAt": [
+        8,
+        5,
+        5
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 10
+    },
+    {
+      "id": "starboard-rear-grille",
+      "part": "2412b",
+      "color": 4,
+      "at": [
+        8,
+        6,
+        5
+      ],
+      "rootAt": [
+        8,
+        6,
+        5
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 14
+    },
+    {
+      "id": "port-lower-skid",
+      "part": "3660",
+      "color": 272,
+      "at": [
+        4,
+        0,
+        1
+      ],
+      "rootAt": [
+        4,
+        0,
+        1
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 1
+    },
+    {
+      "id": "starboard-lower-skid",
+      "part": "3660",
+      "color": 272,
+      "at": [
+        8,
+        0,
+        1
+      ],
+      "rootAt": [
+        8,
+        0,
+        1
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 1
+    },
+    {
+      "id": "nozzle-ledge",
+      "part": "11211",
+      "color": 19,
+      "at": [
+        6,
+        1,
+        3
+      ],
+      "rootAt": [
+        6,
+        1,
+        3
+      ],
+      "rot": 180,
+      "snot": 0,
+      "step": 2
+    },
+    {
+      "id": "port-tail-sill",
+      "part": "3005",
+      "color": 0,
+      "at": [
+        5,
+        1,
+        3
+      ],
+      "rootAt": [
+        5,
+        1,
+        3
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 2
+    },
+    {
+      "id": "starboard-tail-sill",
+      "part": "3005",
+      "color": 0,
+      "at": [
+        8,
+        1,
+        3
+      ],
+      "rootAt": [
+        8,
+        1,
+        3
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 2
+    },
+    {
+      "id": "aft-center-foot",
+      "part": "3022",
+      "color": 0,
+      "at": [
+        6,
+        1,
+        4
+      ],
+      "rootAt": [
+        6,
+        1,
+        4
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 2
+    },
+    {
+      "id": "aft-frame-tie",
+      "part": "3666",
+      "color": 0,
+      "at": [
+        4,
+        3,
+        4
+      ],
+      "rootAt": [
+        4,
+        3,
+        4
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 9
+    },
+    {
+      "id": "port-skid-tie",
+      "part": "3023",
+      "color": 272,
+      "at": [
+        4,
+        3,
+        2
+      ],
+      "rootAt": [
+        4,
+        3,
+        2
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 4
+    },
+    {
+      "id": "starboard-skid-tie",
+      "part": "3023",
+      "color": 272,
+      "at": [
+        8,
+        3,
+        2
+      ],
+      "rootAt": [
+        8,
+        3,
+        2
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 4
+    },
+    {
+      "id": "port-skid-curve",
+      "part": "50950",
+      "color": 272,
+      "at": [
+        4,
+        5,
+        2
+      ],
+      "rootAt": [
+        4,
+        5,
+        2
+      ],
+      "rot": 180,
+      "snot": 0,
+      "step": 11
+    },
+    {
+      "id": "starboard-skid-curve",
+      "part": "50950",
+      "color": 272,
+      "at": [
+        9,
+        5,
+        2
+      ],
+      "rootAt": [
+        9,
+        5,
+        2
+      ],
+      "rot": 180,
+      "snot": 0,
+      "step": 11
+    },
+    {
+      "id": "aft-center-lock",
+      "part": "3020",
+      "color": 0,
+      "at": [
+        5,
+        2,
+        4
+      ],
+      "rootAt": [
+        5,
+        2,
+        4
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 6
+    },
+    {
+      "id": "exhaust-cross-tie",
+      "part": "3795",
+      "color": 0,
+      "at": [
+        4,
+        4,
+        2
+      ],
+      "rootAt": [
+        4,
+        4,
+        2
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 7
+    },
+    {
+      "id": "port-exhaust-mount",
+      "part": "22885",
+      "color": 272,
+      "at": [
+        5,
+        5,
+        2
+      ],
+      "rootAt": [
+        5,
+        5,
+        2
+      ],
+      "rot": 180,
+      "snot": 0,
+      "step": 9
+    },
+    {
+      "id": "starboard-exhaust-mount",
+      "part": "22885",
+      "color": 272,
+      "at": [
+        7,
+        5,
+        2
+      ],
+      "rootAt": [
+        7,
+        5,
+        2
+      ],
+      "rot": 180,
+      "snot": 0,
+      "step": 9
+    },
+    {
+      "id": "spine-rear-wall",
+      "part": "3003",
+      "color": 14,
+      "at": [
+        6,
+        5,
+        5
+      ],
+      "rootAt": [
+        6,
+        5,
+        5
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 10
+    },
+    {
+      "id": "mid-fuselage-tie",
+      "part": "3020",
+      "color": 14,
+      "at": [
+        5,
+        6,
+        7
+      ],
+      "rootAt": [
+        5,
+        6,
+        7
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 13
+    },
+    {
+      "id": "nose-cap-base",
+      "part": "3020",
+      "color": 14,
+      "at": [
+        5,
+        6,
+        10
+      ],
+      "rootAt": [
+        5,
+        6,
+        10
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 13
+    },
+    {
+      "id": "forward-wing-spar",
+      "part": "3710",
+      "color": 14,
+      "at": [
+        5,
+        6,
+        9
+      ],
+      "rootAt": [
+        5,
+        6,
+        9
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 14
+    },
+    {
+      "id": "spine-support",
+      "part": "3022",
+      "color": 14,
+      "at": [
+        6,
+        7,
+        8
+      ],
+      "rootAt": [
+        6,
+        7,
+        8
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 16
+    },
+    {
+      "id": "spine",
+      "part": "3020",
+      "color": 14,
+      "at": [
+        6,
+        8,
+        6
+      ],
+      "rootAt": [
+        6,
+        8,
+        6
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 14
+    },
+    {
+      "id": "tail-spine-bridge",
+      "part": "3022",
+      "color": 14,
+      "at": [
+        6,
+        8,
+        4
+      ],
+      "rootAt": [
+        6,
+        8,
+        4
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 14
+    },
+    {
+      "id": "port-front-grille",
+      "part": "2412b",
+      "color": 0,
+      "at": [
+        5,
+        7,
+        9
+      ],
+      "rootAt": [
+        5,
+        7,
+        9
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 17
+    },
+    {
+      "id": "starboard-front-grille",
+      "part": "2412b",
+      "color": 0,
+      "at": [
+        8,
+        7,
+        9
+      ],
+      "rootAt": [
+        8,
+        7,
+        9
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 17
+    },
+    {
+      "id": "spine-front-collar",
+      "part": "3023",
+      "color": 71,
+      "at": [
+        6,
+        7,
+        10
+      ],
+      "rootAt": [
+        6,
+        7,
+        10
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 16
+    },
+    {
+      "id": "cockpit-port-shoulder",
+      "part": "2420",
+      "color": 72,
+      "at": [
+        5,
+        7,
+        11
+      ],
+      "rootAt": [
+        5,
+        7,
+        11
+      ],
+      "rot": 180,
+      "snot": 0,
+      "step": 16
+    },
+    {
+      "id": "cockpit-starboard-shoulder",
+      "part": "2420",
+      "color": 72,
+      "at": [
+        7,
+        7,
+        11
+      ],
+      "rootAt": [
+        7,
+        7,
+        11
+      ],
+      "rot": 270,
+      "snot": 0,
+      "step": 16
+    },
+    {
+      "id": "cockpit-navy-tip",
+      "part": "3069b",
+      "color": 272,
+      "at": [
+        6,
+        6,
+        12
+      ],
+      "rootAt": [
+        6,
+        6,
+        12
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 14
+    },
+    {
+      "id": "tail-riser",
+      "part": "3003",
+      "color": 2,
+      "at": [
+        6,
+        5,
+        3
+      ],
+      "rootAt": [
+        6,
+        5,
+        3
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 10
+    },
+    {
+      "id": "tail-spar",
+      "part": "3710",
+      "color": 0,
+      "at": [
+        5,
+        8,
+        3
+      ],
+      "rootAt": [
+        5,
+        8,
+        3
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 15
+    },
+    {
+      "id": "port-yellow-tailplane",
+      "part": "41770",
+      "color": 14,
+      "at": [
+        3,
+        9,
+        3
+      ],
+      "rootAt": [
+        3,
+        9,
+        3
+      ],
+      "rot": 270,
+      "snot": 0,
+      "step": 17
+    },
+    {
+      "id": "starboard-yellow-tailplane",
+      "part": "41769",
+      "color": 14,
+      "at": [
+        7,
+        9,
+        3
+      ],
+      "rootAt": [
+        7,
+        9,
+        3
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 17
+    },
+    {
+      "id": "port-tail-tip",
+      "part": "3070b",
+      "color": 0,
+      "at": [
+        3,
+        10,
+        3
+      ],
+      "rootAt": [
+        3,
+        10,
+        3
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 18
+    },
+    {
+      "id": "starboard-tail-tip",
+      "part": "3070b",
+      "color": 0,
+      "at": [
+        10,
+        10,
+        3
+      ],
+      "rootAt": [
+        10,
+        10,
+        3
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 18
+    },
+    {
+      "id": "tail-magenta-trim",
+      "part": "3022",
+      "color": 5,
+      "at": [
+        6,
+        10,
+        2
+      ],
+      "rootAt": [
+        6,
+        10,
+        2
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 15
+    },
+    {
+      "id": "tail-top-cap",
+      "part": "3022",
+      "color": 0,
+      "at": [
+        6,
+        11,
+        2
+      ],
+      "rootAt": [
+        6,
+        11,
+        2
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 17
+    },
+    {
+      "id": "port-dark-exhaust-extension",
+      "part": "3023",
+      "color": 272,
+      "rot": 270,
+      "up": "-z",
+      "snot": 0,
+      "at": [
+        5,
+        5,
+        2
+      ],
+      "snap": {
+        "on": "port-exhaust-mount",
+        "stud": 3,
+        "receptor": 0,
+        "rot": 270,
+        "up": "-z"
+      },
+      "step": 13
+    },
+    {
+      "id": "starboard-dark-exhaust-extension",
+      "part": "3023",
+      "color": 272,
+      "rot": 270,
+      "up": "-z",
+      "snot": 0,
+      "at": [
+        8,
+        5,
+        2
+      ],
+      "snap": {
+        "on": "starboard-exhaust-mount",
+        "stud": 2,
+        "receptor": 0,
+        "rot": 270,
+        "up": "-z"
+      },
+      "step": 13
+    },
+    {
+      "id": "light-blue-exhaust",
+      "part": "3004",
+      "color": 322,
+      "rot": 270,
+      "up": "-z",
+      "snot": 1,
+      "at": [
+        5,
+        5,
+        2
+      ],
+      "snap": {
+        "on": "port-dark-exhaust-extension",
+        "stud": 0,
+        "receptor": 0,
+        "rot": 270,
+        "up": "-z"
+      },
+      "mount": "port-dark-exhaust-extension",
+      "step": 16
+    },
+    {
+      "id": "royal-blue-exhaust",
+      "part": "3004",
+      "color": 1,
+      "rot": 270,
+      "up": "-z",
+      "snot": 1,
+      "at": [
+        8,
+        5,
+        2
+      ],
+      "snap": {
+        "on": "starboard-dark-exhaust-extension",
+        "stud": 0,
+        "receptor": 0,
+        "rot": 270,
+        "up": "-z"
+      },
+      "mount": "starboard-dark-exhaust-extension",
+      "step": 16
+    },
+    {
+      "id": "rear-center-face",
+      "part": "3022",
+      "color": 272,
+      "rot": 0,
+      "up": "-z",
+      "snot": 0,
+      "at": [
+        6,
+        5,
+        2
+      ],
+      "snap": {
+        "on": "port-exhaust-mount",
+        "stud": 2,
+        "receptor": 0,
+        "rot": 0,
+        "up": "-z"
+      },
+      "step": 13
+    },
+    {
+      "id": "center-nozzle-jumper",
+      "part": "15573",
+      "color": 19,
+      "rot": 0,
+      "up": "-z",
+      "snot": 0,
+      "at": [
+        6,
+        1.5,
+        3
+      ],
+      "snap": {
+        "on": "nozzle-ledge",
+        "stud": 3,
+        "receptor": 0,
+        "rot": 0,
+        "up": "-z"
+      },
+      "mount": "nozzle-ledge",
+      "step": 5
+    },
+    {
+      "id": "center-nozzle-base",
+      "part": "3062b",
+      "color": 19,
+      "rot": 0,
+      "up": "-z",
+      "snot": 1,
+      "at": [
+        6.5,
+        1.5,
+        3
+      ],
+      "snap": {
+        "on": "center-nozzle-jumper",
+        "stud": 0,
+        "receptor": 0,
+        "rot": 0,
+        "up": "-z"
+      },
+      "mount": "center-nozzle-jumper",
+      "step": 8
+    },
+    {
+      "id": "center-nozzle-tube",
+      "part": "3062b",
+      "color": 19,
+      "rot": 0,
+      "up": "-z",
+      "snot": 4,
+      "at": [
+        6.5,
+        1.5,
+        3
+      ],
+      "snap": {
+        "on": "center-nozzle-base",
+        "stud": 0,
+        "receptor": 0,
+        "rot": 0,
+        "up": "-z"
+      },
+      "mount": "center-nozzle-base",
+      "step": 12
+    },
+    {
+      "id": "blue-nozzle-rim",
+      "part": "85861",
+      "color": 1,
+      "rot": 0,
+      "up": "-z",
+      "snot": 7,
+      "at": [
+        6.5,
+        1.5,
+        3
+      ],
+      "snap": {
+        "on": "center-nozzle-tube",
+        "stud": 0,
+        "receptor": 0,
+        "rot": 0,
+        "up": "-z"
+      },
+      "mount": "center-nozzle-tube",
+      "step": 16
+    }
+  ],
+  "steps": [
+    {
+      "n": 1,
+      "title": "y 0 片 · 6 件"
+    },
+    {
+      "n": 2,
+      "title": "y 1 片 · 7 件"
+    },
+    {
+      "n": 3,
+      "title": "y 1 片 · 7 件"
+    },
+    {
+      "n": 4,
+      "title": "y 1–3 片 · 6 件"
+    },
+    {
+      "n": 5,
+      "title": "y 1.5–2 片 · 7 件"
+    },
+    {
+      "n": 6,
+      "title": "y 2 片 · 7 件"
+    },
+    {
+      "n": 7,
+      "title": "y 2–4 片 · 4 件"
+    },
+    {
+      "n": 8,
+      "title": "y 1.5–3 片 · 6 件"
+    },
+    {
+      "n": 9,
+      "title": "y 3–5 片 · 7 件"
+    },
+    {
+      "n": 10,
+      "title": "y 5 片 · 6 件"
+    },
+    {
+      "n": 11,
+      "title": "y 5 片 · 5 件"
+    },
+    {
+      "n": 12,
+      "title": "y 1.5–4 片 · 7 件"
+    },
+    {
+      "n": 13,
+      "title": "y 4–6 片 · 7 件"
+    },
+    {
+      "n": 14,
+      "title": "y 6–8 片 · 7 件"
+    },
+    {
+      "n": 15,
+      "title": "y 8–10 片 · 2 件"
+    },
+    {
+      "n": 16,
+      "title": "y 1.5–7 片 · 7 件"
+    },
+    {
+      "n": 17,
+      "title": "y 7–11 片 · 5 件"
+    },
+    {
+      "n": 18,
+      "title": "y 10 片 · 2 件"
+    }
+  ]
+}

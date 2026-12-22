@@ -1,0 +1,1074 @@
+{
+  "format": "brickbuild",
+  "version": "0.2",
+  "meta": {
+    "name": "粉色灯笼（粗体块 V2）",
+    "front": "+z"
+  },
+  "parts": [
+    {
+      "id": "p001",
+      "part": "3034",
+      "color": 1,
+      "at": [
+        0,
+        0,
+        0
+      ],
+      "rootAt": [
+        0,
+        0,
+        0
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 1,
+      "module": "base"
+    },
+    {
+      "id": "p002",
+      "part": "3034",
+      "color": 1,
+      "at": [
+        0,
+        0,
+        2
+      ],
+      "rootAt": [
+        0,
+        0,
+        2
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 1,
+      "module": "base"
+    },
+    {
+      "id": "p003",
+      "part": "3034",
+      "color": 1,
+      "at": [
+        0,
+        0,
+        4
+      ],
+      "rootAt": [
+        0,
+        0,
+        4
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 1,
+      "module": "base"
+    },
+    {
+      "id": "p004",
+      "part": "3034",
+      "color": 1,
+      "at": [
+        0,
+        0,
+        6
+      ],
+      "rootAt": [
+        0,
+        0,
+        6
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 1,
+      "module": "base"
+    },
+    {
+      "id": "p005",
+      "part": "3034",
+      "color": 1,
+      "at": [
+        0,
+        1,
+        0
+      ],
+      "rootAt": [
+        0,
+        1,
+        0
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 1,
+      "module": "base"
+    },
+    {
+      "id": "p006",
+      "part": "3034",
+      "color": 1,
+      "at": [
+        2,
+        1,
+        0
+      ],
+      "rootAt": [
+        2,
+        1,
+        0
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 1,
+      "module": "base"
+    },
+    {
+      "id": "p007",
+      "part": "3034",
+      "color": 1,
+      "at": [
+        4,
+        1,
+        0
+      ],
+      "rootAt": [
+        4,
+        1,
+        0
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 1,
+      "module": "base"
+    },
+    {
+      "id": "p008",
+      "part": "3034",
+      "color": 1,
+      "at": [
+        6,
+        1,
+        0
+      ],
+      "rootAt": [
+        6,
+        1,
+        0
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 1,
+      "module": "base"
+    },
+    {
+      "id": "p009",
+      "part": "3034",
+      "color": 29,
+      "at": [
+        0,
+        24,
+        0
+      ],
+      "rootAt": [
+        0,
+        24,
+        0
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 5,
+      "module": "top"
+    },
+    {
+      "id": "p010",
+      "part": "3034",
+      "color": 29,
+      "at": [
+        0,
+        24,
+        2
+      ],
+      "rootAt": [
+        0,
+        24,
+        2
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 5,
+      "module": "top"
+    },
+    {
+      "id": "p011",
+      "part": "3034",
+      "color": 29,
+      "at": [
+        0,
+        24,
+        4
+      ],
+      "rootAt": [
+        0,
+        24,
+        4
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 5,
+      "module": "top"
+    },
+    {
+      "id": "p012",
+      "part": "3034",
+      "color": 29,
+      "at": [
+        0,
+        24,
+        6
+      ],
+      "rootAt": [
+        0,
+        24,
+        6
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 5,
+      "module": "top"
+    },
+    {
+      "id": "p013",
+      "part": "3034",
+      "color": 29,
+      "at": [
+        0,
+        25,
+        0
+      ],
+      "rootAt": [
+        0,
+        25,
+        0
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 5,
+      "module": "top"
+    },
+    {
+      "id": "p014",
+      "part": "3034",
+      "color": 29,
+      "at": [
+        2,
+        25,
+        0
+      ],
+      "rootAt": [
+        2,
+        25,
+        0
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 5,
+      "module": "top"
+    },
+    {
+      "id": "p015",
+      "part": "3034",
+      "color": 29,
+      "at": [
+        4,
+        25,
+        0
+      ],
+      "rootAt": [
+        4,
+        25,
+        0
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 5,
+      "module": "top"
+    },
+    {
+      "id": "p016",
+      "part": "3034",
+      "color": 29,
+      "at": [
+        6,
+        25,
+        0
+      ],
+      "rootAt": [
+        6,
+        25,
+        0
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 5,
+      "module": "top"
+    },
+    {
+      "id": "p017",
+      "part": "3022",
+      "color": 10,
+      "at": [
+        3,
+        2,
+        3
+      ],
+      "rootAt": [
+        3,
+        2,
+        3
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 2,
+      "module": "core"
+    },
+    {
+      "id": "p018",
+      "part": "3062b",
+      "color": 29,
+      "at": [
+        1,
+        2,
+        1
+      ],
+      "rootAt": [
+        1,
+        2,
+        1
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 3,
+      "module": "rails"
+    },
+    {
+      "id": "p019",
+      "part": "3062b",
+      "color": 29,
+      "at": [
+        1,
+        5,
+        1
+      ],
+      "rootAt": [
+        1,
+        5,
+        1
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 3,
+      "module": "rails"
+    },
+    {
+      "id": "p020",
+      "part": "3062b",
+      "color": 29,
+      "at": [
+        1,
+        8,
+        1
+      ],
+      "rootAt": [
+        1,
+        8,
+        1
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 3,
+      "module": "rails"
+    },
+    {
+      "id": "p021",
+      "part": "3062b",
+      "color": 29,
+      "at": [
+        1,
+        11,
+        1
+      ],
+      "rootAt": [
+        1,
+        11,
+        1
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 3,
+      "module": "rails"
+    },
+    {
+      "id": "p022",
+      "part": "3062b",
+      "color": 29,
+      "at": [
+        1,
+        14,
+        1
+      ],
+      "rootAt": [
+        1,
+        14,
+        1
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 3,
+      "module": "rails"
+    },
+    {
+      "id": "p023",
+      "part": "3062b",
+      "color": 29,
+      "at": [
+        1,
+        17,
+        1
+      ],
+      "rootAt": [
+        1,
+        17,
+        1
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 3,
+      "module": "rails"
+    },
+    {
+      "id": "p024",
+      "part": "3062b",
+      "color": 29,
+      "at": [
+        1,
+        20,
+        1
+      ],
+      "rootAt": [
+        1,
+        20,
+        1
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 3,
+      "module": "rails"
+    },
+    {
+      "id": "p025",
+      "part": "4073",
+      "color": 29,
+      "at": [
+        1,
+        23,
+        1
+      ],
+      "rootAt": [
+        1,
+        23,
+        1
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 3,
+      "module": "rails"
+    },
+    {
+      "id": "p026",
+      "part": "3062b",
+      "color": 29,
+      "at": [
+        6,
+        2,
+        1
+      ],
+      "rootAt": [
+        6,
+        2,
+        1
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 3,
+      "module": "rails"
+    },
+    {
+      "id": "p027",
+      "part": "3062b",
+      "color": 29,
+      "at": [
+        6,
+        5,
+        1
+      ],
+      "rootAt": [
+        6,
+        5,
+        1
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 3,
+      "module": "rails"
+    },
+    {
+      "id": "p028",
+      "part": "3062b",
+      "color": 29,
+      "at": [
+        6,
+        8,
+        1
+      ],
+      "rootAt": [
+        6,
+        8,
+        1
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 3,
+      "module": "rails"
+    },
+    {
+      "id": "p029",
+      "part": "3062b",
+      "color": 29,
+      "at": [
+        6,
+        11,
+        1
+      ],
+      "rootAt": [
+        6,
+        11,
+        1
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 3,
+      "module": "rails"
+    },
+    {
+      "id": "p030",
+      "part": "3062b",
+      "color": 29,
+      "at": [
+        6,
+        14,
+        1
+      ],
+      "rootAt": [
+        6,
+        14,
+        1
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 3,
+      "module": "rails"
+    },
+    {
+      "id": "p031",
+      "part": "3062b",
+      "color": 29,
+      "at": [
+        6,
+        17,
+        1
+      ],
+      "rootAt": [
+        6,
+        17,
+        1
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 3,
+      "module": "rails"
+    },
+    {
+      "id": "p032",
+      "part": "3062b",
+      "color": 29,
+      "at": [
+        6,
+        20,
+        1
+      ],
+      "rootAt": [
+        6,
+        20,
+        1
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 3,
+      "module": "rails"
+    },
+    {
+      "id": "p033",
+      "part": "4073",
+      "color": 29,
+      "at": [
+        6,
+        23,
+        1
+      ],
+      "rootAt": [
+        6,
+        23,
+        1
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 3,
+      "module": "rails"
+    },
+    {
+      "id": "p034",
+      "part": "3062b",
+      "color": 29,
+      "at": [
+        1,
+        2,
+        6
+      ],
+      "rootAt": [
+        1,
+        2,
+        6
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 3,
+      "module": "rails"
+    },
+    {
+      "id": "p035",
+      "part": "3062b",
+      "color": 29,
+      "at": [
+        1,
+        5,
+        6
+      ],
+      "rootAt": [
+        1,
+        5,
+        6
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 3,
+      "module": "rails"
+    },
+    {
+      "id": "p036",
+      "part": "3062b",
+      "color": 29,
+      "at": [
+        1,
+        8,
+        6
+      ],
+      "rootAt": [
+        1,
+        8,
+        6
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 3,
+      "module": "rails"
+    },
+    {
+      "id": "p037",
+      "part": "3062b",
+      "color": 29,
+      "at": [
+        1,
+        11,
+        6
+      ],
+      "rootAt": [
+        1,
+        11,
+        6
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 3,
+      "module": "rails"
+    },
+    {
+      "id": "p038",
+      "part": "3062b",
+      "color": 29,
+      "at": [
+        1,
+        14,
+        6
+      ],
+      "rootAt": [
+        1,
+        14,
+        6
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 3,
+      "module": "rails"
+    },
+    {
+      "id": "p039",
+      "part": "3062b",
+      "color": 29,
+      "at": [
+        1,
+        17,
+        6
+      ],
+      "rootAt": [
+        1,
+        17,
+        6
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 3,
+      "module": "rails"
+    },
+    {
+      "id": "p040",
+      "part": "3062b",
+      "color": 29,
+      "at": [
+        1,
+        20,
+        6
+      ],
+      "rootAt": [
+        1,
+        20,
+        6
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 3,
+      "module": "rails"
+    },
+    {
+      "id": "p041",
+      "part": "4073",
+      "color": 29,
+      "at": [
+        1,
+        23,
+        6
+      ],
+      "rootAt": [
+        1,
+        23,
+        6
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 3,
+      "module": "rails"
+    },
+    {
+      "id": "p042",
+      "part": "3062b",
+      "color": 29,
+      "at": [
+        6,
+        2,
+        6
+      ],
+      "rootAt": [
+        6,
+        2,
+        6
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 3,
+      "module": "rails"
+    },
+    {
+      "id": "p043",
+      "part": "3062b",
+      "color": 29,
+      "at": [
+        6,
+        5,
+        6
+      ],
+      "rootAt": [
+        6,
+        5,
+        6
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 3,
+      "module": "rails"
+    },
+    {
+      "id": "p044",
+      "part": "3062b",
+      "color": 29,
+      "at": [
+        6,
+        8,
+        6
+      ],
+      "rootAt": [
+        6,
+        8,
+        6
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 3,
+      "module": "rails"
+    },
+    {
+      "id": "p045",
+      "part": "3062b",
+      "color": 29,
+      "at": [
+        6,
+        11,
+        6
+      ],
+      "rootAt": [
+        6,
+        11,
+        6
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 3,
+      "module": "rails"
+    },
+    {
+      "id": "p046",
+      "part": "3062b",
+      "color": 29,
+      "at": [
+        6,
+        14,
+        6
+      ],
+      "rootAt": [
+        6,
+        14,
+        6
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 3,
+      "module": "rails"
+    },
+    {
+      "id": "p047",
+      "part": "3062b",
+      "color": 29,
+      "at": [
+        6,
+        17,
+        6
+      ],
+      "rootAt": [
+        6,
+        17,
+        6
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 3,
+      "module": "rails"
+    },
+    {
+      "id": "p048",
+      "part": "3062b",
+      "color": 29,
+      "at": [
+        6,
+        20,
+        6
+      ],
+      "rootAt": [
+        6,
+        20,
+        6
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 3,
+      "module": "rails"
+    },
+    {
+      "id": "p049",
+      "part": "4073",
+      "color": 29,
+      "at": [
+        6,
+        23,
+        6
+      ],
+      "rootAt": [
+        6,
+        23,
+        6
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 3,
+      "module": "rails"
+    },
+    {
+      "id": "p050",
+      "part": "3941",
+      "color": 4,
+      "at": [
+        3,
+        3,
+        3
+      ],
+      "rootAt": [
+        3,
+        3,
+        3
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 4,
+      "module": "core"
+    },
+    {
+      "id": "p051",
+      "part": "3941",
+      "color": 29,
+      "at": [
+        3,
+        6,
+        3
+      ],
+      "rootAt": [
+        3,
+        6,
+        3
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 4,
+      "module": "core"
+    },
+    {
+      "id": "p052",
+      "part": "3941",
+      "color": 4,
+      "at": [
+        3,
+        9,
+        3
+      ],
+      "rootAt": [
+        3,
+        9,
+        3
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 4,
+      "module": "core"
+    },
+    {
+      "id": "p053",
+      "part": "3941",
+      "color": 29,
+      "at": [
+        3,
+        12,
+        3
+      ],
+      "rootAt": [
+        3,
+        12,
+        3
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 4,
+      "module": "core"
+    },
+    {
+      "id": "p054",
+      "part": "3941",
+      "color": 4,
+      "at": [
+        3,
+        15,
+        3
+      ],
+      "rootAt": [
+        3,
+        15,
+        3
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 4,
+      "module": "core"
+    },
+    {
+      "id": "p055",
+      "part": "3941",
+      "color": 29,
+      "at": [
+        3,
+        18,
+        3
+      ],
+      "rootAt": [
+        3,
+        18,
+        3
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 4,
+      "module": "core"
+    },
+    {
+      "id": "p056",
+      "part": "3941",
+      "color": 4,
+      "at": [
+        3,
+        21,
+        3
+      ],
+      "rootAt": [
+        3,
+        21,
+        3
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 4,
+      "module": "core"
+    }
+  ]
+}

@@ -1,0 +1,49 @@
+{
+  "model": {
+    "format": "brickbuild",
+    "version": "0.2",
+    "meta": {
+      "name": "a03-cli-mini-s1"
+    },
+    "parts": [
+      {
+        "id": "main/base",
+        "part": "3001",
+        "color": 15,
+        "at": [
+          0,
+          0,
+          0
+        ],
+        "rot": 0,
+        "up": "+y",
+        "snot": 0,
+        "step": 1
+      }
+    ]
+  },
+  "inventory": [
+    {
+      "token": "tok-a03-cli-mini-000",
+      "partId": "3001",
+      "colorId": 15,
+      "color": 15,
+      "state": "consumed",
+      "consumedBy": "main/base",
+      "consumedAt": "transaction"
+    },
+    {
+      "token": "tok-a03-cli-mini-001",
+      "partId": "3020",
+      "colorId": 4,
+      "color": 4,
+      "state": "available"
+    }
+  ],
+  "stateHash": "b620c4db8b55fabfa3aac0f6affd84b50e91c3e5eb189d19d98da63ef7f2ee07",
+  "validation": {
+    "ok": true,
+    "errors": 0,
+    "warnings": 0
+  }
+}

@@ -1,0 +1,65 @@
+{
+  "format": "brickbuild",
+  "version": "0.2",
+  "meta": {
+    "name": "cand-B",
+    "front": "+z"
+  },
+  "parts": [
+    {
+      "id": "chassis",
+      "part": "28324",
+      "color": 15,
+      "at": [
+        0,
+        0,
+        0
+      ],
+      "rootAt": [
+        0,
+        0,
+        0
+      ],
+      "snot": 0,
+      "step": 1
+    },
+    {
+      "id": "p1",
+      "part": "3710",
+      "color": 272,
+      "up": "+y",
+      "rot": 0,
+      "snot": 0,
+      "at": [
+        0,
+        2.5,
+        2
+      ],
+      "snap": {
+        "on": "chassis",
+        "stud": 0,
+        "receptor": 0
+      },
+      "step": 2
+    },
+    {
+      "id": "p2",
+      "part": "3710",
+      "color": 272,
+      "up": "+y",
+      "rot": 0,
+      "snot": 0,
+      "at": [
+        8,
+        2.5,
+        3
+      ],
+      "snap": {
+        "on": "chassis",
+        "stud": 33,
+        "receptor": 0
+      },
+      "step": 2
+    }
+  ]
+}

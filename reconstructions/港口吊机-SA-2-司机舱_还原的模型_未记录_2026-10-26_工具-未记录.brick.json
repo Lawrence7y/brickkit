@@ -1,0 +1,259 @@
+{
+  "format": "brickbuild",
+  "version": "0.2",
+  "meta": {
+    "name": "港口吊机 SA-2 司机舱",
+    "front": "+z"
+  },
+  "parts": [
+    {
+      "id": "cab-back",
+      "part": "3004",
+      "color": 1,
+      "at": [
+        0,
+        0,
+        0
+      ],
+      "rootAt": [
+        0,
+        0,
+        0
+      ],
+      "snot": 0,
+      "step": 2,
+      "note": "后壁基砖 = 局部原点件（cside#back 对接面；-z 外侧贴合主体 cside#cab-0/cab-1）"
+    },
+    {
+      "id": "cab-floor-left",
+      "part": "3023",
+      "color": 1,
+      "rot": 270,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        0,
+        -1,
+        0
+      ],
+      "snap": {
+        "on": "cab-back",
+        "stud": 0,
+        "receptor": 0,
+        "under": true,
+        "rot": 270
+      },
+      "step": 1,
+      "note": "舱底板 左（从下方接后壁底孔）"
+    },
+    {
+      "id": "cab-floor-right",
+      "part": "3023",
+      "color": 1,
+      "rot": 270,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        1,
+        -1,
+        0
+      ],
+      "snap": {
+        "on": "cab-back",
+        "stud": 1,
+        "receptor": 0,
+        "under": true,
+        "rot": 270
+      },
+      "step": 1,
+      "note": "舱底板 右"
+    },
+    {
+      "id": "cab-front-sill",
+      "part": "3004",
+      "color": 1,
+      "rot": 0,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        0,
+        0,
+        1
+      ],
+      "snap": {
+        "on": "cab-floor-left",
+        "stud": 1,
+        "receptor": 0,
+        "rot": 0
+      },
+      "step": 2,
+      "note": "前壁下裙板（+z 开口下沿）"
+    },
+    {
+      "id": "cab-left-wall",
+      "part": "3004",
+      "color": 1,
+      "rot": 90,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        0,
+        3,
+        0
+      ],
+      "snap": {
+        "on": "cab-back",
+        "stud": 0,
+        "receptor": 1,
+        "rot": 90
+      },
+      "step": 3,
+      "note": "左侧壁（rot90 跨后/前两格）"
+    },
+    {
+      "id": "cab-back-mid",
+      "part": "3004",
+      "color": 1,
+      "rot": 0,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        1,
+        3,
+        0
+      ],
+      "snap": {
+        "on": "cab-back",
+        "stud": 1,
+        "receptor": 0,
+        "rot": 0
+      },
+      "step": 3,
+      "note": "后壁中段（右错缝 1 格，承右侧壁）"
+    },
+    {
+      "id": "cab-windshield",
+      "part": "2412b",
+      "color": 15,
+      "rot": 0,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        1,
+        3,
+        1
+      ],
+      "snap": {
+        "on": "cab-front-sill",
+        "stud": 1,
+        "receptor": 0,
+        "rot": 0
+      },
+      "step": 3,
+      "note": "前窗格栅平板（+z 开口侧窗台，白色格栅）"
+    },
+    {
+      "id": "cab-back-top",
+      "part": "3004",
+      "color": 1,
+      "rot": 0,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        0,
+        6,
+        0
+      ],
+      "snap": {
+        "on": "cab-back-mid",
+        "stud": 0,
+        "receptor": 1,
+        "rot": 0
+      },
+      "step": 4,
+      "note": "后壁顶段（左错缝互锁）"
+    },
+    {
+      "id": "cab-right-wall",
+      "part": "3004",
+      "color": 1,
+      "rot": 90,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        2,
+        6,
+        0
+      ],
+      "snap": {
+        "on": "cab-back-mid",
+        "stud": 1,
+        "receptor": 1,
+        "rot": 90
+      },
+      "step": 4,
+      "note": "右侧壁（承于后壁中段右端）"
+    },
+    {
+      "id": "cab-roof",
+      "part": "3039",
+      "color": 0,
+      "rot": 0,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        1,
+        9,
+        0
+      ],
+      "snap": {
+        "on": "cab-back-top",
+        "stud": 1,
+        "receptor": 0,
+        "rot": 0
+      },
+      "step": 5,
+      "note": "斜坡顶 45° 2×2，斜面朝 +z 前挑出檐遮阳"
+    },
+    {
+      "id": "cab-beacon-base",
+      "part": "4081b",
+      "color": 0,
+      "up": "+y",
+      "rot": 0,
+      "snot": 0,
+      "at": [
+        1,
+        12,
+        0
+      ],
+      "snap": {
+        "on": "cab-roof",
+        "stud": 0,
+        "receptor": 0
+      },
+      "step": 5,
+      "note": "舱顶警示灯座（带圆环扣板）"
+    },
+    {
+      "id": "cab-beacon-lamp",
+      "part": "3024",
+      "color": 4,
+      "up": "+y",
+      "rot": 0,
+      "snot": 0,
+      "at": [
+        1,
+        13,
+        0
+      ],
+      "snap": {
+        "on": "cab-beacon-base",
+        "stud": 0,
+        "receptor": 0
+      },
+      "step": 5,
+      "note": "红色 1×1 警示灯"
+    }
+  ]
+}

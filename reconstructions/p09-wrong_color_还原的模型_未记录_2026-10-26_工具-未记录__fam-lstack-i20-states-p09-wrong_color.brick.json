@@ -1,0 +1,485 @@
+{
+  "model": {
+    "format": "brickbuild",
+    "version": "0.2",
+    "meta": {
+      "name": "fam-lstack-i20-p09-wrong_color"
+    },
+    "parts": [
+      {
+        "id": "p001",
+        "part": "3020",
+        "color": 15,
+        "at": [
+          0,
+          0,
+          0
+        ],
+        "rot": 0,
+        "up": "+y",
+        "snot": 0,
+        "step": 1
+      },
+      {
+        "id": "p002",
+        "part": "3020",
+        "color": 15,
+        "at": [
+          0,
+          0,
+          2
+        ],
+        "rot": 0,
+        "up": "+y",
+        "snot": 0,
+        "step": 2
+      },
+      {
+        "id": "p003",
+        "part": "3003",
+        "color": 28,
+        "at": [
+          0,
+          1,
+          0
+        ],
+        "rot": 0,
+        "up": "+y",
+        "snot": 0,
+        "step": 3
+      },
+      {
+        "id": "p004",
+        "part": "3003",
+        "color": 10,
+        "at": [
+          0,
+          4,
+          0
+        ],
+        "rot": 0,
+        "up": "+y",
+        "snot": 0,
+        "step": 4
+      },
+      {
+        "id": "p005",
+        "part": "3003",
+        "color": 2,
+        "at": [
+          0,
+          7,
+          0
+        ],
+        "rot": 0,
+        "up": "+y",
+        "snot": 0,
+        "step": 5
+      },
+      {
+        "id": "p006",
+        "part": "3004",
+        "color": 10,
+        "at": [
+          0,
+          1,
+          2
+        ],
+        "rot": 90,
+        "up": "+y",
+        "snot": 0,
+        "step": 6
+      },
+      {
+        "id": "p007",
+        "part": "3004",
+        "color": 10,
+        "at": [
+          0,
+          4,
+          2
+        ],
+        "rot": 90,
+        "up": "+y",
+        "snot": 0,
+        "step": 7
+      },
+      {
+        "id": "p008",
+        "part": "3020",
+        "color": 70,
+        "at": [
+          2,
+          1,
+          2
+        ],
+        "rot": 0,
+        "up": "+y",
+        "snot": 0,
+        "step": 8
+      },
+      {
+        "id": "p009",
+        "part": "3023",
+        "color": 70,
+        "at": [
+          2,
+          2,
+          2
+        ],
+        "rot": 0,
+        "up": "+y",
+        "snot": 0,
+        "step": 9
+      },
+      {
+        "id": "p010",
+        "part": "3023",
+        "color": 70,
+        "at": [
+          2,
+          2,
+          3
+        ],
+        "rot": 0,
+        "up": "+y",
+        "snot": 0,
+        "step": 10
+      },
+      {
+        "id": "p011",
+        "part": "3005",
+        "color": 28,
+        "at": [
+          2,
+          1,
+          0
+        ],
+        "rot": 0,
+        "up": "+y",
+        "snot": 0,
+        "step": 11
+      },
+      {
+        "id": "p012",
+        "part": "3005",
+        "color": 15,
+        "at": [
+          3,
+          1,
+          0
+        ],
+        "rot": 0,
+        "up": "+y",
+        "snot": 0,
+        "step": 12
+      },
+      {
+        "id": "p013",
+        "part": "85984",
+        "color": 70,
+        "at": [
+          2,
+          4,
+          0
+        ],
+        "rot": 0,
+        "up": "+y",
+        "snot": 0,
+        "step": 13
+      },
+      {
+        "id": "p014",
+        "part": "2412b",
+        "color": 28,
+        "at": [
+          2,
+          3,
+          3
+        ],
+        "rot": 0,
+        "up": "+y",
+        "snot": 0,
+        "step": 14
+      },
+      {
+        "id": "p015",
+        "part": "3062b",
+        "color": 2,
+        "at": [
+          0,
+          10,
+          0
+        ],
+        "rot": 0,
+        "up": "+y",
+        "snot": 0,
+        "step": 15
+      },
+      {
+        "id": "p016",
+        "part": "4073",
+        "color": 15,
+        "at": [
+          0,
+          13,
+          0
+        ],
+        "rot": 0,
+        "up": "+y",
+        "snot": 0,
+        "step": 16
+      }
+    ]
+  },
+  "role": "perturbed",
+  "instanceId": "fam-lstack-i20",
+  "perturbationType": "wrong_color",
+  "pertMeta": {
+    "coloredPartId": "p003",
+    "fromColor": 2,
+    "toColor": 28
+  },
+  "stateHash": "6c7a632d4da7237f8d754f114940db096536b9f69d628e315401dc6b0e91e1b2",
+  "modelOnlyStateHash": "674fc0d18aea31ea199678acb14c2ee31d5ba3537a41dd7048f881f1dfbd2d9a",
+  "inventory": [
+    {
+      "token": "tok-fam-lstack-i20-000",
+      "partId": "3020",
+      "colorId": 15,
+      "color": 15,
+      "instanceId": "p001",
+      "state": "consumed",
+      "consumedBy": "p001",
+      "consumedAt": "transaction"
+    },
+    {
+      "token": "tok-fam-lstack-i20-001",
+      "partId": "3020",
+      "colorId": 15,
+      "color": 15,
+      "instanceId": "p002",
+      "state": "consumed",
+      "consumedBy": "p002",
+      "consumedAt": "transaction"
+    },
+    {
+      "token": "tok-fam-lstack-i20-002",
+      "partId": "3003",
+      "colorId": 2,
+      "color": 2,
+      "instanceId": "p003",
+      "state": "consumed",
+      "consumedBy": "p003",
+      "consumedAt": "transaction"
+    },
+    {
+      "token": "tok-fam-lstack-i20-003",
+      "partId": "3003",
+      "colorId": 10,
+      "color": 10,
+      "instanceId": "p004",
+      "state": "consumed",
+      "consumedBy": "p004",
+      "consumedAt": "transaction"
+    },
+    {
+      "token": "tok-fam-lstack-i20-004",
+      "partId": "3003",
+      "colorId": 2,
+      "color": 2,
+      "instanceId": "p005",
+      "state": "consumed",
+      "consumedBy": "p005",
+      "consumedAt": "transaction"
+    },
+    {
+      "token": "tok-fam-lstack-i20-005",
+      "partId": "3004",
+      "colorId": 10,
+      "color": 10,
+      "instanceId": "p006",
+      "state": "consumed",
+      "consumedBy": "p006",
+      "consumedAt": "transaction"
+    },
+    {
+      "token": "tok-fam-lstack-i20-006",
+      "partId": "3004",
+      "colorId": 10,
+      "color": 10,
+      "instanceId": "p007",
+      "state": "consumed",
+      "consumedBy": "p007",
+      "consumedAt": "transaction"
+    },
+    {
+      "token": "tok-fam-lstack-i20-007",
+      "partId": "3020",
+      "colorId": 70,
+      "color": 70,
+      "instanceId": "p008",
+      "state": "consumed",
+      "consumedBy": "p008",
+      "consumedAt": "transaction"
+    },
+    {
+      "token": "tok-fam-lstack-i20-008",
+      "partId": "3023",
+      "colorId": 70,
+      "color": 70,
+      "instanceId": "p009",
+      "state": "consumed",
+      "consumedBy": "p009",
+      "consumedAt": "transaction"
+    },
+    {
+      "token": "tok-fam-lstack-i20-009",
+      "partId": "3023",
+      "colorId": 70,
+      "color": 70,
+      "instanceId": "p010",
+      "state": "consumed",
+      "consumedBy": "p010",
+      "consumedAt": "transaction"
+    },
+    {
+      "token": "tok-fam-lstack-i20-010",
+      "partId": "3005",
+      "colorId": 28,
+      "color": 28,
+      "instanceId": "p011",
+      "state": "consumed",
+      "consumedBy": "p011",
+      "consumedAt": "transaction"
+    },
+    {
+      "token": "tok-fam-lstack-i20-011",
+      "partId": "3005",
+      "colorId": 15,
+      "color": 15,
+      "instanceId": "p012",
+      "state": "consumed",
+      "consumedBy": "p012",
+      "consumedAt": "transaction"
+    },
+    {
+      "token": "tok-fam-lstack-i20-012",
+      "partId": "85984",
+      "colorId": 70,
+      "color": 70,
+      "instanceId": "p013",
+      "state": "consumed",
+      "consumedBy": "p013",
+      "consumedAt": "transaction"
+    },
+    {
+      "token": "tok-fam-lstack-i20-013",
+      "partId": "2412b",
+      "colorId": 28,
+      "color": 28,
+      "instanceId": "p014",
+      "state": "consumed",
+      "consumedBy": "p014",
+      "consumedAt": "transaction"
+    },
+    {
+      "token": "tok-fam-lstack-i20-014",
+      "partId": "3062b",
+      "colorId": 2,
+      "color": 2,
+      "instanceId": "p015",
+      "state": "consumed",
+      "consumedBy": "p015",
+      "consumedAt": "transaction"
+    },
+    {
+      "token": "tok-fam-lstack-i20-015",
+      "partId": "4073",
+      "colorId": 15,
+      "color": 15,
+      "instanceId": "p016",
+      "state": "consumed",
+      "consumedBy": "p016",
+      "consumedAt": "transaction"
+    },
+    {
+      "token": "tok-fam-lstack-i20-spare-2412b",
+      "partId": "2412b",
+      "colorId": 28,
+      "color": 28,
+      "spare": true,
+      "state": "available"
+    },
+    {
+      "token": "tok-fam-lstack-i20-spare-3003",
+      "partId": "3003",
+      "colorId": 2,
+      "color": 2,
+      "spare": true,
+      "state": "available"
+    },
+    {
+      "token": "tok-fam-lstack-i20-spare-3004",
+      "partId": "3004",
+      "colorId": 10,
+      "color": 10,
+      "spare": true,
+      "state": "available"
+    },
+    {
+      "token": "tok-fam-lstack-i20-spare-3005",
+      "partId": "3005",
+      "colorId": 28,
+      "color": 28,
+      "spare": true,
+      "state": "available"
+    },
+    {
+      "token": "tok-fam-lstack-i20-spare-3020",
+      "partId": "3020",
+      "colorId": 15,
+      "color": 15,
+      "spare": true,
+      "state": "available"
+    },
+    {
+      "token": "tok-fam-lstack-i20-spare-3023",
+      "partId": "3023",
+      "colorId": 70,
+      "color": 70,
+      "spare": true,
+      "state": "available"
+    },
+    {
+      "token": "tok-fam-lstack-i20-spare-3062b",
+      "partId": "3062b",
+      "colorId": 2,
+      "color": 2,
+      "spare": true,
+      "state": "available"
+    },
+    {
+      "token": "tok-fam-lstack-i20-spare-4073",
+      "partId": "4073",
+      "colorId": 15,
+      "color": 15,
+      "spare": true,
+      "state": "available"
+    },
+    {
+      "token": "tok-fam-lstack-i20-spare-85984",
+      "partId": "85984",
+      "colorId": 70,
+      "color": 70,
+      "spare": true,
+      "state": "available"
+    }
+  ],
+  "validation": {
+    "ok": true,
+    "errors": 0,
+    "warnings": 0
+  },
+  "derivation": "同零件目录内换色（布局不变）"
+}

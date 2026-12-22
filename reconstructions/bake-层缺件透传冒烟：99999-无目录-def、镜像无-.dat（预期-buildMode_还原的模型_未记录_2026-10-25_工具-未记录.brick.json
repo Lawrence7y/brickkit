@@ -1,0 +1,12 @@
+{
+  "format": "brickbuild",
+  "version": "0.2",
+  "meta": {
+    "name": "bake 层缺件透传冒烟：99999 无目录 def、镜像无 .dat（预期 buildModelGeometries 计入 noDat 并透传 CLI JSON；浏览器侧因 def 缺失该件被跳过，不触发 geomFor 参数化替换）",
+    "front": "+z"
+  },
+  "parts": [
+    { "id": "p1", "part": "3001", "color": 4, "at": [0, 0, 0], "step": 1 },
+    { "id": "p2", "part": "99999", "color": 4, "at": [4, 0, 0], "step": 1 }
+  ]
+}

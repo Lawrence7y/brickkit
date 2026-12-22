@@ -1,0 +1,2061 @@
+{
+  "format": "brickbuild",
+  "version": "0.3",
+  "meta": {
+    "name": "粉色灯笼",
+    "front": "+z",
+    "description": "6 张实物照片重建：两端十字端盖（骨架层 + 错缝桥接层，跨度 8×8）+ 4 根 7 节圆砖立柱 + 中心 2×2 圆砖芯",
+    "photoSet": "lantern.photos.json"
+  },
+  "parts": [
+    {
+      "id": "p001",
+      "part": "3031",
+      "color": 29,
+      "at": [
+        2,
+        0,
+        2
+      ],
+      "rootAt": [
+        2,
+        0,
+        2
+      ],
+      "snot": 0,
+      "step": 1,
+      "note": "底座外面粉色十字骨架",
+      "status": "confirmed",
+      "evidence": [
+        "lantern_base_detail",
+        "lantern_a045"
+      ]
+    },
+    {
+      "id": "p002",
+      "part": "3022",
+      "color": 29,
+      "at": [
+        6,
+        0,
+        3
+      ],
+      "rootAt": [
+        6,
+        0,
+        3
+      ],
+      "snot": 0,
+      "step": 1,
+      "note": "底座外面粉色十字骨架",
+      "status": "confirmed",
+      "evidence": [
+        "lantern_base_detail",
+        "lantern_a045"
+      ]
+    },
+    {
+      "id": "p003",
+      "part": "3022",
+      "color": 29,
+      "at": [
+        3,
+        0,
+        6
+      ],
+      "rootAt": [
+        3,
+        0,
+        6
+      ],
+      "snot": 0,
+      "step": 1,
+      "note": "底座外面粉色十字骨架",
+      "status": "confirmed",
+      "evidence": [
+        "lantern_base_detail",
+        "lantern_a045"
+      ]
+    },
+    {
+      "id": "p004",
+      "part": "3022",
+      "color": 29,
+      "at": [
+        0,
+        0,
+        3
+      ],
+      "rootAt": [
+        0,
+        0,
+        3
+      ],
+      "snot": 0,
+      "step": 1,
+      "note": "底座外面粉色十字骨架",
+      "status": "confirmed",
+      "evidence": [
+        "lantern_base_detail",
+        "lantern_a045"
+      ]
+    },
+    {
+      "id": "p005",
+      "part": "3022",
+      "color": 29,
+      "at": [
+        3,
+        0,
+        0
+      ],
+      "rootAt": [
+        3,
+        0,
+        0
+      ],
+      "snot": 0,
+      "step": 1,
+      "note": "底座外面粉色十字骨架",
+      "status": "confirmed",
+      "evidence": [
+        "lantern_base_detail",
+        "lantern_a045"
+      ]
+    },
+    {
+      "id": "p006",
+      "part": "3022",
+      "color": 272,
+      "at": [
+        3,
+        1,
+        3
+      ],
+      "rootAt": [
+        3,
+        1,
+        3
+      ],
+      "snot": 0,
+      "step": 2,
+      "note": "底座深蓝板层（2×4 板横跨方芯与臂的接缝）",
+      "status": "confirmed",
+      "evidence": [
+        "lantern_base_detail",
+        "lantern_a045"
+      ]
+    },
+    {
+      "id": "p007",
+      "part": "3022",
+      "color": 272,
+      "at": [
+        5,
+        1,
+        3
+      ],
+      "rootAt": [
+        5,
+        1,
+        3
+      ],
+      "snot": 0,
+      "step": 2,
+      "note": "底座深蓝板层（2×4 板横跨方芯与臂的接缝）",
+      "status": "confirmed",
+      "evidence": [
+        "lantern_base_detail",
+        "lantern_a045"
+      ]
+    },
+    {
+      "id": "p008",
+      "part": "3022",
+      "color": 272,
+      "at": [
+        3,
+        1,
+        5
+      ],
+      "rootAt": [
+        3,
+        1,
+        5
+      ],
+      "snot": 0,
+      "step": 2,
+      "note": "底座深蓝板层（2×4 板横跨方芯与臂的接缝）",
+      "status": "confirmed",
+      "evidence": [
+        "lantern_base_detail",
+        "lantern_a045"
+      ]
+    },
+    {
+      "id": "p009",
+      "part": "3022",
+      "color": 272,
+      "at": [
+        1,
+        1,
+        3
+      ],
+      "rootAt": [
+        1,
+        1,
+        3
+      ],
+      "snot": 0,
+      "step": 2,
+      "note": "底座深蓝板层（2×4 板横跨方芯与臂的接缝）",
+      "status": "confirmed",
+      "evidence": [
+        "lantern_base_detail",
+        "lantern_a045"
+      ]
+    },
+    {
+      "id": "p010",
+      "part": "3022",
+      "color": 272,
+      "at": [
+        3,
+        1,
+        1
+      ],
+      "rootAt": [
+        3,
+        1,
+        1
+      ],
+      "snot": 0,
+      "step": 2,
+      "note": "底座深蓝板层（2×4 板横跨方芯与臂的接缝）",
+      "status": "confirmed",
+      "evidence": [
+        "lantern_base_detail",
+        "lantern_a045"
+      ]
+    },
+    {
+      "id": "p011",
+      "part": "3024",
+      "color": 272,
+      "at": [
+        2,
+        1,
+        2
+      ],
+      "rootAt": [
+        2,
+        1,
+        2
+      ],
+      "snot": 0,
+      "step": 2,
+      "note": "底座深蓝板层（2×4 板横跨方芯与臂的接缝）",
+      "status": "confirmed",
+      "evidence": [
+        "lantern_base_detail",
+        "lantern_a045"
+      ]
+    },
+    {
+      "id": "p012",
+      "part": "3024",
+      "color": 272,
+      "at": [
+        5,
+        1,
+        2
+      ],
+      "rootAt": [
+        5,
+        1,
+        2
+      ],
+      "snot": 0,
+      "step": 2,
+      "note": "底座深蓝板层（2×4 板横跨方芯与臂的接缝）",
+      "status": "confirmed",
+      "evidence": [
+        "lantern_base_detail",
+        "lantern_a045"
+      ]
+    },
+    {
+      "id": "p013",
+      "part": "3024",
+      "color": 272,
+      "at": [
+        5,
+        1,
+        5
+      ],
+      "rootAt": [
+        5,
+        1,
+        5
+      ],
+      "snot": 0,
+      "step": 2,
+      "note": "底座深蓝板层（2×4 板横跨方芯与臂的接缝）",
+      "status": "confirmed",
+      "evidence": [
+        "lantern_base_detail",
+        "lantern_a045"
+      ]
+    },
+    {
+      "id": "p014",
+      "part": "3024",
+      "color": 272,
+      "at": [
+        2,
+        1,
+        5
+      ],
+      "rootAt": [
+        2,
+        1,
+        5
+      ],
+      "snot": 0,
+      "step": 2,
+      "note": "底座深蓝板层（2×4 板横跨方芯与臂的接缝）",
+      "status": "confirmed",
+      "evidence": [
+        "lantern_base_detail",
+        "lantern_a045"
+      ]
+    },
+    {
+      "id": "p015",
+      "part": "3023",
+      "color": 272,
+      "at": [
+        7,
+        1,
+        3
+      ],
+      "rootAt": [
+        7,
+        1,
+        3
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 2,
+      "note": "底座深蓝板层（2×4 板横跨方芯与臂的接缝）",
+      "status": "confirmed",
+      "evidence": [
+        "lantern_base_detail",
+        "lantern_a045"
+      ]
+    },
+    {
+      "id": "p016",
+      "part": "3023",
+      "color": 272,
+      "at": [
+        3,
+        1,
+        7
+      ],
+      "rootAt": [
+        3,
+        1,
+        7
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 2,
+      "note": "底座深蓝板层（2×4 板横跨方芯与臂的接缝）",
+      "status": "confirmed",
+      "evidence": [
+        "lantern_base_detail",
+        "lantern_a045"
+      ]
+    },
+    {
+      "id": "p017",
+      "part": "3023",
+      "color": 272,
+      "at": [
+        0,
+        1,
+        3
+      ],
+      "rootAt": [
+        0,
+        1,
+        3
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 2,
+      "note": "底座深蓝板层（2×4 板横跨方芯与臂的接缝）",
+      "status": "confirmed",
+      "evidence": [
+        "lantern_base_detail",
+        "lantern_a045"
+      ]
+    },
+    {
+      "id": "p018",
+      "part": "3023",
+      "color": 272,
+      "at": [
+        3,
+        1,
+        0
+      ],
+      "rootAt": [
+        3,
+        1,
+        0
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 2,
+      "note": "底座深蓝板层（2×4 板横跨方芯与臂的接缝）",
+      "status": "confirmed",
+      "evidence": [
+        "lantern_base_detail",
+        "lantern_a045"
+      ]
+    },
+    {
+      "id": "p019",
+      "part": "3023",
+      "color": 378,
+      "at": [
+        3,
+        2,
+        3
+      ],
+      "rootAt": [
+        3,
+        2,
+        3
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 3,
+      "note": "底座内沙绿十字：照片里是 6 块 1×2 组成的风车，这里按可扣合的中芯 2 块搭",
+      "status": "confirmed",
+      "evidence": [
+        "lantern_base_detail",
+        "lantern_a045"
+      ]
+    },
+    {
+      "id": "p020",
+      "part": "3023",
+      "color": 378,
+      "at": [
+        3,
+        2,
+        4
+      ],
+      "rootAt": [
+        3,
+        2,
+        4
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 3,
+      "note": "沙绿风车十字的第二排；实际可能是 6 块 1×2 风车布置",
+      "status": "uncertain",
+      "evidence": [
+        "lantern_base_detail",
+        "lantern_a045"
+      ],
+      "alternatives": [
+        {
+          "color": 10,
+          "reason": "照片里底座绿十字偏亮，可能是亮绿 10 而不是沙绿 378",
+          "confidence": 0.45
+        }
+      ]
+    },
+    {
+      "id": "p021",
+      "part": "3024",
+      "color": 26,
+      "at": [
+        2,
+        2,
+        2
+      ],
+      "rootAt": [
+        2,
+        2,
+        2
+      ],
+      "snot": 0,
+      "step": 3,
+      "note": "凹角处露出的品红/深蓝嵌件，件型与数量按 base ortho 估",
+      "status": "uncertain",
+      "evidence": [
+        "lantern_base_detail",
+        "lantern_a045"
+      ],
+      "alternatives": [
+        {
+          "color": 272,
+          "reason": "凹角嵌件在暖光下品红/深蓝难分，也可能是一枚深蓝 1×1 板",
+          "confidence": 0.4
+        }
+      ]
+    },
+    {
+      "id": "p022",
+      "part": "3024",
+      "color": 26,
+      "at": [
+        5,
+        2,
+        2
+      ],
+      "rootAt": [
+        5,
+        2,
+        2
+      ],
+      "snot": 0,
+      "step": 3,
+      "note": "凹角处露出的品红/深蓝嵌件，件型与数量按 base ortho 估",
+      "status": "uncertain",
+      "evidence": [
+        "lantern_base_detail",
+        "lantern_a045"
+      ],
+      "alternatives": [
+        {
+          "color": 272,
+          "reason": "凹角嵌件在暖光下品红/深蓝难分，也可能是一枚深蓝 1×1 板",
+          "confidence": 0.4
+        }
+      ]
+    },
+    {
+      "id": "p023",
+      "part": "3024",
+      "color": 26,
+      "at": [
+        5,
+        2,
+        5
+      ],
+      "rootAt": [
+        5,
+        2,
+        5
+      ],
+      "snot": 0,
+      "step": 3,
+      "note": "凹角处露出的品红/深蓝嵌件，件型与数量按 base ortho 估",
+      "status": "uncertain",
+      "evidence": [
+        "lantern_base_detail",
+        "lantern_a045"
+      ],
+      "alternatives": [
+        {
+          "color": 272,
+          "reason": "凹角嵌件在暖光下品红/深蓝难分，也可能是一枚深蓝 1×1 板",
+          "confidence": 0.4
+        }
+      ]
+    },
+    {
+      "id": "p024",
+      "part": "3024",
+      "color": 26,
+      "at": [
+        2,
+        2,
+        5
+      ],
+      "rootAt": [
+        2,
+        2,
+        5
+      ],
+      "snot": 0,
+      "step": 3,
+      "note": "凹角处露出的品红/深蓝嵌件，件型与数量按 base ortho 估",
+      "status": "uncertain",
+      "evidence": [
+        "lantern_base_detail",
+        "lantern_a045"
+      ],
+      "alternatives": [
+        {
+          "color": 272,
+          "reason": "凹角嵌件在暖光下品红/深蓝难分，也可能是一枚深蓝 1×1 板",
+          "confidence": 0.4
+        }
+      ]
+    },
+    {
+      "id": "p025",
+      "part": "3062b",
+      "color": 29,
+      "at": [
+        7,
+        2,
+        3
+      ],
+      "rootAt": [
+        7,
+        2,
+        3
+      ],
+      "snot": 0,
+      "step": 4,
+      "note": "立柱首/末节被端盖框遮住，按对称补齐",
+      "status": "inferred",
+      "evidence": [
+        "lantern_base_detail",
+        "lantern_a045"
+      ],
+      "alternatives": [
+        {
+          "part": "3062b",
+          "color": 31,
+          "reason": "被端盖遮挡的一节也可能属于淡紫立柱（暖光下与亮粉难分）",
+          "confidence": 0.3
+        }
+      ]
+    },
+    {
+      "id": "p026",
+      "part": "3062b",
+      "color": 29,
+      "at": [
+        7,
+        5,
+        3
+      ],
+      "rootAt": [
+        7,
+        5,
+        3
+      ],
+      "snot": 0,
+      "step": 4,
+      "note": "立柱竖纹圆砖，侧视图逐节可见",
+      "status": "confirmed",
+      "evidence": [
+        "lantern_a090_e00",
+        "lantern_a090_e05",
+        "lantern_a135_e10"
+      ]
+    },
+    {
+      "id": "p027",
+      "part": "3062b",
+      "color": 29,
+      "at": [
+        7,
+        8,
+        3
+      ],
+      "rootAt": [
+        7,
+        8,
+        3
+      ],
+      "snot": 0,
+      "step": 4,
+      "note": "立柱竖纹圆砖，侧视图逐节可见",
+      "status": "confirmed",
+      "evidence": [
+        "lantern_a090_e00",
+        "lantern_a090_e05",
+        "lantern_a135_e10"
+      ]
+    },
+    {
+      "id": "p028",
+      "part": "3062b",
+      "color": 29,
+      "at": [
+        7,
+        11,
+        3
+      ],
+      "rootAt": [
+        7,
+        11,
+        3
+      ],
+      "snot": 0,
+      "step": 4,
+      "note": "立柱竖纹圆砖，侧视图逐节可见",
+      "status": "confirmed",
+      "evidence": [
+        "lantern_a090_e00",
+        "lantern_a090_e05",
+        "lantern_a135_e10"
+      ]
+    },
+    {
+      "id": "p029",
+      "part": "3062b",
+      "color": 29,
+      "at": [
+        7,
+        14,
+        3
+      ],
+      "rootAt": [
+        7,
+        14,
+        3
+      ],
+      "snot": 0,
+      "step": 4,
+      "note": "立柱竖纹圆砖，侧视图逐节可见",
+      "status": "confirmed",
+      "evidence": [
+        "lantern_a090_e00",
+        "lantern_a090_e05",
+        "lantern_a135_e10"
+      ]
+    },
+    {
+      "id": "p030",
+      "part": "3062b",
+      "color": 29,
+      "at": [
+        7,
+        17,
+        3
+      ],
+      "rootAt": [
+        7,
+        17,
+        3
+      ],
+      "snot": 0,
+      "step": 4,
+      "note": "立柱竖纹圆砖，侧视图逐节可见",
+      "status": "confirmed",
+      "evidence": [
+        "lantern_a090_e00",
+        "lantern_a090_e05",
+        "lantern_a135_e10"
+      ]
+    },
+    {
+      "id": "p031",
+      "part": "3062b",
+      "color": 29,
+      "at": [
+        7,
+        20,
+        3
+      ],
+      "rootAt": [
+        7,
+        20,
+        3
+      ],
+      "snot": 0,
+      "step": 4,
+      "note": "立柱首/末节被端盖框遮住，按对称补齐",
+      "status": "inferred",
+      "evidence": [
+        "lantern_base_detail",
+        "lantern_a045"
+      ],
+      "alternatives": [
+        {
+          "part": "3062b",
+          "color": 31,
+          "reason": "被端盖遮挡的一节也可能属于淡紫立柱（暖光下与亮粉难分）",
+          "confidence": 0.3
+        }
+      ]
+    },
+    {
+      "id": "p032",
+      "part": "3062b",
+      "color": 29,
+      "at": [
+        4,
+        2,
+        7
+      ],
+      "rootAt": [
+        4,
+        2,
+        7
+      ],
+      "snot": 0,
+      "step": 4,
+      "note": "立柱首/末节被端盖框遮住，按对称补齐",
+      "status": "inferred",
+      "evidence": [
+        "lantern_base_detail",
+        "lantern_a045"
+      ],
+      "alternatives": [
+        {
+          "part": "3062b",
+          "color": 31,
+          "reason": "被端盖遮挡的一节也可能属于淡紫立柱（暖光下与亮粉难分）",
+          "confidence": 0.3
+        }
+      ]
+    },
+    {
+      "id": "p033",
+      "part": "3062b",
+      "color": 29,
+      "at": [
+        4,
+        5,
+        7
+      ],
+      "rootAt": [
+        4,
+        5,
+        7
+      ],
+      "snot": 0,
+      "step": 4,
+      "note": "立柱竖纹圆砖，侧视图逐节可见",
+      "status": "confirmed",
+      "evidence": [
+        "lantern_a090_e00",
+        "lantern_a090_e05",
+        "lantern_a135_e10"
+      ]
+    },
+    {
+      "id": "p034",
+      "part": "3062b",
+      "color": 29,
+      "at": [
+        4,
+        8,
+        7
+      ],
+      "rootAt": [
+        4,
+        8,
+        7
+      ],
+      "snot": 0,
+      "step": 4,
+      "note": "立柱竖纹圆砖，侧视图逐节可见",
+      "status": "confirmed",
+      "evidence": [
+        "lantern_a090_e00",
+        "lantern_a090_e05",
+        "lantern_a135_e10"
+      ]
+    },
+    {
+      "id": "p035",
+      "part": "3062b",
+      "color": 29,
+      "at": [
+        4,
+        11,
+        7
+      ],
+      "rootAt": [
+        4,
+        11,
+        7
+      ],
+      "snot": 0,
+      "step": 4,
+      "note": "立柱竖纹圆砖，侧视图逐节可见",
+      "status": "confirmed",
+      "evidence": [
+        "lantern_a090_e00",
+        "lantern_a090_e05",
+        "lantern_a135_e10"
+      ]
+    },
+    {
+      "id": "p036",
+      "part": "3062b",
+      "color": 29,
+      "at": [
+        4,
+        14,
+        7
+      ],
+      "rootAt": [
+        4,
+        14,
+        7
+      ],
+      "snot": 0,
+      "step": 4,
+      "note": "立柱竖纹圆砖，侧视图逐节可见",
+      "status": "confirmed",
+      "evidence": [
+        "lantern_a090_e00",
+        "lantern_a090_e05",
+        "lantern_a135_e10"
+      ]
+    },
+    {
+      "id": "p037",
+      "part": "3062b",
+      "color": 29,
+      "at": [
+        4,
+        17,
+        7
+      ],
+      "rootAt": [
+        4,
+        17,
+        7
+      ],
+      "snot": 0,
+      "step": 4,
+      "note": "立柱竖纹圆砖，侧视图逐节可见",
+      "status": "confirmed",
+      "evidence": [
+        "lantern_a090_e00",
+        "lantern_a090_e05",
+        "lantern_a135_e10"
+      ]
+    },
+    {
+      "id": "p038",
+      "part": "3062b",
+      "color": 29,
+      "at": [
+        4,
+        20,
+        7
+      ],
+      "rootAt": [
+        4,
+        20,
+        7
+      ],
+      "snot": 0,
+      "step": 4,
+      "note": "立柱首/末节被端盖框遮住，按对称补齐",
+      "status": "inferred",
+      "evidence": [
+        "lantern_base_detail",
+        "lantern_a045"
+      ],
+      "alternatives": [
+        {
+          "part": "3062b",
+          "color": 31,
+          "reason": "被端盖遮挡的一节也可能属于淡紫立柱（暖光下与亮粉难分）",
+          "confidence": 0.3
+        }
+      ]
+    },
+    {
+      "id": "p039",
+      "part": "3062b",
+      "color": 29,
+      "at": [
+        0,
+        2,
+        4
+      ],
+      "rootAt": [
+        0,
+        2,
+        4
+      ],
+      "snot": 0,
+      "step": 4,
+      "note": "立柱首/末节被端盖框遮住，按对称补齐",
+      "status": "inferred",
+      "evidence": [
+        "lantern_base_detail",
+        "lantern_a045"
+      ],
+      "alternatives": [
+        {
+          "part": "3062b",
+          "color": 31,
+          "reason": "被端盖遮挡的一节也可能属于淡紫立柱（暖光下与亮粉难分）",
+          "confidence": 0.3
+        }
+      ]
+    },
+    {
+      "id": "p040",
+      "part": "3062b",
+      "color": 29,
+      "at": [
+        0,
+        5,
+        4
+      ],
+      "rootAt": [
+        0,
+        5,
+        4
+      ],
+      "snot": 0,
+      "step": 4,
+      "note": "立柱竖纹圆砖，侧视图逐节可见",
+      "status": "confirmed",
+      "evidence": [
+        "lantern_a090_e00",
+        "lantern_a090_e05",
+        "lantern_a135_e10"
+      ]
+    },
+    {
+      "id": "p041",
+      "part": "3062b",
+      "color": 29,
+      "at": [
+        0,
+        8,
+        4
+      ],
+      "rootAt": [
+        0,
+        8,
+        4
+      ],
+      "snot": 0,
+      "step": 4,
+      "note": "立柱竖纹圆砖，侧视图逐节可见",
+      "status": "confirmed",
+      "evidence": [
+        "lantern_a090_e00",
+        "lantern_a090_e05",
+        "lantern_a135_e10"
+      ]
+    },
+    {
+      "id": "p042",
+      "part": "3062b",
+      "color": 29,
+      "at": [
+        0,
+        11,
+        4
+      ],
+      "rootAt": [
+        0,
+        11,
+        4
+      ],
+      "snot": 0,
+      "step": 4,
+      "note": "立柱竖纹圆砖，侧视图逐节可见",
+      "status": "confirmed",
+      "evidence": [
+        "lantern_a090_e00",
+        "lantern_a090_e05",
+        "lantern_a135_e10"
+      ]
+    },
+    {
+      "id": "p043",
+      "part": "3062b",
+      "color": 29,
+      "at": [
+        0,
+        14,
+        4
+      ],
+      "rootAt": [
+        0,
+        14,
+        4
+      ],
+      "snot": 0,
+      "step": 4,
+      "note": "立柱竖纹圆砖，侧视图逐节可见",
+      "status": "confirmed",
+      "evidence": [
+        "lantern_a090_e00",
+        "lantern_a090_e05",
+        "lantern_a135_e10"
+      ]
+    },
+    {
+      "id": "p044",
+      "part": "3062b",
+      "color": 29,
+      "at": [
+        0,
+        17,
+        4
+      ],
+      "rootAt": [
+        0,
+        17,
+        4
+      ],
+      "snot": 0,
+      "step": 4,
+      "note": "立柱竖纹圆砖，侧视图逐节可见",
+      "status": "confirmed",
+      "evidence": [
+        "lantern_a090_e00",
+        "lantern_a090_e05",
+        "lantern_a135_e10"
+      ]
+    },
+    {
+      "id": "p045",
+      "part": "3062b",
+      "color": 29,
+      "at": [
+        0,
+        20,
+        4
+      ],
+      "rootAt": [
+        0,
+        20,
+        4
+      ],
+      "snot": 0,
+      "step": 4,
+      "note": "立柱首/末节被端盖框遮住，按对称补齐",
+      "status": "inferred",
+      "evidence": [
+        "lantern_base_detail",
+        "lantern_a045"
+      ],
+      "alternatives": [
+        {
+          "part": "3062b",
+          "color": 31,
+          "reason": "被端盖遮挡的一节也可能属于淡紫立柱（暖光下与亮粉难分）",
+          "confidence": 0.3
+        }
+      ]
+    },
+    {
+      "id": "p046",
+      "part": "3062b",
+      "color": 29,
+      "at": [
+        3,
+        2,
+        0
+      ],
+      "rootAt": [
+        3,
+        2,
+        0
+      ],
+      "snot": 0,
+      "step": 4,
+      "note": "立柱首/末节被端盖框遮住，按对称补齐",
+      "status": "inferred",
+      "evidence": [
+        "lantern_base_detail",
+        "lantern_a045"
+      ],
+      "alternatives": [
+        {
+          "part": "3062b",
+          "color": 31,
+          "reason": "被端盖遮挡的一节也可能属于淡紫立柱（暖光下与亮粉难分）",
+          "confidence": 0.3
+        }
+      ]
+    },
+    {
+      "id": "p047",
+      "part": "3062b",
+      "color": 29,
+      "at": [
+        3,
+        5,
+        0
+      ],
+      "rootAt": [
+        3,
+        5,
+        0
+      ],
+      "snot": 0,
+      "step": 4,
+      "note": "立柱竖纹圆砖，侧视图逐节可见",
+      "status": "confirmed",
+      "evidence": [
+        "lantern_a090_e00",
+        "lantern_a090_e05",
+        "lantern_a135_e10"
+      ]
+    },
+    {
+      "id": "p048",
+      "part": "3062b",
+      "color": 29,
+      "at": [
+        3,
+        8,
+        0
+      ],
+      "rootAt": [
+        3,
+        8,
+        0
+      ],
+      "snot": 0,
+      "step": 4,
+      "note": "立柱竖纹圆砖，侧视图逐节可见",
+      "status": "confirmed",
+      "evidence": [
+        "lantern_a090_e00",
+        "lantern_a090_e05",
+        "lantern_a135_e10"
+      ]
+    },
+    {
+      "id": "p049",
+      "part": "3062b",
+      "color": 29,
+      "at": [
+        3,
+        11,
+        0
+      ],
+      "rootAt": [
+        3,
+        11,
+        0
+      ],
+      "snot": 0,
+      "step": 4,
+      "note": "立柱竖纹圆砖，侧视图逐节可见",
+      "status": "confirmed",
+      "evidence": [
+        "lantern_a090_e00",
+        "lantern_a090_e05",
+        "lantern_a135_e10"
+      ]
+    },
+    {
+      "id": "p050",
+      "part": "3062b",
+      "color": 29,
+      "at": [
+        3,
+        14,
+        0
+      ],
+      "rootAt": [
+        3,
+        14,
+        0
+      ],
+      "snot": 0,
+      "step": 4,
+      "note": "立柱竖纹圆砖，侧视图逐节可见",
+      "status": "confirmed",
+      "evidence": [
+        "lantern_a090_e00",
+        "lantern_a090_e05",
+        "lantern_a135_e10"
+      ]
+    },
+    {
+      "id": "p051",
+      "part": "3062b",
+      "color": 29,
+      "at": [
+        3,
+        17,
+        0
+      ],
+      "rootAt": [
+        3,
+        17,
+        0
+      ],
+      "snot": 0,
+      "step": 4,
+      "note": "立柱竖纹圆砖，侧视图逐节可见",
+      "status": "confirmed",
+      "evidence": [
+        "lantern_a090_e00",
+        "lantern_a090_e05",
+        "lantern_a135_e10"
+      ]
+    },
+    {
+      "id": "p052",
+      "part": "3062b",
+      "color": 29,
+      "at": [
+        3,
+        20,
+        0
+      ],
+      "rootAt": [
+        3,
+        20,
+        0
+      ],
+      "snot": 0,
+      "step": 4,
+      "note": "立柱首/末节被端盖框遮住，按对称补齐",
+      "status": "inferred",
+      "evidence": [
+        "lantern_base_detail",
+        "lantern_a045"
+      ],
+      "alternatives": [
+        {
+          "part": "3062b",
+          "color": 31,
+          "reason": "被端盖遮挡的一节也可能属于淡紫立柱（暖光下与亮粉难分）",
+          "confidence": 0.3
+        }
+      ]
+    },
+    {
+      "id": "p053",
+      "part": "3941",
+      "color": 320,
+      "at": [
+        3,
+        3,
+        3
+      ],
+      "rootAt": [
+        3,
+        3,
+        3
+      ],
+      "snot": 0,
+      "step": 5,
+      "note": "中心 2×2 圆砖芯：深红/红/亮粉分段，轴向顺序按侧视红簇位置推断",
+      "status": "inferred",
+      "evidence": [
+        "lantern_a090_e00",
+        "lantern_a090_e05",
+        "lantern_a135_e10"
+      ]
+    },
+    {
+      "id": "p054",
+      "part": "3941",
+      "color": 320,
+      "at": [
+        3,
+        6,
+        3
+      ],
+      "rootAt": [
+        3,
+        6,
+        3
+      ],
+      "snot": 0,
+      "step": 5,
+      "note": "中心 2×2 圆砖芯：深红/红/亮粉分段，轴向顺序按侧视红簇位置推断",
+      "status": "confirmed",
+      "evidence": [
+        "lantern_a090_e00",
+        "lantern_a090_e05",
+        "lantern_a135_e10"
+      ]
+    },
+    {
+      "id": "p055",
+      "part": "3941",
+      "color": 4,
+      "at": [
+        3,
+        9,
+        3
+      ],
+      "rootAt": [
+        3,
+        9,
+        3
+      ],
+      "snot": 0,
+      "step": 5,
+      "note": "中心 2×2 圆砖芯：深红/红/亮粉分段，轴向顺序按侧视红簇位置推断",
+      "status": "confirmed",
+      "evidence": [
+        "lantern_a090_e00",
+        "lantern_a090_e05",
+        "lantern_a135_e10"
+      ]
+    },
+    {
+      "id": "p056",
+      "part": "3941",
+      "color": 4,
+      "at": [
+        3,
+        12,
+        3
+      ],
+      "rootAt": [
+        3,
+        12,
+        3
+      ],
+      "snot": 0,
+      "step": 5,
+      "note": "中心 2×2 圆砖芯：深红/红/亮粉分段，轴向顺序按侧视红簇位置推断",
+      "status": "confirmed",
+      "evidence": [
+        "lantern_a090_e00",
+        "lantern_a090_e05",
+        "lantern_a135_e10"
+      ]
+    },
+    {
+      "id": "p057",
+      "part": "3941",
+      "color": 29,
+      "at": [
+        3,
+        15,
+        3
+      ],
+      "rootAt": [
+        3,
+        15,
+        3
+      ],
+      "snot": 0,
+      "step": 5,
+      "note": "中心 2×2 圆砖芯：深红/红/亮粉分段，轴向顺序按侧视红簇位置推断",
+      "status": "confirmed",
+      "evidence": [
+        "lantern_a090_e00",
+        "lantern_a090_e05",
+        "lantern_a135_e10"
+      ]
+    },
+    {
+      "id": "p058",
+      "part": "3941",
+      "color": 29,
+      "at": [
+        3,
+        18,
+        3
+      ],
+      "rootAt": [
+        3,
+        18,
+        3
+      ],
+      "snot": 0,
+      "step": 5,
+      "note": "中心 2×2 圆砖芯：深红/红/亮粉分段，轴向顺序按侧视红簇位置推断",
+      "status": "inferred",
+      "evidence": [
+        "lantern_a090_e00",
+        "lantern_a090_e05",
+        "lantern_a135_e10"
+      ]
+    },
+    {
+      "id": "p059",
+      "part": "4032",
+      "color": 29,
+      "at": [
+        3,
+        21,
+        3
+      ],
+      "rootAt": [
+        3,
+        21,
+        3
+      ],
+      "snot": 0,
+      "step": 5,
+      "note": "芯柱顶收口圆板（被顶盖压住）",
+      "status": "inferred",
+      "evidence": [
+        "lantern_a090_e00",
+        "lantern_a090_e05",
+        "lantern_a135_e10"
+      ]
+    },
+    {
+      "id": "p060",
+      "part": "4032",
+      "color": 29,
+      "at": [
+        3,
+        22,
+        3
+      ],
+      "rootAt": [
+        3,
+        22,
+        3
+      ],
+      "snot": 0,
+      "step": 5,
+      "note": "芯柱顶收口圆板（被顶盖压住）",
+      "status": "inferred",
+      "evidence": [
+        "lantern_a090_e00",
+        "lantern_a090_e05",
+        "lantern_a135_e10"
+      ]
+    },
+    {
+      "id": "p061",
+      "part": "3031",
+      "color": 272,
+      "at": [
+        2,
+        23,
+        2
+      ],
+      "rootAt": [
+        2,
+        23,
+        2
+      ],
+      "snot": 0,
+      "step": 6,
+      "note": "棚顶深蓝板层骨架",
+      "status": "confirmed",
+      "evidence": [
+        "lantern_a045",
+        "lantern_a090_e00",
+        "lantern_a090_e05",
+        "lantern_a135_e10",
+        "lantern_top_detail",
+        "lantern_base_detail"
+      ]
+    },
+    {
+      "id": "p062",
+      "part": "3022",
+      "color": 272,
+      "at": [
+        6,
+        23,
+        3
+      ],
+      "rootAt": [
+        6,
+        23,
+        3
+      ],
+      "snot": 0,
+      "step": 6,
+      "note": "棚顶深蓝板层骨架",
+      "status": "confirmed",
+      "evidence": [
+        "lantern_a045",
+        "lantern_a090_e00",
+        "lantern_a090_e05",
+        "lantern_a135_e10",
+        "lantern_top_detail",
+        "lantern_base_detail"
+      ]
+    },
+    {
+      "id": "p063",
+      "part": "3022",
+      "color": 272,
+      "at": [
+        3,
+        23,
+        6
+      ],
+      "rootAt": [
+        3,
+        23,
+        6
+      ],
+      "snot": 0,
+      "step": 6,
+      "note": "棚顶深蓝板层骨架",
+      "status": "confirmed",
+      "evidence": [
+        "lantern_a045",
+        "lantern_a090_e00",
+        "lantern_a090_e05",
+        "lantern_a135_e10",
+        "lantern_top_detail",
+        "lantern_base_detail"
+      ]
+    },
+    {
+      "id": "p064",
+      "part": "3022",
+      "color": 272,
+      "at": [
+        0,
+        23,
+        3
+      ],
+      "rootAt": [
+        0,
+        23,
+        3
+      ],
+      "snot": 0,
+      "step": 6,
+      "note": "棚顶深蓝板层骨架",
+      "status": "confirmed",
+      "evidence": [
+        "lantern_a045",
+        "lantern_a090_e00",
+        "lantern_a090_e05",
+        "lantern_a135_e10",
+        "lantern_top_detail",
+        "lantern_base_detail"
+      ]
+    },
+    {
+      "id": "p065",
+      "part": "3022",
+      "color": 272,
+      "at": [
+        3,
+        23,
+        0
+      ],
+      "rootAt": [
+        3,
+        23,
+        0
+      ],
+      "snot": 0,
+      "step": 6,
+      "note": "棚顶深蓝板层骨架",
+      "status": "confirmed",
+      "evidence": [
+        "lantern_a045",
+        "lantern_a090_e00",
+        "lantern_a090_e05",
+        "lantern_a135_e10",
+        "lantern_top_detail",
+        "lantern_base_detail"
+      ]
+    },
+    {
+      "id": "p066",
+      "part": "3022",
+      "color": 29,
+      "at": [
+        3,
+        24,
+        3
+      ],
+      "rootAt": [
+        3,
+        24,
+        3
+      ],
+      "snot": 0,
+      "step": 7,
+      "note": "棚顶粉色十字框（2×4 板错缝压接）",
+      "status": "confirmed",
+      "evidence": [
+        "lantern_top_detail",
+        "lantern_a045"
+      ]
+    },
+    {
+      "id": "p067",
+      "part": "3022",
+      "color": 29,
+      "at": [
+        5,
+        24,
+        3
+      ],
+      "rootAt": [
+        5,
+        24,
+        3
+      ],
+      "snot": 0,
+      "step": 7,
+      "note": "棚顶粉色十字框（2×4 板错缝压接）",
+      "status": "confirmed",
+      "evidence": [
+        "lantern_top_detail",
+        "lantern_a045"
+      ]
+    },
+    {
+      "id": "p068",
+      "part": "3022",
+      "color": 29,
+      "at": [
+        3,
+        24,
+        5
+      ],
+      "rootAt": [
+        3,
+        24,
+        5
+      ],
+      "snot": 0,
+      "step": 7,
+      "note": "棚顶粉色十字框（2×4 板错缝压接）",
+      "status": "confirmed",
+      "evidence": [
+        "lantern_top_detail",
+        "lantern_a045"
+      ]
+    },
+    {
+      "id": "p069",
+      "part": "3022",
+      "color": 29,
+      "at": [
+        1,
+        24,
+        3
+      ],
+      "rootAt": [
+        1,
+        24,
+        3
+      ],
+      "snot": 0,
+      "step": 7,
+      "note": "棚顶粉色十字框（2×4 板错缝压接）",
+      "status": "confirmed",
+      "evidence": [
+        "lantern_top_detail",
+        "lantern_a045"
+      ]
+    },
+    {
+      "id": "p070",
+      "part": "3022",
+      "color": 29,
+      "at": [
+        3,
+        24,
+        1
+      ],
+      "rootAt": [
+        3,
+        24,
+        1
+      ],
+      "snot": 0,
+      "step": 7,
+      "note": "棚顶粉色十字框（2×4 板错缝压接）",
+      "status": "confirmed",
+      "evidence": [
+        "lantern_top_detail",
+        "lantern_a045"
+      ]
+    },
+    {
+      "id": "p071",
+      "part": "3024",
+      "color": 29,
+      "at": [
+        2,
+        24,
+        2
+      ],
+      "rootAt": [
+        2,
+        24,
+        2
+      ],
+      "snot": 0,
+      "step": 7,
+      "note": "棚顶粉色十字框（2×4 板错缝压接）",
+      "status": "confirmed",
+      "evidence": [
+        "lantern_top_detail",
+        "lantern_a045"
+      ]
+    },
+    {
+      "id": "p072",
+      "part": "3024",
+      "color": 29,
+      "at": [
+        5,
+        24,
+        2
+      ],
+      "rootAt": [
+        5,
+        24,
+        2
+      ],
+      "snot": 0,
+      "step": 7,
+      "note": "棚顶粉色十字框（2×4 板错缝压接）",
+      "status": "confirmed",
+      "evidence": [
+        "lantern_top_detail",
+        "lantern_a045"
+      ]
+    },
+    {
+      "id": "p073",
+      "part": "3024",
+      "color": 29,
+      "at": [
+        5,
+        24,
+        5
+      ],
+      "rootAt": [
+        5,
+        24,
+        5
+      ],
+      "snot": 0,
+      "step": 7,
+      "note": "棚顶粉色十字框（2×4 板错缝压接）",
+      "status": "confirmed",
+      "evidence": [
+        "lantern_top_detail",
+        "lantern_a045"
+      ]
+    },
+    {
+      "id": "p074",
+      "part": "3024",
+      "color": 29,
+      "at": [
+        2,
+        24,
+        5
+      ],
+      "rootAt": [
+        2,
+        24,
+        5
+      ],
+      "snot": 0,
+      "step": 7,
+      "note": "棚顶粉色十字框（2×4 板错缝压接）",
+      "status": "confirmed",
+      "evidence": [
+        "lantern_top_detail",
+        "lantern_a045"
+      ]
+    },
+    {
+      "id": "p075",
+      "part": "3023",
+      "color": 29,
+      "at": [
+        7,
+        24,
+        3
+      ],
+      "rootAt": [
+        7,
+        24,
+        3
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 7,
+      "note": "棚顶粉色十字框（2×4 板错缝压接）",
+      "status": "confirmed",
+      "evidence": [
+        "lantern_top_detail",
+        "lantern_a045"
+      ]
+    },
+    {
+      "id": "p076",
+      "part": "3023",
+      "color": 29,
+      "at": [
+        3,
+        24,
+        7
+      ],
+      "rootAt": [
+        3,
+        24,
+        7
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 7,
+      "note": "棚顶粉色十字框（2×4 板错缝压接）",
+      "status": "confirmed",
+      "evidence": [
+        "lantern_top_detail",
+        "lantern_a045"
+      ]
+    },
+    {
+      "id": "p077",
+      "part": "3023",
+      "color": 29,
+      "at": [
+        0,
+        24,
+        3
+      ],
+      "rootAt": [
+        0,
+        24,
+        3
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 7,
+      "note": "棚顶粉色十字框（2×4 板错缝压接）",
+      "status": "confirmed",
+      "evidence": [
+        "lantern_top_detail",
+        "lantern_a045"
+      ]
+    },
+    {
+      "id": "p078",
+      "part": "3023",
+      "color": 29,
+      "at": [
+        3,
+        24,
+        0
+      ],
+      "rootAt": [
+        3,
+        24,
+        0
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 7,
+      "note": "棚顶粉色十字框（2×4 板错缝压接）",
+      "status": "confirmed",
+      "evidence": [
+        "lantern_top_detail",
+        "lantern_a045"
+      ]
+    },
+    {
+      "id": "p079",
+      "part": "3021",
+      "color": 31,
+      "at": [
+        3,
+        25,
+        2
+      ],
+      "rootAt": [
+        3,
+        25,
+        2
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 8,
+      "note": "棚顶中央淡紫 2×3 板（前块）",
+      "status": "confirmed",
+      "evidence": [
+        "lantern_top_detail",
+        "lantern_a045"
+      ],
+      "alternatives": [
+        {
+          "part": "3022",
+          "color": 31,
+          "reason": "棚顶后块淡紫板看起来比前块短，可能是 2×2 板（更小，不会外扩穿模）",
+          "confidence": 0.5
+        }
+      ]
+    },
+    {
+      "id": "p080",
+      "part": "3021",
+      "color": 31,
+      "at": [
+        3,
+        25,
+        5
+      ],
+      "rootAt": [
+        3,
+        25,
+        5
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 8,
+      "note": "棚顶中央淡紫 2×3 板（后块）：照片里两块有轻微错位，也可能更短",
+      "status": "uncertain",
+      "evidence": [
+        "lantern_top_detail",
+        "lantern_a045"
+      ],
+      "alternatives": [
+        {
+          "part": "3022",
+          "color": 31,
+          "reason": "棚顶后块淡紫板看起来比前块短，可能是 2×2 板（更小，不会外扩穿模）",
+          "confidence": 0.5
+        }
+      ]
+    }
+  ],
+  "steps": [
+    {
+      "n": 1,
+      "title": "y 0 片 · 5 件"
+    },
+    {
+      "n": 2,
+      "title": "y 1 片 · 13 件"
+    },
+    {
+      "n": 3,
+      "title": "y 2 片 · 6 件"
+    },
+    {
+      "n": 4,
+      "title": "y 2–20 片 · 28 件"
+    },
+    {
+      "n": 5,
+      "title": "y 3–22 片 · 8 件"
+    },
+    {
+      "n": 6,
+      "title": "y 23 片 · 5 件"
+    },
+    {
+      "n": 7,
+      "title": "y 24 片 · 13 件"
+    },
+    {
+      "n": 8,
+      "title": "y 25 片 · 2 件"
+    }
+  ]
+}

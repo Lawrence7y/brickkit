@@ -1,0 +1,632 @@
+{
+  "format": "brickbuild",
+  "version": "0.2",
+  "meta": {
+    "name": "黄灰小飞船（BrickKit 多角度重建 v2）",
+    "front": "+z",
+    "photoSet": "spaceship.photos.json",
+    "verificationPriority": "零件位置/几何 >> 颜色",
+    "description": "双三角翼喷气式小飞船：深灰机腹、黄色机身、米色机鼻、红/深红侧甲、乳白侧挂圆杆、黄色垂尾与深浅蓝双色尾喷。"
+  },
+  "parts": [
+    {
+      "id": "belly",
+      "part": "3033",
+      "color": 72,
+      "at": [
+        -3,
+        0,
+        -5
+      ],
+      "rootAt": [
+        -3,
+        0,
+        -5
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 1,
+      "module": "belly",
+      "note": "机腹大底板 6×10",
+      "status": "confirmed",
+      "evidence": [
+        "bottom_88"
+      ]
+    },
+    {
+      "id": "fusA",
+      "part": "3020",
+      "color": 14,
+      "rot": 0,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        -2,
+        1,
+        2
+      ],
+      "snap": {
+        "on": "belly",
+        "stud": 7,
+        "receptor": 1,
+        "rot": 0,
+        "up": "+y"
+      },
+      "step": 2,
+      "module": "fuselage",
+      "note": "机身黄色 2×4（前段）",
+      "status": "confirmed",
+      "evidence": [
+        "top_88"
+      ]
+    },
+    {
+      "id": "fusB",
+      "part": "3020",
+      "color": 14,
+      "rot": 90,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        -2,
+        1,
+        -2
+      ],
+      "snap": {
+        "on": "belly",
+        "stud": 19,
+        "receptor": 0,
+        "rot": 90,
+        "up": "+y"
+      },
+      "step": 2,
+      "module": "fuselage",
+      "note": "机身黄色 2×4（后段）",
+      "status": "confirmed",
+      "evidence": [
+        "top_88"
+      ]
+    },
+    {
+      "id": "fusC",
+      "part": "3020",
+      "color": 14,
+      "rot": 0,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        -2,
+        2,
+        2
+      ],
+      "snap": {
+        "on": "fusA",
+        "stud": 0,
+        "receptor": 0,
+        "rot": 0,
+        "up": "+y"
+      },
+      "step": 3,
+      "module": "fuselage",
+      "note": "机身黄色 2×4（上层前）",
+      "status": "confirmed",
+      "evidence": [
+        "top_88"
+      ]
+    },
+    {
+      "id": "fusD",
+      "part": "3020",
+      "color": 14,
+      "rot": 90,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        -2,
+        2,
+        -2
+      ],
+      "snap": {
+        "on": "fusB",
+        "stud": 0,
+        "receptor": 0,
+        "rot": 90,
+        "up": "+y"
+      },
+      "step": 3,
+      "module": "fuselage",
+      "note": "机身黄色 2×4（上层后）",
+      "status": "confirmed",
+      "evidence": [
+        "top_88"
+      ]
+    },
+    {
+      "id": "wingBlueL",
+      "part": "54384",
+      "color": 1,
+      "rot": 0,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        -4,
+        1,
+        -1
+      ],
+      "snap": {
+        "on": "belly",
+        "stud": 18,
+        "receptor": 8,
+        "rot": 0,
+        "up": "+y"
+      },
+      "step": 2,
+      "module": "wing",
+      "note": "左翼蓝色底面楔板 6×3",
+      "status": "confirmed",
+      "evidence": [
+        "bottom_88"
+      ]
+    },
+    {
+      "id": "wingWhiteL",
+      "part": "54384",
+      "color": 15,
+      "rot": 0,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        -4,
+        2,
+        -1
+      ],
+      "snap": {
+        "on": "wingBlueL",
+        "stud": 0,
+        "receptor": 0,
+        "rot": 0,
+        "up": "+y"
+      },
+      "step": 3,
+      "module": "wing",
+      "note": "左翼白色上表面楔板 6×3",
+      "status": "confirmed",
+      "evidence": [
+        "top_88"
+      ]
+    },
+    {
+      "id": "wingBlueR",
+      "part": "54383",
+      "color": 1,
+      "rot": 0,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        0,
+        1,
+        -1
+      ],
+      "snap": {
+        "on": "belly",
+        "stud": 5,
+        "receptor": 8,
+        "rot": 0,
+        "up": "+y"
+      },
+      "step": 2,
+      "module": "wing",
+      "note": "右翼蓝色底面楔板 6×3",
+      "status": "confirmed",
+      "evidence": [
+        "bottom_88"
+      ]
+    },
+    {
+      "id": "wingWhiteR",
+      "part": "54383",
+      "color": 15,
+      "rot": 90,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        1,
+        2,
+        -1
+      ],
+      "snap": {
+        "on": "wingBlueR",
+        "stud": 0,
+        "receptor": 3,
+        "rot": 90,
+        "up": "+y"
+      },
+      "step": 3,
+      "module": "wing",
+      "note": "右翼白色上表面楔板 6×3",
+      "status": "confirmed",
+      "evidence": [
+        "top_88"
+      ]
+    },
+    {
+      "id": "grilleL",
+      "part": "2877",
+      "color": 0,
+      "rot": 90,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        -2,
+        3,
+        1
+      ],
+      "snap": {
+        "on": "fusC",
+        "stud": 0,
+        "receptor": 0,
+        "rot": 90,
+        "up": "+y"
+      },
+      "step": 4,
+      "module": "intake",
+      "note": "左侧黑格栅 1×2",
+      "status": "confirmed",
+      "evidence": [
+        "top_88",
+        "front_0"
+      ]
+    },
+    {
+      "id": "grilleR",
+      "part": "2877",
+      "color": 0,
+      "rot": 90,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        1,
+        3,
+        1
+      ],
+      "snap": {
+        "on": "fusC",
+        "stud": 6,
+        "receptor": 0,
+        "rot": 90,
+        "up": "+y"
+      },
+      "step": 4,
+      "module": "intake",
+      "note": "右侧黑格栅 1×2",
+      "status": "confirmed",
+      "evidence": [
+        "top_88",
+        "front_0"
+      ]
+    },
+    {
+      "id": "centerPlate",
+      "part": "3023",
+      "color": 71,
+      "rot": 0,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        -1,
+        3,
+        2
+      ],
+      "snap": {
+        "on": "fusC",
+        "stud": 2,
+        "receptor": 0,
+        "rot": 0,
+        "up": "+y"
+      },
+      "step": 4,
+      "module": "fuselage",
+      "note": "中央灰色 1×2 板",
+      "status": "confirmed",
+      "evidence": [
+        "top_88"
+      ]
+    },
+    {
+      "id": "redBrickL",
+      "part": "3010",
+      "color": 4,
+      "rot": 0,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        -3,
+        3,
+        3
+      ],
+      "snap": {
+        "on": "fusC",
+        "stud": 1,
+        "receptor": 1,
+        "rot": 0,
+        "up": "+y"
+      },
+      "step": 4,
+      "module": "side",
+      "note": "左侧红砖 1×4",
+      "status": "confirmed",
+      "evidence": [
+        "top_88",
+        "left_270"
+      ]
+    },
+    {
+      "id": "redBrickR",
+      "part": "3010",
+      "color": 4,
+      "rot": 0,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        -1,
+        3,
+        -1
+      ],
+      "snap": {
+        "on": "fusD",
+        "stud": 5,
+        "receptor": 0,
+        "rot": 0,
+        "up": "+y"
+      },
+      "step": 4,
+      "module": "side",
+      "note": "右侧红砖 1×4",
+      "status": "confirmed",
+      "evidence": [
+        "top_88",
+        "right_90"
+      ]
+    },
+    {
+      "id": "maroonPlate",
+      "part": "3020",
+      "color": 320,
+      "rot": 0,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        1,
+        3,
+        3
+      ],
+      "snap": {
+        "on": "fusC",
+        "stud": 7,
+        "receptor": 0,
+        "rot": 0,
+        "up": "+y"
+      },
+      "step": 4,
+      "module": "side",
+      "note": "深红 2×4 板",
+      "status": "confirmed",
+      "evidence": [
+        "top_88"
+      ]
+    },
+    {
+      "id": "snotL",
+      "part": "87087",
+      "color": 14,
+      "rot": 0,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        -3,
+        6,
+        3
+      ],
+      "snap": {
+        "on": "redBrickL",
+        "stud": 0,
+        "receptor": 0,
+        "rot": 0,
+        "up": "+y"
+      },
+      "step": 5,
+      "module": "side",
+      "note": "左侧 SNOT 核心砖",
+      "status": "inferred"
+    },
+    {
+      "id": "snotR",
+      "part": "87087",
+      "color": 14,
+      "rot": 0,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        2,
+        6,
+        -1
+      ],
+      "snap": {
+        "on": "redBrickR",
+        "stud": 3,
+        "receptor": 0,
+        "rot": 0,
+        "up": "+y"
+      },
+      "step": 5,
+      "module": "side",
+      "note": "右侧 SNOT 核心砖",
+      "status": "inferred"
+    },
+    {
+      "id": "rodL",
+      "part": "3062b",
+      "color": 19,
+      "rot": 0,
+      "up": "+z",
+      "snot": 0,
+      "at": [
+        -3,
+        6.5,
+        4
+      ],
+      "snap": {
+        "on": "snotL",
+        "stud": 1,
+        "receptor": 0,
+        "rot": 0,
+        "up": "+z"
+      },
+      "mount": "snotL",
+      "step": 6,
+      "module": "side",
+      "note": "左侧乳白圆杆",
+      "status": "confirmed",
+      "evidence": [
+        "left_270"
+      ]
+    },
+    {
+      "id": "rodR",
+      "part": "3062b",
+      "color": 19,
+      "rot": 0,
+      "up": "+z",
+      "snot": 0,
+      "at": [
+        2,
+        6.5,
+        0
+      ],
+      "snap": {
+        "on": "snotR",
+        "stud": 1,
+        "receptor": 0,
+        "rot": 0,
+        "up": "+z"
+      },
+      "mount": "snotR",
+      "step": 6,
+      "module": "side",
+      "note": "右侧乳白圆杆",
+      "status": "confirmed",
+      "evidence": [
+        "right_90"
+      ]
+    },
+    {
+      "id": "tailFin",
+      "part": "54383",
+      "color": 14,
+      "rot": 180,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        -3,
+        3,
+        -5
+      ],
+      "snap": {
+        "on": "fusD",
+        "stud": 2,
+        "receptor": 0,
+        "rot": 180,
+        "up": "+y"
+      },
+      "step": 4,
+      "module": "tail",
+      "note": "黄色尾翼楔板 6×3",
+      "status": "confirmed",
+      "evidence": [
+        "top_88"
+      ]
+    },
+    {
+      "id": "lavL",
+      "part": "3666",
+      "color": 31,
+      "rot": 0,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        -4,
+        -1,
+        1
+      ],
+      "snap": {
+        "on": "belly",
+        "stud": 18,
+        "receptor": 1,
+        "under": true,
+        "rot": 0,
+        "up": "+y"
+      },
+      "step": 1,
+      "module": "belly",
+      "note": "左淡紫 1×6 条",
+      "status": "confirmed",
+      "evidence": [
+        "bottom_88"
+      ]
+    },
+    {
+      "id": "lavR",
+      "part": "3666",
+      "color": 31,
+      "rot": 90,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        2,
+        -1,
+        1
+      ],
+      "snap": {
+        "on": "belly",
+        "stud": 5,
+        "receptor": 2,
+        "under": true,
+        "rot": 90,
+        "up": "+y"
+      },
+      "step": 1,
+      "module": "belly",
+      "note": "右淡紫 1×6 条",
+      "status": "confirmed",
+      "evidence": [
+        "bottom_88"
+      ]
+    }
+  ],
+  "steps": [
+    {
+      "n": 1,
+      "title": "y -1–0 片 · 3 件"
+    },
+    {
+      "n": 2,
+      "title": "y 1 片 · 4 件"
+    },
+    {
+      "n": 3,
+      "title": "y 2 片 · 4 件"
+    },
+    {
+      "n": 4,
+      "title": "y 3 片 · 7 件"
+    },
+    {
+      "n": 5,
+      "title": "y 6 片 · 2 件"
+    },
+    {
+      "n": 6,
+      "title": "y 6.5 片 · 2 件"
+    }
+  ]
+}

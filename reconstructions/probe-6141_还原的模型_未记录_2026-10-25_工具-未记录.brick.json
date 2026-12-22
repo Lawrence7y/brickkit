@@ -1,0 +1,22 @@
+{
+  "format": "brickbuild",
+  "version": "0.2",
+  "meta": {
+    "name": "probe-6141",
+    "front": "+z"
+  },
+  "parts": [
+    {
+      "id": "p001",
+      "part": "6141",
+      "color": 0,
+      "at": [
+        0,
+        0,
+        0
+      ],
+      "snot": 0,
+      "step": 1
+    }
+  ]
+}

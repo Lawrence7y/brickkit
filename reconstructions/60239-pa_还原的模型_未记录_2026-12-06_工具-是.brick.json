@@ -1,0 +1,1030 @@
+{
+  "format": "brickbuild",
+  "version": "0.2",
+  "meta": {
+    "name": "60239-pa",
+    "front": "+z",
+    "buildScript": "out/phase4-preds/gen-60239-pa.mjs",
+    "photoSet": "out/60239-photos-selftest.json",
+    "scaffold": {
+      "generator": "brickkit scaffold",
+      "generatedAt": "2026-12-06T09:27:35.392Z",
+      "solvedDimensions": {
+        "xStuds": 16,
+        "zStuds": 8,
+        "yPlates": 15
+      },
+      "symmetryMode": "none"
+    }
+  },
+  "parts": [
+    {
+      "id": "p001",
+      "part": "3001",
+      "color": 15,
+      "at": [
+        4,
+        0,
+        0
+      ],
+      "rootAt": [
+        4,
+        0,
+        0
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 1,
+      "module": "layer1",
+      "note": "layer1 第 5 色带（主方向 x）",
+      "status": "inferred"
+    },
+    {
+      "id": "p002",
+      "part": "3002",
+      "color": 15,
+      "at": [
+        8,
+        0,
+        0
+      ],
+      "rootAt": [
+        8,
+        0,
+        0
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 1,
+      "module": "layer1",
+      "note": "layer1 第 5 色带（主方向 x）",
+      "status": "inferred"
+    },
+    {
+      "id": "p003",
+      "part": "3001",
+      "color": 15,
+      "at": [
+        4,
+        0,
+        2
+      ],
+      "rootAt": [
+        4,
+        0,
+        2
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 1,
+      "module": "layer1",
+      "note": "layer1 第 5 色带（主方向 x）",
+      "status": "inferred"
+    },
+    {
+      "id": "p004",
+      "part": "3002",
+      "color": 15,
+      "at": [
+        8,
+        0,
+        2
+      ],
+      "rootAt": [
+        8,
+        0,
+        2
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 1,
+      "module": "layer1",
+      "note": "layer1 第 5 色带（主方向 x）",
+      "status": "inferred"
+    },
+    {
+      "id": "p005",
+      "part": "3001",
+      "color": 15,
+      "at": [
+        4,
+        0,
+        4
+      ],
+      "rootAt": [
+        4,
+        0,
+        4
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 1,
+      "module": "layer1",
+      "note": "layer1 第 5 色带（主方向 x）",
+      "status": "inferred"
+    },
+    {
+      "id": "p006",
+      "part": "3002",
+      "color": 15,
+      "at": [
+        8,
+        0,
+        4
+      ],
+      "rootAt": [
+        8,
+        0,
+        4
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 1,
+      "module": "layer1",
+      "note": "layer1 第 5 色带（主方向 x）",
+      "status": "inferred"
+    },
+    {
+      "id": "p007",
+      "part": "3001",
+      "color": 15,
+      "at": [
+        4,
+        0,
+        6
+      ],
+      "rootAt": [
+        4,
+        0,
+        6
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 1,
+      "module": "layer1",
+      "note": "layer1 第 5 色带（主方向 x）",
+      "status": "inferred"
+    },
+    {
+      "id": "p008",
+      "part": "3002",
+      "color": 15,
+      "at": [
+        8,
+        0,
+        6
+      ],
+      "rootAt": [
+        8,
+        0,
+        6
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 1,
+      "module": "layer1",
+      "note": "layer1 第 5 色带（主方向 x）",
+      "status": "inferred"
+    },
+    {
+      "id": "p009",
+      "part": "3622",
+      "color": 15,
+      "at": [
+        4,
+        3,
+        0
+      ],
+      "rootAt": [
+        4,
+        3,
+        0
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 2,
+      "module": "layer2",
+      "note": "layer2 第 4 色带（主方向 z）",
+      "status": "inferred"
+    },
+    {
+      "id": "p010",
+      "part": "3010",
+      "color": 15,
+      "at": [
+        4,
+        3,
+        3
+      ],
+      "rootAt": [
+        4,
+        3,
+        3
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 2,
+      "module": "layer2",
+      "note": "layer2 第 4 色带（主方向 z）",
+      "status": "inferred"
+    },
+    {
+      "id": "p011",
+      "part": "3005",
+      "color": 15,
+      "at": [
+        4,
+        3,
+        7
+      ],
+      "rootAt": [
+        4,
+        3,
+        7
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 2,
+      "module": "layer2",
+      "note": "layer2 第 4 色带（主方向 z）",
+      "status": "inferred"
+    },
+    {
+      "id": "p012",
+      "part": "3002",
+      "color": 15,
+      "at": [
+        5,
+        3,
+        0
+      ],
+      "rootAt": [
+        5,
+        3,
+        0
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 2,
+      "module": "layer2",
+      "note": "layer2 第 4 色带（主方向 z）",
+      "status": "inferred"
+    },
+    {
+      "id": "p013",
+      "part": "3001",
+      "color": 15,
+      "at": [
+        5,
+        3,
+        3
+      ],
+      "rootAt": [
+        5,
+        3,
+        3
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 2,
+      "module": "layer2",
+      "note": "layer2 第 4 色带（主方向 z）",
+      "status": "inferred"
+    },
+    {
+      "id": "p014",
+      "part": "3004",
+      "color": 15,
+      "at": [
+        5,
+        3,
+        7
+      ],
+      "rootAt": [
+        5,
+        3,
+        7
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 2,
+      "module": "layer2",
+      "note": "layer2 第 4 色带（主方向 z）",
+      "status": "inferred"
+    },
+    {
+      "id": "p015",
+      "part": "3002",
+      "color": 15,
+      "at": [
+        7,
+        3,
+        0
+      ],
+      "rootAt": [
+        7,
+        3,
+        0
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 2,
+      "module": "layer2",
+      "note": "layer2 第 4 色带（主方向 z）",
+      "status": "inferred"
+    },
+    {
+      "id": "p016",
+      "part": "3001",
+      "color": 15,
+      "at": [
+        7,
+        3,
+        3
+      ],
+      "rootAt": [
+        7,
+        3,
+        3
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 2,
+      "module": "layer2",
+      "note": "layer2 第 4 色带（主方向 z）",
+      "status": "inferred"
+    },
+    {
+      "id": "p017",
+      "part": "3004",
+      "color": 15,
+      "at": [
+        7,
+        3,
+        7
+      ],
+      "rootAt": [
+        7,
+        3,
+        7
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 2,
+      "module": "layer2",
+      "note": "layer2 第 4 色带（主方向 z）",
+      "status": "inferred"
+    },
+    {
+      "id": "p018",
+      "part": "3002",
+      "color": 15,
+      "at": [
+        9,
+        3,
+        0
+      ],
+      "rootAt": [
+        9,
+        3,
+        0
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 2,
+      "module": "layer2",
+      "note": "layer2 第 4 色带（主方向 z）",
+      "status": "inferred"
+    },
+    {
+      "id": "p019",
+      "part": "3001",
+      "color": 15,
+      "at": [
+        9,
+        3,
+        3
+      ],
+      "rootAt": [
+        9,
+        3,
+        3
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 2,
+      "module": "layer2",
+      "note": "layer2 第 4 色带（主方向 z）",
+      "status": "inferred"
+    },
+    {
+      "id": "p020",
+      "part": "3004",
+      "color": 15,
+      "at": [
+        9,
+        3,
+        7
+      ],
+      "rootAt": [
+        9,
+        3,
+        7
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 2,
+      "module": "layer2",
+      "note": "layer2 第 4 色带（主方向 z）",
+      "status": "inferred"
+    },
+    {
+      "id": "p021",
+      "part": "3001",
+      "color": 1,
+      "at": [
+        4,
+        6,
+        0
+      ],
+      "rootAt": [
+        4,
+        6,
+        0
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 3,
+      "module": "layer3",
+      "note": "layer3 第 3 色带（主方向 x）",
+      "status": "inferred"
+    },
+    {
+      "id": "p022",
+      "part": "3002",
+      "color": 1,
+      "at": [
+        8,
+        6,
+        0
+      ],
+      "rootAt": [
+        8,
+        6,
+        0
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 3,
+      "module": "layer3",
+      "note": "layer3 第 3 色带（主方向 x）",
+      "status": "inferred"
+    },
+    {
+      "id": "p023",
+      "part": "3001",
+      "color": 1,
+      "at": [
+        4,
+        6,
+        2
+      ],
+      "rootAt": [
+        4,
+        6,
+        2
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 3,
+      "module": "layer3",
+      "note": "layer3 第 3 色带（主方向 x）",
+      "status": "inferred"
+    },
+    {
+      "id": "p024",
+      "part": "3002",
+      "color": 1,
+      "at": [
+        8,
+        6,
+        2
+      ],
+      "rootAt": [
+        8,
+        6,
+        2
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 3,
+      "module": "layer3",
+      "note": "layer3 第 3 色带（主方向 x）",
+      "status": "inferred"
+    },
+    {
+      "id": "p025",
+      "part": "3001",
+      "color": 1,
+      "at": [
+        4,
+        6,
+        4
+      ],
+      "rootAt": [
+        4,
+        6,
+        4
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 3,
+      "module": "layer3",
+      "note": "layer3 第 3 色带（主方向 x）",
+      "status": "inferred"
+    },
+    {
+      "id": "p026",
+      "part": "3002",
+      "color": 1,
+      "at": [
+        8,
+        6,
+        4
+      ],
+      "rootAt": [
+        8,
+        6,
+        4
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 3,
+      "module": "layer3",
+      "note": "layer3 第 3 色带（主方向 x）",
+      "status": "inferred"
+    },
+    {
+      "id": "p027",
+      "part": "3001",
+      "color": 1,
+      "at": [
+        4,
+        6,
+        6
+      ],
+      "rootAt": [
+        4,
+        6,
+        6
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 3,
+      "module": "layer3",
+      "note": "layer3 第 3 色带（主方向 x）",
+      "status": "inferred"
+    },
+    {
+      "id": "p028",
+      "part": "3002",
+      "color": 1,
+      "at": [
+        8,
+        6,
+        6
+      ],
+      "rootAt": [
+        8,
+        6,
+        6
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 3,
+      "module": "layer3",
+      "note": "layer3 第 3 色带（主方向 x）",
+      "status": "inferred"
+    },
+    {
+      "id": "p029",
+      "part": "3622",
+      "color": 15,
+      "at": [
+        4,
+        9,
+        0
+      ],
+      "rootAt": [
+        4,
+        9,
+        0
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 4,
+      "module": "layer4",
+      "note": "layer4 第 2 色带（主方向 z）",
+      "status": "inferred"
+    },
+    {
+      "id": "p030",
+      "part": "3010",
+      "color": 15,
+      "at": [
+        4,
+        9,
+        3
+      ],
+      "rootAt": [
+        4,
+        9,
+        3
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 4,
+      "module": "layer4",
+      "note": "layer4 第 2 色带（主方向 z）",
+      "status": "inferred"
+    },
+    {
+      "id": "p031",
+      "part": "3005",
+      "color": 15,
+      "at": [
+        4,
+        9,
+        7
+      ],
+      "rootAt": [
+        4,
+        9,
+        7
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 4,
+      "module": "layer4",
+      "note": "layer4 第 2 色带（主方向 z）",
+      "status": "inferred"
+    },
+    {
+      "id": "p032",
+      "part": "3002",
+      "color": 15,
+      "at": [
+        5,
+        9,
+        0
+      ],
+      "rootAt": [
+        5,
+        9,
+        0
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 4,
+      "module": "layer4",
+      "note": "layer4 第 2 色带（主方向 z）",
+      "status": "inferred"
+    },
+    {
+      "id": "p033",
+      "part": "3001",
+      "color": 15,
+      "at": [
+        5,
+        9,
+        3
+      ],
+      "rootAt": [
+        5,
+        9,
+        3
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 4,
+      "module": "layer4",
+      "note": "layer4 第 2 色带（主方向 z）",
+      "status": "inferred"
+    },
+    {
+      "id": "p034",
+      "part": "3004",
+      "color": 15,
+      "at": [
+        5,
+        9,
+        7
+      ],
+      "rootAt": [
+        5,
+        9,
+        7
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 4,
+      "module": "layer4",
+      "note": "layer4 第 2 色带（主方向 z）",
+      "status": "inferred"
+    },
+    {
+      "id": "p035",
+      "part": "3002",
+      "color": 15,
+      "at": [
+        7,
+        9,
+        0
+      ],
+      "rootAt": [
+        7,
+        9,
+        0
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 4,
+      "module": "layer4",
+      "note": "layer4 第 2 色带（主方向 z）",
+      "status": "inferred"
+    },
+    {
+      "id": "p036",
+      "part": "3001",
+      "color": 15,
+      "at": [
+        7,
+        9,
+        3
+      ],
+      "rootAt": [
+        7,
+        9,
+        3
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 4,
+      "module": "layer4",
+      "note": "layer4 第 2 色带（主方向 z）",
+      "status": "inferred"
+    },
+    {
+      "id": "p037",
+      "part": "3004",
+      "color": 15,
+      "at": [
+        7,
+        9,
+        7
+      ],
+      "rootAt": [
+        7,
+        9,
+        7
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 4,
+      "module": "layer4",
+      "note": "layer4 第 2 色带（主方向 z）",
+      "status": "inferred"
+    },
+    {
+      "id": "p038",
+      "part": "3002",
+      "color": 15,
+      "at": [
+        9,
+        9,
+        0
+      ],
+      "rootAt": [
+        9,
+        9,
+        0
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 4,
+      "module": "layer4",
+      "note": "layer4 第 2 色带（主方向 z）",
+      "status": "inferred"
+    },
+    {
+      "id": "p039",
+      "part": "3001",
+      "color": 15,
+      "at": [
+        9,
+        9,
+        3
+      ],
+      "rootAt": [
+        9,
+        9,
+        3
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 4,
+      "module": "layer4",
+      "note": "layer4 第 2 色带（主方向 z）",
+      "status": "inferred"
+    },
+    {
+      "id": "p040",
+      "part": "3004",
+      "color": 15,
+      "at": [
+        9,
+        9,
+        7
+      ],
+      "rootAt": [
+        9,
+        9,
+        7
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 4,
+      "module": "layer4",
+      "note": "layer4 第 2 色带（主方向 z）",
+      "status": "inferred"
+    },
+    {
+      "id": "p041",
+      "part": "3001",
+      "color": 15,
+      "at": [
+        4,
+        12,
+        0
+      ],
+      "rootAt": [
+        4,
+        12,
+        0
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 5,
+      "module": "layer5",
+      "note": "layer5 第 1 色带（主方向 x）",
+      "status": "inferred"
+    },
+    {
+      "id": "p042",
+      "part": "3002",
+      "color": 15,
+      "at": [
+        8,
+        12,
+        0
+      ],
+      "rootAt": [
+        8,
+        12,
+        0
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 5,
+      "module": "layer5",
+      "note": "layer5 第 1 色带（主方向 x）",
+      "status": "inferred"
+    },
+    {
+      "id": "p043",
+      "part": "3001",
+      "color": 15,
+      "at": [
+        4,
+        12,
+        2
+      ],
+      "rootAt": [
+        4,
+        12,
+        2
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 5,
+      "module": "layer5",
+      "note": "layer5 第 1 色带（主方向 x）",
+      "status": "inferred"
+    },
+    {
+      "id": "p044",
+      "part": "3002",
+      "color": 15,
+      "at": [
+        8,
+        12,
+        2
+      ],
+      "rootAt": [
+        8,
+        12,
+        2
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 5,
+      "module": "layer5",
+      "note": "layer5 第 1 色带（主方向 x）",
+      "status": "inferred"
+    },
+    {
+      "id": "p045",
+      "part": "3001",
+      "color": 15,
+      "at": [
+        4,
+        12,
+        4
+      ],
+      "rootAt": [
+        4,
+        12,
+        4
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 5,
+      "module": "layer5",
+      "note": "layer5 第 1 色带（主方向 x）",
+      "status": "inferred"
+    },
+    {
+      "id": "p046",
+      "part": "3002",
+      "color": 15,
+      "at": [
+        8,
+        12,
+        4
+      ],
+      "rootAt": [
+        8,
+        12,
+        4
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 5,
+      "module": "layer5",
+      "note": "layer5 第 1 色带（主方向 x）",
+      "status": "inferred"
+    },
+    {
+      "id": "p047",
+      "part": "3001",
+      "color": 15,
+      "at": [
+        4,
+        12,
+        6
+      ],
+      "rootAt": [
+        4,
+        12,
+        6
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 5,
+      "module": "layer5",
+      "note": "layer5 第 1 色带（主方向 x）",
+      "status": "inferred"
+    },
+    {
+      "id": "p048",
+      "part": "3002",
+      "color": 15,
+      "at": [
+        8,
+        12,
+        6
+      ],
+      "rootAt": [
+        8,
+        12,
+        6
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 5,
+      "module": "layer5",
+      "note": "layer5 第 1 色带（主方向 x）",
+      "status": "inferred"
+    }
+  ]
+}

@@ -1,0 +1,43 @@
+{
+  "format": "brickbuild",
+  "version": "0.2",
+  "meta": {
+    "name": "未命名模型"
+  },
+  "parts": [
+    {
+      "id": "a",
+      "part": "3005",
+      "color": 4,
+      "at": [
+        0,
+        0,
+        0
+      ],
+      "rootAt": [
+        0,
+        0,
+        0
+      ],
+      "snot": 0,
+      "step": 1
+    },
+    {
+      "id": "b",
+      "part": "3005",
+      "color": 1,
+      "at": [
+        1,
+        0,
+        0
+      ],
+      "rootAt": [
+        1,
+        0,
+        0
+      ],
+      "snot": 0,
+      "step": 1
+    }
+  ]
+}

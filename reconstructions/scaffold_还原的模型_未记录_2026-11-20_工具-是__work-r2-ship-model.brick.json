@@ -1,0 +1,2920 @@
+{
+  "format": "brickbuild",
+  "version": "0.2",
+  "meta": {
+    "name": "scaffold",
+    "front": "+z",
+    "buildScript": "out/photo-fidelity/round2/session/root/work/r2-ship/loop/gen-scaffold.mjs",
+    "photoSet": "D:/Project/brickkit/out/photo-fidelity/round2/session/photos.json",
+    "scaffold": {
+      "generator": "brickkit scaffold",
+      "generatedAt": "2026-11-20T04:24:10.339Z",
+      "solvedDimensions": {
+        "xStuds": 13,
+        "zStuds": 22,
+        "yPlates": 15
+      },
+      "symmetryMode": "none"
+    }
+  },
+  "parts": [
+    {
+      "id": "p001",
+      "part": "3022",
+      "color": 1,
+      "at": [
+        4,
+        0,
+        0
+      ],
+      "rootAt": [
+        4,
+        0,
+        0
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 1,
+      "module": "belly-core",
+      "note": "机腹核心底板：错缝咬合组#ic1 交替错缝核心 parity=0 长边沿 X",
+      "status": "inferred"
+    },
+    {
+      "id": "p002",
+      "part": "3021",
+      "color": 1,
+      "at": [
+        6,
+        0,
+        0
+      ],
+      "rootAt": [
+        6,
+        0,
+        0
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 1,
+      "module": "belly-core",
+      "note": "机腹核心底板：错缝咬合组#ic1 交替错缝核心 parity=0 长边沿 X",
+      "status": "inferred"
+    },
+    {
+      "id": "p003",
+      "part": "3022",
+      "color": 1,
+      "at": [
+        4,
+        0,
+        2
+      ],
+      "rootAt": [
+        4,
+        0,
+        2
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 1,
+      "module": "belly-core",
+      "note": "机腹核心底板：错缝咬合组#ic1 交替错缝核心 parity=0 长边沿 X",
+      "status": "inferred"
+    },
+    {
+      "id": "p004",
+      "part": "3021",
+      "color": 1,
+      "at": [
+        6,
+        0,
+        2
+      ],
+      "rootAt": [
+        6,
+        0,
+        2
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 1,
+      "module": "belly-core",
+      "note": "机腹核心底板：错缝咬合组#ic1 交替错缝核心 parity=0 长边沿 X",
+      "status": "inferred"
+    },
+    {
+      "id": "p005",
+      "part": "3022",
+      "color": 1,
+      "at": [
+        4,
+        0,
+        4
+      ],
+      "rootAt": [
+        4,
+        0,
+        4
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 1,
+      "module": "belly-core",
+      "note": "机腹核心底板：错缝咬合组#ic1 交替错缝核心 parity=0 长边沿 X",
+      "status": "inferred"
+    },
+    {
+      "id": "p006",
+      "part": "3021",
+      "color": 1,
+      "at": [
+        6,
+        0,
+        4
+      ],
+      "rootAt": [
+        6,
+        0,
+        4
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 1,
+      "module": "belly-core",
+      "note": "机腹核心底板：错缝咬合组#ic1 交替错缝核心 parity=0 长边沿 X",
+      "status": "inferred"
+    },
+    {
+      "id": "p007",
+      "part": "3022",
+      "color": 1,
+      "at": [
+        4,
+        0,
+        6
+      ],
+      "rootAt": [
+        4,
+        0,
+        6
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 1,
+      "module": "belly-core",
+      "note": "机腹核心底板：错缝咬合组#ic1 交替错缝核心 parity=0 长边沿 X",
+      "status": "inferred"
+    },
+    {
+      "id": "p008",
+      "part": "3021",
+      "color": 1,
+      "at": [
+        6,
+        0,
+        6
+      ],
+      "rootAt": [
+        6,
+        0,
+        6
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 1,
+      "module": "belly-core",
+      "note": "机腹核心底板：错缝咬合组#ic1 交替错缝核心 parity=0 长边沿 X",
+      "status": "inferred"
+    },
+    {
+      "id": "p009",
+      "part": "3022",
+      "color": 1,
+      "at": [
+        4,
+        0,
+        8
+      ],
+      "rootAt": [
+        4,
+        0,
+        8
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 1,
+      "module": "belly-core",
+      "note": "机腹核心底板：错缝咬合组#ic1 交替错缝核心 parity=0 长边沿 X",
+      "status": "inferred"
+    },
+    {
+      "id": "p010",
+      "part": "3021",
+      "color": 1,
+      "at": [
+        6,
+        0,
+        8
+      ],
+      "rootAt": [
+        6,
+        0,
+        8
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 1,
+      "module": "belly-core",
+      "note": "机腹核心底板：错缝咬合组#ic1 交替错缝核心 parity=0 长边沿 X",
+      "status": "inferred"
+    },
+    {
+      "id": "p011",
+      "part": "3022",
+      "color": 1,
+      "at": [
+        4,
+        0,
+        10
+      ],
+      "rootAt": [
+        4,
+        0,
+        10
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 1,
+      "module": "belly-core",
+      "note": "机腹核心底板：错缝咬合组#ic1 交替错缝核心 parity=0 长边沿 X",
+      "status": "inferred"
+    },
+    {
+      "id": "p012",
+      "part": "3021",
+      "color": 1,
+      "at": [
+        6,
+        0,
+        10
+      ],
+      "rootAt": [
+        6,
+        0,
+        10
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 1,
+      "module": "belly-core",
+      "note": "机腹核心底板：错缝咬合组#ic1 交替错缝核心 parity=0 长边沿 X",
+      "status": "inferred"
+    },
+    {
+      "id": "p013",
+      "part": "3022",
+      "color": 1,
+      "at": [
+        4,
+        0,
+        12
+      ],
+      "rootAt": [
+        4,
+        0,
+        12
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 1,
+      "module": "belly-core",
+      "note": "机腹核心底板：错缝咬合组#ic1 交替错缝核心 parity=0 长边沿 X",
+      "status": "inferred"
+    },
+    {
+      "id": "p014",
+      "part": "3021",
+      "color": 1,
+      "at": [
+        6,
+        0,
+        12
+      ],
+      "rootAt": [
+        6,
+        0,
+        12
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 1,
+      "module": "belly-core",
+      "note": "机腹核心底板：错缝咬合组#ic1 交替错缝核心 parity=0 长边沿 X",
+      "status": "inferred"
+    },
+    {
+      "id": "p015",
+      "part": "3022",
+      "color": 1,
+      "at": [
+        4,
+        0,
+        14
+      ],
+      "rootAt": [
+        4,
+        0,
+        14
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 1,
+      "module": "belly-core",
+      "note": "机腹核心底板：错缝咬合组#ic1 交替错缝核心 parity=0 长边沿 X",
+      "status": "inferred"
+    },
+    {
+      "id": "p016",
+      "part": "3021",
+      "color": 1,
+      "at": [
+        6,
+        0,
+        14
+      ],
+      "rootAt": [
+        6,
+        0,
+        14
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 1,
+      "module": "belly-core",
+      "note": "机腹核心底板：错缝咬合组#ic1 交替错缝核心 parity=0 长边沿 X",
+      "status": "inferred"
+    },
+    {
+      "id": "p017",
+      "part": "3022",
+      "color": 1,
+      "at": [
+        4,
+        0,
+        16
+      ],
+      "rootAt": [
+        4,
+        0,
+        16
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 1,
+      "module": "belly-core",
+      "note": "机腹核心底板：错缝咬合组#ic1 交替错缝核心 parity=0 长边沿 X",
+      "status": "inferred"
+    },
+    {
+      "id": "p018",
+      "part": "3021",
+      "color": 1,
+      "at": [
+        6,
+        0,
+        16
+      ],
+      "rootAt": [
+        6,
+        0,
+        16
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 1,
+      "module": "belly-core",
+      "note": "机腹核心底板：错缝咬合组#ic1 交替错缝核心 parity=0 长边沿 X",
+      "status": "inferred"
+    },
+    {
+      "id": "p019",
+      "part": "3022",
+      "color": 1,
+      "at": [
+        4,
+        0,
+        18
+      ],
+      "rootAt": [
+        4,
+        0,
+        18
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 1,
+      "module": "belly-core",
+      "note": "机腹核心底板：错缝咬合组#ic1 交替错缝核心 parity=0 长边沿 X",
+      "status": "inferred"
+    },
+    {
+      "id": "p020",
+      "part": "3021",
+      "color": 1,
+      "at": [
+        6,
+        0,
+        18
+      ],
+      "rootAt": [
+        6,
+        0,
+        18
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 1,
+      "module": "belly-core",
+      "note": "机腹核心底板：错缝咬合组#ic1 交替错缝核心 parity=0 长边沿 X",
+      "status": "inferred"
+    },
+    {
+      "id": "p021",
+      "part": "3022",
+      "color": 1,
+      "at": [
+        4,
+        0,
+        20
+      ],
+      "rootAt": [
+        4,
+        0,
+        20
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 1,
+      "module": "belly-core",
+      "note": "机腹核心底板：错缝咬合组#ic1 交替错缝核心 parity=0 长边沿 X",
+      "status": "inferred"
+    },
+    {
+      "id": "p022",
+      "part": "3021",
+      "color": 1,
+      "at": [
+        6,
+        0,
+        20
+      ],
+      "rootAt": [
+        6,
+        0,
+        20
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 1,
+      "module": "belly-core",
+      "note": "机腹核心底板：错缝咬合组#ic1 交替错缝核心 parity=0 长边沿 X",
+      "status": "inferred"
+    },
+    {
+      "id": "p023",
+      "part": "3022",
+      "color": 1,
+      "at": [
+        5,
+        1,
+        0
+      ],
+      "rootAt": [
+        5,
+        1,
+        0
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 2,
+      "module": "fuselage-keel",
+      "note": "机身龙骨底座：错缝咬合组#ic2 交替错缝核心 parity=1 长边沿 Z",
+      "status": "inferred"
+    },
+    {
+      "id": "p024",
+      "part": "3020",
+      "color": 1,
+      "at": [
+        5,
+        1,
+        2
+      ],
+      "rootAt": [
+        5,
+        1,
+        2
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 2,
+      "module": "fuselage-keel",
+      "note": "机身龙骨底座：错缝咬合组#ic2 交替错缝核心 parity=1 长边沿 Z",
+      "status": "inferred"
+    },
+    {
+      "id": "p025",
+      "part": "3020",
+      "color": 1,
+      "at": [
+        5,
+        1,
+        6
+      ],
+      "rootAt": [
+        5,
+        1,
+        6
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 2,
+      "module": "fuselage-keel",
+      "note": "机身龙骨底座：错缝咬合组#ic2 交替错缝核心 parity=1 长边沿 Z",
+      "status": "inferred"
+    },
+    {
+      "id": "p026",
+      "part": "3020",
+      "color": 1,
+      "at": [
+        5,
+        1,
+        10
+      ],
+      "rootAt": [
+        5,
+        1,
+        10
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 2,
+      "module": "fuselage-keel",
+      "note": "机身龙骨底座：错缝咬合组#ic2 交替错缝核心 parity=1 长边沿 Z",
+      "status": "inferred"
+    },
+    {
+      "id": "p027",
+      "part": "3020",
+      "color": 1,
+      "at": [
+        5,
+        1,
+        14
+      ],
+      "rootAt": [
+        5,
+        1,
+        14
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 2,
+      "module": "fuselage-keel",
+      "note": "机身龙骨底座：错缝咬合组#ic2 交替错缝核心 parity=1 长边沿 Z",
+      "status": "inferred"
+    },
+    {
+      "id": "p028",
+      "part": "3020",
+      "color": 1,
+      "at": [
+        5,
+        1,
+        18
+      ],
+      "rootAt": [
+        5,
+        1,
+        18
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 2,
+      "module": "fuselage-keel",
+      "note": "机身龙骨底座：错缝咬合组#ic2 交替错缝核心 parity=1 长边沿 Z",
+      "status": "inferred"
+    },
+    {
+      "id": "p029",
+      "part": "3023",
+      "color": 1,
+      "at": [
+        7,
+        1,
+        0
+      ],
+      "rootAt": [
+        7,
+        1,
+        0
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 2,
+      "module": "fuselage-keel",
+      "note": "机身龙骨底座：错缝咬合组#ic2 交替错缝核心 parity=1 长边沿 Z",
+      "status": "inferred"
+    },
+    {
+      "id": "p030",
+      "part": "3710",
+      "color": 1,
+      "at": [
+        7,
+        1,
+        2
+      ],
+      "rootAt": [
+        7,
+        1,
+        2
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 2,
+      "module": "fuselage-keel",
+      "note": "机身龙骨底座：错缝咬合组#ic2 交替错缝核心 parity=1 长边沿 Z",
+      "status": "inferred"
+    },
+    {
+      "id": "p031",
+      "part": "3710",
+      "color": 1,
+      "at": [
+        7,
+        1,
+        6
+      ],
+      "rootAt": [
+        7,
+        1,
+        6
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 2,
+      "module": "fuselage-keel",
+      "note": "机身龙骨底座：错缝咬合组#ic2 交替错缝核心 parity=1 长边沿 Z",
+      "status": "inferred"
+    },
+    {
+      "id": "p032",
+      "part": "3710",
+      "color": 1,
+      "at": [
+        7,
+        1,
+        10
+      ],
+      "rootAt": [
+        7,
+        1,
+        10
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 2,
+      "module": "fuselage-keel",
+      "note": "机身龙骨底座：错缝咬合组#ic2 交替错缝核心 parity=1 长边沿 Z",
+      "status": "inferred"
+    },
+    {
+      "id": "p033",
+      "part": "3710",
+      "color": 1,
+      "at": [
+        7,
+        1,
+        14
+      ],
+      "rootAt": [
+        7,
+        1,
+        14
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 2,
+      "module": "fuselage-keel",
+      "note": "机身龙骨底座：错缝咬合组#ic2 交替错缝核心 parity=1 长边沿 Z",
+      "status": "inferred"
+    },
+    {
+      "id": "p034",
+      "part": "3710",
+      "color": 1,
+      "at": [
+        7,
+        1,
+        18
+      ],
+      "rootAt": [
+        7,
+        1,
+        18
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 2,
+      "module": "fuselage-keel",
+      "note": "机身龙骨底座：错缝咬合组#ic2 交替错缝核心 parity=1 长边沿 Z",
+      "status": "inferred"
+    },
+    {
+      "id": "p035",
+      "part": "41770",
+      "color": 1,
+      "at": [
+        0,
+        0,
+        12
+      ],
+      "rootAt": [
+        0,
+        0,
+        12
+      ],
+      "rot": 270,
+      "snot": 0,
+      "step": 3,
+      "module": "wings",
+      "note": "主翼底层（-x）：实拍弦长 2 格 / 翼展 4 格，翼尖向机尾收窄",
+      "status": "inferred"
+    },
+    {
+      "id": "p036",
+      "part": "41770",
+      "color": 15,
+      "at": [
+        1,
+        1,
+        12
+      ],
+      "rootAt": [
+        1,
+        1,
+        12
+      ],
+      "rot": 270,
+      "snot": 0,
+      "step": 3,
+      "module": "wings",
+      "note": "主翼上层（-x）：上翼面主色，内端跨翼根接缝锁到机腹；翼尖露出 1 格端饰色 15",
+      "status": "inferred"
+    },
+    {
+      "id": "p037",
+      "part": "41769",
+      "color": 1,
+      "at": [
+        9,
+        0,
+        12
+      ],
+      "rootAt": [
+        9,
+        0,
+        12
+      ],
+      "rot": 270,
+      "snot": 0,
+      "step": 3,
+      "module": "wings",
+      "note": "主翼底层（+x）：实拍弦长 2 格 / 翼展 4 格，翼尖向机尾收窄",
+      "status": "inferred"
+    },
+    {
+      "id": "p038",
+      "part": "41769",
+      "color": 15,
+      "at": [
+        8,
+        1,
+        12
+      ],
+      "rootAt": [
+        8,
+        1,
+        12
+      ],
+      "rot": 270,
+      "snot": 0,
+      "step": 3,
+      "module": "wings",
+      "note": "主翼上层（+x）：上翼面主色，内端跨翼根接缝锁到机腹；翼尖露出 1 格端饰色 15",
+      "status": "inferred"
+    },
+    {
+      "id": "p039",
+      "part": "3023",
+      "color": 15,
+      "at": [
+        4,
+        2,
+        1
+      ],
+      "rootAt": [
+        4,
+        2,
+        1
+      ],
+      "rot": 0,
+      "up": "+y",
+      "snot": 0,
+      "step": 4,
+      "module": "rear-structure",
+      "note": "纵向翼根/尾段跨缝锁条（正背视横向宽度）",
+      "status": "inferred"
+    },
+    {
+      "id": "m_p039",
+      "part": "3023",
+      "color": 15,
+      "at": [
+        7,
+        2,
+        1
+      ],
+      "rootAt": [
+        7,
+        2,
+        1
+      ],
+      "rot": 0,
+      "up": "+y",
+      "snot": 0,
+      "step": 4,
+      "module": "rear-structure",
+      "note": "纵向翼根/尾段跨缝锁条（正背视横向宽度）",
+      "status": "inferred"
+    },
+    {
+      "id": "p040",
+      "part": "3023",
+      "color": 15,
+      "at": [
+        4,
+        2,
+        2
+      ],
+      "rootAt": [
+        4,
+        2,
+        2
+      ],
+      "rot": 0,
+      "up": "+y",
+      "snot": 0,
+      "step": 4,
+      "module": "rear-structure",
+      "note": "纵向翼根/尾段跨缝锁条（正背视横向宽度）",
+      "status": "inferred"
+    },
+    {
+      "id": "m_p040",
+      "part": "3023",
+      "color": 15,
+      "at": [
+        7,
+        2,
+        2
+      ],
+      "rootAt": [
+        7,
+        2,
+        2
+      ],
+      "rot": 0,
+      "up": "+y",
+      "snot": 0,
+      "step": 4,
+      "module": "rear-structure",
+      "note": "纵向翼根/尾段跨缝锁条（正背视横向宽度）",
+      "status": "inferred"
+    },
+    {
+      "id": "p041",
+      "part": "3023",
+      "color": 15,
+      "at": [
+        4,
+        2,
+        3
+      ],
+      "rootAt": [
+        4,
+        2,
+        3
+      ],
+      "rot": 0,
+      "up": "+y",
+      "snot": 0,
+      "step": 4,
+      "module": "rear-structure",
+      "note": "纵向翼根/尾段跨缝锁条（正背视横向宽度）",
+      "status": "inferred"
+    },
+    {
+      "id": "m_p041",
+      "part": "3023",
+      "color": 15,
+      "at": [
+        7,
+        2,
+        3
+      ],
+      "rootAt": [
+        7,
+        2,
+        3
+      ],
+      "rot": 0,
+      "up": "+y",
+      "snot": 0,
+      "step": 4,
+      "module": "rear-structure",
+      "note": "纵向翼根/尾段跨缝锁条（正背视横向宽度）",
+      "status": "inferred"
+    },
+    {
+      "id": "p042",
+      "part": "3023",
+      "color": 15,
+      "at": [
+        4,
+        2,
+        4
+      ],
+      "rootAt": [
+        4,
+        2,
+        4
+      ],
+      "rot": 0,
+      "up": "+y",
+      "snot": 0,
+      "step": 4,
+      "module": "rear-structure",
+      "note": "纵向翼根/尾段跨缝锁条（正背视横向宽度）",
+      "status": "inferred"
+    },
+    {
+      "id": "m_p042",
+      "part": "3023",
+      "color": 15,
+      "at": [
+        7,
+        2,
+        4
+      ],
+      "rootAt": [
+        7,
+        2,
+        4
+      ],
+      "rot": 0,
+      "up": "+y",
+      "snot": 0,
+      "step": 4,
+      "module": "rear-structure",
+      "note": "纵向翼根/尾段跨缝锁条（正背视横向宽度）",
+      "status": "inferred"
+    },
+    {
+      "id": "p043",
+      "part": "3023",
+      "color": 15,
+      "at": [
+        4,
+        2,
+        5
+      ],
+      "rootAt": [
+        4,
+        2,
+        5
+      ],
+      "rot": 0,
+      "up": "+y",
+      "snot": 0,
+      "step": 4,
+      "module": "rear-structure",
+      "note": "纵向翼根/尾段跨缝锁条（正背视横向宽度）",
+      "status": "inferred"
+    },
+    {
+      "id": "m_p043",
+      "part": "3023",
+      "color": 15,
+      "at": [
+        7,
+        2,
+        5
+      ],
+      "rootAt": [
+        7,
+        2,
+        5
+      ],
+      "rot": 0,
+      "up": "+y",
+      "snot": 0,
+      "step": 4,
+      "module": "rear-structure",
+      "note": "纵向翼根/尾段跨缝锁条（正背视横向宽度）",
+      "status": "inferred"
+    },
+    {
+      "id": "p044",
+      "part": "3023",
+      "color": 15,
+      "at": [
+        4,
+        2,
+        6
+      ],
+      "rootAt": [
+        4,
+        2,
+        6
+      ],
+      "rot": 0,
+      "up": "+y",
+      "snot": 0,
+      "step": 4,
+      "module": "rear-structure",
+      "note": "纵向翼根/尾段跨缝锁条（正背视横向宽度）",
+      "status": "inferred"
+    },
+    {
+      "id": "m_p044",
+      "part": "3023",
+      "color": 15,
+      "at": [
+        7,
+        2,
+        6
+      ],
+      "rootAt": [
+        7,
+        2,
+        6
+      ],
+      "rot": 0,
+      "up": "+y",
+      "snot": 0,
+      "step": 4,
+      "module": "rear-structure",
+      "note": "纵向翼根/尾段跨缝锁条（正背视横向宽度）",
+      "status": "inferred"
+    },
+    {
+      "id": "p045",
+      "part": "3023",
+      "color": 15,
+      "at": [
+        4,
+        2,
+        7
+      ],
+      "rootAt": [
+        4,
+        2,
+        7
+      ],
+      "rot": 0,
+      "up": "+y",
+      "snot": 0,
+      "step": 4,
+      "module": "rear-structure",
+      "note": "纵向翼根/尾段跨缝锁条（正背视横向宽度）",
+      "status": "inferred"
+    },
+    {
+      "id": "m_p045",
+      "part": "3023",
+      "color": 15,
+      "at": [
+        7,
+        2,
+        7
+      ],
+      "rootAt": [
+        7,
+        2,
+        7
+      ],
+      "rot": 0,
+      "up": "+y",
+      "snot": 0,
+      "step": 4,
+      "module": "rear-structure",
+      "note": "纵向翼根/尾段跨缝锁条（正背视横向宽度）",
+      "status": "inferred"
+    },
+    {
+      "id": "p046",
+      "part": "3023",
+      "color": 15,
+      "at": [
+        4,
+        2,
+        8
+      ],
+      "rootAt": [
+        4,
+        2,
+        8
+      ],
+      "rot": 0,
+      "up": "+y",
+      "snot": 0,
+      "step": 4,
+      "module": "rear-structure",
+      "note": "纵向翼根/尾段跨缝锁条（正背视横向宽度）",
+      "status": "inferred"
+    },
+    {
+      "id": "m_p046",
+      "part": "3023",
+      "color": 15,
+      "at": [
+        7,
+        2,
+        8
+      ],
+      "rootAt": [
+        7,
+        2,
+        8
+      ],
+      "rot": 0,
+      "up": "+y",
+      "snot": 0,
+      "step": 4,
+      "module": "rear-structure",
+      "note": "纵向翼根/尾段跨缝锁条（正背视横向宽度）",
+      "status": "inferred"
+    },
+    {
+      "id": "p047",
+      "part": "3023",
+      "color": 15,
+      "at": [
+        4,
+        2,
+        9
+      ],
+      "rootAt": [
+        4,
+        2,
+        9
+      ],
+      "rot": 0,
+      "up": "+y",
+      "snot": 0,
+      "step": 4,
+      "module": "rear-structure",
+      "note": "纵向翼根/尾段跨缝锁条（正背视横向宽度）",
+      "status": "inferred"
+    },
+    {
+      "id": "m_p047",
+      "part": "3023",
+      "color": 15,
+      "at": [
+        7,
+        2,
+        9
+      ],
+      "rootAt": [
+        7,
+        2,
+        9
+      ],
+      "rot": 0,
+      "up": "+y",
+      "snot": 0,
+      "step": 4,
+      "module": "rear-structure",
+      "note": "纵向翼根/尾段跨缝锁条（正背视横向宽度）",
+      "status": "inferred"
+    },
+    {
+      "id": "p048",
+      "part": "3023",
+      "color": 15,
+      "at": [
+        4,
+        2,
+        10
+      ],
+      "rootAt": [
+        4,
+        2,
+        10
+      ],
+      "rot": 0,
+      "up": "+y",
+      "snot": 0,
+      "step": 4,
+      "module": "rear-structure",
+      "note": "纵向翼根/尾段跨缝锁条（正背视横向宽度）",
+      "status": "inferred"
+    },
+    {
+      "id": "m_p048",
+      "part": "3023",
+      "color": 15,
+      "at": [
+        7,
+        2,
+        10
+      ],
+      "rootAt": [
+        7,
+        2,
+        10
+      ],
+      "rot": 0,
+      "up": "+y",
+      "snot": 0,
+      "step": 4,
+      "module": "rear-structure",
+      "note": "纵向翼根/尾段跨缝锁条（正背视横向宽度）",
+      "status": "inferred"
+    },
+    {
+      "id": "p049",
+      "part": "3023",
+      "color": 15,
+      "at": [
+        4,
+        2,
+        11
+      ],
+      "rootAt": [
+        4,
+        2,
+        11
+      ],
+      "rot": 0,
+      "up": "+y",
+      "snot": 0,
+      "step": 4,
+      "module": "rear-structure",
+      "note": "纵向翼根/尾段跨缝锁条（正背视横向宽度）",
+      "status": "inferred"
+    },
+    {
+      "id": "m_p049",
+      "part": "3023",
+      "color": 15,
+      "at": [
+        7,
+        2,
+        11
+      ],
+      "rootAt": [
+        7,
+        2,
+        11
+      ],
+      "rot": 0,
+      "up": "+y",
+      "snot": 0,
+      "step": 4,
+      "module": "rear-structure",
+      "note": "纵向翼根/尾段跨缝锁条（正背视横向宽度）",
+      "status": "inferred"
+    },
+    {
+      "id": "p050",
+      "part": "3023",
+      "color": 15,
+      "at": [
+        4,
+        2,
+        12
+      ],
+      "rootAt": [
+        4,
+        2,
+        12
+      ],
+      "rot": 0,
+      "up": "+y",
+      "snot": 0,
+      "step": 4,
+      "module": "rear-structure",
+      "note": "纵向翼根/尾段跨缝锁条（正背视横向宽度）",
+      "status": "inferred"
+    },
+    {
+      "id": "m_p050",
+      "part": "3023",
+      "color": 15,
+      "at": [
+        7,
+        2,
+        12
+      ],
+      "rootAt": [
+        7,
+        2,
+        12
+      ],
+      "rot": 0,
+      "up": "+y",
+      "snot": 0,
+      "step": 4,
+      "module": "rear-structure",
+      "note": "纵向翼根/尾段跨缝锁条（正背视横向宽度）",
+      "status": "inferred"
+    },
+    {
+      "id": "p051",
+      "part": "3023",
+      "color": 15,
+      "at": [
+        4,
+        2,
+        13
+      ],
+      "rootAt": [
+        4,
+        2,
+        13
+      ],
+      "rot": 0,
+      "up": "+y",
+      "snot": 0,
+      "step": 4,
+      "module": "rear-structure",
+      "note": "纵向翼根/尾段跨缝锁条（正背视横向宽度）",
+      "status": "inferred"
+    },
+    {
+      "id": "m_p051",
+      "part": "3023",
+      "color": 15,
+      "at": [
+        7,
+        2,
+        13
+      ],
+      "rootAt": [
+        7,
+        2,
+        13
+      ],
+      "rot": 0,
+      "up": "+y",
+      "snot": 0,
+      "step": 4,
+      "module": "rear-structure",
+      "note": "纵向翼根/尾段跨缝锁条（正背视横向宽度）",
+      "status": "inferred"
+    },
+    {
+      "id": "p052",
+      "part": "3023",
+      "color": 15,
+      "at": [
+        4,
+        2,
+        14
+      ],
+      "rootAt": [
+        4,
+        2,
+        14
+      ],
+      "rot": 0,
+      "up": "+y",
+      "snot": 0,
+      "step": 4,
+      "module": "rear-structure",
+      "note": "纵向翼根/尾段跨缝锁条（正背视横向宽度）",
+      "status": "inferred"
+    },
+    {
+      "id": "m_p052",
+      "part": "3023",
+      "color": 15,
+      "at": [
+        7,
+        2,
+        14
+      ],
+      "rootAt": [
+        7,
+        2,
+        14
+      ],
+      "rot": 0,
+      "up": "+y",
+      "snot": 0,
+      "step": 4,
+      "module": "rear-structure",
+      "note": "纵向翼根/尾段跨缝锁条（正背视横向宽度）",
+      "status": "inferred"
+    },
+    {
+      "id": "p053",
+      "part": "3023",
+      "color": 15,
+      "at": [
+        4,
+        2,
+        15
+      ],
+      "rootAt": [
+        4,
+        2,
+        15
+      ],
+      "rot": 0,
+      "up": "+y",
+      "snot": 0,
+      "step": 4,
+      "module": "rear-structure",
+      "note": "纵向翼根/尾段跨缝锁条（正背视横向宽度）",
+      "status": "inferred"
+    },
+    {
+      "id": "m_p053",
+      "part": "3023",
+      "color": 15,
+      "at": [
+        7,
+        2,
+        15
+      ],
+      "rootAt": [
+        7,
+        2,
+        15
+      ],
+      "rot": 0,
+      "up": "+y",
+      "snot": 0,
+      "step": 4,
+      "module": "rear-structure",
+      "note": "纵向翼根/尾段跨缝锁条（正背视横向宽度）",
+      "status": "inferred"
+    },
+    {
+      "id": "p054",
+      "part": "3023",
+      "color": 15,
+      "at": [
+        4,
+        2,
+        16
+      ],
+      "rootAt": [
+        4,
+        2,
+        16
+      ],
+      "rot": 0,
+      "up": "+y",
+      "snot": 0,
+      "step": 4,
+      "module": "rear-structure",
+      "note": "纵向翼根/尾段跨缝锁条（正背视横向宽度）",
+      "status": "inferred"
+    },
+    {
+      "id": "m_p054",
+      "part": "3023",
+      "color": 15,
+      "at": [
+        7,
+        2,
+        16
+      ],
+      "rootAt": [
+        7,
+        2,
+        16
+      ],
+      "rot": 0,
+      "up": "+y",
+      "snot": 0,
+      "step": 4,
+      "module": "rear-structure",
+      "note": "纵向翼根/尾段跨缝锁条（正背视横向宽度）",
+      "status": "inferred"
+    },
+    {
+      "id": "p055",
+      "part": "3023",
+      "color": 15,
+      "at": [
+        4,
+        2,
+        17
+      ],
+      "rootAt": [
+        4,
+        2,
+        17
+      ],
+      "rot": 0,
+      "up": "+y",
+      "snot": 0,
+      "step": 4,
+      "module": "rear-structure",
+      "note": "纵向翼根/尾段跨缝锁条（正背视横向宽度）",
+      "status": "inferred"
+    },
+    {
+      "id": "m_p055",
+      "part": "3023",
+      "color": 15,
+      "at": [
+        7,
+        2,
+        17
+      ],
+      "rootAt": [
+        7,
+        2,
+        17
+      ],
+      "rot": 0,
+      "up": "+y",
+      "snot": 0,
+      "step": 4,
+      "module": "rear-structure",
+      "note": "纵向翼根/尾段跨缝锁条（正背视横向宽度）",
+      "status": "inferred"
+    },
+    {
+      "id": "p056",
+      "part": "3023",
+      "color": 15,
+      "at": [
+        4,
+        2,
+        18
+      ],
+      "rootAt": [
+        4,
+        2,
+        18
+      ],
+      "rot": 0,
+      "up": "+y",
+      "snot": 0,
+      "step": 4,
+      "module": "rear-structure",
+      "note": "纵向翼根/尾段跨缝锁条（正背视横向宽度）",
+      "status": "inferred"
+    },
+    {
+      "id": "m_p056",
+      "part": "3023",
+      "color": 15,
+      "at": [
+        7,
+        2,
+        18
+      ],
+      "rootAt": [
+        7,
+        2,
+        18
+      ],
+      "rot": 0,
+      "up": "+y",
+      "snot": 0,
+      "step": 4,
+      "module": "rear-structure",
+      "note": "纵向翼根/尾段跨缝锁条（正背视横向宽度）",
+      "status": "inferred"
+    },
+    {
+      "id": "p057",
+      "part": "3023",
+      "color": 15,
+      "at": [
+        4,
+        2,
+        19
+      ],
+      "rootAt": [
+        4,
+        2,
+        19
+      ],
+      "rot": 0,
+      "up": "+y",
+      "snot": 0,
+      "step": 4,
+      "module": "rear-structure",
+      "note": "纵向翼根/尾段跨缝锁条（正背视横向宽度）",
+      "status": "inferred"
+    },
+    {
+      "id": "m_p057",
+      "part": "3023",
+      "color": 15,
+      "at": [
+        7,
+        2,
+        19
+      ],
+      "rootAt": [
+        7,
+        2,
+        19
+      ],
+      "rot": 0,
+      "up": "+y",
+      "snot": 0,
+      "step": 4,
+      "module": "rear-structure",
+      "note": "纵向翼根/尾段跨缝锁条（正背视横向宽度）",
+      "status": "inferred"
+    },
+    {
+      "id": "p058",
+      "part": "3023",
+      "color": 15,
+      "at": [
+        4,
+        2,
+        20
+      ],
+      "rootAt": [
+        4,
+        2,
+        20
+      ],
+      "rot": 0,
+      "up": "+y",
+      "snot": 0,
+      "step": 4,
+      "module": "rear-structure",
+      "note": "纵向翼根/尾段跨缝锁条（正背视横向宽度）",
+      "status": "inferred"
+    },
+    {
+      "id": "m_p058",
+      "part": "3023",
+      "color": 15,
+      "at": [
+        7,
+        2,
+        20
+      ],
+      "rootAt": [
+        7,
+        2,
+        20
+      ],
+      "rot": 0,
+      "up": "+y",
+      "snot": 0,
+      "step": 4,
+      "module": "rear-structure",
+      "note": "纵向翼根/尾段跨缝锁条（正背视横向宽度）",
+      "status": "inferred"
+    },
+    {
+      "id": "p059",
+      "part": "3023",
+      "color": 1,
+      "at": [
+        6,
+        2,
+        1
+      ],
+      "rootAt": [
+        6,
+        2,
+        1
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 5,
+      "module": "fuselage-keel",
+      "note": "龙骨中脊锁层：错缝咬合组#ic3 交替错缝核心 parity=0 长边沿 X",
+      "status": "inferred"
+    },
+    {
+      "id": "p060",
+      "part": "3023",
+      "color": 1,
+      "at": [
+        6,
+        2,
+        3
+      ],
+      "rootAt": [
+        6,
+        2,
+        3
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 5,
+      "module": "fuselage-keel",
+      "note": "龙骨中脊锁层：错缝咬合组#ic3 交替错缝核心 parity=0 长边沿 X",
+      "status": "inferred"
+    },
+    {
+      "id": "p061",
+      "part": "3023",
+      "color": 1,
+      "at": [
+        6,
+        2,
+        5
+      ],
+      "rootAt": [
+        6,
+        2,
+        5
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 5,
+      "module": "fuselage-keel",
+      "note": "龙骨中脊锁层：错缝咬合组#ic3 交替错缝核心 parity=0 长边沿 X",
+      "status": "inferred"
+    },
+    {
+      "id": "p062",
+      "part": "3023",
+      "color": 1,
+      "at": [
+        6,
+        2,
+        7
+      ],
+      "rootAt": [
+        6,
+        2,
+        7
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 5,
+      "module": "fuselage-keel",
+      "note": "龙骨中脊锁层：错缝咬合组#ic3 交替错缝核心 parity=0 长边沿 X",
+      "status": "inferred"
+    },
+    {
+      "id": "p063",
+      "part": "3023",
+      "color": 1,
+      "at": [
+        6,
+        2,
+        9
+      ],
+      "rootAt": [
+        6,
+        2,
+        9
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 5,
+      "module": "fuselage-keel",
+      "note": "龙骨中脊锁层：错缝咬合组#ic3 交替错缝核心 parity=0 长边沿 X",
+      "status": "inferred"
+    },
+    {
+      "id": "p064",
+      "part": "3023",
+      "color": 1,
+      "at": [
+        6,
+        2,
+        11
+      ],
+      "rootAt": [
+        6,
+        2,
+        11
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 5,
+      "module": "fuselage-keel",
+      "note": "龙骨中脊锁层：错缝咬合组#ic3 交替错缝核心 parity=0 长边沿 X",
+      "status": "inferred"
+    },
+    {
+      "id": "p065",
+      "part": "3023",
+      "color": 1,
+      "at": [
+        6,
+        2,
+        13
+      ],
+      "rootAt": [
+        6,
+        2,
+        13
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 5,
+      "module": "fuselage-keel",
+      "note": "龙骨中脊锁层：错缝咬合组#ic3 交替错缝核心 parity=0 长边沿 X",
+      "status": "inferred"
+    },
+    {
+      "id": "p066",
+      "part": "3023",
+      "color": 1,
+      "at": [
+        6,
+        2,
+        15
+      ],
+      "rootAt": [
+        6,
+        2,
+        15
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 5,
+      "module": "fuselage-keel",
+      "note": "龙骨中脊锁层：错缝咬合组#ic3 交替错缝核心 parity=0 长边沿 X",
+      "status": "inferred"
+    },
+    {
+      "id": "p067",
+      "part": "3023",
+      "color": 1,
+      "at": [
+        6,
+        2,
+        17
+      ],
+      "rootAt": [
+        6,
+        2,
+        17
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 5,
+      "module": "fuselage-keel",
+      "note": "龙骨中脊锁层：错缝咬合组#ic3 交替错缝核心 parity=0 长边沿 X",
+      "status": "inferred"
+    },
+    {
+      "id": "p068",
+      "part": "3023",
+      "color": 1,
+      "at": [
+        6,
+        2,
+        19
+      ],
+      "rootAt": [
+        6,
+        2,
+        19
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 5,
+      "module": "fuselage-keel",
+      "note": "龙骨中脊锁层：错缝咬合组#ic3 交替错缝核心 parity=0 长边沿 X",
+      "status": "inferred"
+    },
+    {
+      "id": "p069",
+      "part": "3002",
+      "color": 1,
+      "at": [
+        5,
+        3,
+        1
+      ],
+      "rootAt": [
+        5,
+        3,
+        1
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 6,
+      "module": "fuselage-keel",
+      "note": "中央机身龙骨砖层",
+      "status": "inferred"
+    },
+    {
+      "id": "p070",
+      "part": "3002",
+      "color": 1,
+      "at": [
+        5,
+        3,
+        3
+      ],
+      "rootAt": [
+        5,
+        3,
+        3
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 6,
+      "module": "fuselage-keel",
+      "note": "中央机身龙骨砖层",
+      "status": "inferred"
+    },
+    {
+      "id": "p071",
+      "part": "3002",
+      "color": 1,
+      "at": [
+        5,
+        3,
+        5
+      ],
+      "rootAt": [
+        5,
+        3,
+        5
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 6,
+      "module": "fuselage-keel",
+      "note": "中央机身龙骨砖层",
+      "status": "inferred"
+    },
+    {
+      "id": "p072",
+      "part": "3002",
+      "color": 1,
+      "at": [
+        5,
+        3,
+        7
+      ],
+      "rootAt": [
+        5,
+        3,
+        7
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 6,
+      "module": "fuselage-keel",
+      "note": "中央机身龙骨砖层",
+      "status": "inferred"
+    },
+    {
+      "id": "p073",
+      "part": "3002",
+      "color": 1,
+      "at": [
+        5,
+        3,
+        9
+      ],
+      "rootAt": [
+        5,
+        3,
+        9
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 6,
+      "module": "fuselage-keel",
+      "note": "中央机身龙骨砖层",
+      "status": "inferred"
+    },
+    {
+      "id": "p074",
+      "part": "3002",
+      "color": 1,
+      "at": [
+        5,
+        3,
+        11
+      ],
+      "rootAt": [
+        5,
+        3,
+        11
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 6,
+      "module": "fuselage-keel",
+      "note": "中央机身龙骨砖层",
+      "status": "inferred"
+    },
+    {
+      "id": "p075",
+      "part": "3002",
+      "color": 1,
+      "at": [
+        5,
+        3,
+        13
+      ],
+      "rootAt": [
+        5,
+        3,
+        13
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 6,
+      "module": "fuselage-keel",
+      "note": "中央机身龙骨砖层",
+      "status": "inferred"
+    },
+    {
+      "id": "p076",
+      "part": "3002",
+      "color": 1,
+      "at": [
+        5,
+        3,
+        15
+      ],
+      "rootAt": [
+        5,
+        3,
+        15
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 6,
+      "module": "fuselage-keel",
+      "note": "中央机身龙骨砖层",
+      "status": "inferred"
+    },
+    {
+      "id": "p077",
+      "part": "3002",
+      "color": 1,
+      "at": [
+        5,
+        3,
+        17
+      ],
+      "rootAt": [
+        5,
+        3,
+        17
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 6,
+      "module": "fuselage-keel",
+      "note": "中央机身龙骨砖层",
+      "status": "inferred"
+    },
+    {
+      "id": "p078",
+      "part": "3002",
+      "color": 1,
+      "at": [
+        5,
+        3,
+        19
+      ],
+      "rootAt": [
+        5,
+        3,
+        19
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 6,
+      "module": "fuselage-keel",
+      "note": "中央机身龙骨砖层",
+      "status": "inferred"
+    },
+    {
+      "id": "p079",
+      "part": "3622",
+      "color": 1,
+      "at": [
+        5,
+        6,
+        1
+      ],
+      "rootAt": [
+        5,
+        6,
+        1
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 7,
+      "module": "fuselage-keel",
+      "note": "中央机身龙骨砖层",
+      "status": "inferred"
+    },
+    {
+      "id": "p080",
+      "part": "3010",
+      "color": 1,
+      "at": [
+        5,
+        6,
+        4
+      ],
+      "rootAt": [
+        5,
+        6,
+        4
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 7,
+      "module": "fuselage-keel",
+      "note": "中央机身龙骨砖层",
+      "status": "inferred"
+    },
+    {
+      "id": "p081",
+      "part": "3010",
+      "color": 1,
+      "at": [
+        5,
+        6,
+        8
+      ],
+      "rootAt": [
+        5,
+        6,
+        8
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 7,
+      "module": "fuselage-keel",
+      "note": "中央机身龙骨砖层",
+      "status": "inferred"
+    },
+    {
+      "id": "p082",
+      "part": "3010",
+      "color": 1,
+      "at": [
+        5,
+        6,
+        12
+      ],
+      "rootAt": [
+        5,
+        6,
+        12
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 7,
+      "module": "fuselage-keel",
+      "note": "中央机身龙骨砖层",
+      "status": "inferred"
+    },
+    {
+      "id": "p083",
+      "part": "3010",
+      "color": 1,
+      "at": [
+        5,
+        6,
+        16
+      ],
+      "rootAt": [
+        5,
+        6,
+        16
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 7,
+      "module": "fuselage-keel",
+      "note": "中央机身龙骨砖层",
+      "status": "inferred"
+    },
+    {
+      "id": "p084",
+      "part": "3005",
+      "color": 1,
+      "at": [
+        5,
+        6,
+        20
+      ],
+      "rootAt": [
+        5,
+        6,
+        20
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 7,
+      "module": "fuselage-keel",
+      "note": "中央机身龙骨砖层",
+      "status": "inferred"
+    },
+    {
+      "id": "p085",
+      "part": "3002",
+      "color": 1,
+      "at": [
+        6,
+        6,
+        1
+      ],
+      "rootAt": [
+        6,
+        6,
+        1
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 7,
+      "module": "fuselage-keel",
+      "note": "中央机身龙骨砖层",
+      "status": "inferred"
+    },
+    {
+      "id": "p086",
+      "part": "3001",
+      "color": 1,
+      "at": [
+        6,
+        6,
+        4
+      ],
+      "rootAt": [
+        6,
+        6,
+        4
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 7,
+      "module": "fuselage-keel",
+      "note": "中央机身龙骨砖层",
+      "status": "inferred"
+    },
+    {
+      "id": "p087",
+      "part": "3001",
+      "color": 1,
+      "at": [
+        6,
+        6,
+        8
+      ],
+      "rootAt": [
+        6,
+        6,
+        8
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 7,
+      "module": "fuselage-keel",
+      "note": "中央机身龙骨砖层",
+      "status": "inferred"
+    },
+    {
+      "id": "p088",
+      "part": "3001",
+      "color": 1,
+      "at": [
+        6,
+        6,
+        12
+      ],
+      "rootAt": [
+        6,
+        6,
+        12
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 7,
+      "module": "fuselage-keel",
+      "note": "中央机身龙骨砖层",
+      "status": "inferred"
+    },
+    {
+      "id": "p089",
+      "part": "3001",
+      "color": 1,
+      "at": [
+        6,
+        6,
+        16
+      ],
+      "rootAt": [
+        6,
+        6,
+        16
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 7,
+      "module": "fuselage-keel",
+      "note": "中央机身龙骨砖层",
+      "status": "inferred"
+    },
+    {
+      "id": "p090",
+      "part": "3004",
+      "color": 1,
+      "at": [
+        6,
+        6,
+        20
+      ],
+      "rootAt": [
+        6,
+        6,
+        20
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 7,
+      "module": "fuselage-keel",
+      "note": "中央机身龙骨砖层",
+      "status": "inferred"
+    },
+    {
+      "id": "p091",
+      "part": "3002",
+      "color": 1,
+      "at": [
+        5,
+        9,
+        1
+      ],
+      "rootAt": [
+        5,
+        9,
+        1
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 8,
+      "module": "fuselage-keel",
+      "note": "中央机身龙骨砖层",
+      "status": "inferred"
+    },
+    {
+      "id": "p092",
+      "part": "3002",
+      "color": 1,
+      "at": [
+        5,
+        9,
+        3
+      ],
+      "rootAt": [
+        5,
+        9,
+        3
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 8,
+      "module": "fuselage-keel",
+      "note": "中央机身龙骨砖层",
+      "status": "inferred"
+    },
+    {
+      "id": "p093",
+      "part": "3002",
+      "color": 1,
+      "at": [
+        5,
+        9,
+        5
+      ],
+      "rootAt": [
+        5,
+        9,
+        5
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 8,
+      "module": "fuselage-keel",
+      "note": "中央机身龙骨砖层",
+      "status": "inferred"
+    },
+    {
+      "id": "p094",
+      "part": "3002",
+      "color": 1,
+      "at": [
+        5,
+        9,
+        7
+      ],
+      "rootAt": [
+        5,
+        9,
+        7
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 8,
+      "module": "fuselage-keel",
+      "note": "中央机身龙骨砖层",
+      "status": "inferred"
+    },
+    {
+      "id": "p095",
+      "part": "3002",
+      "color": 1,
+      "at": [
+        5,
+        9,
+        9
+      ],
+      "rootAt": [
+        5,
+        9,
+        9
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 8,
+      "module": "fuselage-keel",
+      "note": "中央机身龙骨砖层",
+      "status": "inferred"
+    },
+    {
+      "id": "p096",
+      "part": "3002",
+      "color": 1,
+      "at": [
+        5,
+        9,
+        11
+      ],
+      "rootAt": [
+        5,
+        9,
+        11
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 8,
+      "module": "fuselage-keel",
+      "note": "中央机身龙骨砖层",
+      "status": "inferred"
+    },
+    {
+      "id": "p097",
+      "part": "3002",
+      "color": 1,
+      "at": [
+        5,
+        9,
+        13
+      ],
+      "rootAt": [
+        5,
+        9,
+        13
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 8,
+      "module": "fuselage-keel",
+      "note": "中央机身龙骨砖层",
+      "status": "inferred"
+    },
+    {
+      "id": "p098",
+      "part": "3002",
+      "color": 1,
+      "at": [
+        5,
+        9,
+        15
+      ],
+      "rootAt": [
+        5,
+        9,
+        15
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 8,
+      "module": "fuselage-keel",
+      "note": "中央机身龙骨砖层",
+      "status": "inferred"
+    },
+    {
+      "id": "p099",
+      "part": "3002",
+      "color": 1,
+      "at": [
+        5,
+        9,
+        17
+      ],
+      "rootAt": [
+        5,
+        9,
+        17
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 8,
+      "module": "fuselage-keel",
+      "note": "中央机身龙骨砖层",
+      "status": "inferred"
+    },
+    {
+      "id": "p100",
+      "part": "3002",
+      "color": 1,
+      "at": [
+        5,
+        9,
+        19
+      ],
+      "rootAt": [
+        5,
+        9,
+        19
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 8,
+      "module": "fuselage-keel",
+      "note": "中央机身龙骨砖层",
+      "status": "inferred"
+    },
+    {
+      "id": "p101",
+      "part": "3622",
+      "color": 1,
+      "at": [
+        5,
+        12,
+        1
+      ],
+      "rootAt": [
+        5,
+        12,
+        1
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 9,
+      "module": "fuselage-keel",
+      "note": "中央机身龙骨砖层",
+      "status": "inferred"
+    },
+    {
+      "id": "p102",
+      "part": "3010",
+      "color": 1,
+      "at": [
+        5,
+        12,
+        4
+      ],
+      "rootAt": [
+        5,
+        12,
+        4
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 9,
+      "module": "fuselage-keel",
+      "note": "中央机身龙骨砖层",
+      "status": "inferred"
+    },
+    {
+      "id": "p103",
+      "part": "3010",
+      "color": 1,
+      "at": [
+        5,
+        12,
+        8
+      ],
+      "rootAt": [
+        5,
+        12,
+        8
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 9,
+      "module": "fuselage-keel",
+      "note": "中央机身龙骨砖层",
+      "status": "inferred"
+    },
+    {
+      "id": "p104",
+      "part": "3010",
+      "color": 1,
+      "at": [
+        5,
+        12,
+        12
+      ],
+      "rootAt": [
+        5,
+        12,
+        12
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 9,
+      "module": "fuselage-keel",
+      "note": "中央机身龙骨砖层",
+      "status": "inferred"
+    },
+    {
+      "id": "p105",
+      "part": "3010",
+      "color": 1,
+      "at": [
+        5,
+        12,
+        16
+      ],
+      "rootAt": [
+        5,
+        12,
+        16
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 9,
+      "module": "fuselage-keel",
+      "note": "中央机身龙骨砖层",
+      "status": "inferred"
+    },
+    {
+      "id": "p106",
+      "part": "3005",
+      "color": 1,
+      "at": [
+        5,
+        12,
+        20
+      ],
+      "rootAt": [
+        5,
+        12,
+        20
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 9,
+      "module": "fuselage-keel",
+      "note": "中央机身龙骨砖层",
+      "status": "inferred"
+    },
+    {
+      "id": "p107",
+      "part": "3002",
+      "color": 1,
+      "at": [
+        6,
+        12,
+        1
+      ],
+      "rootAt": [
+        6,
+        12,
+        1
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 9,
+      "module": "fuselage-keel",
+      "note": "中央机身龙骨砖层",
+      "status": "inferred"
+    },
+    {
+      "id": "p108",
+      "part": "3001",
+      "color": 1,
+      "at": [
+        6,
+        12,
+        4
+      ],
+      "rootAt": [
+        6,
+        12,
+        4
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 9,
+      "module": "fuselage-keel",
+      "note": "中央机身龙骨砖层",
+      "status": "inferred"
+    },
+    {
+      "id": "p109",
+      "part": "3001",
+      "color": 1,
+      "at": [
+        6,
+        12,
+        8
+      ],
+      "rootAt": [
+        6,
+        12,
+        8
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 9,
+      "module": "fuselage-keel",
+      "note": "中央机身龙骨砖层",
+      "status": "inferred"
+    },
+    {
+      "id": "p110",
+      "part": "3001",
+      "color": 1,
+      "at": [
+        6,
+        12,
+        12
+      ],
+      "rootAt": [
+        6,
+        12,
+        12
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 9,
+      "module": "fuselage-keel",
+      "note": "中央机身龙骨砖层",
+      "status": "inferred"
+    },
+    {
+      "id": "p111",
+      "part": "3001",
+      "color": 1,
+      "at": [
+        6,
+        12,
+        16
+      ],
+      "rootAt": [
+        6,
+        12,
+        16
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 9,
+      "module": "fuselage-keel",
+      "note": "中央机身龙骨砖层",
+      "status": "inferred"
+    },
+    {
+      "id": "p112",
+      "part": "3004",
+      "color": 1,
+      "at": [
+        6,
+        12,
+        20
+      ],
+      "rootAt": [
+        6,
+        12,
+        20
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 9,
+      "module": "fuselage-keel",
+      "note": "中央机身龙骨砖层",
+      "status": "inferred"
+    },
+    {
+      "id": "p113",
+      "part": "11211",
+      "color": 14,
+      "at": [
+        5,
+        2,
+        21
+      ],
+      "rootAt": [
+        5,
+        2,
+        21
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 10,
+      "module": "nose-tail-snot",
+      "note": "机头 SNOT 接口",
+      "status": "inferred"
+    },
+    {
+      "id": "p114",
+      "part": "11211",
+      "color": 14,
+      "at": [
+        5,
+        2,
+        0
+      ],
+      "rootAt": [
+        5,
+        2,
+        0
+      ],
+      "rot": 180,
+      "snot": 0,
+      "step": 10,
+      "module": "nose-tail-snot",
+      "note": "机尾 SNOT 接口",
+      "status": "inferred"
+    },
+    {
+      "id": "p115",
+      "part": "3023",
+      "color": 15,
+      "up": "+y",
+      "rot": 0,
+      "snot": 0,
+      "at": [
+        5,
+        5,
+        21
+      ],
+      "snap": {
+        "on": "p113",
+        "stud": 0,
+        "receptor": 0
+      },
+      "step": 11,
+      "module": "nose-tail-snot",
+      "note": "机头第一层侧装件（必须 snot: 0）",
+      "status": "inferred"
+    },
+    {
+      "id": "p116",
+      "part": "3023",
+      "color": 15,
+      "up": "+y",
+      "rot": 0,
+      "snot": 0,
+      "at": [
+        6,
+        5,
+        0
+      ],
+      "snap": {
+        "on": "p114",
+        "stud": 0,
+        "receptor": 0
+      },
+      "step": 11,
+      "module": "nose-tail-snot",
+      "note": "机尾第一层侧装件（必须 snot: 0）",
+      "status": "inferred"
+    }
+  ]
+}

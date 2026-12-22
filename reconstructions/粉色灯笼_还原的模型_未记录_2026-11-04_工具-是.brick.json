@@ -1,0 +1,1907 @@
+{
+  "format": "brickbuild",
+  "version": "0.2",
+  "meta": {
+    "name": "粉色灯笼",
+    "front": "+z",
+    "description": "四角细柱 + 红粉交替中柱，夹在粉色台阶顶台与深蓝底盘之间"
+  },
+  "parts": [
+    {
+      "id": "p001",
+      "part": "3022",
+      "color": 29,
+      "at": [
+        0,
+        0,
+        0
+      ],
+      "rootAt": [
+        0,
+        0,
+        0
+      ],
+      "snot": 0,
+      "step": 1,
+      "module": "base",
+      "status": "confirmed",
+      "evidence": [
+        "ph_8470",
+        "ph_8626"
+      ]
+    },
+    {
+      "id": "p002",
+      "part": "3022",
+      "color": 29,
+      "at": [
+        6,
+        0,
+        0
+      ],
+      "rootAt": [
+        6,
+        0,
+        0
+      ],
+      "snot": 0,
+      "step": 1,
+      "module": "base",
+      "status": "confirmed",
+      "evidence": [
+        "ph_8470",
+        "ph_8626"
+      ]
+    },
+    {
+      "id": "p003",
+      "part": "3022",
+      "color": 29,
+      "at": [
+        0,
+        0,
+        6
+      ],
+      "rootAt": [
+        0,
+        0,
+        6
+      ],
+      "snot": 0,
+      "step": 1,
+      "module": "base",
+      "status": "confirmed",
+      "evidence": [
+        "ph_8470",
+        "ph_8626"
+      ]
+    },
+    {
+      "id": "p004",
+      "part": "3022",
+      "color": 29,
+      "at": [
+        6,
+        0,
+        6
+      ],
+      "rootAt": [
+        6,
+        0,
+        6
+      ],
+      "snot": 0,
+      "step": 1,
+      "module": "base",
+      "status": "confirmed",
+      "evidence": [
+        "ph_8470",
+        "ph_8626"
+      ]
+    },
+    {
+      "id": "p005",
+      "part": "3022",
+      "color": 29,
+      "at": [
+        2,
+        0,
+        0
+      ],
+      "rootAt": [
+        2,
+        0,
+        0
+      ],
+      "snot": 0,
+      "step": 1,
+      "module": "base",
+      "status": "confirmed",
+      "evidence": [
+        "ph_8470",
+        "ph_8626"
+      ]
+    },
+    {
+      "id": "p006",
+      "part": "3022",
+      "color": 29,
+      "at": [
+        4,
+        0,
+        0
+      ],
+      "rootAt": [
+        4,
+        0,
+        0
+      ],
+      "snot": 0,
+      "step": 1,
+      "module": "base",
+      "status": "confirmed",
+      "evidence": [
+        "ph_8470",
+        "ph_8626"
+      ]
+    },
+    {
+      "id": "p007",
+      "part": "3022",
+      "color": 29,
+      "at": [
+        2,
+        0,
+        6
+      ],
+      "rootAt": [
+        2,
+        0,
+        6
+      ],
+      "snot": 0,
+      "step": 1,
+      "module": "base",
+      "status": "confirmed",
+      "evidence": [
+        "ph_8470",
+        "ph_8626"
+      ]
+    },
+    {
+      "id": "p008",
+      "part": "3022",
+      "color": 29,
+      "at": [
+        4,
+        0,
+        6
+      ],
+      "rootAt": [
+        4,
+        0,
+        6
+      ],
+      "snot": 0,
+      "step": 1,
+      "module": "base",
+      "status": "confirmed",
+      "evidence": [
+        "ph_8470",
+        "ph_8626"
+      ]
+    },
+    {
+      "id": "p009",
+      "part": "3022",
+      "color": 29,
+      "at": [
+        0,
+        0,
+        2
+      ],
+      "rootAt": [
+        0,
+        0,
+        2
+      ],
+      "snot": 0,
+      "step": 1,
+      "module": "base",
+      "status": "confirmed",
+      "evidence": [
+        "ph_8470",
+        "ph_8626"
+      ]
+    },
+    {
+      "id": "p010",
+      "part": "3022",
+      "color": 29,
+      "at": [
+        0,
+        0,
+        4
+      ],
+      "rootAt": [
+        0,
+        0,
+        4
+      ],
+      "snot": 0,
+      "step": 1,
+      "module": "base",
+      "status": "confirmed",
+      "evidence": [
+        "ph_8470",
+        "ph_8626"
+      ]
+    },
+    {
+      "id": "p011",
+      "part": "3022",
+      "color": 29,
+      "at": [
+        6,
+        0,
+        2
+      ],
+      "rootAt": [
+        6,
+        0,
+        2
+      ],
+      "snot": 0,
+      "step": 1,
+      "module": "base",
+      "status": "confirmed",
+      "evidence": [
+        "ph_8470",
+        "ph_8626"
+      ]
+    },
+    {
+      "id": "p012",
+      "part": "3022",
+      "color": 29,
+      "at": [
+        6,
+        0,
+        4
+      ],
+      "rootAt": [
+        6,
+        0,
+        4
+      ],
+      "snot": 0,
+      "step": 1,
+      "module": "base",
+      "status": "confirmed",
+      "evidence": [
+        "ph_8470",
+        "ph_8626"
+      ]
+    },
+    {
+      "id": "p013",
+      "part": "3795",
+      "color": 272,
+      "at": [
+        1,
+        1,
+        1
+      ],
+      "rootAt": [
+        1,
+        1,
+        1
+      ],
+      "snot": 0,
+      "step": 2,
+      "module": "base",
+      "status": "confirmed",
+      "evidence": [
+        "ph_8470",
+        "ph_8626"
+      ]
+    },
+    {
+      "id": "p014",
+      "part": "3795",
+      "color": 272,
+      "at": [
+        1,
+        1,
+        3
+      ],
+      "rootAt": [
+        1,
+        1,
+        3
+      ],
+      "snot": 0,
+      "step": 2,
+      "module": "base",
+      "status": "confirmed",
+      "evidence": [
+        "ph_8470",
+        "ph_8626"
+      ]
+    },
+    {
+      "id": "p015",
+      "part": "3795",
+      "color": 272,
+      "at": [
+        1,
+        1,
+        5
+      ],
+      "rootAt": [
+        1,
+        1,
+        5
+      ],
+      "snot": 0,
+      "step": 2,
+      "module": "base",
+      "status": "confirmed",
+      "evidence": [
+        "ph_8470",
+        "ph_8626"
+      ]
+    },
+    {
+      "id": "p016",
+      "part": "3795",
+      "color": 272,
+      "at": [
+        1,
+        2,
+        1
+      ],
+      "rootAt": [
+        1,
+        2,
+        1
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 2,
+      "module": "base",
+      "status": "inferred",
+      "evidence": [
+        "ph_8626"
+      ]
+    },
+    {
+      "id": "p017",
+      "part": "3795",
+      "color": 272,
+      "at": [
+        3,
+        2,
+        1
+      ],
+      "rootAt": [
+        3,
+        2,
+        1
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 2,
+      "module": "base",
+      "status": "inferred",
+      "evidence": [
+        "ph_8626"
+      ]
+    },
+    {
+      "id": "p018",
+      "part": "3795",
+      "color": 272,
+      "at": [
+        5,
+        2,
+        1
+      ],
+      "rootAt": [
+        5,
+        2,
+        1
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 2,
+      "module": "base",
+      "status": "inferred",
+      "evidence": [
+        "ph_8626"
+      ]
+    },
+    {
+      "id": "p019",
+      "part": "3022",
+      "color": 10,
+      "at": [
+        3,
+        3,
+        3
+      ],
+      "rootAt": [
+        3,
+        3,
+        3
+      ],
+      "snot": 0,
+      "step": 3,
+      "module": "core",
+      "status": "confirmed",
+      "evidence": [
+        "ph_8470",
+        "ph_8626",
+        "ph_2983"
+      ]
+    },
+    {
+      "id": "p020",
+      "part": "3062b",
+      "color": 29,
+      "at": [
+        1,
+        3,
+        1
+      ],
+      "rootAt": [
+        1,
+        3,
+        1
+      ],
+      "snot": 0,
+      "step": 3,
+      "module": "rails",
+      "status": "confirmed",
+      "evidence": [
+        "ph_8470",
+        "ph_8626",
+        "ph_8528"
+      ]
+    },
+    {
+      "id": "p021",
+      "part": "3062b",
+      "color": 29,
+      "at": [
+        1,
+        6,
+        1
+      ],
+      "rootAt": [
+        1,
+        6,
+        1
+      ],
+      "snot": 0,
+      "step": 3,
+      "module": "rails",
+      "note": "环纹段共 8 段（±1）；目录无环纹件，用 1×1 圆砖近似",
+      "status": "uncertain",
+      "evidence": [
+        "ph_8470",
+        "ph_8626",
+        "ph_8528"
+      ]
+    },
+    {
+      "id": "p022",
+      "part": "3062b",
+      "color": 29,
+      "at": [
+        1,
+        9,
+        1
+      ],
+      "rootAt": [
+        1,
+        9,
+        1
+      ],
+      "snot": 0,
+      "step": 3,
+      "module": "rails",
+      "note": "环纹段共 8 段（±1）；目录无环纹件，用 1×1 圆砖近似",
+      "status": "uncertain",
+      "evidence": [
+        "ph_8470",
+        "ph_8626",
+        "ph_8528"
+      ]
+    },
+    {
+      "id": "p023",
+      "part": "3062b",
+      "color": 29,
+      "at": [
+        1,
+        12,
+        1
+      ],
+      "rootAt": [
+        1,
+        12,
+        1
+      ],
+      "snot": 0,
+      "step": 3,
+      "module": "rails",
+      "note": "环纹段共 8 段（±1）；目录无环纹件，用 1×1 圆砖近似",
+      "status": "uncertain",
+      "evidence": [
+        "ph_8470",
+        "ph_8626",
+        "ph_8528"
+      ]
+    },
+    {
+      "id": "p024",
+      "part": "3062b",
+      "color": 29,
+      "at": [
+        1,
+        15,
+        1
+      ],
+      "rootAt": [
+        1,
+        15,
+        1
+      ],
+      "snot": 0,
+      "step": 3,
+      "module": "rails",
+      "note": "环纹段共 8 段（±1）；目录无环纹件，用 1×1 圆砖近似",
+      "status": "uncertain",
+      "evidence": [
+        "ph_8470",
+        "ph_8626",
+        "ph_8528"
+      ]
+    },
+    {
+      "id": "p025",
+      "part": "3062b",
+      "color": 29,
+      "at": [
+        1,
+        18,
+        1
+      ],
+      "rootAt": [
+        1,
+        18,
+        1
+      ],
+      "snot": 0,
+      "step": 3,
+      "module": "rails",
+      "note": "环纹段共 8 段（±1）；目录无环纹件，用 1×1 圆砖近似",
+      "status": "uncertain",
+      "evidence": [
+        "ph_8470",
+        "ph_8626",
+        "ph_8528"
+      ]
+    },
+    {
+      "id": "p026",
+      "part": "3062b",
+      "color": 29,
+      "at": [
+        1,
+        21,
+        1
+      ],
+      "rootAt": [
+        1,
+        21,
+        1
+      ],
+      "snot": 0,
+      "step": 3,
+      "module": "rails",
+      "note": "环纹段共 8 段（±1）；目录无环纹件，用 1×1 圆砖近似",
+      "status": "uncertain",
+      "evidence": [
+        "ph_8470",
+        "ph_8626",
+        "ph_8528"
+      ]
+    },
+    {
+      "id": "p027",
+      "part": "3062b",
+      "color": 29,
+      "at": [
+        1,
+        24,
+        1
+      ],
+      "rootAt": [
+        1,
+        24,
+        1
+      ],
+      "snot": 0,
+      "step": 3,
+      "module": "rails",
+      "note": "环纹段共 8 段（±1）；目录无环纹件，用 1×1 圆砖近似",
+      "status": "uncertain",
+      "evidence": [
+        "ph_8470",
+        "ph_8626",
+        "ph_8528"
+      ]
+    },
+    {
+      "id": "p028",
+      "part": "4073",
+      "color": 29,
+      "at": [
+        1,
+        27,
+        1
+      ],
+      "rootAt": [
+        1,
+        27,
+        1
+      ],
+      "snot": 0,
+      "step": 3,
+      "module": "rails",
+      "note": "细柱顶端圆板，被顶板压住",
+      "status": "inferred",
+      "evidence": [
+        "ph_8470"
+      ]
+    },
+    {
+      "id": "p029",
+      "part": "3062b",
+      "color": 29,
+      "at": [
+        6,
+        3,
+        1
+      ],
+      "rootAt": [
+        6,
+        3,
+        1
+      ],
+      "snot": 0,
+      "step": 3,
+      "module": "rails",
+      "status": "confirmed",
+      "evidence": [
+        "ph_8470",
+        "ph_8626",
+        "ph_8528"
+      ]
+    },
+    {
+      "id": "p030",
+      "part": "3062b",
+      "color": 29,
+      "at": [
+        6,
+        6,
+        1
+      ],
+      "rootAt": [
+        6,
+        6,
+        1
+      ],
+      "snot": 0,
+      "step": 3,
+      "module": "rails",
+      "note": "环纹段共 8 段（±1）；目录无环纹件，用 1×1 圆砖近似",
+      "status": "uncertain",
+      "evidence": [
+        "ph_8470",
+        "ph_8626",
+        "ph_8528"
+      ]
+    },
+    {
+      "id": "p031",
+      "part": "3062b",
+      "color": 29,
+      "at": [
+        6,
+        9,
+        1
+      ],
+      "rootAt": [
+        6,
+        9,
+        1
+      ],
+      "snot": 0,
+      "step": 3,
+      "module": "rails",
+      "note": "环纹段共 8 段（±1）；目录无环纹件，用 1×1 圆砖近似",
+      "status": "uncertain",
+      "evidence": [
+        "ph_8470",
+        "ph_8626",
+        "ph_8528"
+      ]
+    },
+    {
+      "id": "p032",
+      "part": "3062b",
+      "color": 29,
+      "at": [
+        6,
+        12,
+        1
+      ],
+      "rootAt": [
+        6,
+        12,
+        1
+      ],
+      "snot": 0,
+      "step": 3,
+      "module": "rails",
+      "note": "环纹段共 8 段（±1）；目录无环纹件，用 1×1 圆砖近似",
+      "status": "uncertain",
+      "evidence": [
+        "ph_8470",
+        "ph_8626",
+        "ph_8528"
+      ]
+    },
+    {
+      "id": "p033",
+      "part": "3062b",
+      "color": 29,
+      "at": [
+        6,
+        15,
+        1
+      ],
+      "rootAt": [
+        6,
+        15,
+        1
+      ],
+      "snot": 0,
+      "step": 3,
+      "module": "rails",
+      "note": "环纹段共 8 段（±1）；目录无环纹件，用 1×1 圆砖近似",
+      "status": "uncertain",
+      "evidence": [
+        "ph_8470",
+        "ph_8626",
+        "ph_8528"
+      ]
+    },
+    {
+      "id": "p034",
+      "part": "3062b",
+      "color": 29,
+      "at": [
+        6,
+        18,
+        1
+      ],
+      "rootAt": [
+        6,
+        18,
+        1
+      ],
+      "snot": 0,
+      "step": 3,
+      "module": "rails",
+      "note": "环纹段共 8 段（±1）；目录无环纹件，用 1×1 圆砖近似",
+      "status": "uncertain",
+      "evidence": [
+        "ph_8470",
+        "ph_8626",
+        "ph_8528"
+      ]
+    },
+    {
+      "id": "p035",
+      "part": "3062b",
+      "color": 29,
+      "at": [
+        6,
+        21,
+        1
+      ],
+      "rootAt": [
+        6,
+        21,
+        1
+      ],
+      "snot": 0,
+      "step": 3,
+      "module": "rails",
+      "note": "环纹段共 8 段（±1）；目录无环纹件，用 1×1 圆砖近似",
+      "status": "uncertain",
+      "evidence": [
+        "ph_8470",
+        "ph_8626",
+        "ph_8528"
+      ]
+    },
+    {
+      "id": "p036",
+      "part": "3062b",
+      "color": 29,
+      "at": [
+        6,
+        24,
+        1
+      ],
+      "rootAt": [
+        6,
+        24,
+        1
+      ],
+      "snot": 0,
+      "step": 3,
+      "module": "rails",
+      "note": "环纹段共 8 段（±1）；目录无环纹件，用 1×1 圆砖近似",
+      "status": "uncertain",
+      "evidence": [
+        "ph_8470",
+        "ph_8626",
+        "ph_8528"
+      ]
+    },
+    {
+      "id": "p037",
+      "part": "4073",
+      "color": 29,
+      "at": [
+        6,
+        27,
+        1
+      ],
+      "rootAt": [
+        6,
+        27,
+        1
+      ],
+      "snot": 0,
+      "step": 3,
+      "module": "rails",
+      "note": "细柱顶端圆板，被顶板压住",
+      "status": "inferred",
+      "evidence": [
+        "ph_8470"
+      ]
+    },
+    {
+      "id": "p038",
+      "part": "3062b",
+      "color": 29,
+      "at": [
+        1,
+        3,
+        6
+      ],
+      "rootAt": [
+        1,
+        3,
+        6
+      ],
+      "snot": 0,
+      "step": 3,
+      "module": "rails",
+      "status": "confirmed",
+      "evidence": [
+        "ph_8470",
+        "ph_8626",
+        "ph_8528"
+      ]
+    },
+    {
+      "id": "p039",
+      "part": "3062b",
+      "color": 29,
+      "at": [
+        1,
+        6,
+        6
+      ],
+      "rootAt": [
+        1,
+        6,
+        6
+      ],
+      "snot": 0,
+      "step": 3,
+      "module": "rails",
+      "note": "环纹段共 8 段（±1）；目录无环纹件，用 1×1 圆砖近似",
+      "status": "uncertain",
+      "evidence": [
+        "ph_8470",
+        "ph_8626",
+        "ph_8528"
+      ]
+    },
+    {
+      "id": "p040",
+      "part": "3062b",
+      "color": 29,
+      "at": [
+        1,
+        9,
+        6
+      ],
+      "rootAt": [
+        1,
+        9,
+        6
+      ],
+      "snot": 0,
+      "step": 3,
+      "module": "rails",
+      "note": "环纹段共 8 段（±1）；目录无环纹件，用 1×1 圆砖近似",
+      "status": "uncertain",
+      "evidence": [
+        "ph_8470",
+        "ph_8626",
+        "ph_8528"
+      ]
+    },
+    {
+      "id": "p041",
+      "part": "3062b",
+      "color": 29,
+      "at": [
+        1,
+        12,
+        6
+      ],
+      "rootAt": [
+        1,
+        12,
+        6
+      ],
+      "snot": 0,
+      "step": 3,
+      "module": "rails",
+      "note": "环纹段共 8 段（±1）；目录无环纹件，用 1×1 圆砖近似",
+      "status": "uncertain",
+      "evidence": [
+        "ph_8470",
+        "ph_8626",
+        "ph_8528"
+      ]
+    },
+    {
+      "id": "p042",
+      "part": "3062b",
+      "color": 29,
+      "at": [
+        1,
+        15,
+        6
+      ],
+      "rootAt": [
+        1,
+        15,
+        6
+      ],
+      "snot": 0,
+      "step": 3,
+      "module": "rails",
+      "note": "环纹段共 8 段（±1）；目录无环纹件，用 1×1 圆砖近似",
+      "status": "uncertain",
+      "evidence": [
+        "ph_8470",
+        "ph_8626",
+        "ph_8528"
+      ]
+    },
+    {
+      "id": "p043",
+      "part": "3062b",
+      "color": 29,
+      "at": [
+        1,
+        18,
+        6
+      ],
+      "rootAt": [
+        1,
+        18,
+        6
+      ],
+      "snot": 0,
+      "step": 3,
+      "module": "rails",
+      "note": "环纹段共 8 段（±1）；目录无环纹件，用 1×1 圆砖近似",
+      "status": "uncertain",
+      "evidence": [
+        "ph_8470",
+        "ph_8626",
+        "ph_8528"
+      ]
+    },
+    {
+      "id": "p044",
+      "part": "3062b",
+      "color": 29,
+      "at": [
+        1,
+        21,
+        6
+      ],
+      "rootAt": [
+        1,
+        21,
+        6
+      ],
+      "snot": 0,
+      "step": 3,
+      "module": "rails",
+      "note": "环纹段共 8 段（±1）；目录无环纹件，用 1×1 圆砖近似",
+      "status": "uncertain",
+      "evidence": [
+        "ph_8470",
+        "ph_8626",
+        "ph_8528"
+      ]
+    },
+    {
+      "id": "p045",
+      "part": "3062b",
+      "color": 29,
+      "at": [
+        1,
+        24,
+        6
+      ],
+      "rootAt": [
+        1,
+        24,
+        6
+      ],
+      "snot": 0,
+      "step": 3,
+      "module": "rails",
+      "note": "环纹段共 8 段（±1）；目录无环纹件，用 1×1 圆砖近似",
+      "status": "uncertain",
+      "evidence": [
+        "ph_8470",
+        "ph_8626",
+        "ph_8528"
+      ]
+    },
+    {
+      "id": "p046",
+      "part": "4073",
+      "color": 29,
+      "at": [
+        1,
+        27,
+        6
+      ],
+      "rootAt": [
+        1,
+        27,
+        6
+      ],
+      "snot": 0,
+      "step": 3,
+      "module": "rails",
+      "note": "细柱顶端圆板，被顶板压住",
+      "status": "inferred",
+      "evidence": [
+        "ph_8470"
+      ]
+    },
+    {
+      "id": "p047",
+      "part": "3062b",
+      "color": 29,
+      "at": [
+        6,
+        3,
+        6
+      ],
+      "rootAt": [
+        6,
+        3,
+        6
+      ],
+      "snot": 0,
+      "step": 3,
+      "module": "rails",
+      "status": "confirmed",
+      "evidence": [
+        "ph_8470",
+        "ph_8626",
+        "ph_8528"
+      ]
+    },
+    {
+      "id": "p048",
+      "part": "3062b",
+      "color": 29,
+      "at": [
+        6,
+        6,
+        6
+      ],
+      "rootAt": [
+        6,
+        6,
+        6
+      ],
+      "snot": 0,
+      "step": 3,
+      "module": "rails",
+      "note": "环纹段共 8 段（±1）；目录无环纹件，用 1×1 圆砖近似",
+      "status": "uncertain",
+      "evidence": [
+        "ph_8470",
+        "ph_8626",
+        "ph_8528"
+      ]
+    },
+    {
+      "id": "p049",
+      "part": "3062b",
+      "color": 29,
+      "at": [
+        6,
+        9,
+        6
+      ],
+      "rootAt": [
+        6,
+        9,
+        6
+      ],
+      "snot": 0,
+      "step": 3,
+      "module": "rails",
+      "note": "环纹段共 8 段（±1）；目录无环纹件，用 1×1 圆砖近似",
+      "status": "uncertain",
+      "evidence": [
+        "ph_8470",
+        "ph_8626",
+        "ph_8528"
+      ]
+    },
+    {
+      "id": "p050",
+      "part": "3062b",
+      "color": 29,
+      "at": [
+        6,
+        12,
+        6
+      ],
+      "rootAt": [
+        6,
+        12,
+        6
+      ],
+      "snot": 0,
+      "step": 3,
+      "module": "rails",
+      "note": "环纹段共 8 段（±1）；目录无环纹件，用 1×1 圆砖近似",
+      "status": "uncertain",
+      "evidence": [
+        "ph_8470",
+        "ph_8626",
+        "ph_8528"
+      ]
+    },
+    {
+      "id": "p051",
+      "part": "3062b",
+      "color": 29,
+      "at": [
+        6,
+        15,
+        6
+      ],
+      "rootAt": [
+        6,
+        15,
+        6
+      ],
+      "snot": 0,
+      "step": 3,
+      "module": "rails",
+      "note": "环纹段共 8 段（±1）；目录无环纹件，用 1×1 圆砖近似",
+      "status": "uncertain",
+      "evidence": [
+        "ph_8470",
+        "ph_8626",
+        "ph_8528"
+      ]
+    },
+    {
+      "id": "p052",
+      "part": "3062b",
+      "color": 29,
+      "at": [
+        6,
+        18,
+        6
+      ],
+      "rootAt": [
+        6,
+        18,
+        6
+      ],
+      "snot": 0,
+      "step": 3,
+      "module": "rails",
+      "note": "环纹段共 8 段（±1）；目录无环纹件，用 1×1 圆砖近似",
+      "status": "uncertain",
+      "evidence": [
+        "ph_8470",
+        "ph_8626",
+        "ph_8528"
+      ]
+    },
+    {
+      "id": "p053",
+      "part": "3062b",
+      "color": 29,
+      "at": [
+        6,
+        21,
+        6
+      ],
+      "rootAt": [
+        6,
+        21,
+        6
+      ],
+      "snot": 0,
+      "step": 3,
+      "module": "rails",
+      "note": "环纹段共 8 段（±1）；目录无环纹件，用 1×1 圆砖近似",
+      "status": "uncertain",
+      "evidence": [
+        "ph_8470",
+        "ph_8626",
+        "ph_8528"
+      ]
+    },
+    {
+      "id": "p054",
+      "part": "3062b",
+      "color": 29,
+      "at": [
+        6,
+        24,
+        6
+      ],
+      "rootAt": [
+        6,
+        24,
+        6
+      ],
+      "snot": 0,
+      "step": 3,
+      "module": "rails",
+      "note": "环纹段共 8 段（±1）；目录无环纹件，用 1×1 圆砖近似",
+      "status": "uncertain",
+      "evidence": [
+        "ph_8470",
+        "ph_8626",
+        "ph_8528"
+      ]
+    },
+    {
+      "id": "p055",
+      "part": "4073",
+      "color": 29,
+      "at": [
+        6,
+        27,
+        6
+      ],
+      "rootAt": [
+        6,
+        27,
+        6
+      ],
+      "snot": 0,
+      "step": 3,
+      "module": "rails",
+      "note": "细柱顶端圆板，被顶板压住",
+      "status": "inferred",
+      "evidence": [
+        "ph_8470"
+      ]
+    },
+    {
+      "id": "p056",
+      "part": "3941",
+      "color": 4,
+      "at": [
+        3,
+        4,
+        3
+      ],
+      "rootAt": [
+        3,
+        4,
+        3
+      ],
+      "snot": 0,
+      "step": 4,
+      "module": "core",
+      "note": "红段：像素实测 #B01C4C",
+      "status": "confirmed",
+      "evidence": [
+        "ph_8470",
+        "ph_8626"
+      ]
+    },
+    {
+      "id": "p057",
+      "part": "3941",
+      "color": 29,
+      "at": [
+        3,
+        7,
+        3
+      ],
+      "rootAt": [
+        3,
+        7,
+        3
+      ],
+      "snot": 0,
+      "step": 4,
+      "module": "core",
+      "note": "粉段：像素实测 #D05E9C",
+      "status": "confirmed",
+      "evidence": [
+        "ph_8470",
+        "ph_8626"
+      ]
+    },
+    {
+      "id": "p058",
+      "part": "3941",
+      "color": 4,
+      "at": [
+        3,
+        10,
+        3
+      ],
+      "rootAt": [
+        3,
+        10,
+        3
+      ],
+      "snot": 0,
+      "step": 4,
+      "module": "core",
+      "note": "红段：像素实测 #B01C4C",
+      "status": "confirmed",
+      "evidence": [
+        "ph_8470",
+        "ph_8626"
+      ]
+    },
+    {
+      "id": "p059",
+      "part": "3941",
+      "color": 29,
+      "at": [
+        3,
+        13,
+        3
+      ],
+      "rootAt": [
+        3,
+        13,
+        3
+      ],
+      "snot": 0,
+      "step": 4,
+      "module": "core",
+      "note": "粉段：像素实测 #D05E9C",
+      "status": "confirmed",
+      "evidence": [
+        "ph_8470",
+        "ph_8626"
+      ]
+    },
+    {
+      "id": "p060",
+      "part": "3941",
+      "color": 4,
+      "at": [
+        3,
+        16,
+        3
+      ],
+      "rootAt": [
+        3,
+        16,
+        3
+      ],
+      "snot": 0,
+      "step": 4,
+      "module": "core",
+      "note": "红段：像素实测 #B01C4C",
+      "status": "confirmed",
+      "evidence": [
+        "ph_8470",
+        "ph_8626"
+      ]
+    },
+    {
+      "id": "p061",
+      "part": "3941",
+      "color": 29,
+      "at": [
+        3,
+        19,
+        3
+      ],
+      "rootAt": [
+        3,
+        19,
+        3
+      ],
+      "snot": 0,
+      "step": 4,
+      "module": "core",
+      "note": "粉段：像素实测 #D05E9C",
+      "status": "confirmed",
+      "evidence": [
+        "ph_8470",
+        "ph_8626"
+      ]
+    },
+    {
+      "id": "p062",
+      "part": "3941",
+      "color": 4,
+      "at": [
+        3,
+        22,
+        3
+      ],
+      "rootAt": [
+        3,
+        22,
+        3
+      ],
+      "snot": 0,
+      "step": 4,
+      "module": "core",
+      "note": "红段：像素实测 #B01C4C",
+      "status": "confirmed",
+      "evidence": [
+        "ph_8470",
+        "ph_8626"
+      ]
+    },
+    {
+      "id": "p063",
+      "part": "4032",
+      "color": 4,
+      "at": [
+        3,
+        25,
+        3
+      ],
+      "rootAt": [
+        3,
+        25,
+        3
+      ],
+      "snot": 0,
+      "step": 4,
+      "module": "core",
+      "note": "柱顶收口件被顶台遮挡",
+      "status": "inferred",
+      "evidence": [
+        "ph_8626"
+      ]
+    },
+    {
+      "id": "p064",
+      "part": "41539",
+      "color": 29,
+      "at": [
+        0,
+        28,
+        0
+      ],
+      "rootAt": [
+        0,
+        28,
+        0
+      ],
+      "snot": 0,
+      "step": 5,
+      "module": "top",
+      "note": "顶台最下一层是整块，压在四根细柱上",
+      "status": "confirmed",
+      "evidence": [
+        "ph_8470",
+        "ph_8626"
+      ]
+    },
+    {
+      "id": "p065",
+      "part": "3022",
+      "color": 29,
+      "at": [
+        3,
+        29,
+        3
+      ],
+      "rootAt": [
+        3,
+        29,
+        3
+      ],
+      "snot": 0,
+      "step": 6,
+      "module": "top",
+      "note": "十字交点",
+      "status": "confirmed",
+      "evidence": [
+        "ph_8626"
+      ]
+    },
+    {
+      "id": "p066",
+      "part": "3623",
+      "color": 29,
+      "at": [
+        5,
+        29,
+        3
+      ],
+      "rootAt": [
+        5,
+        29,
+        3
+      ],
+      "snot": 0,
+      "step": 6,
+      "module": "top",
+      "note": "+x 臂",
+      "status": "confirmed",
+      "evidence": [
+        "ph_8626",
+        "ph_2886"
+      ]
+    },
+    {
+      "id": "p067",
+      "part": "3623",
+      "color": 29,
+      "at": [
+        0,
+        29,
+        3
+      ],
+      "rootAt": [
+        0,
+        29,
+        3
+      ],
+      "snot": 0,
+      "step": 6,
+      "module": "top",
+      "note": "−x 臂",
+      "status": "confirmed",
+      "evidence": [
+        "ph_8626",
+        "ph_2886"
+      ]
+    },
+    {
+      "id": "p068",
+      "part": "3623",
+      "color": 29,
+      "at": [
+        3,
+        29,
+        5
+      ],
+      "rootAt": [
+        3,
+        29,
+        5
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 6,
+      "module": "top",
+      "note": "+z 臂",
+      "status": "confirmed",
+      "evidence": [
+        "ph_8626"
+      ]
+    },
+    {
+      "id": "p069",
+      "part": "3623",
+      "color": 29,
+      "at": [
+        3,
+        29,
+        0
+      ],
+      "rootAt": [
+        3,
+        29,
+        0
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 6,
+      "module": "top",
+      "note": "−z 臂",
+      "status": "confirmed",
+      "evidence": [
+        "ph_8626"
+      ]
+    },
+    {
+      "id": "p070",
+      "part": "3022",
+      "color": 29,
+      "at": [
+        1,
+        29,
+        1
+      ],
+      "rootAt": [
+        1,
+        29,
+        1
+      ],
+      "snot": 0,
+      "step": 7,
+      "module": "top",
+      "note": "四角台阶层，照片里被十字臂部分遮挡",
+      "status": "inferred",
+      "evidence": [
+        "ph_8470"
+      ]
+    },
+    {
+      "id": "p071",
+      "part": "3022",
+      "color": 29,
+      "at": [
+        5,
+        29,
+        1
+      ],
+      "rootAt": [
+        5,
+        29,
+        1
+      ],
+      "snot": 0,
+      "step": 7,
+      "module": "top",
+      "note": "四角台阶层，照片里被十字臂部分遮挡",
+      "status": "inferred",
+      "evidence": [
+        "ph_8470"
+      ]
+    },
+    {
+      "id": "p072",
+      "part": "3022",
+      "color": 29,
+      "at": [
+        1,
+        29,
+        5
+      ],
+      "rootAt": [
+        1,
+        29,
+        5
+      ],
+      "snot": 0,
+      "step": 7,
+      "module": "top",
+      "note": "四角台阶层，照片里被十字臂部分遮挡",
+      "status": "inferred",
+      "evidence": [
+        "ph_8470"
+      ]
+    },
+    {
+      "id": "p073",
+      "part": "3022",
+      "color": 29,
+      "at": [
+        5,
+        29,
+        5
+      ],
+      "rootAt": [
+        5,
+        29,
+        5
+      ],
+      "snot": 0,
+      "step": 7,
+      "module": "top",
+      "note": "四角台阶层，照片里被十字臂部分遮挡",
+      "status": "inferred",
+      "evidence": [
+        "ph_8470"
+      ]
+    },
+    {
+      "id": "p074",
+      "part": "3023",
+      "color": 31,
+      "at": [
+        2,
+        30,
+        3
+      ],
+      "rootAt": [
+        2,
+        30,
+        3
+      ],
+      "snot": 0,
+      "step": 8,
+      "module": "top",
+      "note": "两块淡紫板并排，位于十字中心",
+      "status": "confirmed",
+      "evidence": [
+        "ph_8470",
+        "ph_3018"
+      ]
+    },
+    {
+      "id": "p075",
+      "part": "3023",
+      "color": 31,
+      "at": [
+        4,
+        30,
+        3
+      ],
+      "rootAt": [
+        4,
+        30,
+        3
+      ],
+      "snot": 0,
+      "step": 8,
+      "module": "top",
+      "note": "两块淡紫板并排，位于十字中心",
+      "status": "confirmed",
+      "evidence": [
+        "ph_8470",
+        "ph_3018"
+      ]
+    },
+    {
+      "id": "p076",
+      "part": "3024",
+      "color": 378,
+      "at": [
+        0,
+        30,
+        3
+      ],
+      "rootAt": [
+        0,
+        30,
+        3
+      ],
+      "snot": 0,
+      "step": 9,
+      "module": "top",
+      "note": "薄荷绿只露出板端一条边，件号无法确证",
+      "status": "uncertain",
+      "evidence": [
+        "ph_8626",
+        "ph_2983"
+      ]
+    },
+    {
+      "id": "p077",
+      "part": "3024",
+      "color": 378,
+      "at": [
+        6,
+        30,
+        3
+      ],
+      "rootAt": [
+        6,
+        30,
+        3
+      ],
+      "snot": 0,
+      "step": 9,
+      "module": "top",
+      "note": "薄荷绿只露出板端一条边，件号无法确证",
+      "status": "uncertain",
+      "evidence": [
+        "ph_8626",
+        "ph_2983"
+      ]
+    },
+    {
+      "id": "p078",
+      "part": "3024",
+      "color": 378,
+      "at": [
+        3,
+        30,
+        0
+      ],
+      "rootAt": [
+        3,
+        30,
+        0
+      ],
+      "snot": 0,
+      "step": 9,
+      "module": "top",
+      "note": "薄荷绿只露出板端一条边，件号无法确证",
+      "status": "uncertain",
+      "evidence": [
+        "ph_8626",
+        "ph_2983"
+      ]
+    },
+    {
+      "id": "p079",
+      "part": "3024",
+      "color": 378,
+      "at": [
+        3,
+        30,
+        6
+      ],
+      "rootAt": [
+        3,
+        30,
+        6
+      ],
+      "snot": 0,
+      "step": 9,
+      "module": "top",
+      "note": "薄荷绿只露出板端一条边，件号无法确证",
+      "status": "uncertain",
+      "evidence": [
+        "ph_8626",
+        "ph_2983"
+      ]
+    }
+  ]
+}

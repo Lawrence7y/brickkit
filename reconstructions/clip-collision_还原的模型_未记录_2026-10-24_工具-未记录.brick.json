@@ -1,0 +1,28 @@
+{
+  "format": "brickbuild",
+  "version": "0.2",
+  "parts": [
+    {
+      "id": "clip",
+      "part": "60470",
+      "color": 0,
+      "at": [
+        0,
+        0,
+        0
+      ],
+      "step": 1
+    },
+    {
+      "id": "obstacle",
+      "part": "3024",
+      "color": 0,
+      "at": [
+        0,
+        0,
+        1
+      ],
+      "step": 1
+    }
+  ]
+}

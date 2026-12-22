@@ -1,0 +1,42 @@
+{
+  "format": "brickbuild",
+  "version": "0.2",
+  "meta": {
+    "name": "C3"
+  },
+  "parts": [
+    {
+      "id": "cl",
+      "part": "63868",
+      "color": 4,
+      "at": [
+        0,
+        0,
+        0
+      ],
+      "step": 1
+    },
+    {
+      "id": "intr",
+      "part": "3004",
+      "color": 4,
+      "at": [
+        1,
+        0,
+        0
+      ],
+      "step": 2
+    }
+  ],
+  "steps": [
+    {
+      "n": 1,
+      "title": "step 1"
+    },
+    {
+      "n": 2,
+      "title": "step 2"
+    }
+  ],
+  "name": "C3"
+}

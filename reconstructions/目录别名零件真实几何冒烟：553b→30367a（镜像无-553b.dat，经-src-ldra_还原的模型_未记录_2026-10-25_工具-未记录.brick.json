@@ -1,0 +1,12 @@
+{
+  "format": "brickbuild",
+  "version": "0.2",
+  "meta": {
+    "name": "目录别名零件真实几何冒烟：553b→30367a（镜像无 553b.dat，经 src/ldraw/ldraw.js OFFICIAL_ALIASES 解析；本探针对镜像状态敏感——若镜像缺 30367a.dat 则 553b 转 noDat）",
+    "front": "+z"
+  },
+  "parts": [
+    { "id": "p1", "part": "3001", "color": 4, "at": [0, 0, 0], "step": 1 },
+    { "id": "p2", "part": "553b", "color": 4, "at": [4, 0, 0], "step": 1 }
+  ]
+}

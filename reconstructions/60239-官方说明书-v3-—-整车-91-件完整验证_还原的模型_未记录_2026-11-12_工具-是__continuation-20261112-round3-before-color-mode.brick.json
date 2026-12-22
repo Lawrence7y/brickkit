@@ -1,0 +1,7431 @@
+{
+  "format": "brickbuild",
+  "version": "0.2",
+  "meta": {
+    "name": "60239 官方说明书 v3 — 整车 91 件完整验证",
+    "front": "-x",
+    "generator": "scripts/gen-60239-manual-v3.mjs",
+    "minifigCavityCalibration": true,
+    "status": "manual-reconstruction-verified",
+    "incomplete": false,
+    "verifiedThroughStep": 51,
+    "requestedThroughStep": 51,
+    "buildTrace": [
+      {
+        "step": 1,
+        "page": 5,
+        "pagePng": "page-05.png",
+        "pageSha256": "b90b67692b26b914145153f6f79e01ec5daae4229ce12ae48d33ee9cff261145",
+        "part": "28324",
+        "color": 15,
+        "label": "底盘",
+        "level": "FACT",
+        "source": "p5 Step1 蓝框图例 1× 28324；整个模型唯一的显式车体坐标",
+        "requested": {
+          "at": [
+            0,
+            0,
+            0
+          ]
+        },
+        "attempts": [
+          {
+            "contract": {
+              "at": [
+                0,
+                0,
+                0
+              ]
+            },
+            "ok": true,
+            "code": null
+          }
+        ],
+        "status": "placed",
+        "actual": {
+          "id": "chassis",
+          "at": [
+            0,
+            0,
+            0
+          ],
+          "rot": 0,
+          "up": "+y",
+          "parent": null,
+          "engagedOnParent": null
+        }
+      },
+      {
+        "step": 2,
+        "page": 6,
+        "pagePng": "page-06.png",
+        "pageSha256": "19e27cde3c91d9576d547a4ae43f1aa39237572a45492fa771131c7e3bb286f8",
+        "part": "3710",
+        "color": 272,
+        "label": "低台 1×4 板 1",
+        "level": "INFERENCE",
+        "source": "p6 Step2：近侧凸缘4格深蓝板。",
+        "requested": {
+          "parents": [
+            "chassis"
+          ],
+          "generic": false,
+          "anyInterface": false,
+          "under": false,
+          "requireStudKinds": [
+            "top"
+          ],
+          "requireReceptorKinds": [
+            "antistud"
+          ],
+          "minEngaged": 4,
+          "region": {
+            "x": [
+              4,
+              8
+            ],
+            "z": [
+              0,
+              1
+            ]
+          },
+          "anchor": null,
+          "anchorRadius": null,
+          "pinsAxis": null
+        },
+        "settledTier": 0,
+        "attempts": [
+          {
+            "contract": {
+              "parents": [
+                "chassis"
+              ],
+              "generic": false,
+              "anyInterface": false,
+              "under": false,
+              "requireStudKinds": [
+                "top"
+              ],
+              "requireReceptorKinds": [
+                "antistud"
+              ],
+              "minEngaged": 4,
+              "region": {
+                "x": [
+                  4,
+                  8
+                ],
+                "z": [
+                  0,
+                  1
+                ]
+              },
+              "anchor": null,
+              "anchorRadius": null,
+              "pinsAxis": null
+            },
+            "ok": true,
+            "code": null,
+            "error": null,
+            "rejected": {
+              "engagement": 0,
+              "pinsAxis": 0,
+              "geometry": 0,
+              "region": 53,
+              "bounds": 4,
+              "builder": {
+                "parent": 0,
+                "studKind": 0,
+                "receptorKind": 0,
+                "engagement": 0,
+                "collision": 24,
+                "intrusion": 0,
+                "other": 0
+              }
+            },
+            "candidateCount": 1
+          }
+        ],
+        "status": "placed",
+        "actual": {
+          "id": "railLow",
+          "at": [
+            4,
+            1.5,
+            0
+          ],
+          "rot": 0,
+          "up": "+y",
+          "under": false,
+          "parent": "chassis",
+          "stud": 8,
+          "receptor": 0,
+          "engagedOnParent": 4,
+          "pinsAxis": null
+        }
+      },
+      {
+        "step": 2,
+        "page": 6,
+        "pagePng": "page-06.png",
+        "pageSha256": "19e27cde3c91d9576d547a4ae43f1aa39237572a45492fa771131c7e3bb286f8",
+        "part": "3710",
+        "color": 272,
+        "label": "低台 1×4 板 2",
+        "level": "INFERENCE",
+        "source": "p6 Step2：远侧凸缘4格深蓝板。",
+        "requested": {
+          "parents": [
+            "chassis"
+          ],
+          "generic": false,
+          "anyInterface": false,
+          "under": false,
+          "requireStudKinds": [
+            "top"
+          ],
+          "requireReceptorKinds": [
+            "antistud"
+          ],
+          "minEngaged": 4,
+          "region": {
+            "x": [
+              4,
+              8
+            ],
+            "z": [
+              5,
+              6
+            ]
+          },
+          "anchor": null,
+          "anchorRadius": null,
+          "pinsAxis": null
+        },
+        "settledTier": 0,
+        "attempts": [
+          {
+            "contract": {
+              "parents": [
+                "chassis"
+              ],
+              "generic": false,
+              "anyInterface": false,
+              "under": false,
+              "requireStudKinds": [
+                "top"
+              ],
+              "requireReceptorKinds": [
+                "antistud"
+              ],
+              "minEngaged": 4,
+              "region": {
+                "x": [
+                  4,
+                  8
+                ],
+                "z": [
+                  5,
+                  6
+                ]
+              },
+              "anchor": null,
+              "anchorRadius": null,
+              "pinsAxis": null
+            },
+            "ok": true,
+            "code": null,
+            "error": null,
+            "rejected": {
+              "engagement": 0,
+              "pinsAxis": 0,
+              "geometry": 0,
+              "region": 46,
+              "bounds": 4,
+              "builder": {
+                "parent": 0,
+                "studKind": 0,
+                "receptorKind": 0,
+                "engagement": 0,
+                "collision": 40,
+                "intrusion": 0,
+                "other": 0
+              }
+            },
+            "candidateCount": 1
+          }
+        ],
+        "status": "placed",
+        "actual": {
+          "id": "railHigh",
+          "at": [
+            4,
+            1.5,
+            5
+          ],
+          "rot": 0,
+          "up": "+y",
+          "under": false,
+          "parent": "chassis",
+          "stud": 13,
+          "receptor": 0,
+          "engagedOnParent": 4,
+          "pinsAxis": null
+        }
+      },
+      {
+        "step": 3,
+        "page": 7,
+        "pagePng": "page-07.png",
+        "pageSha256": "f60bcce12b57f5e9a45c48bc6013cbec95e5f906a5dfee873d1b87a20524ed60",
+        "part": "3021",
+        "color": 4,
+        "label": "红色 2×3 板",
+        "level": "INFERENCE",
+        "source": "p7 Step3：底管朝外，红板位于远端底面。",
+        "requested": {
+          "parents": [
+            "chassis"
+          ],
+          "generic": false,
+          "anyInterface": false,
+          "under": true,
+          "requireStudKinds": [
+            "top"
+          ],
+          "requireReceptorKinds": [
+            "antistud"
+          ],
+          "minEngaged": 4,
+          "region": {
+            "x": [
+              9,
+              12
+            ],
+            "z": [
+              2,
+              4
+            ]
+          },
+          "anchor": null,
+          "anchorRadius": null,
+          "pinsAxis": null
+        },
+        "settledTier": 0,
+        "attempts": [
+          {
+            "contract": {
+              "parents": [
+                "chassis"
+              ],
+              "generic": false,
+              "anyInterface": false,
+              "under": true,
+              "requireStudKinds": [
+                "top"
+              ],
+              "requireReceptorKinds": [
+                "antistud"
+              ],
+              "minEngaged": 4,
+              "region": {
+                "x": [
+                  9,
+                  12
+                ],
+                "z": [
+                  2,
+                  4
+                ]
+              },
+              "anchor": null,
+              "anchorRadius": null,
+              "pinsAxis": null
+            },
+            "ok": true,
+            "code": null,
+            "error": null,
+            "rejected": {
+              "engagement": 0,
+              "pinsAxis": 0,
+              "geometry": 0,
+              "region": 17,
+              "bounds": 0,
+              "builder": {
+                "parent": 0,
+                "studKind": 0,
+                "receptorKind": 0,
+                "engagement": 0,
+                "collision": 104,
+                "intrusion": 0,
+                "other": 0
+              }
+            },
+            "candidateCount": 1
+          }
+        ],
+        "status": "placed",
+        "actual": {
+          "id": "redDeck",
+          "at": [
+            9,
+            0.5,
+            2
+          ],
+          "rot": 0,
+          "up": "+y",
+          "under": true,
+          "parent": "chassis",
+          "stud": 20,
+          "receptor": 2,
+          "engagedOnParent": 4,
+          "pinsAxis": null
+        }
+      },
+      {
+        "step": 3,
+        "page": 7,
+        "pagePng": "page-07.png",
+        "pageSha256": "f60bcce12b57f5e9a45c48bc6013cbec95e5f906a5dfee873d1b87a20524ed60",
+        "part": "3023b",
+        "color": 272,
+        "label": "深蓝 1×2 板",
+        "level": "INFERENCE",
+        "source": "p7 Step3底装；x1..2格域由p9灰砖座面及p10轮轴、p15四轮拱共同约束。",
+        "requested": {
+          "parents": [
+            "chassis"
+          ],
+          "generic": false,
+          "anyInterface": false,
+          "under": true,
+          "requireStudKinds": [
+            "top"
+          ],
+          "requireReceptorKinds": [
+            "antistud"
+          ],
+          "minEngaged": 2,
+          "region": {
+            "x": [
+              1,
+              2
+            ],
+            "z": [
+              2,
+              4
+            ]
+          },
+          "anchor": null,
+          "anchorRadius": null,
+          "pinsAxis": null
+        },
+        "settledTier": 0,
+        "attempts": [
+          {
+            "contract": {
+              "parents": [
+                "chassis"
+              ],
+              "generic": false,
+              "anyInterface": false,
+              "under": true,
+              "requireStudKinds": [
+                "top"
+              ],
+              "requireReceptorKinds": [
+                "antistud"
+              ],
+              "minEngaged": 2,
+              "region": {
+                "x": [
+                  1,
+                  2
+                ],
+                "z": [
+                  2,
+                  4
+                ]
+              },
+              "anchor": null,
+              "anchorRadius": null,
+              "pinsAxis": null
+            },
+            "ok": true,
+            "code": null,
+            "error": null,
+            "rejected": {
+              "engagement": 0,
+              "pinsAxis": 0,
+              "geometry": 0,
+              "region": 5,
+              "bounds": 0,
+              "builder": {
+                "parent": 0,
+                "studKind": 0,
+                "receptorKind": 0,
+                "engagement": 0,
+                "collision": 40,
+                "intrusion": 0,
+                "other": 0
+              }
+            },
+            "candidateCount": 1
+          }
+        ],
+        "status": "placed",
+        "actual": {
+          "id": "bluePlate",
+          "at": [
+            1,
+            0.5,
+            2
+          ],
+          "rot": 90,
+          "up": "+y",
+          "under": true,
+          "parent": "chassis",
+          "stud": 2,
+          "receptor": 1,
+          "engagedOnParent": 2,
+          "pinsAxis": null
+        }
+      },
+      {
+        "step": 4,
+        "page": 7,
+        "pagePng": "page-07.png",
+        "pageSha256": "f60bcce12b57f5e9a45c48bc6013cbec95e5f906a5dfee873d1b87a20524ed60",
+        "part": "52107",
+        "color": 4,
+        "label": "红色四凸点砖",
+        "level": "INFERENCE",
+        "source": "p7 Step4翻回正面；父件为底盘而非底面的红板。",
+        "requested": {
+          "parents": [
+            "chassis"
+          ],
+          "generic": false,
+          "anyInterface": false,
+          "under": false,
+          "requireStudKinds": [
+            "top"
+          ],
+          "requireReceptorKinds": [
+            "antistud"
+          ],
+          "minEngaged": 2,
+          "region": {
+            "x": [
+              11,
+              12
+            ],
+            "z": [
+              2,
+              4
+            ]
+          },
+          "anchor": null,
+          "anchorRadius": null,
+          "pinsAxis": null
+        },
+        "settledTier": 0,
+        "attempts": [
+          {
+            "contract": {
+              "parents": [
+                "chassis"
+              ],
+              "generic": false,
+              "anyInterface": false,
+              "under": false,
+              "requireStudKinds": [
+                "top"
+              ],
+              "requireReceptorKinds": [
+                "antistud"
+              ],
+              "minEngaged": 2,
+              "region": {
+                "x": [
+                  11,
+                  12
+                ],
+                "z": [
+                  2,
+                  4
+                ]
+              },
+              "anchor": null,
+              "anchorRadius": null,
+              "pinsAxis": null
+            },
+            "ok": true,
+            "code": null,
+            "error": null,
+            "rejected": {
+              "engagement": 0,
+              "pinsAxis": 0,
+              "geometry": 0,
+              "region": 43,
+              "bounds": 0,
+              "builder": {
+                "parent": 0,
+                "studKind": 0,
+                "receptorKind": 0,
+                "engagement": 0,
+                "collision": 24,
+                "intrusion": 0,
+                "other": 0
+              }
+            },
+            "candidateCount": 1
+          }
+        ],
+        "status": "placed",
+        "actual": {
+          "id": "redKnob",
+          "at": [
+            11,
+            2.5,
+            2
+          ],
+          "rot": 90,
+          "up": "+y",
+          "under": false,
+          "parent": "chassis",
+          "stud": 38,
+          "receptor": 1,
+          "engagedOnParent": 2,
+          "pinsAxis": null
+        }
+      },
+      {
+        "step": 5,
+        "page": 8,
+        "pagePng": "page-08.png",
+        "pageSha256": "a7eb969b111270aca9abdfc3f57914db63d69e8876374711a0fa70b277d1e104",
+        "part": "73081",
+        "color": 14,
+        "label": "黄色方向盘台",
+        "level": "INFERENCE",
+        "source": "p8 Step5：方向盘台在座舱前侧、横跨两格宽。",
+        "requested": {
+          "parents": [
+            "chassis"
+          ],
+          "generic": false,
+          "anyInterface": false,
+          "under": false,
+          "requireStudKinds": [
+            "top"
+          ],
+          "requireReceptorKinds": [
+            "antistud"
+          ],
+          "minEngaged": 2,
+          "region": {
+            "x": [
+              4,
+              5.5
+            ],
+            "z": [
+              2,
+              4
+            ]
+          },
+          "anchor": null,
+          "anchorRadius": null,
+          "pinsAxis": null
+        },
+        "settledTier": 0,
+        "attempts": [
+          {
+            "contract": {
+              "parents": [
+                "chassis"
+              ],
+              "generic": false,
+              "anyInterface": false,
+              "under": false,
+              "requireStudKinds": [
+                "top"
+              ],
+              "requireReceptorKinds": [
+                "antistud"
+              ],
+              "minEngaged": 2,
+              "region": {
+                "x": [
+                  4,
+                  5.5
+                ],
+                "z": [
+                  2,
+                  4
+                ]
+              },
+              "anchor": null,
+              "anchorRadius": null,
+              "pinsAxis": null
+            },
+            "ok": true,
+            "code": null,
+            "error": null,
+            "rejected": {
+              "engagement": 0,
+              "pinsAxis": 0,
+              "geometry": 0,
+              "region": 37,
+              "bounds": 0,
+              "builder": {
+                "parent": 0,
+                "studKind": 0,
+                "receptorKind": 0,
+                "engagement": 0,
+                "collision": 28,
+                "intrusion": 4,
+                "other": 0
+              }
+            },
+            "candidateCount": 1
+          }
+        ],
+        "status": "placed",
+        "actual": {
+          "id": "steering",
+          "at": [
+            4,
+            0.5,
+            2
+          ],
+          "rot": 90,
+          "up": "+y",
+          "under": false,
+          "parent": "chassis",
+          "stud": 10,
+          "receptor": 1,
+          "engagedOnParent": 2,
+          "pinsAxis": null
+        }
+      },
+      {
+        "step": 5,
+        "page": 8,
+        "pagePng": "page-08.png",
+        "pageSha256": "a7eb969b111270aca9abdfc3f57914db63d69e8876374711a0fa70b277d1e104",
+        "part": "2432",
+        "color": 14,
+        "label": "黄色 1×2 带把手光板",
+        "level": "INFERENCE",
+        "source": "p8 Step5：黄色带把手件横跨座舱两格宽，为座椅靠背，不是方向盘护板。",
+        "requested": {
+          "parents": [
+            "chassis"
+          ],
+          "generic": false,
+          "anyInterface": false,
+          "under": false,
+          "requireStudKinds": [
+            "top"
+          ],
+          "requireReceptorKinds": [
+            "antistud"
+          ],
+          "minEngaged": 2,
+          "region": {
+            "x": [
+              7,
+              8
+            ],
+            "z": [
+              2,
+              4
+            ]
+          },
+          "anchor": null,
+          "anchorRadius": null,
+          "pinsAxis": null
+        },
+        "settledTier": 0,
+        "attempts": [
+          {
+            "contract": {
+              "parents": [
+                "chassis"
+              ],
+              "generic": false,
+              "anyInterface": false,
+              "under": false,
+              "requireStudKinds": [
+                "top"
+              ],
+              "requireReceptorKinds": [
+                "antistud"
+              ],
+              "minEngaged": 2,
+              "region": {
+                "x": [
+                  7,
+                  8
+                ],
+                "z": [
+                  2,
+                  4
+                ]
+              },
+              "anchor": null,
+              "anchorRadius": null,
+              "pinsAxis": null
+            },
+            "ok": true,
+            "code": null,
+            "error": null,
+            "rejected": {
+              "engagement": 0,
+              "pinsAxis": 0,
+              "geometry": 0,
+              "region": 37,
+              "bounds": 0,
+              "builder": {
+                "parent": 0,
+                "studKind": 0,
+                "receptorKind": 0,
+                "engagement": 0,
+                "collision": 32,
+                "intrusion": 0,
+                "other": 0
+              }
+            },
+            "candidateCount": 1
+          }
+        ],
+        "status": "placed",
+        "actual": {
+          "id": "steerGuard",
+          "at": [
+            7,
+            0.5,
+            2
+          ],
+          "rot": 270,
+          "up": "+y",
+          "under": false,
+          "parent": "chassis",
+          "stud": 28,
+          "receptor": 0,
+          "engagedOnParent": 2,
+          "pinsAxis": null
+        }
+      },
+      {
+        "step": 6,
+        "page": 9,
+        "pagePng": "page-09.png",
+        "pageSha256": "0acd1103bfd93a6c641001dbd2d74e4ed847fadf3125de5cc80e61f07ec2769b",
+        "part": "3002",
+        "color": 19,
+        "label": "沙色 2×3 砖",
+        "level": "INFERENCE",
+        "source": "p9 Step6：沙色砖在灰砖内侧车头承台。",
+        "requested": {
+          "parents": [
+            "chassis"
+          ],
+          "generic": false,
+          "anyInterface": false,
+          "under": false,
+          "requireStudKinds": [
+            "top"
+          ],
+          "requireReceptorKinds": [
+            "antistud"
+          ],
+          "minEngaged": 6,
+          "region": {
+            "x": [
+              1,
+              4
+            ],
+            "z": [
+              2,
+              4
+            ]
+          },
+          "anchor": null,
+          "anchorRadius": null,
+          "pinsAxis": null
+        },
+        "settledTier": 0,
+        "attempts": [
+          {
+            "contract": {
+              "parents": [
+                "chassis"
+              ],
+              "generic": false,
+              "anyInterface": false,
+              "under": false,
+              "requireStudKinds": [
+                "top"
+              ],
+              "requireReceptorKinds": [
+                "antistud"
+              ],
+              "minEngaged": 6,
+              "region": {
+                "x": [
+                  1,
+                  4
+                ],
+                "z": [
+                  2,
+                  4
+                ]
+              },
+              "anchor": null,
+              "anchorRadius": null,
+              "pinsAxis": null
+            },
+            "ok": true,
+            "code": null,
+            "error": null,
+            "rejected": {
+              "engagement": 0,
+              "pinsAxis": 0,
+              "geometry": 0,
+              "region": 29,
+              "bounds": 0,
+              "builder": {
+                "parent": 0,
+                "studKind": 0,
+                "receptorKind": 0,
+                "engagement": 0,
+                "collision": 200,
+                "intrusion": 14,
+                "other": 0
+              }
+            },
+            "candidateCount": 1
+          }
+        ],
+        "status": "placed",
+        "actual": {
+          "id": "sandBrick",
+          "at": [
+            1,
+            2.5,
+            2
+          ],
+          "rot": 0,
+          "up": "+y",
+          "under": false,
+          "parent": "chassis",
+          "stud": 2,
+          "receptor": 0,
+          "engagedOnParent": 6,
+          "pinsAxis": null
+        }
+      },
+      {
+        "step": 6,
+        "page": 9,
+        "pagePng": "page-09.png",
+        "pageSha256": "0acd1103bfd93a6c641001dbd2d74e4ed847fadf3125de5cc80e61f07ec2769b",
+        "part": "30414",
+        "color": 71,
+        "label": "浅灰 1×4 侧凸点砖",
+        "level": "INFERENCE",
+        "source": "p9 Step6：灰砖横跨车头宽，四侧凸点朝-x。",
+        "requested": {
+          "parents": [
+            "chassis"
+          ],
+          "generic": false,
+          "anyInterface": false,
+          "under": false,
+          "requireStudKinds": [
+            "top"
+          ],
+          "requireReceptorKinds": [
+            "antistud"
+          ],
+          "minEngaged": 2,
+          "region": {
+            "x": [
+              0,
+              1
+            ],
+            "z": [
+              1,
+              5
+            ]
+          },
+          "anchor": null,
+          "anchorRadius": null,
+          "pinsAxis": null
+        },
+        "settledTier": 0,
+        "attempts": [
+          {
+            "contract": {
+              "parents": [
+                "chassis"
+              ],
+              "generic": false,
+              "anyInterface": false,
+              "under": false,
+              "requireStudKinds": [
+                "top"
+              ],
+              "requireReceptorKinds": [
+                "antistud"
+              ],
+              "minEngaged": 2,
+              "region": {
+                "x": [
+                  0,
+                  1
+                ],
+                "z": [
+                  1,
+                  5
+                ]
+              },
+              "anchor": null,
+              "anchorRadius": null,
+              "pinsAxis": null
+            },
+            "ok": true,
+            "code": null,
+            "error": null,
+            "rejected": {
+              "engagement": 0,
+              "pinsAxis": 0,
+              "geometry": 0,
+              "region": 27,
+              "bounds": 0,
+              "builder": {
+                "parent": 0,
+                "studKind": 0,
+                "receptorKind": 0,
+                "engagement": 0,
+                "collision": 108,
+                "intrusion": 14,
+                "other": 0
+              }
+            },
+            "candidateCount": 1
+          }
+        ],
+        "status": "placed",
+        "actual": {
+          "id": "snotBrick",
+          "at": [
+            0,
+            2.5,
+            1
+          ],
+          "rot": 270,
+          "up": "+y",
+          "under": false,
+          "parent": "chassis",
+          "stud": 0,
+          "receptor": 1,
+          "engagedOnParent": 2,
+          "pinsAxis": null
+        }
+      },
+      {
+        "step": 7,
+        "page": 9,
+        "pagePng": "page-09.png",
+        "pageSha256": "0acd1103bfd93a6c641001dbd2d74e4ed847fadf3125de5cc80e61f07ec2769b",
+        "part": "22889",
+        "color": 1,
+        "label": "侧围 6×2 倒斜 1",
+        "level": "INFERENCE",
+        "source": "p9 Step7：远侧6格倒斜围板。",
+        "requested": {
+          "parents": [
+            "chassis"
+          ],
+          "generic": false,
+          "anyInterface": false,
+          "under": false,
+          "requireStudKinds": [
+            "top"
+          ],
+          "requireReceptorKinds": [
+            "antistud"
+          ],
+          "minEngaged": 4,
+          "region": {
+            "x": [
+              3,
+              9
+            ],
+            "z": [
+              4,
+              6
+            ]
+          },
+          "anchor": null,
+          "anchorRadius": null,
+          "pinsAxis": null
+        },
+        "settledTier": 0,
+        "attempts": [
+          {
+            "contract": {
+              "parents": [
+                "chassis"
+              ],
+              "generic": false,
+              "anyInterface": false,
+              "under": false,
+              "requireStudKinds": [
+                "top"
+              ],
+              "requireReceptorKinds": [
+                "antistud"
+              ],
+              "minEngaged": 4,
+              "region": {
+                "x": [
+                  3,
+                  9
+                ],
+                "z": [
+                  4,
+                  6
+                ]
+              },
+              "anchor": null,
+              "anchorRadius": null,
+              "pinsAxis": null
+            },
+            "ok": true,
+            "code": null,
+            "error": null,
+            "rejected": {
+              "engagement": 0,
+              "pinsAxis": 0,
+              "geometry": 0,
+              "region": 11,
+              "bounds": 0,
+              "builder": {
+                "parent": 0,
+                "studKind": 0,
+                "receptorKind": 0,
+                "engagement": 0,
+                "collision": 290,
+                "intrusion": 0,
+                "other": 0
+              }
+            },
+            "candidateCount": 1
+          }
+        ],
+        "status": "placed",
+        "actual": {
+          "id": "sideWall1",
+          "at": [
+            3,
+            2.5,
+            4
+          ],
+          "rot": 90,
+          "up": "+y",
+          "under": false,
+          "parent": "chassis",
+          "stud": 12,
+          "receptor": 4,
+          "engagedOnParent": 4,
+          "pinsAxis": null
+        }
+      },
+      {
+        "step": 7,
+        "page": 9,
+        "pagePng": "page-09.png",
+        "pageSha256": "0acd1103bfd93a6c641001dbd2d74e4ed847fadf3125de5cc80e61f07ec2769b",
+        "part": "22889",
+        "color": 1,
+        "label": "侧围 6×2 倒斜 2",
+        "level": "INFERENCE",
+        "source": "p9 Step7：近侧倒斜围板镜像朝外。",
+        "requested": {
+          "parents": [
+            "chassis"
+          ],
+          "generic": false,
+          "anyInterface": false,
+          "under": false,
+          "requireStudKinds": [
+            "top"
+          ],
+          "requireReceptorKinds": [
+            "antistud"
+          ],
+          "minEngaged": 4,
+          "region": {
+            "x": [
+              3,
+              9
+            ],
+            "z": [
+              0,
+              2
+            ]
+          },
+          "anchor": null,
+          "anchorRadius": null,
+          "pinsAxis": null
+        },
+        "settledTier": 0,
+        "attempts": [
+          {
+            "contract": {
+              "parents": [
+                "chassis"
+              ],
+              "generic": false,
+              "anyInterface": false,
+              "under": false,
+              "requireStudKinds": [
+                "top"
+              ],
+              "requireReceptorKinds": [
+                "antistud"
+              ],
+              "minEngaged": 4,
+              "region": {
+                "x": [
+                  3,
+                  9
+                ],
+                "z": [
+                  0,
+                  2
+                ]
+              },
+              "anchor": null,
+              "anchorRadius": null,
+              "pinsAxis": null
+            },
+            "ok": true,
+            "code": null,
+            "error": null,
+            "rejected": {
+              "engagement": 0,
+              "pinsAxis": 0,
+              "geometry": 0,
+              "region": 5,
+              "bounds": 0,
+              "builder": {
+                "parent": 0,
+                "studKind": 0,
+                "receptorKind": 0,
+                "engagement": 0,
+                "collision": 305,
+                "intrusion": 0,
+                "other": 0
+              }
+            },
+            "candidateCount": 1
+          }
+        ],
+        "status": "placed",
+        "actual": {
+          "id": "sideWall2",
+          "at": [
+            3,
+            2.5,
+            0
+          ],
+          "rot": 270,
+          "up": "+y",
+          "under": false,
+          "parent": "chassis",
+          "stud": 9,
+          "receptor": 7,
+          "engagedOnParent": 4,
+          "pinsAxis": null
+        }
+      },
+      {
+        "step": 8,
+        "page": 10,
+        "pagePng": "page-10.png",
+        "pageSha256": "36c15ed1ab81800cb855a14fbdb566a9538ada7212d7b6b5ebade1d64c4c6292",
+        "part": "18892",
+        "color": 0,
+        "label": "前轮轴砖",
+        "level": "INFERENCE",
+        "source": "p10 Step8+p15 Step14：前轴低台扣近端深蓝底板，端部顶点留给轮拱。",
+        "requested": {
+          "parents": [
+            "bluePlate"
+          ],
+          "generic": false,
+          "anyInterface": false,
+          "under": true,
+          "requireStudKinds": [
+            "top"
+          ],
+          "requireReceptorKinds": [
+            "antistud"
+          ],
+          "minEngaged": 2,
+          "region": {
+            "x": [
+              1,
+              3
+            ],
+            "z": [
+              1,
+              5
+            ]
+          },
+          "anchor": null,
+          "anchorRadius": null,
+          "pinsAxis": null
+        },
+        "settledTier": 0,
+        "attempts": [
+          {
+            "contract": {
+              "parents": [
+                "bluePlate"
+              ],
+              "generic": false,
+              "anyInterface": false,
+              "under": true,
+              "requireStudKinds": [
+                "top"
+              ],
+              "requireReceptorKinds": [
+                "antistud"
+              ],
+              "minEngaged": 2,
+              "region": {
+                "x": [
+                  1,
+                  3
+                ],
+                "z": [
+                  1,
+                  5
+                ]
+              },
+              "anchor": null,
+              "anchorRadius": null,
+              "pinsAxis": null
+            },
+            "ok": true,
+            "code": null,
+            "error": null,
+            "rejected": {
+              "engagement": 0,
+              "pinsAxis": 0,
+              "geometry": 0,
+              "region": 1,
+              "bounds": 8,
+              "builder": {
+                "parent": 0,
+                "studKind": 4,
+                "receptorKind": 0,
+                "engagement": 0,
+                "collision": 4,
+                "intrusion": 0,
+                "other": 0
+              }
+            },
+            "candidateCount": 1
+          }
+        ],
+        "status": "placed",
+        "actual": {
+          "id": "axleFront",
+          "at": [
+            1,
+            -0.5,
+            1
+          ],
+          "rot": 90,
+          "up": "+y",
+          "under": true,
+          "parent": "bluePlate",
+          "stud": 0,
+          "receptor": 2,
+          "engagedOnParent": 2,
+          "pinsAxis": "z"
+        }
+      },
+      {
+        "step": 8,
+        "page": 10,
+        "pagePng": "page-10.png",
+        "pageSha256": "36c15ed1ab81800cb855a14fbdb566a9538ada7212d7b6b5ebade1d64c4c6292",
+        "part": "18892",
+        "color": 0,
+        "label": "后轮轴砖",
+        "level": "INFERENCE",
+        "source": "p10 Step8+p15 Step14：后轴低台扣远端红底板，两轴对称同高。",
+        "requested": {
+          "parents": [
+            "redDeck"
+          ],
+          "generic": false,
+          "anyInterface": false,
+          "under": true,
+          "requireStudKinds": [
+            "top"
+          ],
+          "requireReceptorKinds": [
+            "antistud"
+          ],
+          "minEngaged": 4,
+          "region": {
+            "x": [
+              9,
+              11
+            ],
+            "z": [
+              1,
+              5
+            ]
+          },
+          "anchor": null,
+          "anchorRadius": null,
+          "pinsAxis": null
+        },
+        "settledTier": 0,
+        "attempts": [
+          {
+            "contract": {
+              "parents": [
+                "redDeck"
+              ],
+              "generic": false,
+              "anyInterface": false,
+              "under": true,
+              "requireStudKinds": [
+                "top"
+              ],
+              "requireReceptorKinds": [
+                "antistud"
+              ],
+              "minEngaged": 4,
+              "region": {
+                "x": [
+                  9,
+                  11
+                ],
+                "z": [
+                  1,
+                  5
+                ]
+              },
+              "anchor": null,
+              "anchorRadius": null,
+              "pinsAxis": null
+            },
+            "ok": true,
+            "code": null,
+            "error": null,
+            "rejected": {
+              "engagement": 0,
+              "pinsAxis": 0,
+              "geometry": 0,
+              "region": 2,
+              "bounds": 16,
+              "builder": {
+                "parent": 0,
+                "studKind": 14,
+                "receptorKind": 0,
+                "engagement": 0,
+                "collision": 22,
+                "intrusion": 0,
+                "other": 0
+              }
+            },
+            "candidateCount": 1
+          }
+        ],
+        "status": "placed",
+        "actual": {
+          "id": "axleRear",
+          "at": [
+            9,
+            -0.5,
+            1
+          ],
+          "rot": 90,
+          "up": "+y",
+          "under": true,
+          "parent": "redDeck",
+          "stud": 0,
+          "receptor": 4,
+          "engagedOnParent": 4,
+          "pinsAxis": "z"
+        }
+      },
+      {
+        "step": 9,
+        "page": 11,
+        "pagePng": "page-11.png",
+        "pageSha256": "40b66dc25dc8bfa23e75ffa6066b061f53d3fe22f773d3bd575a4efcde05a5b0",
+        "part": "3021",
+        "color": 4,
+        "label": "红色 2×3 板（第二块）",
+        "level": "INFERENCE",
+        "source": "p11 Step9：第二块红板盖在车头沙色砖与灰侧凸点砖上，不能放到车尾红砖。",
+        "requested": {
+          "parents": [
+            "sandBrick"
+          ],
+          "generic": false,
+          "anyInterface": false,
+          "under": false,
+          "requireStudKinds": [
+            "top"
+          ],
+          "requireReceptorKinds": [
+            "antistud"
+          ],
+          "minEngaged": 4,
+          "region": {
+            "x": [
+              0,
+              3
+            ],
+            "z": [
+              2,
+              4
+            ]
+          },
+          "anchor": null,
+          "anchorRadius": null,
+          "pinsAxis": null
+        },
+        "settledTier": 0,
+        "attempts": [
+          {
+            "contract": {
+              "parents": [
+                "sandBrick"
+              ],
+              "generic": false,
+              "anyInterface": false,
+              "under": false,
+              "requireStudKinds": [
+                "top"
+              ],
+              "requireReceptorKinds": [
+                "antistud"
+              ],
+              "minEngaged": 4,
+              "region": {
+                "x": [
+                  0,
+                  3
+                ],
+                "z": [
+                  2,
+                  4
+                ]
+              },
+              "anchor": null,
+              "anchorRadius": null,
+              "pinsAxis": null
+            },
+            "ok": true,
+            "code": null,
+            "error": null,
+            "rejected": {
+              "engagement": 0,
+              "pinsAxis": 0,
+              "geometry": 0,
+              "region": 10,
+              "bounds": 0,
+              "builder": {
+                "parent": 0,
+                "studKind": 0,
+                "receptorKind": 0,
+                "engagement": 0,
+                "collision": 14,
+                "intrusion": 2,
+                "other": 0
+              }
+            },
+            "candidateCount": 1
+          }
+        ],
+        "status": "placed",
+        "actual": {
+          "id": "redDeck2",
+          "at": [
+            0,
+            5.5,
+            2
+          ],
+          "rot": 0,
+          "up": "+y",
+          "under": false,
+          "parent": "sandBrick",
+          "stud": 0,
+          "receptor": 2,
+          "engagedOnParent": 4,
+          "pinsAxis": null
+        }
+      },
+      {
+        "step": 10,
+        "page": 11,
+        "pagePng": "page-11.png",
+        "pageSha256": "40b66dc25dc8bfa23e75ffa6066b061f53d3fe22f773d3bd575a4efcde05a5b0",
+        "part": "15207",
+        "color": 72,
+        "label": "薄壁护板 1",
+        "level": "INFERENCE",
+        "source": "p11 Step10：远侧薄壁面朝舱外，给舱内人仔双臂留出净空。",
+        "requested": {
+          "parents": [
+            "sideWall1"
+          ],
+          "generic": false,
+          "anyInterface": false,
+          "under": false,
+          "requireStudKinds": [
+            "top"
+          ],
+          "requireReceptorKinds": [
+            "antistud"
+          ],
+          "minEngaged": 4,
+          "region": {
+            "x": [
+              4,
+              8
+            ],
+            "z": [
+              4,
+              5
+            ]
+          },
+          "anchor": null,
+          "anchorRadius": null,
+          "pinsAxis": null
+        },
+        "settledTier": 0,
+        "attempts": [
+          {
+            "contract": {
+              "parents": [
+                "sideWall1"
+              ],
+              "generic": false,
+              "anyInterface": false,
+              "under": false,
+              "requireStudKinds": [
+                "top"
+              ],
+              "requireReceptorKinds": [
+                "antistud"
+              ],
+              "minEngaged": 4,
+              "region": {
+                "x": [
+                  4,
+                  8
+                ],
+                "z": [
+                  4,
+                  5
+                ]
+              },
+              "anchor": null,
+              "anchorRadius": null,
+              "pinsAxis": null
+            },
+            "ok": true,
+            "code": null,
+            "error": null,
+            "rejected": {
+              "engagement": 0,
+              "pinsAxis": 0,
+              "geometry": 0,
+              "region": 17,
+              "bounds": 0,
+              "builder": {
+                "parent": 0,
+                "studKind": 0,
+                "receptorKind": 0,
+                "engagement": 0,
+                "collision": 24,
+                "intrusion": 0,
+                "other": 0
+              }
+            },
+            "candidateCount": 1
+          }
+        ],
+        "status": "placed",
+        "actual": {
+          "id": "wallTop1",
+          "at": [
+            4,
+            3.5,
+            4
+          ],
+          "rot": 180,
+          "up": "+y",
+          "under": false,
+          "parent": "sideWall1",
+          "stud": 7,
+          "receptor": 3,
+          "engagedOnParent": 4,
+          "pinsAxis": null
+        }
+      },
+      {
+        "step": 10,
+        "page": 11,
+        "pagePng": "page-11.png",
+        "pageSha256": "40b66dc25dc8bfa23e75ffa6066b061f53d3fe22f773d3bd575a4efcde05a5b0",
+        "part": "15207",
+        "color": 72,
+        "label": "薄壁护板 2",
+        "level": "INFERENCE",
+        "source": "p11 Step10：近侧薄壁镜像面朝舱外。",
+        "requested": {
+          "parents": [
+            "sideWall2"
+          ],
+          "generic": false,
+          "anyInterface": false,
+          "under": false,
+          "requireStudKinds": [
+            "top"
+          ],
+          "requireReceptorKinds": [
+            "antistud"
+          ],
+          "minEngaged": 4,
+          "region": {
+            "x": [
+              4,
+              8
+            ],
+            "z": [
+              1,
+              2
+            ]
+          },
+          "anchor": null,
+          "anchorRadius": null,
+          "pinsAxis": null
+        },
+        "settledTier": 0,
+        "attempts": [
+          {
+            "contract": {
+              "parents": [
+                "sideWall2"
+              ],
+              "generic": false,
+              "anyInterface": false,
+              "under": false,
+              "requireStudKinds": [
+                "top"
+              ],
+              "requireReceptorKinds": [
+                "antistud"
+              ],
+              "minEngaged": 4,
+              "region": {
+                "x": [
+                  4,
+                  8
+                ],
+                "z": [
+                  1,
+                  2
+                ]
+              },
+              "anchor": null,
+              "anchorRadius": null,
+              "pinsAxis": null
+            },
+            "ok": true,
+            "code": null,
+            "error": null,
+            "rejected": {
+              "engagement": 0,
+              "pinsAxis": 0,
+              "geometry": 0,
+              "region": 17,
+              "bounds": 0,
+              "builder": {
+                "parent": 0,
+                "studKind": 0,
+                "receptorKind": 0,
+                "engagement": 0,
+                "collision": 24,
+                "intrusion": 0,
+                "other": 0
+              }
+            },
+            "candidateCount": 1
+          }
+        ],
+        "status": "placed",
+        "actual": {
+          "id": "wallTop2",
+          "at": [
+            4,
+            3.5,
+            1
+          ],
+          "rot": 0,
+          "up": "+y",
+          "under": false,
+          "parent": "sideWall2",
+          "stud": 7,
+          "receptor": 3,
+          "engagedOnParent": 4,
+          "pinsAxis": null
+        }
+      },
+      {
+        "step": 11,
+        "page": 12,
+        "pagePng": "page-12.png",
+        "pageSha256": "7c072bbc1e3e13f58412b1e3a32df1565cc65b17565379f208b64e745999f18d",
+        "part": "3010",
+        "color": 1,
+        "label": "POLICE 1×4 砖 1",
+        "level": "INFERENCE",
+        "source": "p12 Step11：POLICE 外墙在远侧外排。",
+        "requested": {
+          "parents": [
+            "sideWall1"
+          ],
+          "generic": false,
+          "anyInterface": false,
+          "under": false,
+          "requireStudKinds": [
+            "top"
+          ],
+          "requireReceptorKinds": [
+            "antistud"
+          ],
+          "minEngaged": 4,
+          "region": {
+            "x": [
+              4,
+              8
+            ],
+            "z": [
+              5,
+              6
+            ]
+          },
+          "anchor": null,
+          "anchorRadius": null,
+          "pinsAxis": null
+        },
+        "settledTier": 0,
+        "attempts": [
+          {
+            "contract": {
+              "parents": [
+                "sideWall1"
+              ],
+              "generic": false,
+              "anyInterface": false,
+              "under": false,
+              "requireStudKinds": [
+                "top"
+              ],
+              "requireReceptorKinds": [
+                "antistud"
+              ],
+              "minEngaged": 4,
+              "region": {
+                "x": [
+                  4,
+                  8
+                ],
+                "z": [
+                  5,
+                  6
+                ]
+              },
+              "anchor": null,
+              "anchorRadius": null,
+              "pinsAxis": null
+            },
+            "ok": true,
+            "code": null,
+            "error": null,
+            "rejected": {
+              "engagement": 0,
+              "pinsAxis": 0,
+              "geometry": 0,
+              "region": 10,
+              "bounds": 0,
+              "builder": {
+                "parent": 0,
+                "studKind": 0,
+                "receptorKind": 0,
+                "engagement": 0,
+                "collision": 34,
+                "intrusion": 0,
+                "other": 0
+              }
+            },
+            "candidateCount": 1
+          }
+        ],
+        "status": "placed",
+        "actual": {
+          "id": "police1",
+          "at": [
+            4,
+            3.5,
+            5
+          ],
+          "rot": 0,
+          "up": "+y",
+          "under": false,
+          "parent": "sideWall1",
+          "stud": 1,
+          "receptor": 0,
+          "engagedOnParent": 4,
+          "pinsAxis": null
+        }
+      },
+      {
+        "step": 12,
+        "page": 13,
+        "pagePng": "page-13.png",
+        "pageSha256": "708792b01d366b1ad2cc9eacabf52380f8366002b85e69efb7a77eb0c5ebe0f3",
+        "part": "3010",
+        "color": 1,
+        "label": "POLICE 1×4 砖 2（镜像）",
+        "level": "INFERENCE",
+        "source": "p13 Step12：POLICE 外墙在近侧外排。",
+        "requested": {
+          "parents": [
+            "sideWall2"
+          ],
+          "generic": false,
+          "anyInterface": false,
+          "under": false,
+          "requireStudKinds": [
+            "top"
+          ],
+          "requireReceptorKinds": [
+            "antistud"
+          ],
+          "minEngaged": 4,
+          "region": {
+            "x": [
+              4,
+              8
+            ],
+            "z": [
+              0,
+              1
+            ]
+          },
+          "anchor": null,
+          "anchorRadius": null,
+          "pinsAxis": null
+        },
+        "settledTier": 0,
+        "attempts": [
+          {
+            "contract": {
+              "parents": [
+                "sideWall2"
+              ],
+              "generic": false,
+              "anyInterface": false,
+              "under": false,
+              "requireStudKinds": [
+                "top"
+              ],
+              "requireReceptorKinds": [
+                "antistud"
+              ],
+              "minEngaged": 4,
+              "region": {
+                "x": [
+                  4,
+                  8
+                ],
+                "z": [
+                  0,
+                  1
+                ]
+              },
+              "anchor": null,
+              "anchorRadius": null,
+              "pinsAxis": null
+            },
+            "ok": true,
+            "code": null,
+            "error": null,
+            "rejected": {
+              "engagement": 0,
+              "pinsAxis": 0,
+              "geometry": 0,
+              "region": 10,
+              "bounds": 0,
+              "builder": {
+                "parent": 0,
+                "studKind": 0,
+                "receptorKind": 0,
+                "engagement": 0,
+                "collision": 34,
+                "intrusion": 0,
+                "other": 0
+              }
+            },
+            "candidateCount": 1
+          }
+        ],
+        "status": "placed",
+        "actual": {
+          "id": "police2",
+          "at": [
+            4,
+            3.5,
+            0
+          ],
+          "rot": 0,
+          "up": "+y",
+          "under": false,
+          "parent": "sideWall2",
+          "stud": 1,
+          "receptor": 3,
+          "engagedOnParent": 4,
+          "pinsAxis": null
+        }
+      },
+      {
+        "step": 13,
+        "page": 14,
+        "pagePng": "page-14.png",
+        "pageSha256": "2b84aebad5719a3d16a24846bee6adc09f31612ca2cc5920f11b18750212074c",
+        "part": "3666",
+        "color": 1,
+        "label": "1×6 车顶边梁 1",
+        "level": "INFERENCE",
+        "source": "p14 Step13 绿箭头：1x6横跨两侧围的车头端高台，沿车宽而非车长。",
+        "requested": {
+          "parents": [
+            "sideWall1"
+          ],
+          "generic": false,
+          "anyInterface": false,
+          "under": false,
+          "requireStudKinds": [
+            "top"
+          ],
+          "requireReceptorKinds": [
+            "antistud"
+          ],
+          "minEngaged": 2,
+          "region": {
+            "x": [
+              3,
+              4
+            ],
+            "z": [
+              0,
+              6
+            ]
+          },
+          "anchor": null,
+          "anchorRadius": null,
+          "pinsAxis": null
+        },
+        "settledTier": 0,
+        "attempts": [
+          {
+            "contract": {
+              "parents": [
+                "sideWall1"
+              ],
+              "generic": false,
+              "anyInterface": false,
+              "under": false,
+              "requireStudKinds": [
+                "top"
+              ],
+              "requireReceptorKinds": [
+                "antistud"
+              ],
+              "minEngaged": 2,
+              "region": {
+                "x": [
+                  3,
+                  4
+                ],
+                "z": [
+                  0,
+                  6
+                ]
+              },
+              "anchor": null,
+              "anchorRadius": null,
+              "pinsAxis": null
+            },
+            "ok": true,
+            "code": null,
+            "error": null,
+            "rejected": {
+              "engagement": 0,
+              "pinsAxis": 0,
+              "geometry": 0,
+              "region": 7,
+              "bounds": 6,
+              "builder": {
+                "parent": 0,
+                "studKind": 0,
+                "receptorKind": 0,
+                "engagement": 0,
+                "collision": 48,
+                "intrusion": 0,
+                "other": 0
+              }
+            },
+            "candidateCount": 1
+          }
+        ],
+        "status": "placed",
+        "actual": {
+          "id": "roofRail1",
+          "at": [
+            3,
+            5.5,
+            0
+          ],
+          "rot": 90,
+          "up": "+y",
+          "under": false,
+          "parent": "sideWall1",
+          "stud": 0,
+          "receptor": 0,
+          "engagedOnParent": 2,
+          "pinsAxis": null
+        }
+      },
+      {
+        "step": 13,
+        "page": 14,
+        "pagePng": "page-14.png",
+        "pageSha256": "2b84aebad5719a3d16a24846bee6adc09f31612ca2cc5920f11b18750212074c",
+        "part": "3666",
+        "color": 1,
+        "label": "1×6 车顶边梁 2",
+        "level": "INFERENCE",
+        "source": "p14 Step13：第二根横跨车尾端高台，形成高度一致的座舱框。",
+        "requested": {
+          "parents": [
+            "sideWall1"
+          ],
+          "generic": false,
+          "anyInterface": false,
+          "under": false,
+          "requireStudKinds": [
+            "top"
+          ],
+          "requireReceptorKinds": [
+            "antistud"
+          ],
+          "minEngaged": 2,
+          "region": {
+            "x": [
+              8,
+              9
+            ],
+            "z": [
+              0,
+              6
+            ]
+          },
+          "anchor": null,
+          "anchorRadius": null,
+          "pinsAxis": null
+        },
+        "settledTier": 0,
+        "attempts": [
+          {
+            "contract": {
+              "parents": [
+                "sideWall1"
+              ],
+              "generic": false,
+              "anyInterface": false,
+              "under": false,
+              "requireStudKinds": [
+                "top"
+              ],
+              "requireReceptorKinds": [
+                "antistud"
+              ],
+              "minEngaged": 2,
+              "region": {
+                "x": [
+                  8,
+                  9
+                ],
+                "z": [
+                  0,
+                  6
+                ]
+              },
+              "anchor": null,
+              "anchorRadius": null,
+              "pinsAxis": null
+            },
+            "ok": true,
+            "code": null,
+            "error": null,
+            "rejected": {
+              "engagement": 0,
+              "pinsAxis": 0,
+              "geometry": 0,
+              "region": 3,
+              "bounds": 3,
+              "builder": {
+                "parent": 0,
+                "studKind": 0,
+                "receptorKind": 0,
+                "engagement": 0,
+                "collision": 60,
+                "intrusion": 0,
+                "other": 0
+              }
+            },
+            "candidateCount": 1
+          }
+        ],
+        "status": "placed",
+        "actual": {
+          "id": "roofRail2",
+          "at": [
+            8,
+            5.5,
+            0
+          ],
+          "rot": 90,
+          "up": "+y",
+          "under": false,
+          "parent": "sideWall1",
+          "stud": 5,
+          "receptor": 0,
+          "engagedOnParent": 2,
+          "pinsAxis": null
+        }
+      },
+      {
+        "step": 14,
+        "page": 15,
+        "pagePng": "page-15.png",
+        "pageSha256": "d8de019da3ed14df69b6bcdc0200fdf58ac8b66501ba71a519622cb7ca327732",
+        "part": "50745",
+        "color": 15,
+        "label": "轮拱 1",
+        "level": "INFERENCE",
+        "source": "p15 Step14：四角各一，顶凸点朝上，底孔扣轮轴端部高台，拱唇朝车外。",
+        "requested": {
+          "parents": [
+            "axleFront"
+          ],
+          "generic": false,
+          "anyInterface": false,
+          "under": false,
+          "requireStudKinds": [
+            "top"
+          ],
+          "requireReceptorKinds": [
+            "antistud"
+          ],
+          "minEngaged": 2,
+          "region": {
+            "x": [
+              0,
+              4
+            ],
+            "z": [
+              -0.4,
+              2
+            ]
+          },
+          "anchor": null,
+          "anchorRadius": null,
+          "pinsAxis": null
+        },
+        "settledTier": 0,
+        "attempts": [
+          {
+            "contract": {
+              "parents": [
+                "axleFront"
+              ],
+              "generic": false,
+              "anyInterface": false,
+              "under": false,
+              "requireStudKinds": [
+                "top"
+              ],
+              "requireReceptorKinds": [
+                "antistud"
+              ],
+              "minEngaged": 2,
+              "region": {
+                "x": [
+                  0,
+                  4
+                ],
+                "z": [
+                  -0.4,
+                  2
+                ]
+              },
+              "anchor": null,
+              "anchorRadius": null,
+              "pinsAxis": null
+            },
+            "ok": true,
+            "code": null,
+            "error": null,
+            "rejected": {
+              "engagement": 0,
+              "pinsAxis": 0,
+              "geometry": 0,
+              "region": 0,
+              "bounds": 0,
+              "builder": {
+                "parent": 0,
+                "studKind": 2,
+                "receptorKind": 0,
+                "engagement": 0,
+                "collision": 14,
+                "intrusion": 0,
+                "other": 0
+              }
+            },
+            "candidateCount": 1
+          }
+        ],
+        "status": "placed",
+        "actual": {
+          "id": "arch1",
+          "at": [
+            0,
+            0.5,
+            0
+          ],
+          "rot": 180,
+          "up": "+y",
+          "under": false,
+          "parent": "axleFront",
+          "stud": 6,
+          "receptor": 1,
+          "engagedOnParent": 2,
+          "pinsAxis": null
+        }
+      },
+      {
+        "step": 14,
+        "page": 15,
+        "pagePng": "page-15.png",
+        "pageSha256": "d8de019da3ed14df69b6bcdc0200fdf58ac8b66501ba71a519622cb7ca327732",
+        "part": "50745",
+        "color": 15,
+        "label": "轮拱 2",
+        "level": "INFERENCE",
+        "source": "p15 Step14：四角各一，顶凸点朝上，底孔扣轮轴端部高台，拱唇朝车外。",
+        "requested": {
+          "parents": [
+            "axleFront"
+          ],
+          "generic": false,
+          "anyInterface": false,
+          "under": false,
+          "requireStudKinds": [
+            "top"
+          ],
+          "requireReceptorKinds": [
+            "antistud"
+          ],
+          "minEngaged": 2,
+          "region": {
+            "x": [
+              0,
+              4
+            ],
+            "z": [
+              4,
+              6.4
+            ]
+          },
+          "anchor": null,
+          "anchorRadius": null,
+          "pinsAxis": null
+        },
+        "settledTier": 0,
+        "attempts": [
+          {
+            "contract": {
+              "parents": [
+                "axleFront"
+              ],
+              "generic": false,
+              "anyInterface": false,
+              "under": false,
+              "requireStudKinds": [
+                "top"
+              ],
+              "requireReceptorKinds": [
+                "antistud"
+              ],
+              "minEngaged": 2,
+              "region": {
+                "x": [
+                  0,
+                  4
+                ],
+                "z": [
+                  4,
+                  6.4
+                ]
+              },
+              "anchor": null,
+              "anchorRadius": null,
+              "pinsAxis": null
+            },
+            "ok": true,
+            "code": null,
+            "error": null,
+            "rejected": {
+              "engagement": 0,
+              "pinsAxis": 0,
+              "geometry": 0,
+              "region": 0,
+              "bounds": 0,
+              "builder": {
+                "parent": 0,
+                "studKind": 2,
+                "receptorKind": 0,
+                "engagement": 0,
+                "collision": 14,
+                "intrusion": 0,
+                "other": 0
+              }
+            },
+            "candidateCount": 1
+          }
+        ],
+        "status": "placed",
+        "actual": {
+          "id": "arch2",
+          "at": [
+            0,
+            0.5,
+            4
+          ],
+          "rot": 0,
+          "up": "+y",
+          "under": false,
+          "parent": "axleFront",
+          "stud": 0,
+          "receptor": 0,
+          "engagedOnParent": 2,
+          "pinsAxis": null
+        }
+      },
+      {
+        "step": 14,
+        "page": 15,
+        "pagePng": "page-15.png",
+        "pageSha256": "d8de019da3ed14df69b6bcdc0200fdf58ac8b66501ba71a519622cb7ca327732",
+        "part": "50745",
+        "color": 15,
+        "label": "轮拱 3",
+        "level": "INFERENCE",
+        "source": "p15 Step14：四角各一，顶凸点朝上，底孔扣轮轴端部高台，拱唇朝车外。",
+        "requested": {
+          "parents": [
+            "axleRear"
+          ],
+          "generic": false,
+          "anyInterface": false,
+          "under": false,
+          "requireStudKinds": [
+            "top"
+          ],
+          "requireReceptorKinds": [
+            "antistud"
+          ],
+          "minEngaged": 2,
+          "region": {
+            "x": [
+              8,
+              12
+            ],
+            "z": [
+              -0.4,
+              2
+            ]
+          },
+          "anchor": null,
+          "anchorRadius": null,
+          "pinsAxis": null
+        },
+        "settledTier": 0,
+        "attempts": [
+          {
+            "contract": {
+              "parents": [
+                "axleRear"
+              ],
+              "generic": false,
+              "anyInterface": false,
+              "under": false,
+              "requireStudKinds": [
+                "top"
+              ],
+              "requireReceptorKinds": [
+                "antistud"
+              ],
+              "minEngaged": 2,
+              "region": {
+                "x": [
+                  8,
+                  12
+                ],
+                "z": [
+                  -0.4,
+                  2
+                ]
+              },
+              "anchor": null,
+              "anchorRadius": null,
+              "pinsAxis": null
+            },
+            "ok": true,
+            "code": null,
+            "error": null,
+            "rejected": {
+              "engagement": 0,
+              "pinsAxis": 0,
+              "geometry": 0,
+              "region": 1,
+              "bounds": 0,
+              "builder": {
+                "parent": 0,
+                "studKind": 2,
+                "receptorKind": 0,
+                "engagement": 0,
+                "collision": 13,
+                "intrusion": 0,
+                "other": 0
+              }
+            },
+            "candidateCount": 1
+          }
+        ],
+        "status": "placed",
+        "actual": {
+          "id": "arch3",
+          "at": [
+            8,
+            0.5,
+            0
+          ],
+          "rot": 180,
+          "up": "+y",
+          "under": false,
+          "parent": "axleRear",
+          "stud": 6,
+          "receptor": 1,
+          "engagedOnParent": 2,
+          "pinsAxis": null
+        }
+      },
+      {
+        "step": 14,
+        "page": 15,
+        "pagePng": "page-15.png",
+        "pageSha256": "d8de019da3ed14df69b6bcdc0200fdf58ac8b66501ba71a519622cb7ca327732",
+        "part": "50745",
+        "color": 15,
+        "label": "轮拱 4",
+        "level": "INFERENCE",
+        "source": "p15 Step14：四角各一，顶凸点朝上，底孔扣轮轴端部高台，拱唇朝车外。",
+        "requested": {
+          "parents": [
+            "axleRear"
+          ],
+          "generic": false,
+          "anyInterface": false,
+          "under": false,
+          "requireStudKinds": [
+            "top"
+          ],
+          "requireReceptorKinds": [
+            "antistud"
+          ],
+          "minEngaged": 2,
+          "region": {
+            "x": [
+              8,
+              12
+            ],
+            "z": [
+              4,
+              6.4
+            ]
+          },
+          "anchor": null,
+          "anchorRadius": null,
+          "pinsAxis": null
+        },
+        "settledTier": 0,
+        "attempts": [
+          {
+            "contract": {
+              "parents": [
+                "axleRear"
+              ],
+              "generic": false,
+              "anyInterface": false,
+              "under": false,
+              "requireStudKinds": [
+                "top"
+              ],
+              "requireReceptorKinds": [
+                "antistud"
+              ],
+              "minEngaged": 2,
+              "region": {
+                "x": [
+                  8,
+                  12
+                ],
+                "z": [
+                  4,
+                  6.4
+                ]
+              },
+              "anchor": null,
+              "anchorRadius": null,
+              "pinsAxis": null
+            },
+            "ok": true,
+            "code": null,
+            "error": null,
+            "rejected": {
+              "engagement": 0,
+              "pinsAxis": 0,
+              "geometry": 0,
+              "region": 1,
+              "bounds": 0,
+              "builder": {
+                "parent": 0,
+                "studKind": 2,
+                "receptorKind": 0,
+                "engagement": 0,
+                "collision": 13,
+                "intrusion": 0,
+                "other": 0
+              }
+            },
+            "candidateCount": 1
+          }
+        ],
+        "status": "placed",
+        "actual": {
+          "id": "arch4",
+          "at": [
+            8,
+            0.5,
+            4
+          ],
+          "rot": 0,
+          "up": "+y",
+          "under": false,
+          "parent": "axleRear",
+          "stud": 0,
+          "receptor": 0,
+          "engagedOnParent": 2,
+          "pinsAxis": null
+        }
+      },
+      {
+        "step": 15,
+        "part": "85984",
+        "color": 72,
+        "label": "dash",
+        "status": "placed",
+        "level": "INFERENCE",
+        "source": "Official manual v3",
+        "attempts": [
+          {
+            "contract": {
+              "parent": "roofRail1",
+              "requireStudKinds": [
+                "top"
+              ],
+              "requireReceptorKinds": [
+                "antistud"
+              ],
+              "minEngaged": 2,
+              "up": "+y",
+              "region": {
+                "x": [
+                  3,
+                  4
+                ],
+                "z": [
+                  2,
+                  4
+                ]
+              },
+              "rot": 270
+            },
+            "ok": true,
+            "error": null
+          }
+        ],
+        "actual": {
+          "id": "dash"
+        }
+      },
+      {
+        "step": 28,
+        "part": "4162",
+        "color": 15,
+        "label": "roofTile1",
+        "status": "placed",
+        "level": "INFERENCE",
+        "source": "Official manual v3",
+        "attempts": [
+          {
+            "contract": {
+              "parent": "police1",
+              "requireStudKinds": [
+                "top"
+              ],
+              "requireReceptorKinds": [
+                "antistud"
+              ],
+              "minEngaged": 4,
+              "up": "+y",
+              "region": {
+                "x": [
+                  2,
+                  10
+                ],
+                "z": [
+                  5,
+                  6
+                ]
+              },
+              "rot": 0
+            },
+            "ok": true,
+            "error": null
+          }
+        ],
+        "actual": {
+          "id": "roofTile1"
+        }
+      },
+      {
+        "step": 28,
+        "part": "4162",
+        "color": 15,
+        "label": "roofTile2",
+        "status": "placed",
+        "level": "INFERENCE",
+        "source": "Official manual v3",
+        "attempts": [
+          {
+            "contract": {
+              "parent": "police2",
+              "requireStudKinds": [
+                "top"
+              ],
+              "requireReceptorKinds": [
+                "antistud"
+              ],
+              "minEngaged": 4,
+              "up": "+y",
+              "region": {
+                "x": [
+                  2,
+                  10
+                ],
+                "z": [
+                  0,
+                  1
+                ]
+              },
+              "rot": 0
+            },
+            "ok": true,
+            "error": null
+          }
+        ],
+        "actual": {
+          "id": "roofTile2"
+        }
+      },
+      {
+        "step": 29,
+        "part": "3023b",
+        "color": 272,
+        "label": "windBase",
+        "status": "placed",
+        "level": "INFERENCE",
+        "source": "Official manual v3",
+        "attempts": [
+          {
+            "contract": {
+              "parent": "redDeck2",
+              "requireStudKinds": [
+                "top"
+              ],
+              "requireReceptorKinds": [
+                "antistud"
+              ],
+              "minEngaged": 2,
+              "up": "+y",
+              "region": {
+                "x": [
+                  1,
+                  2
+                ],
+                "z": [
+                  2,
+                  4
+                ]
+              },
+              "rot": 90
+            },
+            "ok": true,
+            "error": null
+          }
+        ],
+        "actual": {
+          "id": "windBase"
+        }
+      },
+      {
+        "step": 29,
+        "part": "57783",
+        "color": 43,
+        "label": "windshield",
+        "status": "placed",
+        "level": "INFERENCE",
+        "source": "Official manual v3",
+        "attempts": [
+          {
+            "contract": {
+              "parent": "roofRail1",
+              "requireStudKinds": [
+                "top"
+              ],
+              "requireReceptorKinds": [
+                "antistud"
+              ],
+              "minEngaged": 2,
+              "up": "+y",
+              "region": {
+                "x": [
+                  2,
+                  5
+                ],
+                "z": [
+                  1,
+                  5
+                ]
+              },
+              "rot": 270
+            },
+            "ok": true,
+            "error": null
+          }
+        ],
+        "actual": {
+          "id": "windshield"
+        }
+      },
+      {
+        "step": 39,
+        "part": "93606",
+        "color": 15,
+        "label": "hood",
+        "status": "placed",
+        "level": "INFERENCE",
+        "source": "Official manual v3",
+        "attempts": [
+          {
+            "contract": {
+              "parents": [
+                "frontBumper",
+                "redDeck2",
+                "windBase"
+              ],
+              "requireStudKinds": [
+                "side",
+                "top"
+              ],
+              "requireReceptorKinds": [
+                "antistud"
+              ],
+              "minEngaged": 2,
+              "up": "+y",
+              "rot": 270,
+              "region": {
+                "x": [
+                  -2,
+                  2
+                ],
+                "z": [
+                  2,
+                  4
+                ]
+              }
+            },
+            "ok": true,
+            "error": null
+          }
+        ],
+        "actual": {
+          "id": "hood"
+        }
+      },
+      {
+        "step": 40,
+        "part": "2420",
+        "color": 1,
+        "label": "cornerNear",
+        "status": "placed",
+        "level": "INFERENCE",
+        "source": "Official manual v3",
+        "attempts": [
+          {
+            "contract": {
+              "parent": "arch1",
+              "requireStudKinds": [
+                "top"
+              ],
+              "requireReceptorKinds": [
+                "antistud"
+              ],
+              "minEngaged": 1,
+              "up": "+y",
+              "region": {
+                "x": [
+                  0,
+                  2
+                ],
+                "z": [
+                  0,
+                  2
+                ]
+              },
+              "rot": 0,
+              "parents": [
+                "arch1",
+                "snotBrick"
+              ]
+            },
+            "ok": true,
+            "error": null
+          }
+        ],
+        "actual": {
+          "id": "cornerNear"
+        }
+      },
+      {
+        "step": 40,
+        "part": "2420",
+        "color": 1,
+        "label": "cornerFar",
+        "status": "placed",
+        "level": "INFERENCE",
+        "source": "Official manual v3",
+        "attempts": [
+          {
+            "contract": {
+              "parent": "arch2",
+              "requireStudKinds": [
+                "top"
+              ],
+              "requireReceptorKinds": [
+                "antistud"
+              ],
+              "minEngaged": 1,
+              "up": "+y",
+              "region": {
+                "x": [
+                  0,
+                  2
+                ],
+                "z": [
+                  4,
+                  6
+                ]
+              },
+              "rot": 270,
+              "parents": [
+                "arch2",
+                "snotBrick"
+              ]
+            },
+            "ok": true,
+            "error": null
+          }
+        ],
+        "actual": {
+          "id": "cornerFar"
+        }
+      },
+      {
+        "step": 41,
+        "part": "27263",
+        "color": 15,
+        "label": "cornerTileNear",
+        "status": "placed",
+        "level": "INFERENCE",
+        "source": "Official manual v3",
+        "attempts": [
+          {
+            "contract": {
+              "parent": "arch1",
+              "requireStudKinds": [
+                "top"
+              ],
+              "requireReceptorKinds": [
+                "antistud"
+              ],
+              "minEngaged": 3,
+              "up": "+y",
+              "region": {
+                "x": [
+                  1,
+                  3
+                ],
+                "z": [
+                  0,
+                  2
+                ]
+              },
+              "rot": 180
+            },
+            "ok": true,
+            "error": null
+          }
+        ],
+        "actual": {
+          "id": "cornerTileNear"
+        }
+      },
+      {
+        "step": 41,
+        "part": "27263",
+        "color": 15,
+        "label": "cornerTileFar",
+        "status": "placed",
+        "level": "INFERENCE",
+        "source": "Official manual v3",
+        "attempts": [
+          {
+            "contract": {
+              "parent": "arch2",
+              "requireStudKinds": [
+                "top"
+              ],
+              "requireReceptorKinds": [
+                "antistud"
+              ],
+              "minEngaged": 3,
+              "up": "+y",
+              "region": {
+                "x": [
+                  1,
+                  3
+                ],
+                "z": [
+                  4,
+                  6
+                ]
+              },
+              "rot": 90
+            },
+            "ok": true,
+            "error": null
+          }
+        ],
+        "actual": {
+          "id": "cornerTileFar"
+        }
+      },
+      {
+        "step": 42,
+        "part": "29119",
+        "color": 15,
+        "label": "curveNearInner",
+        "status": "placed",
+        "level": "INFERENCE",
+        "source": "Official manual v3",
+        "attempts": [
+          {
+            "contract": {
+              "parent": "cornerNear",
+              "requireStudKinds": [
+                "top"
+              ],
+              "requireReceptorKinds": [
+                "antistud"
+              ],
+              "minEngaged": 1,
+              "up": "+y",
+              "region": {
+                "x": [
+                  0,
+                  2
+                ],
+                "z": [
+                  1,
+                  2
+                ]
+              },
+              "rot": 90
+            },
+            "ok": true,
+            "error": null
+          }
+        ],
+        "actual": {
+          "id": "curveNearInner"
+        }
+      },
+      {
+        "step": 42,
+        "part": "29120",
+        "color": 15,
+        "label": "curveNearOuter",
+        "status": "placed",
+        "level": "INFERENCE",
+        "source": "Official manual v3",
+        "attempts": [
+          {
+            "contract": {
+              "parent": "cornerNear",
+              "requireStudKinds": [
+                "top"
+              ],
+              "requireReceptorKinds": [
+                "antistud"
+              ],
+              "minEngaged": 1,
+              "up": "+y",
+              "region": {
+                "x": [
+                  0,
+                  2
+                ],
+                "z": [
+                  0,
+                  1
+                ]
+              },
+              "rot": 90
+            },
+            "ok": true,
+            "error": null
+          }
+        ],
+        "actual": {
+          "id": "curveNearOuter"
+        }
+      },
+      {
+        "step": 42,
+        "part": "29120",
+        "color": 15,
+        "label": "curveFarInner",
+        "status": "placed",
+        "level": "INFERENCE",
+        "source": "Official manual v3",
+        "attempts": [
+          {
+            "contract": {
+              "parent": "cornerFar",
+              "requireStudKinds": [
+                "top"
+              ],
+              "requireReceptorKinds": [
+                "antistud"
+              ],
+              "minEngaged": 1,
+              "up": "+y",
+              "region": {
+                "x": [
+                  0,
+                  2
+                ],
+                "z": [
+                  4,
+                  5
+                ]
+              },
+              "rot": 90
+            },
+            "ok": true,
+            "error": null
+          }
+        ],
+        "actual": {
+          "id": "curveFarInner"
+        }
+      },
+      {
+        "step": 42,
+        "part": "29119",
+        "color": 15,
+        "label": "curveFarOuter",
+        "status": "placed",
+        "level": "INFERENCE",
+        "source": "Official manual v3",
+        "attempts": [
+          {
+            "contract": {
+              "parent": "cornerFar",
+              "requireStudKinds": [
+                "top"
+              ],
+              "requireReceptorKinds": [
+                "antistud"
+              ],
+              "minEngaged": 1,
+              "up": "+y",
+              "region": {
+                "x": [
+                  0,
+                  2
+                ],
+                "z": [
+                  5,
+                  6
+                ]
+              },
+              "rot": 90
+            },
+            "ok": true,
+            "error": null
+          }
+        ],
+        "actual": {
+          "id": "curveFarOuter"
+        }
+      },
+      {
+        "step": 43,
+        "part": "98281",
+        "color": 15,
+        "label": "roof",
+        "status": "placed",
+        "level": "INFERENCE",
+        "source": "Official manual v3",
+        "attempts": [
+          {
+            "contract": {
+              "parent": "windshield",
+              "requireStudKinds": [
+                "top"
+              ],
+              "requireReceptorKinds": [
+                "antistud"
+              ],
+              "minEngaged": 2,
+              "up": "+y",
+              "region": {
+                "x": [
+                  4,
+                  10
+                ],
+                "z": [
+                  1,
+                  5
+                ]
+              },
+              "rot": 90
+            },
+            "ok": true,
+            "error": null
+          }
+        ],
+        "actual": {
+          "id": "roof"
+        }
+      },
+      {
+        "step": 44,
+        "part": "2431",
+        "color": 33,
+        "label": "lightbar",
+        "status": "placed",
+        "level": "INFERENCE",
+        "source": "Official manual v3",
+        "attempts": [
+          {
+            "contract": {
+              "parent": "roof",
+              "requireStudKinds": [
+                "top"
+              ],
+              "requireReceptorKinds": [
+                "antistud"
+              ],
+              "minEngaged": 2,
+              "up": "+y",
+              "region": {
+                "x": [
+                  4,
+                  10
+                ],
+                "z": [
+                  1,
+                  5
+                ]
+              },
+              "rot": 90
+            },
+            "ok": true,
+            "error": null
+          }
+        ],
+        "actual": {
+          "id": "lightbar"
+        }
+      },
+      {
+        "step": 45,
+        "part": "11208",
+        "color": 71,
+        "label": "rimF8",
+        "status": "placed",
+        "level": "INFERENCE",
+        "source": "Official manual v3",
+        "attempts": [
+          {
+            "contract": {
+              "parent": "axleFront",
+              "requireStudKinds": [
+                "pin"
+              ],
+              "requireReceptorKinds": [
+                "axle"
+              ],
+              "minEngaged": 1,
+              "up": "+y",
+              "rot": 0,
+              "region": {
+                "x": [
+                  1,
+                  3
+                ],
+                "z": [
+                  5,
+                  8
+                ]
+              }
+            },
+            "ok": true,
+            "error": null
+          }
+        ],
+        "actual": {
+          "id": "rimF8"
+        }
+      },
+      {
+        "step": 45,
+        "part": "11209",
+        "color": 0,
+        "label": "tyreF8",
+        "status": "placed",
+        "level": "INFERENCE",
+        "source": "Official manual v3",
+        "attempts": [
+          {
+            "contract": {
+              "parent": "rimF8",
+              "requireStudKinds": [
+                "rim"
+              ],
+              "requireReceptorKinds": [
+                "tyre"
+              ],
+              "minEngaged": 1
+            },
+            "ok": true,
+            "error": null
+          }
+        ],
+        "actual": {
+          "id": "tyreF8"
+        }
+      },
+      {
+        "step": 45,
+        "part": "11208",
+        "color": 71,
+        "label": "rimF9",
+        "status": "placed",
+        "level": "INFERENCE",
+        "source": "Official manual v3",
+        "attempts": [
+          {
+            "contract": {
+              "parent": "axleFront",
+              "requireStudKinds": [
+                "pin"
+              ],
+              "requireReceptorKinds": [
+                "axle"
+              ],
+              "minEngaged": 1,
+              "up": "-y",
+              "rot": 0,
+              "region": {
+                "x": [
+                  1,
+                  3
+                ],
+                "z": [
+                  -2,
+                  1
+                ]
+              }
+            },
+            "ok": true,
+            "error": null
+          }
+        ],
+        "actual": {
+          "id": "rimF9"
+        }
+      },
+      {
+        "step": 45,
+        "part": "11209",
+        "color": 0,
+        "label": "tyreF9",
+        "status": "placed",
+        "level": "INFERENCE",
+        "source": "Official manual v3",
+        "attempts": [
+          {
+            "contract": {
+              "parent": "rimF9",
+              "requireStudKinds": [
+                "rim"
+              ],
+              "requireReceptorKinds": [
+                "tyre"
+              ],
+              "minEngaged": 1
+            },
+            "ok": true,
+            "error": null
+          }
+        ],
+        "actual": {
+          "id": "tyreF9"
+        }
+      },
+      {
+        "step": 45,
+        "part": "11208",
+        "color": 71,
+        "label": "rimR8",
+        "status": "placed",
+        "level": "INFERENCE",
+        "source": "Official manual v3",
+        "attempts": [
+          {
+            "contract": {
+              "parent": "axleRear",
+              "requireStudKinds": [
+                "pin"
+              ],
+              "requireReceptorKinds": [
+                "axle"
+              ],
+              "minEngaged": 1,
+              "up": "+y",
+              "rot": 0,
+              "region": {
+                "x": [
+                  9,
+                  11
+                ],
+                "z": [
+                  5,
+                  8
+                ]
+              }
+            },
+            "ok": true,
+            "error": null
+          }
+        ],
+        "actual": {
+          "id": "rimR8"
+        }
+      },
+      {
+        "step": 45,
+        "part": "11209",
+        "color": 0,
+        "label": "tyreR8",
+        "status": "placed",
+        "level": "INFERENCE",
+        "source": "Official manual v3",
+        "attempts": [
+          {
+            "contract": {
+              "parent": "rimR8",
+              "requireStudKinds": [
+                "rim"
+              ],
+              "requireReceptorKinds": [
+                "tyre"
+              ],
+              "minEngaged": 1
+            },
+            "ok": true,
+            "error": null
+          }
+        ],
+        "actual": {
+          "id": "tyreR8"
+        }
+      },
+      {
+        "step": 45,
+        "part": "11208",
+        "color": 71,
+        "label": "rimR9",
+        "status": "placed",
+        "level": "INFERENCE",
+        "source": "Official manual v3",
+        "attempts": [
+          {
+            "contract": {
+              "parent": "axleRear",
+              "requireStudKinds": [
+                "pin"
+              ],
+              "requireReceptorKinds": [
+                "axle"
+              ],
+              "minEngaged": 1,
+              "up": "-y",
+              "rot": 0,
+              "region": {
+                "x": [
+                  9,
+                  11
+                ],
+                "z": [
+                  -2,
+                  1
+                ]
+              }
+            },
+            "ok": true,
+            "error": null
+          }
+        ],
+        "actual": {
+          "id": "rimR9"
+        }
+      },
+      {
+        "step": 45,
+        "part": "11209",
+        "color": 0,
+        "label": "tyreR9",
+        "status": "placed",
+        "level": "INFERENCE",
+        "source": "Official manual v3",
+        "attempts": [
+          {
+            "contract": {
+              "parent": "rimR9",
+              "requireStudKinds": [
+                "rim"
+              ],
+              "requireReceptorKinds": [
+                "tyre"
+              ],
+              "minEngaged": 1
+            },
+            "ok": true,
+            "error": null
+          }
+        ],
+        "actual": {
+          "id": "tyreR9"
+        }
+      },
+      {
+        "step": 46,
+        "page": 4,
+        "pagePng": "page-04.png",
+        "part": "73200",
+        "color": 272,
+        "label": "minifig",
+        "level": "INFERENCE",
+        "source": "p4 预备页 + p33 终图：坐姿人仔腿后侧双孔扣合座舱地板凸点，朝车头（-x）驾驶",
+        "requested": {
+          "parents": [
+            "chassis"
+          ],
+          "pose": "seated-v1",
+          "rot": 270,
+          "requireStudKinds": [
+            "top"
+          ],
+          "requireReceptorKinds": [
+            "minifig"
+          ],
+          "minEngaged": 2
+        },
+        "attempts": [
+          {
+            "ok": true,
+            "message": null
+          }
+        ],
+        "status": "placed",
+        "actual": {
+          "id": "minifig",
+          "at": [
+            5.9,
+            -1.875,
+            2
+          ],
+          "rot": 270,
+          "up": "+y",
+          "pose": "seated-v1",
+          "parent": "chassis",
+          "engagedOnParent": 2
+        }
+      },
+      {
+        "step": 47,
+        "page": 4,
+        "pagePng": "page-04.png",
+        "part": "76382",
+        "color": 212,
+        "label": "minifigTorso",
+        "level": "INFERENCE",
+        "source": "p4 原生接口四级链；p33 舱内姿态采用官方 HELP 抬臂预设避让，不声明手与方向盘扣合",
+        "requested": {
+          "parents": [
+            "minifig"
+          ],
+          "rot": 270,
+          "pose": "arms-forward-v1",
+          "requireStudKinds": [
+            "minifig"
+          ],
+          "requireReceptorKinds": [
+            "minifig"
+          ],
+          "minEngaged": 2
+        },
+        "attempts": [
+          {
+            "ok": true,
+            "message": null
+          }
+        ],
+        "status": "placed",
+        "actual": {
+          "id": "minifigTorso",
+          "at": [
+            5.4,
+            2.265,
+            1.5
+          ],
+          "rot": 270,
+          "up": "+y",
+          "pose": "arms-forward-v1",
+          "parent": "minifig",
+          "engagedOnParent": 2
+        }
+      },
+      {
+        "step": 48,
+        "page": 4,
+        "pagePng": "page-04.png",
+        "part": "3626b",
+        "color": 14,
+        "label": "minifigHead",
+        "level": "FACT",
+        "source": "p4 原生接口四级链；p33 舱内姿态采用官方 HELP 抬臂预设避让，不声明手与方向盘扣合",
+        "requested": {
+          "parents": [
+            "minifigTorso"
+          ],
+          "rot": 270,
+          "requireStudKinds": [
+            "minifig"
+          ],
+          "requireReceptorKinds": [
+            "minifig"
+          ],
+          "minEngaged": 1
+        },
+        "attempts": [
+          {
+            "ok": true,
+            "message": null
+          }
+        ],
+        "status": "placed",
+        "actual": {
+          "id": "minifigHead",
+          "at": [
+            5.9,
+            7.125,
+            2.5
+          ],
+          "rot": 270,
+          "up": "+y",
+          "pose": null,
+          "parent": "minifigTorso",
+          "engagedOnParent": 1
+        }
+      },
+      {
+        "step": 49,
+        "page": 4,
+        "pagePng": "page-04.png",
+        "part": "11303",
+        "color": 272,
+        "label": "minifigHat",
+        "level": "FACT",
+        "source": "p4 原生接口四级链；p33 舱内姿态采用官方 HELP 抬臂预设避让，不声明手与方向盘扣合",
+        "requested": {
+          "parents": [
+            "minifigHead"
+          ],
+          "rot": 270,
+          "requireStudKinds": [
+            "top"
+          ],
+          "requireReceptorKinds": [
+            "minifig"
+          ],
+          "minEngaged": 1
+        },
+        "attempts": [
+          {
+            "ok": true,
+            "message": null
+          }
+        ],
+        "status": "placed",
+        "actual": {
+          "id": "minifigHat",
+          "at": [
+            5.4,
+            9.135,
+            2
+          ],
+          "rot": 270,
+          "up": "+y",
+          "pose": null,
+          "parent": "minifigHead",
+          "engagedOnParent": 1
+        }
+      },
+      {
+        "step": 50,
+        "part": "4740",
+        "color": 72,
+        "label": "coneBase1",
+        "status": "placed",
+        "level": "INFERENCE",
+        "source": "Official preparation page confirms two cones; display coordinates inferred outside vehicle, height measured from tyre contact",
+        "actual": {
+          "id": "coneBase1",
+          "at": [
+            -2,
+            -1.53,
+            9
+          ]
+        }
+      },
+      {
+        "step": 51,
+        "part": "59900",
+        "color": 25,
+        "label": "cone1",
+        "status": "placed",
+        "level": "INFERENCE",
+        "source": "Official preparation page confirms two cones; display coordinates inferred outside vehicle, height measured from tyre contact",
+        "actual": {
+          "id": "cone1",
+          "at": [
+            -1.5,
+            -0.53,
+            9.5
+          ]
+        }
+      },
+      {
+        "step": 50,
+        "part": "4740",
+        "color": 72,
+        "label": "coneBase2",
+        "status": "placed",
+        "level": "INFERENCE",
+        "source": "Official preparation page confirms two cones; display coordinates inferred outside vehicle, height measured from tyre contact",
+        "actual": {
+          "id": "coneBase2",
+          "at": [
+            1,
+            -1.53,
+            9
+          ]
+        }
+      },
+      {
+        "step": 51,
+        "part": "59900",
+        "color": 25,
+        "label": "cone2",
+        "status": "placed",
+        "level": "INFERENCE",
+        "source": "Official preparation page confirms two cones; display coordinates inferred outside vehicle, height measured from tyre contact",
+        "actual": {
+          "id": "cone2",
+          "at": [
+            1.5,
+            -0.53,
+            9.5
+          ]
+        }
+      }
+    ],
+    "inputs": {
+      "constraintsSha256": "93163a90a3a852276c6205e05c2177a21bf11b47a609f58f51fa100b1da48546",
+      "pdfSha256": "35e59021f29942d9d19c3ac62a28a8915d35506ffbe546f89ace710c6a887436",
+      "catalogSha256": "72fe389ccf81ee5216071e4b0bbbf6be09e84561abdc5067e5e638b26b5a3319",
+      "extendedCatalogSha256": "a6bbcb803bb42881943af199f6244abaaf44ef97ad0d562f9615b256fe3a34e3",
+      "cavityBoxesSha256": "d4d8250e49da828e49e17cd6c5c78a1e0dc1287ddec373a0ed11bccc8e354f34",
+      "collisionCoversSha256": "95af446471ea2672fda9d1d2f9c4a941436538bbaeb4c3b1a12c0d1dcea70db6",
+      "poseSourceSha256": "ab48ea3d2c26a44efccff378b2c13cca9c36d4b71d2d37f013dcf23a6c0d8d9e",
+      "calibratedCatalogSha256": "41c3e39cb63d2b83f1d1476057f9c865f18cfcb2ce7ba4f9675d044d6dc9433e",
+      "coreSha256": "921ecaee0f77de78b625541c24b6eb4f8eb8f35520bacd45053546fdc982dbbb",
+      "generatorSha256": "e484be5b174f0d57bcd45ad3ed5f4e6a0be0875268a0dfda9631ee24d9e374e7"
+    },
+    "unresolved": [],
+    "knownIssues": []
+  },
+  "parts": [
+    {
+      "id": "chassis",
+      "part": "28324",
+      "color": 15,
+      "at": [
+        0,
+        0,
+        0
+      ],
+      "rootAt": [
+        0,
+        0,
+        0
+      ],
+      "snot": 0,
+      "step": 1,
+      "note": "底盘@1"
+    },
+    {
+      "id": "railLow",
+      "part": "3710",
+      "color": 272,
+      "rot": 0,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        4,
+        1.5,
+        0
+      ],
+      "snap": {
+        "on": "chassis",
+        "stud": 8,
+        "receptor": 0,
+        "rot": 0,
+        "up": "+y"
+      },
+      "step": 2,
+      "note": "低台 1×4 板 1@step2",
+      "evidence": [
+        "page-06"
+      ]
+    },
+    {
+      "id": "railHigh",
+      "part": "3710",
+      "color": 272,
+      "rot": 0,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        4,
+        1.5,
+        5
+      ],
+      "snap": {
+        "on": "chassis",
+        "stud": 13,
+        "receptor": 0,
+        "rot": 0,
+        "up": "+y"
+      },
+      "step": 2,
+      "note": "低台 1×4 板 2@step2",
+      "evidence": [
+        "page-06"
+      ]
+    },
+    {
+      "id": "redDeck",
+      "part": "3021",
+      "color": 4,
+      "rot": 0,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        9,
+        0.5,
+        2
+      ],
+      "snap": {
+        "on": "chassis",
+        "stud": 20,
+        "receptor": 2,
+        "under": true,
+        "rot": 0,
+        "up": "+y"
+      },
+      "step": 3,
+      "note": "红色 2×3 板@step3",
+      "evidence": [
+        "page-07"
+      ]
+    },
+    {
+      "id": "bluePlate",
+      "part": "3023b",
+      "color": 272,
+      "rot": 90,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        1,
+        0.5,
+        2
+      ],
+      "snap": {
+        "on": "chassis",
+        "stud": 2,
+        "receptor": 1,
+        "under": true,
+        "rot": 90,
+        "up": "+y"
+      },
+      "step": 3,
+      "note": "深蓝 1×2 板@step3",
+      "evidence": [
+        "page-07"
+      ]
+    },
+    {
+      "id": "redKnob",
+      "part": "52107",
+      "color": 4,
+      "rot": 90,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        11,
+        2.5,
+        2
+      ],
+      "snap": {
+        "on": "chassis",
+        "stud": 38,
+        "receptor": 1,
+        "rot": 90,
+        "up": "+y"
+      },
+      "step": 4,
+      "note": "红色四凸点砖@step4",
+      "evidence": [
+        "page-07"
+      ]
+    },
+    {
+      "id": "steering",
+      "part": "73081",
+      "color": 14,
+      "rot": 90,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        4,
+        0.5,
+        2
+      ],
+      "snap": {
+        "on": "chassis",
+        "stud": 10,
+        "receptor": 1,
+        "rot": 90,
+        "up": "+y"
+      },
+      "step": 5,
+      "note": "黄色方向盘台@step5",
+      "evidence": [
+        "page-08"
+      ]
+    },
+    {
+      "id": "steerGuard",
+      "part": "2432",
+      "color": 14,
+      "rot": 270,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        7,
+        0.5,
+        2
+      ],
+      "snap": {
+        "on": "chassis",
+        "stud": 28,
+        "receptor": 0,
+        "rot": 270,
+        "up": "+y"
+      },
+      "step": 5,
+      "note": "黄色 1×2 带把手光板@step5",
+      "evidence": [
+        "page-08"
+      ]
+    },
+    {
+      "id": "sandBrick",
+      "part": "3002",
+      "color": 19,
+      "rot": 0,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        1,
+        2.5,
+        2
+      ],
+      "snap": {
+        "on": "chassis",
+        "stud": 2,
+        "receptor": 0,
+        "rot": 0,
+        "up": "+y"
+      },
+      "step": 6,
+      "note": "沙色 2×3 砖@step6",
+      "evidence": [
+        "page-09"
+      ]
+    },
+    {
+      "id": "snotBrick",
+      "part": "30414",
+      "color": 71,
+      "rot": 270,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        0,
+        2.5,
+        1
+      ],
+      "snap": {
+        "on": "chassis",
+        "stud": 0,
+        "receptor": 1,
+        "rot": 270,
+        "up": "+y"
+      },
+      "step": 6,
+      "note": "浅灰 1×4 侧凸点砖@step6",
+      "evidence": [
+        "page-09"
+      ]
+    },
+    {
+      "id": "sideWall1",
+      "part": "22889",
+      "color": 1,
+      "rot": 90,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        3,
+        2.5,
+        4
+      ],
+      "snap": {
+        "on": "chassis",
+        "stud": 12,
+        "receptor": 4,
+        "rot": 90,
+        "up": "+y"
+      },
+      "step": 7,
+      "note": "侧围 6×2 倒斜 1@step7",
+      "evidence": [
+        "page-09"
+      ]
+    },
+    {
+      "id": "sideWall2",
+      "part": "22889",
+      "color": 1,
+      "rot": 270,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        3,
+        2.5,
+        0
+      ],
+      "snap": {
+        "on": "chassis",
+        "stud": 9,
+        "receptor": 7,
+        "rot": 270,
+        "up": "+y"
+      },
+      "step": 7,
+      "note": "侧围 6×2 倒斜 2@step7",
+      "evidence": [
+        "page-09"
+      ]
+    },
+    {
+      "id": "axleFront",
+      "part": "18892",
+      "color": 0,
+      "rot": 90,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        1,
+        -0.5,
+        1
+      ],
+      "snap": {
+        "on": "bluePlate",
+        "stud": 0,
+        "receptor": 2,
+        "under": true,
+        "rot": 90,
+        "up": "+y"
+      },
+      "step": 8,
+      "note": "前轮轴砖@step8",
+      "evidence": [
+        "page-10"
+      ]
+    },
+    {
+      "id": "axleRear",
+      "part": "18892",
+      "color": 0,
+      "rot": 90,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        9,
+        -0.5,
+        1
+      ],
+      "snap": {
+        "on": "redDeck",
+        "stud": 0,
+        "receptor": 4,
+        "under": true,
+        "rot": 90,
+        "up": "+y"
+      },
+      "step": 8,
+      "note": "后轮轴砖@step8",
+      "evidence": [
+        "page-10"
+      ]
+    },
+    {
+      "id": "redDeck2",
+      "part": "3021",
+      "color": 4,
+      "rot": 0,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        0,
+        5.5,
+        2
+      ],
+      "snap": {
+        "on": "sandBrick",
+        "stud": 0,
+        "receptor": 2,
+        "rot": 0,
+        "up": "+y"
+      },
+      "step": 9,
+      "note": "红色 2×3 板（第二块）@step9",
+      "evidence": [
+        "page-11"
+      ]
+    },
+    {
+      "id": "wallTop1",
+      "part": "15207",
+      "color": 72,
+      "rot": 180,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        4,
+        3.5,
+        4
+      ],
+      "snap": {
+        "on": "sideWall1",
+        "stud": 7,
+        "receptor": 3,
+        "rot": 180,
+        "up": "+y"
+      },
+      "step": 10,
+      "note": "薄壁护板 1@step10",
+      "evidence": [
+        "page-11"
+      ]
+    },
+    {
+      "id": "wallTop2",
+      "part": "15207",
+      "color": 72,
+      "rot": 0,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        4,
+        3.5,
+        1
+      ],
+      "snap": {
+        "on": "sideWall2",
+        "stud": 7,
+        "receptor": 3,
+        "rot": 0,
+        "up": "+y"
+      },
+      "step": 10,
+      "note": "薄壁护板 2@step10",
+      "evidence": [
+        "page-11"
+      ]
+    },
+    {
+      "id": "police1",
+      "part": "3010",
+      "color": 1,
+      "rot": 0,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        4,
+        3.5,
+        5
+      ],
+      "snap": {
+        "on": "sideWall1",
+        "stud": 1,
+        "receptor": 0,
+        "rot": 0,
+        "up": "+y"
+      },
+      "step": 11,
+      "note": "POLICE 1×4 砖 1@step11",
+      "evidence": [
+        "page-12"
+      ]
+    },
+    {
+      "id": "police2",
+      "part": "3010",
+      "color": 1,
+      "rot": 0,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        4,
+        3.5,
+        0
+      ],
+      "snap": {
+        "on": "sideWall2",
+        "stud": 1,
+        "receptor": 3,
+        "rot": 0,
+        "up": "+y"
+      },
+      "step": 12,
+      "note": "POLICE 1×4 砖 2（镜像）@step12",
+      "evidence": [
+        "page-13"
+      ]
+    },
+    {
+      "id": "roofRail1",
+      "part": "3666",
+      "color": 1,
+      "rot": 90,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        3,
+        5.5,
+        0
+      ],
+      "snap": {
+        "on": "sideWall1",
+        "stud": 0,
+        "receptor": 0,
+        "rot": 90,
+        "up": "+y"
+      },
+      "step": 13,
+      "note": "1×6 车顶边梁 1@step13",
+      "evidence": [
+        "page-14"
+      ]
+    },
+    {
+      "id": "roofRail2",
+      "part": "3666",
+      "color": 1,
+      "rot": 90,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        8,
+        5.5,
+        0
+      ],
+      "snap": {
+        "on": "sideWall1",
+        "stud": 5,
+        "receptor": 0,
+        "rot": 90,
+        "up": "+y"
+      },
+      "step": 13,
+      "note": "1×6 车顶边梁 2@step13",
+      "evidence": [
+        "page-14"
+      ]
+    },
+    {
+      "id": "arch1",
+      "part": "50745",
+      "color": 15,
+      "rot": 180,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        0,
+        0.5,
+        0
+      ],
+      "snap": {
+        "on": "axleFront",
+        "stud": 6,
+        "receptor": 1,
+        "rot": 180,
+        "up": "+y"
+      },
+      "step": 14,
+      "note": "轮拱 1@step14",
+      "evidence": [
+        "page-15"
+      ]
+    },
+    {
+      "id": "arch2",
+      "part": "50745",
+      "color": 15,
+      "rot": 0,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        0,
+        0.5,
+        4
+      ],
+      "snap": {
+        "on": "axleFront",
+        "stud": 0,
+        "receptor": 0,
+        "rot": 0,
+        "up": "+y"
+      },
+      "step": 14,
+      "note": "轮拱 2@step14",
+      "evidence": [
+        "page-15"
+      ]
+    },
+    {
+      "id": "arch3",
+      "part": "50745",
+      "color": 15,
+      "rot": 180,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        8,
+        0.5,
+        0
+      ],
+      "snap": {
+        "on": "axleRear",
+        "stud": 6,
+        "receptor": 1,
+        "rot": 180,
+        "up": "+y"
+      },
+      "step": 14,
+      "note": "轮拱 3@step14",
+      "evidence": [
+        "page-15"
+      ]
+    },
+    {
+      "id": "arch4",
+      "part": "50745",
+      "color": 15,
+      "rot": 0,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        8,
+        0.5,
+        4
+      ],
+      "snap": {
+        "on": "axleRear",
+        "stud": 0,
+        "receptor": 0,
+        "rot": 0,
+        "up": "+y"
+      },
+      "step": 14,
+      "note": "轮拱 4@step14",
+      "evidence": [
+        "page-15"
+      ]
+    },
+    {
+      "id": "dash",
+      "part": "85984",
+      "color": 72,
+      "rot": 270,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        3,
+        6.5,
+        2
+      ],
+      "snap": {
+        "on": "roofRail1",
+        "stud": 2,
+        "receptor": 1,
+        "rot": 270,
+        "up": "+y"
+      },
+      "step": 15,
+      "note": "Official manual v3, independently built/mounted subassembly",
+      "evidence": [
+        "page-15"
+      ]
+    },
+    {
+      "id": "rearBumper",
+      "part": "87609",
+      "color": 15,
+      "at": [
+        12,
+        0.5,
+        0
+      ],
+      "rootAt": [
+        0,
+        0,
+        0
+      ],
+      "snot": 0,
+      "step": 16,
+      "status": "inferred",
+      "rot": 270,
+      "up": "+x",
+      "subassembly": "rear-bumper",
+      "subassemblyAnchor": "rearBumper",
+      "module": "rear-bumper"
+    },
+    {
+      "id": "rearLift1",
+      "part": "3023b",
+      "color": 15,
+      "rot": 0,
+      "up": "+x",
+      "snot": 0,
+      "at": [
+        11.6,
+        0.5,
+        0
+      ],
+      "snap": {
+        "on": "rearBumper",
+        "stud": 0,
+        "receptor": 1,
+        "under": true,
+        "rot": 90,
+        "up": "+y"
+      },
+      "step": 17,
+      "note": "Official p16..18 local subassembly; solved interface coordinates",
+      "evidence": [
+        "page-16"
+      ],
+      "subassembly": "rear-bumper",
+      "subassemblyAnchor": "rearBumper",
+      "module": "rear-bumper"
+    },
+    {
+      "id": "rearLift2",
+      "part": "3023b",
+      "color": 15,
+      "rot": 0,
+      "up": "+x",
+      "snot": 0,
+      "at": [
+        11.6,
+        0.5,
+        5
+      ],
+      "snap": {
+        "on": "rearBumper",
+        "stud": 10,
+        "receptor": 1,
+        "under": true,
+        "rot": 90,
+        "up": "+y"
+      },
+      "step": 17,
+      "note": "Official p16..18 local subassembly; solved interface coordinates",
+      "evidence": [
+        "page-16"
+      ],
+      "subassembly": "rear-bumper",
+      "subassemblyAnchor": "rearBumper",
+      "module": "rear-bumper"
+    },
+    {
+      "id": "tailLightL",
+      "part": "54200",
+      "color": 36,
+      "rot": 270,
+      "up": "+x",
+      "snot": 0,
+      "at": [
+        12.4,
+        3,
+        0
+      ],
+      "snap": {
+        "on": "rearBumper",
+        "stud": 1,
+        "receptor": 0,
+        "rot": 0,
+        "up": "+y"
+      },
+      "step": 18,
+      "note": "Official p16..18 local subassembly; solved interface coordinates",
+      "evidence": [
+        "page-17"
+      ],
+      "subassembly": "rear-bumper",
+      "subassemblyAnchor": "rearBumper",
+      "module": "rear-bumper"
+    },
+    {
+      "id": "tailLightR",
+      "part": "54200",
+      "color": 36,
+      "rot": 270,
+      "up": "+x",
+      "snot": 0,
+      "at": [
+        12.4,
+        3,
+        5
+      ],
+      "snap": {
+        "on": "rearBumper",
+        "stud": 11,
+        "receptor": 0,
+        "rot": 0,
+        "up": "+y"
+      },
+      "step": 18,
+      "note": "Official p16..18 local subassembly; solved interface coordinates",
+      "evidence": [
+        "page-17"
+      ],
+      "subassembly": "rear-bumper",
+      "subassemblyAnchor": "rearBumper",
+      "module": "rear-bumper"
+    },
+    {
+      "id": "tailSlopeL",
+      "part": "85984",
+      "color": 15,
+      "rot": 270,
+      "up": "+x",
+      "snot": 0,
+      "at": [
+        12.4,
+        0.5,
+        0
+      ],
+      "snap": {
+        "on": "rearBumper",
+        "stud": 0,
+        "receptor": 0,
+        "rot": 0,
+        "up": "+y"
+      },
+      "step": 19,
+      "note": "Official p16..18 local subassembly; solved interface coordinates",
+      "evidence": [
+        "page-17"
+      ],
+      "subassembly": "rear-bumper",
+      "subassemblyAnchor": "rearBumper",
+      "module": "rear-bumper"
+    },
+    {
+      "id": "tailSlopeR",
+      "part": "85984",
+      "color": 15,
+      "rot": 270,
+      "up": "+x",
+      "snot": 0,
+      "at": [
+        12.4,
+        0.5,
+        4
+      ],
+      "snap": {
+        "on": "rearBumper",
+        "stud": 8,
+        "receptor": 0,
+        "rot": 0,
+        "up": "+y"
+      },
+      "step": 19,
+      "note": "Official p16..18 local subassembly; solved interface coordinates",
+      "evidence": [
+        "page-17"
+      ],
+      "subassembly": "rear-bumper",
+      "subassemblyAnchor": "rearBumper",
+      "module": "rear-bumper"
+    },
+    {
+      "id": "rearHandle",
+      "part": "35480",
+      "color": 71,
+      "rot": 270,
+      "up": "+x",
+      "snot": 0,
+      "at": [
+        12.4,
+        0.5,
+        2
+      ],
+      "snap": {
+        "on": "rearBumper",
+        "stud": 4,
+        "receptor": 0,
+        "rot": 0,
+        "up": "+y"
+      },
+      "step": 19,
+      "note": "Official p16..18 local subassembly; solved interface coordinates",
+      "evidence": [
+        "page-17"
+      ],
+      "subassembly": "rear-bumper",
+      "subassemblyAnchor": "rearBumper",
+      "module": "rear-bumper"
+    },
+    {
+      "id": "rearPlate",
+      "part": "2431",
+      "color": 15,
+      "rot": 270,
+      "up": "+x",
+      "snot": 0,
+      "at": [
+        12.8,
+        3,
+        1
+      ],
+      "snap": {
+        "on": "rearBumper",
+        "stud": 3,
+        "receptor": 0,
+        "rot": 0,
+        "up": "+y"
+      },
+      "step": 20,
+      "note": "Official p16..18 local subassembly; solved interface coordinates",
+      "evidence": [
+        "page-18"
+      ],
+      "subassembly": "rear-bumper",
+      "subassemblyAnchor": "rearBumper",
+      "module": "rear-bumper"
+    },
+    {
+      "id": "cowl",
+      "part": "32059",
+      "color": 1,
+      "at": [
+        9,
+        5.5,
+        0
+      ],
+      "rootAt": [
+        0,
+        0,
+        0
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 22,
+      "up": "+y",
+      "subassembly": "rear-body",
+      "subassemblyAnchor": "cowl",
+      "module": "rear-body"
+    },
+    {
+      "id": "jumperL",
+      "part": "34103",
+      "color": 0,
+      "rot": 0,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        10,
+        6.5,
+        2
+      ],
+      "snap": {
+        "on": "cowl",
+        "stud": 11,
+        "receptor": 0,
+        "rot": 0,
+        "up": "+y"
+      },
+      "step": 23,
+      "note": "Official standalone rear-body subassembly; inferred grid, snap solved",
+      "evidence": [
+        "page-19"
+      ],
+      "subassembly": "rear-body",
+      "subassemblyAnchor": "cowl",
+      "module": "rear-body"
+    },
+    {
+      "id": "jumperR",
+      "part": "34103",
+      "color": 0,
+      "rot": 0,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        10,
+        6.5,
+        3
+      ],
+      "snap": {
+        "on": "cowl",
+        "stud": 7,
+        "receptor": 0,
+        "rot": 0,
+        "up": "+y"
+      },
+      "step": 23,
+      "note": "Official standalone rear-body subassembly; inferred grid, snap solved",
+      "evidence": [
+        "page-19"
+      ],
+      "subassembly": "rear-body",
+      "subassemblyAnchor": "cowl",
+      "module": "rear-body"
+    },
+    {
+      "id": "wingL",
+      "part": "43723a",
+      "color": 15,
+      "rot": 90,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        10,
+        6.5,
+        0
+      ],
+      "snap": {
+        "on": "cowl",
+        "stud": 15,
+        "receptor": 0,
+        "rot": 90,
+        "up": "+y"
+      },
+      "step": 24,
+      "note": "Official standalone rear-body subassembly; inferred grid, snap solved",
+      "evidence": [
+        "page-20"
+      ],
+      "subassembly": "rear-body",
+      "subassemblyAnchor": "cowl",
+      "module": "rear-body"
+    },
+    {
+      "id": "wingR",
+      "part": "43722a",
+      "color": 15,
+      "rot": 90,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        10,
+        6.5,
+        4
+      ],
+      "snap": {
+        "on": "cowl",
+        "stud": 1,
+        "receptor": 0,
+        "rot": 90,
+        "up": "+y"
+      },
+      "step": 24,
+      "note": "Official standalone rear-body subassembly; inferred grid, snap solved",
+      "evidence": [
+        "page-20"
+      ],
+      "subassembly": "rear-body",
+      "subassemblyAnchor": "cowl",
+      "module": "rear-body"
+    },
+    {
+      "id": "wingBase1",
+      "part": "3023b",
+      "color": 15,
+      "rot": 0,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        8,
+        6.5,
+        1
+      ],
+      "snap": {
+        "on": "cowl",
+        "stud": 14,
+        "receptor": 1,
+        "rot": 0,
+        "up": "+y"
+      },
+      "step": 24,
+      "note": "Official standalone rear-body subassembly; inferred grid, snap solved",
+      "evidence": [
+        "page-20"
+      ],
+      "subassembly": "rear-body",
+      "subassemblyAnchor": "cowl",
+      "module": "rear-body"
+    },
+    {
+      "id": "wingBase2",
+      "part": "3023b",
+      "color": 15,
+      "rot": 0,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        8,
+        6.5,
+        4
+      ],
+      "snap": {
+        "on": "cowl",
+        "stud": 2,
+        "receptor": 1,
+        "rot": 0,
+        "up": "+y"
+      },
+      "step": 24,
+      "note": "Official standalone rear-body subassembly; inferred grid, snap solved",
+      "evidence": [
+        "page-20"
+      ],
+      "subassembly": "rear-body",
+      "subassemblyAnchor": "cowl",
+      "module": "rear-body"
+    },
+    {
+      "id": "rearWindow",
+      "part": "47456",
+      "color": 0,
+      "rot": 90,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        9.5,
+        7.5,
+        2
+      ],
+      "snap": {
+        "on": "jumperL",
+        "stud": 0,
+        "receptor": 4,
+        "rot": 90,
+        "up": "+y"
+      },
+      "mount": "jumperL",
+      "step": 25,
+      "note": "Official standalone rear-body subassembly; inferred grid, snap solved",
+      "evidence": [
+        "page-20"
+      ],
+      "subassembly": "rear-body",
+      "subassemblyAnchor": "cowl",
+      "module": "rear-body"
+    },
+    {
+      "id": "rearGlass",
+      "part": "3069b",
+      "color": 43,
+      "rot": 90,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        9.5,
+        9.5,
+        2
+      ],
+      "snap": {
+        "on": "rearWindow",
+        "stud": 0,
+        "receptor": 0,
+        "rot": 90,
+        "up": "+y"
+      },
+      "mount": "rearWindow",
+      "step": 25,
+      "note": "Official standalone rear-body subassembly; inferred grid, snap solved",
+      "evidence": [
+        "page-20"
+      ],
+      "subassembly": "rear-body",
+      "subassemblyAnchor": "cowl",
+      "module": "rear-body"
+    },
+    {
+      "id": "rearSlope1",
+      "part": "60477",
+      "color": 15,
+      "rot": 90,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        9,
+        7.5,
+        1
+      ],
+      "snap": {
+        "on": "wingBase1",
+        "stud": 1,
+        "receptor": 0,
+        "rot": 90,
+        "up": "+y"
+      },
+      "step": 26,
+      "note": "Official standalone rear-body subassembly; inferred grid, snap solved",
+      "evidence": [
+        "page-21"
+      ],
+      "subassembly": "rear-body",
+      "subassemblyAnchor": "cowl",
+      "module": "rear-body"
+    },
+    {
+      "id": "rearSlope2",
+      "part": "60477",
+      "color": 15,
+      "rot": 90,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        9,
+        7.5,
+        4
+      ],
+      "snap": {
+        "on": "wingBase2",
+        "stud": 1,
+        "receptor": 0,
+        "rot": 90,
+        "up": "+y"
+      },
+      "step": 26,
+      "note": "Official standalone rear-body subassembly; inferred grid, snap solved",
+      "evidence": [
+        "page-21"
+      ],
+      "subassembly": "rear-body",
+      "subassemblyAnchor": "cowl",
+      "module": "rear-body"
+    },
+    {
+      "id": "roofTile1",
+      "part": "4162",
+      "color": 15,
+      "rot": 0,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        2,
+        6.5,
+        5
+      ],
+      "snap": {
+        "on": "police1",
+        "stud": 0,
+        "receptor": 2,
+        "rot": 0,
+        "up": "+y"
+      },
+      "step": 28,
+      "note": "Official manual v3, independently built/mounted subassembly",
+      "evidence": [
+        "page-22"
+      ]
+    },
+    {
+      "id": "roofTile2",
+      "part": "4162",
+      "color": 15,
+      "rot": 0,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        2,
+        6.5,
+        0
+      ],
+      "snap": {
+        "on": "police2",
+        "stud": 0,
+        "receptor": 2,
+        "rot": 0,
+        "up": "+y"
+      },
+      "step": 28,
+      "note": "Official manual v3, independently built/mounted subassembly",
+      "evidence": [
+        "page-22"
+      ]
+    },
+    {
+      "id": "windBase",
+      "part": "3023b",
+      "color": 272,
+      "rot": 90,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        1,
+        6.5,
+        2
+      ],
+      "snap": {
+        "on": "redDeck2",
+        "stud": 2,
+        "receptor": 1,
+        "rot": 90,
+        "up": "+y"
+      },
+      "step": 29,
+      "note": "Official manual v3, independently built/mounted subassembly",
+      "evidence": [
+        "page-22"
+      ]
+    },
+    {
+      "id": "windshield",
+      "part": "57783",
+      "color": 43,
+      "rot": 270,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        2,
+        6.5,
+        1
+      ],
+      "snap": {
+        "on": "roofRail1",
+        "stud": 1,
+        "receptor": 6,
+        "rot": 270,
+        "up": "+y"
+      },
+      "step": 29,
+      "note": "Official manual v3, independently built/mounted subassembly",
+      "evidence": [
+        "page-22"
+      ]
+    },
+    {
+      "id": "frontBumper",
+      "part": "87609",
+      "color": 15,
+      "at": [
+        0,
+        0.5,
+        0
+      ],
+      "rootAt": [
+        0,
+        0,
+        0
+      ],
+      "snot": 0,
+      "step": 30,
+      "status": "inferred",
+      "rot": 90,
+      "up": "-x",
+      "subassembly": "front-bumper",
+      "subassemblyAnchor": "frontBumper",
+      "module": "front-bumper"
+    },
+    {
+      "id": "frontLift1",
+      "part": "3023b",
+      "color": 15,
+      "rot": 180,
+      "up": "-x",
+      "snot": 0,
+      "at": [
+        0.4,
+        0.5,
+        5
+      ],
+      "snap": {
+        "on": "frontBumper",
+        "stud": 0,
+        "receptor": 1,
+        "under": true,
+        "rot": 90,
+        "up": "+y"
+      },
+      "step": 31,
+      "note": "Official standalone front bumper; snap-solved grid",
+      "evidence": [
+        "page-23"
+      ],
+      "subassembly": "front-bumper",
+      "subassemblyAnchor": "frontBumper",
+      "module": "front-bumper"
+    },
+    {
+      "id": "frontLift2",
+      "part": "3023b",
+      "color": 15,
+      "rot": 180,
+      "up": "-x",
+      "snot": 0,
+      "at": [
+        0.4,
+        0.5,
+        0
+      ],
+      "snap": {
+        "on": "frontBumper",
+        "stud": 10,
+        "receptor": 1,
+        "under": true,
+        "rot": 90,
+        "up": "+y"
+      },
+      "step": 31,
+      "note": "Official standalone front bumper; snap-solved grid",
+      "evidence": [
+        "page-23"
+      ],
+      "subassembly": "front-bumper",
+      "subassemblyAnchor": "frontBumper",
+      "module": "front-bumper"
+    },
+    {
+      "id": "frontRail",
+      "part": "3710",
+      "color": 272,
+      "rot": 90,
+      "up": "-x",
+      "snot": 0,
+      "at": [
+        -0.4,
+        0.5,
+        1
+      ],
+      "snap": {
+        "on": "frontBumper",
+        "stud": 2,
+        "receptor": 0,
+        "rot": 0,
+        "up": "+y"
+      },
+      "step": 32,
+      "note": "Official standalone front bumper; snap-solved grid",
+      "evidence": [
+        "page-24"
+      ],
+      "subassembly": "front-bumper",
+      "subassemblyAnchor": "frontBumper",
+      "module": "front-bumper"
+    },
+    {
+      "id": "lampWL",
+      "part": "54200",
+      "color": 15,
+      "rot": 90,
+      "up": "-x",
+      "snot": 0,
+      "at": [
+        -0.4,
+        0.5,
+        5
+      ],
+      "snap": {
+        "on": "frontBumper",
+        "stud": 0,
+        "receptor": 0,
+        "rot": 0,
+        "up": "+y"
+      },
+      "step": 33,
+      "note": "Official standalone front bumper; snap-solved grid",
+      "evidence": [
+        "page-24"
+      ],
+      "subassembly": "front-bumper",
+      "subassemblyAnchor": "frontBumper",
+      "module": "front-bumper"
+    },
+    {
+      "id": "lampWR",
+      "part": "54200",
+      "color": 15,
+      "rot": 90,
+      "up": "-x",
+      "snot": 0,
+      "at": [
+        -0.4,
+        0.5,
+        0
+      ],
+      "snap": {
+        "on": "frontBumper",
+        "stud": 10,
+        "receptor": 0,
+        "rot": 0,
+        "up": "+y"
+      },
+      "step": 33,
+      "note": "Official standalone front bumper; snap-solved grid",
+      "evidence": [
+        "page-24"
+      ],
+      "subassembly": "front-bumper",
+      "subassemblyAnchor": "frontBumper",
+      "module": "front-bumper"
+    },
+    {
+      "id": "lampTL",
+      "part": "54200",
+      "color": 47,
+      "rot": 90,
+      "up": "-x",
+      "snot": 0,
+      "at": [
+        -0.4,
+        3,
+        5
+      ],
+      "snap": {
+        "on": "frontBumper",
+        "stud": 1,
+        "receptor": 0,
+        "rot": 0,
+        "up": "+y"
+      },
+      "step": 33,
+      "note": "Official standalone front bumper; snap-solved grid",
+      "evidence": [
+        "page-24"
+      ],
+      "subassembly": "front-bumper",
+      "subassemblyAnchor": "frontBumper",
+      "module": "front-bumper"
+    },
+    {
+      "id": "lampTR",
+      "part": "54200",
+      "color": 47,
+      "rot": 90,
+      "up": "-x",
+      "snot": 0,
+      "at": [
+        -0.4,
+        3,
+        0
+      ],
+      "snap": {
+        "on": "frontBumper",
+        "stud": 11,
+        "receptor": 0,
+        "rot": 0,
+        "up": "+y"
+      },
+      "step": 33,
+      "note": "Official standalone front bumper; snap-solved grid",
+      "evidence": [
+        "page-24"
+      ],
+      "subassembly": "front-bumper",
+      "subassemblyAnchor": "frontBumper",
+      "module": "front-bumper"
+    },
+    {
+      "id": "frontFace",
+      "part": "3020",
+      "color": 71,
+      "rot": 90,
+      "up": "-x",
+      "snot": 0,
+      "at": [
+        -0.8,
+        0.5,
+        1
+      ],
+      "snap": {
+        "on": "frontRail",
+        "stud": 0,
+        "receptor": 0,
+        "rot": 0,
+        "up": "+y"
+      },
+      "step": 34,
+      "note": "Official standalone front bumper; snap-solved grid",
+      "evidence": [
+        "page-25"
+      ],
+      "subassembly": "front-bumper",
+      "subassemblyAnchor": "frontBumper",
+      "module": "front-bumper"
+    },
+    {
+      "id": "nosePlate",
+      "part": "3023b",
+      "color": 272,
+      "rot": 90,
+      "up": "-x",
+      "snot": 0,
+      "at": [
+        -1.2,
+        3,
+        2
+      ],
+      "snap": {
+        "on": "frontFace",
+        "stud": 3,
+        "receptor": 0,
+        "rot": 0,
+        "up": "+y"
+      },
+      "step": 35,
+      "note": "Official standalone front bumper; snap-solved grid",
+      "evidence": [
+        "page-25"
+      ],
+      "subassembly": "front-bumper",
+      "subassemblyAnchor": "frontBumper",
+      "module": "front-bumper"
+    },
+    {
+      "id": "headlampL",
+      "part": "98138",
+      "color": 33,
+      "rot": 90,
+      "up": "-x",
+      "snot": 0,
+      "at": [
+        -1.2,
+        3,
+        4
+      ],
+      "snap": {
+        "on": "frontFace",
+        "stud": 1,
+        "receptor": 0,
+        "rot": 0,
+        "up": "+y"
+      },
+      "step": 35,
+      "note": "Official standalone front bumper; snap-solved grid",
+      "evidence": [
+        "page-25"
+      ],
+      "subassembly": "front-bumper",
+      "subassemblyAnchor": "frontBumper",
+      "module": "front-bumper"
+    },
+    {
+      "id": "headlampR",
+      "part": "98138",
+      "color": 33,
+      "rot": 90,
+      "up": "-x",
+      "snot": 0,
+      "at": [
+        -1.2,
+        3,
+        1
+      ],
+      "snap": {
+        "on": "frontFace",
+        "stud": 7,
+        "receptor": 0,
+        "rot": 0,
+        "up": "+y"
+      },
+      "step": 35,
+      "note": "Official standalone front bumper; snap-solved grid",
+      "evidence": [
+        "page-25"
+      ],
+      "subassembly": "front-bumper",
+      "subassemblyAnchor": "frontBumper",
+      "module": "front-bumper"
+    },
+    {
+      "id": "grille",
+      "part": "2412a",
+      "color": 0,
+      "rot": 90,
+      "up": "-x",
+      "snot": 0,
+      "at": [
+        -1.6,
+        3,
+        2
+      ],
+      "snap": {
+        "on": "nosePlate",
+        "stud": 0,
+        "receptor": 0,
+        "rot": 0,
+        "up": "+y"
+      },
+      "step": 36,
+      "note": "Official standalone front bumper; snap-solved grid",
+      "evidence": [
+        "page-26"
+      ],
+      "subassembly": "front-bumper",
+      "subassemblyAnchor": "frontBumper",
+      "module": "front-bumper"
+    },
+    {
+      "id": "noseBow",
+      "part": "93273",
+      "color": 15,
+      "rot": 180,
+      "up": "-x",
+      "snot": 0,
+      "at": [
+        -1.2,
+        0.5,
+        1
+      ],
+      "snap": {
+        "on": "frontFace",
+        "stud": 2,
+        "receptor": 0,
+        "rot": 90,
+        "up": "+y"
+      },
+      "step": 36,
+      "note": "Official standalone front bumper; snap-solved grid",
+      "evidence": [
+        "page-26"
+      ],
+      "subassembly": "front-bumper",
+      "subassemblyAnchor": "frontBumper",
+      "module": "front-bumper"
+    },
+    {
+      "id": "hood",
+      "part": "93606",
+      "color": 15,
+      "rot": 270,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        -2,
+        5.5,
+        2
+      ],
+      "snap": {
+        "on": "redDeck2",
+        "stud": 0,
+        "receptor": 1,
+        "rot": 270,
+        "up": "+y"
+      },
+      "step": 39,
+      "note": "Official manual v3, independently built/mounted subassembly",
+      "evidence": [
+        "page-28"
+      ]
+    },
+    {
+      "id": "cornerNear",
+      "part": "2420",
+      "color": 1,
+      "rot": 0,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        0,
+        5.5,
+        0
+      ],
+      "snap": {
+        "on": "snotBrick",
+        "stud": 0,
+        "receptor": 1,
+        "rot": 0,
+        "up": "+y"
+      },
+      "step": 40,
+      "note": "Official manual v3, independently built/mounted subassembly",
+      "evidence": [
+        "page-29"
+      ]
+    },
+    {
+      "id": "cornerFar",
+      "part": "2420",
+      "color": 1,
+      "rot": 270,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        0,
+        5.5,
+        4
+      ],
+      "snap": {
+        "on": "snotBrick",
+        "stud": 3,
+        "receptor": 1,
+        "rot": 270,
+        "up": "+y"
+      },
+      "step": 40,
+      "note": "Official manual v3, independently built/mounted subassembly",
+      "evidence": [
+        "page-29"
+      ]
+    },
+    {
+      "id": "cornerTileNear",
+      "part": "27263",
+      "color": 15,
+      "rot": 180,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        1,
+        5.5,
+        0
+      ],
+      "snap": {
+        "on": "arch1",
+        "stud": 0,
+        "receptor": 0,
+        "rot": 180,
+        "up": "+y"
+      },
+      "step": 41,
+      "note": "Official manual v3, independently built/mounted subassembly",
+      "evidence": [
+        "page-30"
+      ]
+    },
+    {
+      "id": "cornerTileFar",
+      "part": "27263",
+      "color": 15,
+      "rot": 90,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        1,
+        5.5,
+        4
+      ],
+      "snap": {
+        "on": "arch2",
+        "stud": 1,
+        "receptor": 0,
+        "rot": 90,
+        "up": "+y"
+      },
+      "step": 41,
+      "note": "Official manual v3, independently built/mounted subassembly",
+      "evidence": [
+        "page-30"
+      ]
+    },
+    {
+      "id": "curveNearInner",
+      "part": "29119",
+      "color": 15,
+      "rot": 90,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        0,
+        6.5,
+        1
+      ],
+      "snap": {
+        "on": "cornerNear",
+        "stud": 1,
+        "receptor": 0,
+        "rot": 90,
+        "up": "+y"
+      },
+      "step": 42,
+      "note": "Official manual v3, independently built/mounted subassembly",
+      "evidence": [
+        "page-31"
+      ]
+    },
+    {
+      "id": "curveNearOuter",
+      "part": "29120",
+      "color": 15,
+      "rot": 90,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        0,
+        6.5,
+        0
+      ],
+      "snap": {
+        "on": "cornerNear",
+        "stud": 0,
+        "receptor": 0,
+        "rot": 90,
+        "up": "+y"
+      },
+      "step": 42,
+      "note": "Official manual v3, independently built/mounted subassembly",
+      "evidence": [
+        "page-31"
+      ]
+    },
+    {
+      "id": "curveFarInner",
+      "part": "29120",
+      "color": 15,
+      "rot": 90,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        0,
+        6.5,
+        4
+      ],
+      "snap": {
+        "on": "cornerFar",
+        "stud": 1,
+        "receptor": 0,
+        "rot": 90,
+        "up": "+y"
+      },
+      "step": 42,
+      "note": "Official manual v3, independently built/mounted subassembly",
+      "evidence": [
+        "page-31"
+      ]
+    },
+    {
+      "id": "curveFarOuter",
+      "part": "29119",
+      "color": 15,
+      "rot": 90,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        0,
+        6.5,
+        5
+      ],
+      "snap": {
+        "on": "cornerFar",
+        "stud": 2,
+        "receptor": 0,
+        "rot": 90,
+        "up": "+y"
+      },
+      "step": 42,
+      "note": "Official manual v3, independently built/mounted subassembly",
+      "evidence": [
+        "page-31"
+      ]
+    },
+    {
+      "id": "roof",
+      "part": "98281",
+      "color": 15,
+      "rot": 90,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        4,
+        10.5,
+        1
+      ],
+      "snap": {
+        "on": "windshield",
+        "stud": 0,
+        "receptor": 10,
+        "rot": 90,
+        "up": "+y"
+      },
+      "step": 43,
+      "note": "Official manual v3, independently built/mounted subassembly",
+      "evidence": [
+        "page-31"
+      ]
+    },
+    {
+      "id": "lightbar",
+      "part": "2431",
+      "color": 33,
+      "rot": 90,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        6,
+        12.5,
+        1
+      ],
+      "snap": {
+        "on": "roof",
+        "stud": 0,
+        "receptor": 1,
+        "rot": 90,
+        "up": "+y"
+      },
+      "step": 44,
+      "note": "Official manual v3, independently built/mounted subassembly",
+      "evidence": [
+        "page-32"
+      ]
+    },
+    {
+      "id": "rimF8",
+      "part": "11208",
+      "color": 71,
+      "rot": 0,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        1,
+        -0.5,
+        5.2
+      ],
+      "snap": {
+        "on": "axleFront",
+        "stud": 8,
+        "receptor": 0,
+        "rot": 0,
+        "up": "+y"
+      },
+      "mount": "axleFront",
+      "step": 45,
+      "note": "Official manual v3, independently built/mounted subassembly",
+      "evidence": [
+        "page-32"
+      ]
+    },
+    {
+      "id": "tyreF8",
+      "part": "11209",
+      "color": 0,
+      "rot": 0,
+      "up": "+x",
+      "snot": 0,
+      "at": [
+        0.688,
+        -1.97,
+        5.2
+      ],
+      "snap": {
+        "on": "rimF8",
+        "stud": 0,
+        "receptor": 0,
+        "rot": 0,
+        "up": "+x"
+      },
+      "mount": "rimF8",
+      "step": 45,
+      "note": "Official manual v3, independently built/mounted subassembly",
+      "evidence": [
+        "page-32"
+      ]
+    },
+    {
+      "id": "rimF9",
+      "part": "11208",
+      "color": 71,
+      "rot": 0,
+      "up": "-y",
+      "snot": 0,
+      "at": [
+        1,
+        -0.95,
+        -0.2
+      ],
+      "snap": {
+        "on": "axleFront",
+        "stud": 9,
+        "receptor": 0,
+        "rot": 0,
+        "up": "-y"
+      },
+      "mount": "axleFront",
+      "step": 45,
+      "note": "Official manual v3, independently built/mounted subassembly",
+      "evidence": [
+        "page-32"
+      ]
+    },
+    {
+      "id": "tyreF9",
+      "part": "11209",
+      "color": 0,
+      "rot": 0,
+      "up": "+x",
+      "snot": 0,
+      "at": [
+        0.688,
+        -1.98,
+        -0.2
+      ],
+      "snap": {
+        "on": "rimF9",
+        "stud": 0,
+        "receptor": 0,
+        "rot": 0,
+        "up": "+x"
+      },
+      "mount": "rimF9",
+      "step": 45,
+      "note": "Official manual v3, independently built/mounted subassembly",
+      "evidence": [
+        "page-32"
+      ]
+    },
+    {
+      "id": "rimR8",
+      "part": "11208",
+      "color": 71,
+      "rot": 0,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        9,
+        -0.5,
+        5.2
+      ],
+      "snap": {
+        "on": "axleRear",
+        "stud": 8,
+        "receptor": 0,
+        "rot": 0,
+        "up": "+y"
+      },
+      "mount": "axleRear",
+      "step": 45,
+      "note": "Official manual v3, independently built/mounted subassembly",
+      "evidence": [
+        "page-32"
+      ]
+    },
+    {
+      "id": "tyreR8",
+      "part": "11209",
+      "color": 0,
+      "rot": 0,
+      "up": "+x",
+      "snot": 0,
+      "at": [
+        8.688,
+        -1.97,
+        5.2
+      ],
+      "snap": {
+        "on": "rimR8",
+        "stud": 0,
+        "receptor": 0,
+        "rot": 0,
+        "up": "+x"
+      },
+      "mount": "rimR8",
+      "step": 45,
+      "note": "Official manual v3, independently built/mounted subassembly",
+      "evidence": [
+        "page-32"
+      ]
+    },
+    {
+      "id": "rimR9",
+      "part": "11208",
+      "color": 71,
+      "rot": 0,
+      "up": "-y",
+      "snot": 0,
+      "at": [
+        9,
+        -0.95,
+        -0.2
+      ],
+      "snap": {
+        "on": "axleRear",
+        "stud": 9,
+        "receptor": 0,
+        "rot": 0,
+        "up": "-y"
+      },
+      "mount": "axleRear",
+      "step": 45,
+      "note": "Official manual v3, independently built/mounted subassembly",
+      "evidence": [
+        "page-32"
+      ]
+    },
+    {
+      "id": "tyreR9",
+      "part": "11209",
+      "color": 0,
+      "rot": 0,
+      "up": "+x",
+      "snot": 0,
+      "at": [
+        8.688,
+        -1.98,
+        -0.2
+      ],
+      "snap": {
+        "on": "rimR9",
+        "stud": 0,
+        "receptor": 0,
+        "rot": 0,
+        "up": "+x"
+      },
+      "mount": "rimR9",
+      "step": 45,
+      "note": "Official manual v3, independently built/mounted subassembly",
+      "evidence": [
+        "page-32"
+      ]
+    },
+    {
+      "id": "minifig",
+      "part": "73200",
+      "color": 272,
+      "rot": 270,
+      "up": "+y",
+      "pose": "seated-v1",
+      "snot": 0,
+      "at": [
+        5.9,
+        -1.875,
+        2
+      ],
+      "snap": {
+        "on": "chassis",
+        "stud": 16,
+        "receptor": 0,
+        "rot": 270,
+        "up": "+y"
+      },
+      "mount": "chassis",
+      "step": 46,
+      "note": "p4 预备页 & p33 终图：坐姿人仔腿后侧双反凸点孔（s/3816s02.dat, s/3817s02.dat 4-4ndis.dat）扣合底盘座舱地板双凸点"
+    },
+    {
+      "id": "minifigTorso",
+      "part": "76382",
+      "color": 212,
+      "rot": 270,
+      "up": "+y",
+      "pose": "arms-forward-v1",
+      "snot": 0,
+      "at": [
+        5.4,
+        2.265,
+        1.5
+      ],
+      "snap": {
+        "on": "minifig",
+        "stud": 0,
+        "receptor": 0,
+        "rot": 270,
+        "up": "+y"
+      },
+      "mount": "minifig",
+      "step": 47
+    },
+    {
+      "id": "minifigHead",
+      "part": "3626b",
+      "color": 14,
+      "rot": 270,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        5.9,
+        7.125,
+        2.5
+      ],
+      "snap": {
+        "on": "minifigTorso",
+        "stud": 0,
+        "receptor": 1,
+        "rot": 270,
+        "up": "+y"
+      },
+      "mount": "minifigTorso",
+      "step": 48
+    },
+    {
+      "id": "minifigHat",
+      "part": "11303",
+      "color": 272,
+      "rot": 270,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        5.4,
+        9.135,
+        2
+      ],
+      "snap": {
+        "on": "minifigHead",
+        "stud": 0,
+        "receptor": 0,
+        "rot": 270,
+        "up": "+y"
+      },
+      "mount": "minifigHead",
+      "step": 49
+    },
+    {
+      "id": "coneBase1",
+      "part": "4740",
+      "color": 72,
+      "at": [
+        -2,
+        -1.53,
+        9
+      ],
+      "rootAt": [
+        -2,
+        -1.53,
+        9
+      ],
+      "snot": 0,
+      "step": 50,
+      "accessory": true,
+      "note": "Root height derived from measured tyre contact plane; no freehand offset"
+    },
+    {
+      "id": "cone1",
+      "part": "59900",
+      "color": 25,
+      "rot": 0,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        -1.5,
+        -0.53,
+        9.5
+      ],
+      "snap": {
+        "on": "coneBase1",
+        "stud": 0,
+        "receptor": 0,
+        "rot": 0,
+        "up": "+y"
+      },
+      "mount": "coneBase1",
+      "step": 51,
+      "accessory": true
+    },
+    {
+      "id": "coneBase2",
+      "part": "4740",
+      "color": 72,
+      "at": [
+        1,
+        -1.53,
+        9
+      ],
+      "rootAt": [
+        1,
+        -1.53,
+        9
+      ],
+      "snot": 0,
+      "step": 50,
+      "accessory": true,
+      "note": "Root height derived from measured tyre contact plane; no freehand offset"
+    },
+    {
+      "id": "cone2",
+      "part": "59900",
+      "color": 25,
+      "rot": 0,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        1.5,
+        -0.53,
+        9.5
+      ],
+      "snap": {
+        "on": "coneBase2",
+        "stud": 0,
+        "receptor": 0,
+        "rot": 0,
+        "up": "+y"
+      },
+      "mount": "coneBase2",
+      "step": 51,
+      "accessory": true
+    }
+  ],
+  "modules": [
+    {
+      "id": "rear-bumper",
+      "label": "60239 rear bumper, official steps16..20",
+      "subassembly": true
+    },
+    {
+      "id": "rear-body",
+      "label": "60239 rear body, official steps22..26",
+      "subassembly": true
+    },
+    {
+      "id": "front-bumper",
+      "label": "60239 front bumper, official steps30..37",
+      "subassembly": true
+    }
+  ],
+  "steps": [
+    {
+      "n": 1,
+      "title": "第 1 步"
+    },
+    {
+      "n": 2,
+      "title": "第 2 步"
+    },
+    {
+      "n": 3,
+      "title": "第 3 步"
+    },
+    {
+      "n": 4,
+      "title": "第 4 步"
+    },
+    {
+      "n": 5,
+      "title": "第 5 步"
+    },
+    {
+      "n": 6,
+      "title": "第 6 步"
+    },
+    {
+      "n": 7,
+      "title": "第 7 步"
+    },
+    {
+      "n": 8,
+      "title": "第 8 步"
+    },
+    {
+      "n": 9,
+      "title": "第 9 步"
+    },
+    {
+      "n": 10,
+      "title": "第 10 步"
+    },
+    {
+      "n": 11,
+      "title": "第 11 步"
+    },
+    {
+      "n": 12,
+      "title": "第 12 步"
+    },
+    {
+      "n": 13,
+      "title": "第 13 步"
+    },
+    {
+      "n": 14,
+      "title": "第 14 步"
+    },
+    {
+      "n": 15,
+      "title": "第 15 步"
+    },
+    {
+      "n": 16,
+      "title": "第 16 步"
+    },
+    {
+      "n": 17,
+      "title": "第 17 步"
+    },
+    {
+      "n": 18,
+      "title": "第 18 步"
+    },
+    {
+      "n": 19,
+      "title": "第 19 步"
+    },
+    {
+      "n": 20,
+      "title": "第 20 步"
+    },
+    {
+      "n": 21,
+      "title": "装上60239 rear bumper, official steps16..20",
+      "attach": "rear-bumper"
+    },
+    {
+      "n": 22,
+      "title": "第 22 步"
+    },
+    {
+      "n": 23,
+      "title": "第 23 步"
+    },
+    {
+      "n": 24,
+      "title": "第 24 步"
+    },
+    {
+      "n": 25,
+      "title": "第 25 步"
+    },
+    {
+      "n": 26,
+      "title": "第 26 步"
+    },
+    {
+      "n": 27,
+      "title": "装上60239 rear body, official steps22..26",
+      "attach": "rear-body"
+    },
+    {
+      "n": 28,
+      "title": "第 28 步"
+    },
+    {
+      "n": 29,
+      "title": "第 29 步"
+    },
+    {
+      "n": 30,
+      "title": "第 30 步"
+    },
+    {
+      "n": 31,
+      "title": "第 31 步"
+    },
+    {
+      "n": 32,
+      "title": "第 32 步"
+    },
+    {
+      "n": 33,
+      "title": "第 33 步"
+    },
+    {
+      "n": 34,
+      "title": "第 34 步"
+    },
+    {
+      "n": 35,
+      "title": "第 35 步"
+    },
+    {
+      "n": 36,
+      "title": "第 36 步"
+    },
+    {
+      "n": 38,
+      "title": "装上60239 front bumper, official steps30..37",
+      "attach": "front-bumper"
+    },
+    {
+      "n": 39,
+      "title": "第 39 步"
+    },
+    {
+      "n": 40,
+      "title": "第 40 步"
+    },
+    {
+      "n": 41,
+      "title": "第41步：提起前框，装L板后复位"
+    },
+    {
+      "n": 42,
+      "title": "第 42 步"
+    },
+    {
+      "n": 43,
+      "title": "第 43 步"
+    },
+    {
+      "n": 44,
+      "title": "第 44 步"
+    },
+    {
+      "n": 45,
+      "title": "第 45 步"
+    },
+    {
+      "n": 46,
+      "title": "第 46 步"
+    },
+    {
+      "n": 47,
+      "title": "第 47 步"
+    },
+    {
+      "n": 48,
+      "title": "第 48 步"
+    },
+    {
+      "n": 49,
+      "title": "第 49 步"
+    },
+    {
+      "n": 50,
+      "title": "第 50 步"
+    },
+    {
+      "n": 51,
+      "title": "第 51 步"
+    }
+  ],
+  "submodels": {
+    "rear-bumper": {
+      "label": "60239 rear bumper, official steps16..20",
+      "anchor": "rearBumper",
+      "parts": [
+        {
+          "id": "rearBumper",
+          "part": "87609",
+          "color": 15,
+          "at": [
+            0,
+            0,
+            0
+          ],
+          "rootAt": [
+            0,
+            0,
+            0
+          ],
+          "snot": 0,
+          "step": 16,
+          "status": "inferred"
+        },
+        {
+          "id": "rearLift1",
+          "part": "3023b",
+          "color": 15,
+          "rot": 90,
+          "up": "+y",
+          "snot": 0,
+          "at": [
+            0,
+            -1,
+            0
+          ],
+          "snap": {
+            "on": "rearBumper",
+            "stud": 0,
+            "receptor": 1,
+            "under": true,
+            "rot": 90,
+            "up": "+y"
+          },
+          "step": 17,
+          "note": "Official p16..18 local subassembly; solved interface coordinates",
+          "evidence": [
+            "page-16"
+          ]
+        },
+        {
+          "id": "rearLift2",
+          "part": "3023b",
+          "color": 15,
+          "rot": 90,
+          "up": "+y",
+          "snot": 0,
+          "at": [
+            5,
+            -1,
+            0
+          ],
+          "snap": {
+            "on": "rearBumper",
+            "stud": 10,
+            "receptor": 1,
+            "under": true,
+            "rot": 90,
+            "up": "+y"
+          },
+          "step": 17,
+          "note": "Official p16..18 local subassembly; solved interface coordinates",
+          "evidence": [
+            "page-16"
+          ]
+        },
+        {
+          "id": "tailLightL",
+          "part": "54200",
+          "color": 36,
+          "rot": 0,
+          "up": "+y",
+          "snot": 0,
+          "at": [
+            0,
+            1,
+            1
+          ],
+          "snap": {
+            "on": "rearBumper",
+            "stud": 1,
+            "receptor": 0,
+            "rot": 0,
+            "up": "+y"
+          },
+          "step": 18,
+          "note": "Official p16..18 local subassembly; solved interface coordinates",
+          "evidence": [
+            "page-17"
+          ]
+        },
+        {
+          "id": "tailLightR",
+          "part": "54200",
+          "color": 36,
+          "rot": 0,
+          "up": "+y",
+          "snot": 0,
+          "at": [
+            5,
+            1,
+            1
+          ],
+          "snap": {
+            "on": "rearBumper",
+            "stud": 11,
+            "receptor": 0,
+            "rot": 0,
+            "up": "+y"
+          },
+          "step": 18,
+          "note": "Official p16..18 local subassembly; solved interface coordinates",
+          "evidence": [
+            "page-17"
+          ]
+        },
+        {
+          "id": "tailSlopeL",
+          "part": "85984",
+          "color": 15,
+          "rot": 0,
+          "up": "+y",
+          "snot": 0,
+          "at": [
+            0,
+            1,
+            0
+          ],
+          "snap": {
+            "on": "rearBumper",
+            "stud": 0,
+            "receptor": 0,
+            "rot": 0,
+            "up": "+y"
+          },
+          "step": 19,
+          "note": "Official p16..18 local subassembly; solved interface coordinates",
+          "evidence": [
+            "page-17"
+          ]
+        },
+        {
+          "id": "tailSlopeR",
+          "part": "85984",
+          "color": 15,
+          "rot": 0,
+          "up": "+y",
+          "snot": 0,
+          "at": [
+            4,
+            1,
+            0
+          ],
+          "snap": {
+            "on": "rearBumper",
+            "stud": 8,
+            "receptor": 0,
+            "rot": 0,
+            "up": "+y"
+          },
+          "step": 19,
+          "note": "Official p16..18 local subassembly; solved interface coordinates",
+          "evidence": [
+            "page-17"
+          ]
+        },
+        {
+          "id": "rearHandle",
+          "part": "35480",
+          "color": 71,
+          "rot": 0,
+          "up": "+y",
+          "snot": 0,
+          "at": [
+            2,
+            1,
+            0
+          ],
+          "snap": {
+            "on": "rearBumper",
+            "stud": 4,
+            "receptor": 0,
+            "rot": 0,
+            "up": "+y"
+          },
+          "step": 19,
+          "note": "Official p16..18 local subassembly; solved interface coordinates",
+          "evidence": [
+            "page-17"
+          ]
+        },
+        {
+          "id": "rearPlate",
+          "part": "2431",
+          "color": 15,
+          "rot": 0,
+          "up": "+y",
+          "snot": 0,
+          "at": [
+            1,
+            2,
+            1
+          ],
+          "snap": {
+            "on": "rearBumper",
+            "stud": 3,
+            "receptor": 0,
+            "rot": 0,
+            "up": "+y"
+          },
+          "step": 20,
+          "note": "Official p16..18 local subassembly; solved interface coordinates",
+          "evidence": [
+            "page-18"
+          ]
+        }
+      ]
+    },
+    "rear-body": {
+      "label": "60239 rear body, official steps22..26",
+      "anchor": "cowl",
+      "parts": [
+        {
+          "id": "cowl",
+          "part": "32059",
+          "color": 1,
+          "at": [
+            0,
+            0,
+            0
+          ],
+          "rootAt": [
+            0,
+            0,
+            0
+          ],
+          "rot": 90,
+          "snot": 0,
+          "step": 22
+        },
+        {
+          "id": "jumperL",
+          "part": "34103",
+          "color": 0,
+          "rot": 0,
+          "up": "+y",
+          "snot": 0,
+          "at": [
+            1,
+            1,
+            2
+          ],
+          "snap": {
+            "on": "cowl",
+            "stud": 11,
+            "receptor": 0,
+            "rot": 0,
+            "up": "+y"
+          },
+          "step": 23,
+          "note": "Official standalone rear-body subassembly; inferred grid, snap solved",
+          "evidence": [
+            "page-19"
+          ]
+        },
+        {
+          "id": "jumperR",
+          "part": "34103",
+          "color": 0,
+          "rot": 0,
+          "up": "+y",
+          "snot": 0,
+          "at": [
+            1,
+            1,
+            3
+          ],
+          "snap": {
+            "on": "cowl",
+            "stud": 7,
+            "receptor": 0,
+            "rot": 0,
+            "up": "+y"
+          },
+          "step": 23,
+          "note": "Official standalone rear-body subassembly; inferred grid, snap solved",
+          "evidence": [
+            "page-19"
+          ]
+        },
+        {
+          "id": "wingL",
+          "part": "43723a",
+          "color": 15,
+          "rot": 90,
+          "up": "+y",
+          "snot": 0,
+          "at": [
+            1,
+            1,
+            0
+          ],
+          "snap": {
+            "on": "cowl",
+            "stud": 15,
+            "receptor": 0,
+            "rot": 90,
+            "up": "+y"
+          },
+          "step": 24,
+          "note": "Official standalone rear-body subassembly; inferred grid, snap solved",
+          "evidence": [
+            "page-20"
+          ]
+        },
+        {
+          "id": "wingR",
+          "part": "43722a",
+          "color": 15,
+          "rot": 90,
+          "up": "+y",
+          "snot": 0,
+          "at": [
+            1,
+            1,
+            4
+          ],
+          "snap": {
+            "on": "cowl",
+            "stud": 1,
+            "receptor": 0,
+            "rot": 90,
+            "up": "+y"
+          },
+          "step": 24,
+          "note": "Official standalone rear-body subassembly; inferred grid, snap solved",
+          "evidence": [
+            "page-20"
+          ]
+        },
+        {
+          "id": "wingBase1",
+          "part": "3023b",
+          "color": 15,
+          "rot": 0,
+          "up": "+y",
+          "snot": 0,
+          "at": [
+            -1,
+            1,
+            1
+          ],
+          "snap": {
+            "on": "cowl",
+            "stud": 14,
+            "receptor": 1,
+            "rot": 0,
+            "up": "+y"
+          },
+          "step": 24,
+          "note": "Official standalone rear-body subassembly; inferred grid, snap solved",
+          "evidence": [
+            "page-20"
+          ]
+        },
+        {
+          "id": "wingBase2",
+          "part": "3023b",
+          "color": 15,
+          "rot": 0,
+          "up": "+y",
+          "snot": 0,
+          "at": [
+            -1,
+            1,
+            4
+          ],
+          "snap": {
+            "on": "cowl",
+            "stud": 2,
+            "receptor": 1,
+            "rot": 0,
+            "up": "+y"
+          },
+          "step": 24,
+          "note": "Official standalone rear-body subassembly; inferred grid, snap solved",
+          "evidence": [
+            "page-20"
+          ]
+        },
+        {
+          "id": "rearWindow",
+          "part": "47456",
+          "color": 0,
+          "rot": 90,
+          "up": "+y",
+          "snot": 0,
+          "at": [
+            0.5,
+            2,
+            2
+          ],
+          "snap": {
+            "on": "jumperL",
+            "stud": 0,
+            "receptor": 4,
+            "rot": 90,
+            "up": "+y"
+          },
+          "mount": "jumperL",
+          "step": 25,
+          "note": "Official standalone rear-body subassembly; inferred grid, snap solved",
+          "evidence": [
+            "page-20"
+          ]
+        },
+        {
+          "id": "rearGlass",
+          "part": "3069b",
+          "color": 43,
+          "rot": 90,
+          "up": "+y",
+          "snot": 0,
+          "at": [
+            0.5,
+            4,
+            2
+          ],
+          "snap": {
+            "on": "rearWindow",
+            "stud": 0,
+            "receptor": 0,
+            "rot": 90,
+            "up": "+y"
+          },
+          "mount": "rearWindow",
+          "step": 25,
+          "note": "Official standalone rear-body subassembly; inferred grid, snap solved",
+          "evidence": [
+            "page-20"
+          ]
+        },
+        {
+          "id": "rearSlope1",
+          "part": "60477",
+          "color": 15,
+          "rot": 90,
+          "up": "+y",
+          "snot": 0,
+          "at": [
+            0,
+            2,
+            1
+          ],
+          "snap": {
+            "on": "wingBase1",
+            "stud": 1,
+            "receptor": 0,
+            "rot": 90,
+            "up": "+y"
+          },
+          "step": 26,
+          "note": "Official standalone rear-body subassembly; inferred grid, snap solved",
+          "evidence": [
+            "page-21"
+          ]
+        },
+        {
+          "id": "rearSlope2",
+          "part": "60477",
+          "color": 15,
+          "rot": 90,
+          "up": "+y",
+          "snot": 0,
+          "at": [
+            0,
+            2,
+            4
+          ],
+          "snap": {
+            "on": "wingBase2",
+            "stud": 1,
+            "receptor": 0,
+            "rot": 90,
+            "up": "+y"
+          },
+          "step": 26,
+          "note": "Official standalone rear-body subassembly; inferred grid, snap solved",
+          "evidence": [
+            "page-21"
+          ]
+        }
+      ]
+    },
+    "front-bumper": {
+      "label": "60239 front bumper, official steps30..37",
+      "anchor": "frontBumper",
+      "parts": [
+        {
+          "id": "frontBumper",
+          "part": "87609",
+          "color": 15,
+          "at": [
+            0,
+            0,
+            0
+          ],
+          "rootAt": [
+            0,
+            0,
+            0
+          ],
+          "snot": 0,
+          "step": 30,
+          "status": "inferred"
+        },
+        {
+          "id": "frontLift1",
+          "part": "3023b",
+          "color": 15,
+          "rot": 90,
+          "up": "+y",
+          "snot": 0,
+          "at": [
+            0,
+            -1,
+            0
+          ],
+          "snap": {
+            "on": "frontBumper",
+            "stud": 0,
+            "receptor": 1,
+            "under": true,
+            "rot": 90,
+            "up": "+y"
+          },
+          "step": 31,
+          "note": "Official standalone front bumper; snap-solved grid",
+          "evidence": [
+            "page-23"
+          ]
+        },
+        {
+          "id": "frontLift2",
+          "part": "3023b",
+          "color": 15,
+          "rot": 90,
+          "up": "+y",
+          "snot": 0,
+          "at": [
+            5,
+            -1,
+            0
+          ],
+          "snap": {
+            "on": "frontBumper",
+            "stud": 10,
+            "receptor": 1,
+            "under": true,
+            "rot": 90,
+            "up": "+y"
+          },
+          "step": 31,
+          "note": "Official standalone front bumper; snap-solved grid",
+          "evidence": [
+            "page-23"
+          ]
+        },
+        {
+          "id": "frontRail",
+          "part": "3710",
+          "color": 272,
+          "rot": 0,
+          "up": "+y",
+          "snot": 0,
+          "at": [
+            1,
+            1,
+            0
+          ],
+          "snap": {
+            "on": "frontBumper",
+            "stud": 2,
+            "receptor": 0,
+            "rot": 0,
+            "up": "+y"
+          },
+          "step": 32,
+          "note": "Official standalone front bumper; snap-solved grid",
+          "evidence": [
+            "page-24"
+          ]
+        },
+        {
+          "id": "lampWL",
+          "part": "54200",
+          "color": 15,
+          "rot": 0,
+          "up": "+y",
+          "snot": 0,
+          "at": [
+            0,
+            1,
+            0
+          ],
+          "snap": {
+            "on": "frontBumper",
+            "stud": 0,
+            "receptor": 0,
+            "rot": 0,
+            "up": "+y"
+          },
+          "step": 33,
+          "note": "Official standalone front bumper; snap-solved grid",
+          "evidence": [
+            "page-24"
+          ]
+        },
+        {
+          "id": "lampWR",
+          "part": "54200",
+          "color": 15,
+          "rot": 0,
+          "up": "+y",
+          "snot": 0,
+          "at": [
+            5,
+            1,
+            0
+          ],
+          "snap": {
+            "on": "frontBumper",
+            "stud": 10,
+            "receptor": 0,
+            "rot": 0,
+            "up": "+y"
+          },
+          "step": 33,
+          "note": "Official standalone front bumper; snap-solved grid",
+          "evidence": [
+            "page-24"
+          ]
+        },
+        {
+          "id": "lampTL",
+          "part": "54200",
+          "color": 47,
+          "rot": 0,
+          "up": "+y",
+          "snot": 0,
+          "at": [
+            0,
+            1,
+            1
+          ],
+          "snap": {
+            "on": "frontBumper",
+            "stud": 1,
+            "receptor": 0,
+            "rot": 0,
+            "up": "+y"
+          },
+          "step": 33,
+          "note": "Official standalone front bumper; snap-solved grid",
+          "evidence": [
+            "page-24"
+          ]
+        },
+        {
+          "id": "lampTR",
+          "part": "54200",
+          "color": 47,
+          "rot": 0,
+          "up": "+y",
+          "snot": 0,
+          "at": [
+            5,
+            1,
+            1
+          ],
+          "snap": {
+            "on": "frontBumper",
+            "stud": 11,
+            "receptor": 0,
+            "rot": 0,
+            "up": "+y"
+          },
+          "step": 33,
+          "note": "Official standalone front bumper; snap-solved grid",
+          "evidence": [
+            "page-24"
+          ]
+        },
+        {
+          "id": "frontFace",
+          "part": "3020",
+          "color": 71,
+          "rot": 0,
+          "up": "+y",
+          "snot": 0,
+          "at": [
+            1,
+            2,
+            0
+          ],
+          "snap": {
+            "on": "frontRail",
+            "stud": 0,
+            "receptor": 0,
+            "rot": 0,
+            "up": "+y"
+          },
+          "step": 34,
+          "note": "Official standalone front bumper; snap-solved grid",
+          "evidence": [
+            "page-25"
+          ]
+        },
+        {
+          "id": "nosePlate",
+          "part": "3023b",
+          "color": 272,
+          "rot": 0,
+          "up": "+y",
+          "snot": 0,
+          "at": [
+            2,
+            3,
+            1
+          ],
+          "snap": {
+            "on": "frontFace",
+            "stud": 3,
+            "receptor": 0,
+            "rot": 0,
+            "up": "+y"
+          },
+          "step": 35,
+          "note": "Official standalone front bumper; snap-solved grid",
+          "evidence": [
+            "page-25"
+          ]
+        },
+        {
+          "id": "headlampL",
+          "part": "98138",
+          "color": 33,
+          "rot": 0,
+          "up": "+y",
+          "snot": 0,
+          "at": [
+            1,
+            3,
+            1
+          ],
+          "snap": {
+            "on": "frontFace",
+            "stud": 1,
+            "receptor": 0,
+            "rot": 0,
+            "up": "+y"
+          },
+          "step": 35,
+          "note": "Official standalone front bumper; snap-solved grid",
+          "evidence": [
+            "page-25"
+          ]
+        },
+        {
+          "id": "headlampR",
+          "part": "98138",
+          "color": 33,
+          "rot": 0,
+          "up": "+y",
+          "snot": 0,
+          "at": [
+            4,
+            3,
+            1
+          ],
+          "snap": {
+            "on": "frontFace",
+            "stud": 7,
+            "receptor": 0,
+            "rot": 0,
+            "up": "+y"
+          },
+          "step": 35,
+          "note": "Official standalone front bumper; snap-solved grid",
+          "evidence": [
+            "page-25"
+          ]
+        },
+        {
+          "id": "grille",
+          "part": "2412a",
+          "color": 0,
+          "rot": 0,
+          "up": "+y",
+          "snot": 0,
+          "at": [
+            2,
+            4,
+            1
+          ],
+          "snap": {
+            "on": "nosePlate",
+            "stud": 0,
+            "receptor": 0,
+            "rot": 0,
+            "up": "+y"
+          },
+          "step": 36,
+          "note": "Official standalone front bumper; snap-solved grid",
+          "evidence": [
+            "page-26"
+          ]
+        },
+        {
+          "id": "noseBow",
+          "part": "93273",
+          "color": 15,
+          "rot": 90,
+          "up": "+y",
+          "snot": 0,
+          "at": [
+            1,
+            3,
+            0
+          ],
+          "snap": {
+            "on": "frontFace",
+            "stud": 2,
+            "receptor": 0,
+            "rot": 90,
+            "up": "+y"
+          },
+          "step": 36,
+          "note": "Official standalone front bumper; snap-solved grid",
+          "evidence": [
+            "page-26"
+          ]
+        }
+      ]
+    }
+  },
+  "mounts": [
+    {
+      "id": "rear-bumper",
+      "submodel": "rear-bumper",
+      "on": "redKnob",
+      "stud": 2,
+      "anchor": "rearBumper",
+      "anchorReceptor": 7,
+      "rot": 270,
+      "step": 21,
+      "label": "60239 rear bumper, official steps16..20"
+    },
+    {
+      "id": "rear-body",
+      "submodel": "rear-body",
+      "on": "rearBumper",
+      "stud": 12,
+      "anchor": "cowl",
+      "anchorReceptor": 7,
+      "rot": 0,
+      "step": 27,
+      "label": "60239 rear body, official steps22..26"
+    },
+    {
+      "id": "front-bumper",
+      "submodel": "front-bumper",
+      "on": "snotBrick",
+      "stud": 4,
+      "anchor": "frontBumper",
+      "anchorReceptor": 9,
+      "rot": 90,
+      "step": 38,
+      "label": "60239 front bumper, official steps30..37"
+    }
+  ],
+  "groundSupports": [
+    {
+      "part": "coneBase1",
+      "sourceWheels": [
+        "tyreF8",
+        "tyreF9",
+        "tyreR8",
+        "tyreR9"
+      ],
+      "planeY": -1.53
+    },
+    {
+      "part": "coneBase2",
+      "sourceWheels": [
+        "tyreF8",
+        "tyreF9",
+        "tyreR8",
+        "tyreR9"
+      ],
+      "planeY": -1.53
+    }
+  ],
+  "assemblyAccess": [
+    {
+      "step": 41,
+      "note": "补充拆装工序：整体提起已扣合的前框组件，装入两块L板，再将组件复位。原书步骤号与最终位姿不变。",
+      "lift": {
+        "parts": [
+          "roofRail1",
+          "dash",
+          "windshield",
+          "roofTile1",
+          "roofTile2"
+        ],
+        "distance": 12
+      },
+      "insertions": [
+        {
+          "part": "cornerTileNear",
+          "path": [
+            [
+              -16,
+              3,
+              0
+            ],
+            [
+              0,
+              3,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ]
+          ]
+        },
+        {
+          "part": "cornerTileFar",
+          "path": [
+            [
+              -16,
+              3,
+              0
+            ],
+            [
+              0,
+              3,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "step": 49,
+      "note": "参考原书 p33 抬顶方式的补充工序：整体提起车顶与警灯，从车体外侧送入警帽，再将车顶复位。此计划证明警帽路径，不代表整个人仔组件的路径。",
+      "lift": {
+        "parts": [
+          "roof",
+          "lightbar"
+        ],
+        "distance": 24
+      },
+      "insertions": [
+        {
+          "part": "minifigHat",
+          "path": [
+            [
+              -16,
+              16,
+              0
+            ],
+            [
+              0,
+              16,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ]
+          ]
+        }
+      ]
+    }
+  ]
+}

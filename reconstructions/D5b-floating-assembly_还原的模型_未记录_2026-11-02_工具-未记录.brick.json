@@ -1,0 +1,42 @@
+{
+  "format": "brickbuild",
+  "version": "0.2",
+  "meta": {
+    "name": "D5b-floating-assembly"
+  },
+  "parts": [
+    {
+      "id": "base",
+      "part": "3020",
+      "color": 4,
+      "at": [
+        0,
+        5,
+        0
+      ],
+      "step": 1
+    },
+    {
+      "id": "b1",
+      "part": "3001",
+      "color": 4,
+      "at": [
+        0,
+        6,
+        0
+      ],
+      "step": 2
+    }
+  ],
+  "steps": [
+    {
+      "n": 1,
+      "title": "step 1"
+    },
+    {
+      "n": 2,
+      "title": "step 2"
+    }
+  ],
+  "name": "D5b-floating-assembly"
+}
