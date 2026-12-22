@@ -87,7 +87,7 @@
     "evidence": {
       "grade": "inferred",
       "method": "按 kind/size/h 单盒推导",
-      "recordedAt": "2026-11-21T09:50:44.637Z",
+      "recordedAt": "2026-12-22T08:33:14.961Z",
       "recordedBy": "assets-v1/build-definition"
     }
   },
@@ -254,8 +254,76 @@
         "stud",
         "antistud"
       ],
-      "verifiedConnectorTypes": [],
-      "note": "连接器由 .dat/目录实测生成，尚未跑配对夹具，除已列入 fixture 的类型外不得宣称 verified"
+      "verifiedConnectorTypes": [
+        "stud"
+      ],
+      "note": "类型 stud 经真实执行的正/负配对夹具验证；其余类型尚未跑夹具，不得宣称 verified"
+    }
+  },
+  "fixtureEvidence": {
+    "stud-10000-8000-10000": {
+      "refs": [
+        "catalog/assets-v1/fixtures/3020.json#ctop#0:positive-3001",
+        "catalog/assets-v1/fixtures/3020.json#ctop#0:negative-11209"
+      ],
+      "positive": 1,
+      "negative": 1
+    },
+    "stud-10000-8000-30000": {
+      "refs": [
+        "catalog/assets-v1/fixtures/3020.json#ctop#1:positive-3001",
+        "catalog/assets-v1/fixtures/3020.json#ctop#1:negative-11209"
+      ],
+      "positive": 1,
+      "negative": 1
+    },
+    "stud-30000-8000-10000": {
+      "refs": [
+        "catalog/assets-v1/fixtures/3020.json#ctop#2:positive-3001",
+        "catalog/assets-v1/fixtures/3020.json#ctop#2:negative-11209"
+      ],
+      "positive": 1,
+      "negative": 1
+    },
+    "stud-30000-8000-30000": {
+      "refs": [
+        "catalog/assets-v1/fixtures/3020.json#ctop#3:positive-3001",
+        "catalog/assets-v1/fixtures/3020.json#ctop#3:negative-11209"
+      ],
+      "positive": 1,
+      "negative": 1
+    },
+    "stud-50000-8000-10000": {
+      "refs": [
+        "catalog/assets-v1/fixtures/3020.json#ctop#4:positive-3001",
+        "catalog/assets-v1/fixtures/3020.json#ctop#4:negative-11209"
+      ],
+      "positive": 1,
+      "negative": 1
+    },
+    "stud-50000-8000-30000": {
+      "refs": [
+        "catalog/assets-v1/fixtures/3020.json#ctop#5:positive-3001",
+        "catalog/assets-v1/fixtures/3020.json#ctop#5:negative-11209"
+      ],
+      "positive": 1,
+      "negative": 1
+    },
+    "stud-70000-8000-10000": {
+      "refs": [
+        "catalog/assets-v1/fixtures/3020.json#ctop#6:positive-3001",
+        "catalog/assets-v1/fixtures/3020.json#ctop#6:negative-11209"
+      ],
+      "positive": 1,
+      "negative": 1
+    },
+    "stud-70000-8000-30000": {
+      "refs": [
+        "catalog/assets-v1/fixtures/3020.json#ctop#7:positive-3001",
+        "catalog/assets-v1/fixtures/3020.json#ctop#7:negative-11209"
+      ],
+      "positive": 1,
+      "negative": 1
     }
   },
   "provenance": {
@@ -264,9 +332,9 @@
     "evidenceRefs": [
       "catalog/ldraw/parts/3020.dat"
     ],
-    "recordedAt": "2026-11-21T09:50:44.637Z",
+    "recordedAt": "2026-12-22T08:33:14.961Z",
     "recordedBy": "assets-v1/build-definition"
   },
   "_buildWarnings": [],
-  "contentHash": "5f4651b57562dbc771eb91a7c5869ff34c3bf8fb2965d04ccec34a8b0e5decaa"
+  "contentHash": "826005442b7201d5a12dd8dd62ff9cb3cb5368a727f266e95de413915a19f388"
 }

@@ -1,0 +1,421 @@
+[
+  {
+    "spec": "brickkit-asset-override@2",
+    "partId": "6157",
+    "baseRevision": "r1-extracted",
+    "recordedAt": "2026-12-22T06:41:59.874Z",
+    "recordedBy": "worker_57H/phase57-6157-geometry (rev3: 接触面取精确实测值)",
+    "reason": "6157（Plate 2 x 2 with 2 Wheel Pins Extended without Wishbones）旧 ldraw-heightmap 三盒把「凸点带 + 两侧臂上部」整块当实体，60249 底盘第 7 步把 6157 挂到 2 格宽主板（3832 rot90）下方时被误判穿模；按官方 .dat 逐实例实测重分解为 5 盒（凸点由 stud 检查单独负责）。rev2 撤掉了无据的 z 外扩；rev3 把 z 接触面与两臂内沿改回官方实测的精确值（z=±20 LDU、臂内沿 |x|=20 LDU），不再靠引擎容差兜底。",
+    "fields": {
+      "collision": {
+        "units": "ldu",
+        "shape": "boxes",
+        "state": "measured",
+        "boxes": [
+          [
+            8.93,
+            51.07,
+            0,
+            8,
+            0,
+            40
+          ],
+          [
+            50,
+            62,
+            0.7,
+            16,
+            0,
+            40
+          ],
+          [
+            -2,
+            10,
+            0.7,
+            16,
+            0,
+            40
+          ],
+          [
+            62,
+            74,
+            6.7993,
+            15.2007,
+            15.6665,
+            24.3335
+          ],
+          [
+            -14,
+            -2,
+            6.7993,
+            15.2007,
+            15.6665,
+            24.3335
+          ]
+        ],
+        "evidence": {
+          "grade": "measured",
+          "method": "按官方 catalog/ldraw-full/parts/6157.dat 逐实例解析重测：src/ldraw/ldraw.js 的 bboxFromText 取每个 type-1 引用实例的世界包围盒，trianglesFromText 取三角面；碰撞盒采样时剔除凸点子树 stug-2x2 与中央空心管 stud4f2n（凸点由 stud 检查单独负责）。逐实例包围盒并集：x=-44..44（含轮销外端）、y=0..16、z=-20..20；.dat 直接面（type 3/4）极值：x=-32..32、y=0..16、z=-20..20；两者一致，故 |z| 真值 = 20 LDU = 1 格。接触面取实测精确值：z 接触面 = ±20 LDU（±1 格），两臂内沿 = LDraw x=±20（±1 格）；y>1 的非凸点表面样本 min|x| 亦为 20 LDU，说明臂内沿没有材料可丢。表面样本口径：官方 .dat 三角面顶点 + 重心共 2976 点，被盒覆盖 2976 点 = 100%；离线子集 1168 点（test/fixtures/phase57-6157/measured-6157.json）同样 0 未覆盖。",
+          "evidenceRefs": [
+            "catalog/ldraw-full/parts/6157.dat",
+            "catalog/ldraw-full/p/wpin.dat",
+            "catalog/ldraw-full/p/stug-2x2.dat",
+            "catalog/parts-ldraw.json#6157",
+            "docs/phase57-6157-geometry.md",
+            "test/phase57-6157-geometry.test.mjs",
+            "test/fixtures/phase57-6157/measured-6157.json"
+          ],
+          "datSha256": "a557541b40647682b24117deaaf57005a862f947ce08aa717eb7d0a09c27fc9c",
+          "frame": {
+            "lduCornerFrame": "x 原点 = 引擎本地 x=0（LDraw x=0 的 2×2 板体中心；目录 size=[3,2] 的 3 格占位向左扩 30 LDU，故 x 取值可出现负数）；z 原点 = LDraw z=+20；y 原点 = 零件底面（LDraw y=16，官方 datum）",
+            "engineLocal": "x/z 为格、y 为片；engine_x = LDraw_x/20，engine_z = -LDraw_z/20，engine_y(片) = (16 - LDraw_y)/8",
+            "convertBack": "convertLduBoxesToCoreGrid(boxes, size=[3,2]) 逐位还原引擎本地盒（x/20-1.5、y/8、z/20-1）"
+          },
+          "measurements": {
+            "instanceUnionLdu": {
+              "x": [
+                -44,
+                44
+              ],
+              "y": [
+                0,
+                16
+              ],
+              "z": [
+                -20,
+                20
+              ],
+              "note": "全部 type-1 引用实例世界包围盒的并集（含轮销外端 ±44）"
+            },
+            "datDirectFacesLdu": {
+              "x": [
+                -32,
+                32
+              ],
+              "y": [
+                0,
+                16
+              ],
+              "z": [
+                -20,
+                20
+              ],
+              "note": ".dat 内直接面（type 3/4）极值，与实例并集一致"
+            },
+            "bodyOnlyLdu": {
+              "x": [
+                -32,
+                32
+              ],
+              "y": [
+                0,
+                16
+              ],
+              "z": [
+                -20,
+                20
+              ],
+              "note": "去掉轮销（wpin）与凸点后的主体包络；|z| 真值 = ±20 LDU = ±1 格"
+            },
+            "nonStudSamplesAboveTopY": {
+              "minAbsX": 20,
+              "minAbsZ": 20,
+              "note": "y>1 片（板顶面之上）的非凸点表面样本 min|x| = min|z| = 20 LDU → 两臂内沿与 z 接触面取该值不丢材料"
+            },
+            "plateBody": {
+              "ldraw": {
+                "x": [
+                  -21.07,
+                  21.07
+                ],
+                "z": [
+                  -20,
+                  20
+                ],
+                "y": [
+                  8,
+                  16
+                ]
+              },
+              "engine": {
+                "x": [
+                  -1.0535,
+                  1.0535
+                ],
+                "z": [
+                  -1,
+                  1
+                ],
+                "yPlates": [
+                  0,
+                  1
+                ]
+              }
+            },
+            "rimPlusX": {
+              "ldraw": {
+                "x": [
+                  20,
+                  21.07
+                ],
+                "y": [
+                  4,
+                  10
+                ]
+              },
+              "engine": {
+                "x": [
+                  1,
+                  1.0535
+                ],
+                "yPlates": [
+                  0.75,
+                  1.5
+                ]
+              },
+              "note": "±x 围边凸缘高出板顶面 4 LDU（6157.dat#199 斜顶面、#197 内壁）"
+            },
+            "rimPlusZ": {
+              "ldraw": {
+                "z": [
+                  20,
+                  20
+                ],
+                "y": [
+                  8,
+                  10
+                ]
+              },
+              "engine": {
+                "z": [
+                  1,
+                  1
+                ],
+                "yPlates": [
+                  0.75,
+                  1
+                ]
+              },
+              "note": "±z 侧只是板顶面边缘的斜切面（#177/#192，位于 z=±20 平面），不高出板顶面，材料不越过 z=±20"
+            },
+            "cornerPost": {
+              "ldraw": {
+                "x": [
+                  20,
+                  22
+                ],
+                "y": [
+                  0,
+                  10
+                ],
+                "z": [
+                  18,
+                  20
+                ]
+              },
+              "engine": {
+                "x": [
+                  1,
+                  1.1
+                ],
+                "yPlates": [
+                  0.75,
+                  2
+                ],
+                "z": [
+                  0.9,
+                  1
+                ]
+              }
+            },
+            "forkWall": {
+              "ldraw": {
+                "x": [
+                  22,
+                  30
+                ],
+                "y": [
+                  0,
+                  15.29
+                ],
+                "z": [
+                  5,
+                  20
+                ]
+              },
+              "engine": {
+                "x": [
+                  1.1,
+                  1.4
+                ],
+                "yPlates": [
+                  0.08875,
+                  2
+                ],
+                "z": [
+                  0.25,
+                  1
+                ]
+              }
+            },
+            "wheelPin": {
+              "ldraw": {
+                "x": [
+                  32,
+                  44
+                ],
+                "y": [
+                  0.799,
+                  9.2
+                ],
+                "z": [
+                  -4.333444,
+                  4.333444
+                ]
+              },
+              "engine": {
+                "x": [
+                  1.6,
+                  2.2
+                ],
+                "yPlates": [
+                  0.85,
+                  1.9
+                ],
+                "z": [
+                  -0.2166722,
+                  0.2166722
+                ]
+              }
+            },
+            "studs": {
+              "ldraw": {
+                "x": [
+                  -10,
+                  10
+                ],
+                "z": [
+                  -10,
+                  10
+                ],
+                "y": [
+                  4,
+                  8
+                ]
+              },
+              "engine": {
+                "centers": [
+                  [
+                    -0.5,
+                    -0.5
+                  ],
+                  [
+                    -0.5,
+                    0.5
+                  ],
+                  [
+                    0.5,
+                    -0.5
+                  ],
+                  [
+                    0.5,
+                    0.5
+                  ]
+                ],
+                "baseYPlates": 1,
+                "topYPlates": 1.5
+              },
+              "note": "4 颗顶凸点（stug-2x2）不在碰撞盒内，凸点由 stud 检查单独负责；目录 centerStuds 保持不变"
+            }
+          },
+          "sampleCoverage": {
+            "samples": 2976,
+            "covered": 2976,
+            "ratio": 1,
+            "sampler": "官方 .dat 三角面顶点 + 重心（与 tools/build-minifig-collision-covers.mjs 的 surfaceSamples 同口径）",
+            "offlineSubset": {
+              "file": "test/fixtures/phase57-6157/measured-6157.json",
+              "samples": 1168,
+              "covered": 1168,
+              "note": "离线复核用的确定性子集（每 4 点取 1 点 + y>1 的样本每 2 点取 1 点），口径与全量一致"
+            }
+          },
+          "perBox": [
+            {
+              "id": "6157-0",
+              "boxLdu": [
+                8.93,
+                51.07,
+                0,
+                8,
+                0,
+                40
+              ],
+              "ldraw": "见 notes",
+              "note": "板体（2×2 板）：官方 LDraw x=±21.07（板体外侧过渡凸缘 rect.dat@±20.035 给出 19..21.07）、y=8（板顶面）..16（底面）、z=±20；底面中空腔按引擎「板=实心盒」惯例填实"
+            },
+            {
+              "id": "6157-1",
+              "boxLdu": [
+                50,
+                62,
+                0.7,
+                16,
+                0,
+                40
+              ],
+              "ldraw": "见 notes",
+              "note": "+x 臂块（±x 围边凸缘 + 四角角柱 + 斜壁叉臂 + 销座）：官方 LDraw x=20..32、y=0..15.29、z=±20；内沿 x=20 = 官方材料内表面（y>1 的非凸点样本 min|x| 亦为 20 LDU），未外扩"
+            },
+            {
+              "id": "6157-2",
+              "boxLdu": [
+                -2,
+                10,
+                0.7,
+                16,
+                0,
+                40
+              ],
+              "ldraw": "见 notes",
+              "note": "-x 臂块：与 +x 臂块镜像（官方 LDraw x=-32..-20）"
+            },
+            {
+              "id": "6157-3",
+              "boxLdu": [
+                62,
+                74,
+                6.7993,
+                15.2007,
+                15.6665,
+                24.3335
+              ],
+              "ldraw": "见 notes",
+              "note": "+x 轮销（wpin）：官方 LDraw x=32..44、y=0.799..9.2、z=±4.333444（6157.dat#260 + p/wpin.dat）"
+            },
+            {
+              "id": "6157-4",
+              "boxLdu": [
+                -14,
+                -2,
+                6.7993,
+                15.2007,
+                15.6665,
+                24.3335
+              ],
+              "ldraw": "见 notes",
+              "note": "-x 轮销：与 +x 轮销镜像"
+            }
+          ],
+          "limitations": [
+            "臂块（引擎本地 x=±1.0..1.6、y=0.08875..2.0 片、z=±1.0 格）按整块保守实心化，覆盖了官方件斜壁之间的空槽与销座空隙；该槽不承载接口（无愿骨轴），不构成合法装配位。",
+            "板体底面中空腔（官方 x/z=±16、y=10..16）按引擎「板=实心盒」惯例保守填实，与目录其余板件一致。",
+            "轮销盒覆盖 wpin 两爪之间的夹缝（官方 p/wpin.dat slot 宽约 3.1 LDU）：轮子装在销上时若轮缘盒与之重叠，需走连接器豁免（core/collision/sweep.js 的 pin/hole 包络），必要时由轮件自身的圆柱代理兜底。",
+            "各盒面直接取官方实测精确值（z=±20 LDU、臂内沿 |x|=20 LDU、板体 x=±21.07 LDU、轮销 z=±4.333444 LDU），无额外外扩余量；板体 x 方向到 21.07 是官方过渡凸缘的真实位置，不是外扩。",
+            "目录的 antistudCells 仍为 assumed（按 3×2 占位铺满 6 格），而实物底面只有一个中央通孔；本次按「最小修复」未动接口声明。"
+          ]
+        }
+      }
+    }
+  }
+]

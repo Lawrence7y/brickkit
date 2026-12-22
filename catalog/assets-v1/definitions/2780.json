@@ -87,7 +87,7 @@
     "evidence": {
       "grade": "inferred",
       "method": "按 kind/size/h 单盒推导",
-      "recordedAt": "2026-11-21T09:50:44.637Z",
+      "recordedAt": "2026-12-22T08:33:14.961Z",
       "recordedBy": "assets-v1/build-definition"
     }
   },
@@ -140,15 +140,25 @@
       "note": "连接器由 .dat/目录实测生成，尚未跑配对夹具，除已列入 fixture 的类型外不得宣称 verified"
     }
   },
+  "fixtureEvidence": {
+    "pin-px-10000-8000-10000": {
+      "refs": [
+        "catalog/assets-v1/fixtures/2780.json#cpin#0:positive-2444",
+        "catalog/assets-v1/fixtures/2780.json#cpin#0:negative-3024"
+      ],
+      "positive": 1,
+      "negative": 1
+    }
+  },
   "provenance": {
     "grade": "measured",
     "method": "精选目录（人工核对 + 官方 .dat 验证）",
     "evidenceRefs": [
       "catalog/ldraw/parts/2780.dat"
     ],
-    "recordedAt": "2026-11-21T09:50:44.637Z",
+    "recordedAt": "2026-12-22T08:33:14.961Z",
     "recordedBy": "assets-v1/build-definition"
   },
   "_buildWarnings": [],
-  "contentHash": "a5f90fd19f1ff4c4dd6e489918972cc409da866e5b13654412ec07673dfdcc8a"
+  "contentHash": "fc54fdae4cbc232dae3a78558e1bbcb0cc44f9172af1a3f37f0bbfefa36cd8ae"
 }

@@ -9,7 +9,7 @@
   "source": {
     "kind": "ldraw-dat",
     "ref": "catalog/parts-ldraw.json",
-    "sha256": "e22aa3485e2ca3a3e1b852245fa4764604c6d7ef73714ce2bee7069baf8ef1c6",
+    "sha256": "9eced88861427f39e2d5e250d0568aa434f3b5d9e599f772b1ea95f5bdda7e2a",
     "license": "CC BY 2.0",
     "licenseUrl": "https://library.ldraw.org/license",
     "extractor": "assets-v1/build-definition@1",
@@ -475,7 +475,7 @@
     "evidence": {
       "grade": "inferred",
       "method": "目录 boxes 多盒分解（ldraw-heightmap）",
-      "recordedAt": "2026-11-21T09:50:44.637Z",
+      "recordedAt": "2026-12-22T08:33:14.961Z",
       "recordedBy": "assets-v1/build-definition"
     }
   },
@@ -2983,9 +2983,9 @@
     "grade": "inferred",
     "method": "LDraw 官方 .dat 自动提取",
     "evidenceRefs": [],
-    "recordedAt": "2026-11-21T09:50:44.637Z",
+    "recordedAt": "2026-12-22T08:33:14.961Z",
     "recordedBy": "assets-v1/build-definition"
   },
   "_buildWarnings": [],
-  "contentHash": "fef12445ce0dd899e80782e746c1338caa1985a49b2907deedc3fdf4c9452359"
+  "contentHash": "57cce8000710e5c2579b6dd74531c8e970492d420c75e079fd3cd6630c028d2c"
 }

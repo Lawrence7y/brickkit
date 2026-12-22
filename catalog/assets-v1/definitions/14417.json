@@ -87,7 +87,7 @@
     "evidence": {
       "grade": "inferred",
       "method": "按 kind/size/h 单盒推导",
-      "recordedAt": "2026-11-21T09:50:44.637Z",
+      "recordedAt": "2026-12-22T08:33:14.961Z",
       "recordedBy": "assets-v1/build-definition"
     }
   },
@@ -182,8 +182,20 @@
         "ball",
         "antistud"
       ],
-      "verifiedConnectorTypes": [],
-      "note": "连接器由 .dat/目录实测生成，尚未跑配对夹具，除已列入 fixture 的类型外不得宣称 verified"
+      "verifiedConnectorTypes": [
+        "ball"
+      ],
+      "note": "类型 ball 经真实执行的正/负配对夹具验证；其余类型尚未跑夹具，不得宣称 verified"
+    }
+  },
+  "fixtureEvidence": {
+    "ball-nz-20000-4000-n10000": {
+      "refs": [
+        "catalog/assets-v1/fixtures/14417.json#cball#2:positive-14418",
+        "catalog/assets-v1/fixtures/14417.json#cball#2:negative-3024"
+      ],
+      "positive": 1,
+      "negative": 1
     }
   },
   "provenance": {
@@ -192,9 +204,9 @@
     "evidenceRefs": [
       "catalog/ldraw/parts/14417.dat"
     ],
-    "recordedAt": "2026-11-21T09:50:44.637Z",
+    "recordedAt": "2026-12-22T08:33:14.961Z",
     "recordedBy": "assets-v1/build-definition"
   },
   "_buildWarnings": [],
-  "contentHash": "e2ea2dc959dab9210014f0a68c5897d273e5d2e2396d745672e942b854245c8d"
+  "contentHash": "b86fc03265181b41a6d6fffba125e364d6e9a8c656baef0cb98dcc2284246e5d"
 }

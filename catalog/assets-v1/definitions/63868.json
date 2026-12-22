@@ -87,7 +87,7 @@
     "evidence": {
       "grade": "inferred",
       "method": "按 kind/size/h 单盒推导",
-      "recordedAt": "2026-11-21T09:50:44.637Z",
+      "recordedAt": "2026-12-22T08:33:14.961Z",
       "recordedBy": "assets-v1/build-definition"
     }
   },
@@ -182,8 +182,20 @@
         "stud",
         "antistud"
       ],
-      "verifiedConnectorTypes": [],
-      "note": "连接器由 .dat/目录实测生成，尚未跑配对夹具，除已列入 fixture 的类型外不得宣称 verified"
+      "verifiedConnectorTypes": [
+        "clip"
+      ],
+      "note": "类型 clip 经真实执行的正/负配对夹具验证；其余类型尚未跑夹具，不得宣称 verified"
+    }
+  },
+  "fixtureEvidence": {
+    "clip-pz-10000-8000-50000": {
+      "refs": [
+        "catalog/assets-v1/fixtures/63868.json#cclip#2:positive-48336",
+        "catalog/assets-v1/fixtures/63868.json#cclip#2:negative-3023"
+      ],
+      "positive": 1,
+      "negative": 1
     }
   },
   "provenance": {
@@ -192,9 +204,9 @@
     "evidenceRefs": [
       "catalog/ldraw/parts/63868.dat"
     ],
-    "recordedAt": "2026-11-21T09:50:44.637Z",
+    "recordedAt": "2026-12-22T08:33:14.961Z",
     "recordedBy": "assets-v1/build-definition"
   },
   "_buildWarnings": [],
-  "contentHash": "46e45914c917d132dbd68f076f7e5aa046ce6c5f514276bf82afad7a61a8e365"
+  "contentHash": "ea6ea24a2a5d3da091d47c1dfd6f0d817e048c822651e613b491813244d06410"
 }
