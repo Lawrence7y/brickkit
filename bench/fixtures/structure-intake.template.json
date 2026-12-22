@@ -1,0 +1,36 @@
+{
+  "schema": "brickkit-structure-intake/1",
+  "_instructions": [
+    "record.schema 必须逐字为 brickkit-structure-intake/1；缺失或错误版本一律拒绝。",
+    "每名清点者单独复制一份；两份记录不得共用 recordId、counterAlias 或 evidence.digest，且不得互相查看。",
+    "recordId/counterAlias/objectId/batchId 只允许安全标识符（字母/数字/点/下划线/连字符）；路径、盘符、冒号、.. 等不安全元数据拒绝且不会回显。",
+    "counterAlias 只能用匿名别名（1..32 位字母/数字/下划线/连字符），不要写真实姓名。",
+    "objectId 必须是公开 dev 清单中的对象；batchId 必须是同一实物的 familyId；留出对象一律禁止。",
+    "evidence.refs 填公开清单登记的 photoId + sha256（不读照片字节）；digest 用 computeEvidenceDigest 计算；独立性按 SHA-256 字节集判定，仅换 photoId/重排/重复不算独立，哈希自洽不等于外部真实性。",
+    "items 逐件/逐色清点：partNo 必须在 catalog/parts.json，color 必须在色表，count 为 1..1000 整数；同件号同色只写一行并用 count 合并。",
+    "truth.level/source 必须与公开清单逐字一致；来源必须是实物清点正向约定，模型导出、重建、外观、夹具一律不能升级。",
+    "layers 与 poseVerified/poseEvidence 只有真的有连接图/拼搭/独立人工位姿证据时才写 true，否则保持 false。",
+    "声明 poseVerified=true 时每一件都必须给逐件 pose（at/rot/up，可选 snot），两份盲录必须逐字段一致；count>1 或同键多行不能携带不同 pose，未支持的逐件位姿情况失败关闭，预测不支持 pose。",
+    "本表没有预写真值；items 为空或来源不合法时审计只给出空集与缺口，不给 0 分。"
+  ],
+  "recordId": "<unique-record-id>",
+  "counterAlias": "<anonymous-counter-alias>",
+  "objectId": "<public-dev-objectId>",
+  "batchId": "<physical-familyId>",
+  "source": "manual-count-from-physical-object",
+  "evidence": {
+    "refs": [],
+    "digest": "<sha256-of-objectId-batchId-refs>"
+  },
+  "truth": {
+    "level": "part-bom",
+    "annotatedAt": "<YYYY-MM-DD>",
+    "poseVerified": false,
+    "poseEvidence": null,
+    "items": []
+  },
+  "layers": {
+    "connection": false,
+    "physicalBuild": false
+  }
+}

@@ -1,0 +1,63 @@
+{
+  "schema": "brickkit-physical-plan/1",
+  "categories": [
+    {
+      "id": "stack",
+      "label": "简单堆叠与对称结构",
+      "dev": 4,
+      "holdout": 2
+    },
+    {
+      "id": "building",
+      "label": "房屋与建筑",
+      "dev": 3,
+      "holdout": 2
+    },
+    {
+      "id": "vehicle",
+      "label": "汽车与飞机",
+      "dev": 4,
+      "holdout": 2
+    },
+    {
+      "id": "figure",
+      "label": "动物与人物",
+      "dev": 3,
+      "holdout": 1
+    },
+    {
+      "id": "snot",
+      "label": "侧装结构与机甲",
+      "dev": 3,
+      "holdout": 2
+    },
+    {
+      "id": "mechanism",
+      "label": "复杂可动机构",
+      "dev": 3,
+      "holdout": 1
+    }
+  ],
+  "slots": [
+    { "id": "D01", "category": "stack" },
+    { "id": "D02", "category": "stack" },
+    { "id": "D03", "category": "stack" },
+    { "id": "D04", "category": "stack" },
+    { "id": "D05", "category": "building" },
+    { "id": "D06", "category": "building" },
+    { "id": "D07", "category": "building" },
+    { "id": "D08", "category": "vehicle" },
+    { "id": "D09", "category": "vehicle" },
+    { "id": "D10", "category": "vehicle" },
+    { "id": "D11", "category": "vehicle" },
+    { "id": "D12", "category": "figure" },
+    { "id": "D13", "category": "figure" },
+    { "id": "D14", "category": "figure" },
+    { "id": "D15", "category": "snot" },
+    { "id": "D16", "category": "snot" },
+    { "id": "D17", "category": "snot" },
+    { "id": "D18", "category": "mechanism" },
+    { "id": "D19", "category": "mechanism" },
+    { "id": "D20", "category": "mechanism" }
+  ]
+}

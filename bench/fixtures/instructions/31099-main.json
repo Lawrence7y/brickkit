@@ -1,0 +1,1841 @@
+{
+  "format": "brickkit-instructions-gt/1",
+  "set": {
+    "number": "31099",
+    "name": "LEGO Creator 3-in-1 31099 Propeller Plane",
+    "buildTitle": "无桨替代飞机（Alternative Plane without Propeller；本册造型，封面与最后一步均无螺旋桨）",
+    "booklet": null,
+    "variant": "31099-alt-plane-noprop-6308553",
+    "variantLabel": "31099 无桨替代飞机（本册 6308553 文件所载拼法）",
+    "bookletNote": "PDF 封面只标注「31099 3 in 1」与文号 6308553，未标注册序号。本册造型为无桨替代飞机（封面与最后一步均无螺旋桨）；官方 31099 页另列 6308554（48页主模型，带螺旋桨）、6308555（36页无桨替代飞机，封面造型与本册一致但文件摘要不同，非同一文件）、6309240（直升机）。不同拼法不得互为对照打分（见 variant 与工具 --variant）。",
+    "docNumber": "6308553",
+    "relatedDocs": [
+      {
+        "docNumber": "6308554",
+        "pages": 48,
+        "note": "螺旋桨主模型（带螺旋桨）——同套装不同拼法，不可与本体对照打分"
+      },
+      {
+        "docNumber": "6308555",
+        "pages": 36,
+        "note": "无桨替代飞机——封面造型与本册一致，但文件大小/摘要不同，非同一文件"
+      },
+      {
+        "docNumber": "6309240",
+        "note": "直升机造型"
+      }
+    ]
+  },
+  "source": {
+    "kind": "lego-official-pdf",
+    "originUrl": "https://www.lego.com/en-us/service/building-instructions/31099",
+    "filename": "31099.pdf",
+    "sha256": "9a6c01ef365083393497a79fc5d60d7d886e4c4cc5f5ed5e599442b5ab0df952",
+    "pageCount": 36,
+    "distributionNote": "PDF 本体与渲染图不入库、不分发；仅保存于本地 .tmp 缓存，仓库内只保留本摘要。"
+  },
+  "evidence": {
+    "scope": "partial-steps",
+    "steps": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20,
+      21,
+      22,
+      23,
+      24,
+      25,
+      26,
+      27,
+      28,
+      29,
+      30,
+      31,
+      32,
+      33,
+      34
+    ],
+    "pages": [
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20,
+      21,
+      22,
+      23,
+      24,
+      25,
+      26,
+      27,
+      28,
+      29,
+      30,
+      31,
+      32,
+      33,
+      34
+    ],
+    "pageMap": [
+      {
+        "step": 1,
+        "page": 2
+      },
+      {
+        "step": 2,
+        "page": 3
+      },
+      {
+        "step": 3,
+        "page": 3
+      },
+      {
+        "step": 4,
+        "page": 4
+      },
+      {
+        "step": 5,
+        "page": 5
+      },
+      {
+        "step": 6,
+        "page": 6
+      },
+      {
+        "step": 7,
+        "page": 7
+      },
+      {
+        "step": 8,
+        "page": 8
+      },
+      {
+        "step": 9,
+        "page": 9
+      },
+      {
+        "step": 10,
+        "page": 10
+      },
+      {
+        "step": 11,
+        "page": 11
+      },
+      {
+        "step": 12,
+        "page": 12
+      },
+      {
+        "step": 13,
+        "page": 13
+      },
+      {
+        "step": 14,
+        "page": 14
+      },
+      {
+        "step": 15,
+        "page": 15
+      },
+      {
+        "step": 16,
+        "page": 16
+      },
+      {
+        "step": 17,
+        "page": 17
+      },
+      {
+        "step": 18,
+        "page": 18
+      },
+      {
+        "step": 19,
+        "page": 19
+      },
+      {
+        "step": 20,
+        "page": 20
+      },
+      {
+        "step": 21,
+        "page": 21
+      },
+      {
+        "step": 22,
+        "page": 22
+      },
+      {
+        "step": 23,
+        "page": 23
+      },
+      {
+        "step": 24,
+        "page": 24
+      },
+      {
+        "step": 25,
+        "page": 25
+      },
+      {
+        "step": 26,
+        "page": 26
+      },
+      {
+        "step": 27,
+        "page": 27
+      },
+      {
+        "step": 28,
+        "page": 28
+      },
+      {
+        "step": 29,
+        "page": 29
+      },
+      {
+        "step": 30,
+        "page": 30
+      },
+      {
+        "step": 31,
+        "page": 31
+      },
+      {
+        "step": 32,
+        "page": 32
+      },
+      {
+        "step": 33,
+        "page": 33
+      },
+      {
+        "step": 34,
+        "page": 34
+      }
+    ],
+    "transcriber": "phase56c-worker",
+    "scopeNote": "文件名中的 main 指本册全部主步骤（步骤1-34），不代表主造型——主造型为官方 6308554 带螺旋桨版本，与本册（无桨替代飞机）不可互为对照打分。",
+    "method": "沿用步骤1-9转录（逐字复用并经一致性测试校验）+ pdfjs-dist 300dpi 渲染逐页人工目视转录步骤10-34；页码与步骤号以 PDF 文本层双重核对；复用同一本地 PDF 与同一渲染缓存，未重新下载",
+    "date": "2026-12-21",
+    "confidenceNotes": "· 全册共 34 步（第3页含步骤2与3，自第4页起页码=步骤号）；每页均有零件清单，无空步骤、无「只回装不取件」步骤；· 步骤16/28/30 页面含整机翻转图标；· 黄色局部框子组件：步骤11/12/13/14/29（含 ×2 重复组）；· 镜像手性对：步骤16楔板、步骤23/34垂尾、步骤8鳍板；· 跨页合拢为标准主视图延续，无跨页子组件中断。",
+    "limitations": [
+      "步骤29轮胎为圆形胶胎，网格脚印不可精确表达，按 1×1 黑色件近似记录（color 0 为近似值）——因此保持 partial-steps，不虚报全模型口径。",
+      "步骤2的4块双孔砖单件平放/立放混排，脚印给 [[2,1],[1,1]] 两可取值，不逐件断言。",
+      "步骤23的4片深天蓝垂尾与步骤8深蓝垂尾的叠合/背靠背堆叠方式为目视推断，不逐片断言位置。",
+      "多个件号按目录最接近件假设并标 partCertainty=assumed（41769/41770、99780/99781、47457、24309、15068、93606、11477、65146、3680、3679、6636/4162、2415、2540、44661/35265 等）；LEGO 步骤页不印件号。",
+      "步骤14开放盒件目录无同形件，仅记脚印与高度范围 [5,6,7] 板。",
+      "步骤21/24/32 光面板长度约6-8格，footprint 给 [[6,1],[8,1]] 两可取值。",
+      "步骤14支架、步骤25夹指面板的立面凸点/朝向在 300dpi 渲染下难分辨，朝向断言仅 medium（advisory）或不断言。",
+      "未把套装库存等同实际用件：本夹具只记逐页清单，累计 102 件为转录口径（前9步26件+步骤10-34共76件，含2件近似轮胎），不与任何 BOM 对账。"
+    ]
+  },
+  "steps": [
+    {
+      "step": 1,
+      "page": 2,
+      "calloutComplete": true,
+      "note": "整架飞机的起始底板步骤。",
+      "expects": [
+        {
+          "ref": "s1-plate210",
+          "count": 1,
+          "color": 272,
+          "footprint": [
+            [
+              10,
+              2
+            ]
+          ],
+          "heightPlates": [
+            1
+          ],
+          "part": "3832",
+          "partCertainty": "shape-match",
+          "orientation": "horizontal",
+          "orientConfidence": "high",
+          "desc": "深蓝（Earth Blue）2×10 板 ×1，机身主底板，水平放置",
+          "connection": "平放，作为整机的中央底板"
+        },
+        {
+          "ref": "s1-roundplate",
+          "count": 2,
+          "color": 72,
+          "footprint": [
+            [
+              1,
+              1
+            ]
+          ],
+          "heightPlates": [
+            1
+          ],
+          "part": "4073",
+          "partCertainty": "shape-match",
+          "orientation": "horizontal",
+          "orientConfidence": "high",
+          "desc": "深蓝灰 1×1 圆板 ×2，凸点朝上",
+          "connection": "并排装在 2×10 板一端的相邻两颗凸点上（后续步骤该端为机头）"
+        }
+      ]
+    },
+    {
+      "step": 2,
+      "page": 3,
+      "calloutComplete": true,
+      "note": "本页同时含步骤 2（左半）与步骤 3（右半）。4 块双孔砖的单件摆法（平放/立放）在 300dpi 下可辨出「平放+立墙」混排，但不逐件断言，脚印给两种可选取值。",
+      "expects": [
+        {
+          "ref": "s2-turntable",
+          "count": 1,
+          "color": 71,
+          "footprint": [
+            [
+              2,
+              2
+            ]
+          ],
+          "heightPlates": [
+            1
+          ],
+          "part": "3679",
+          "partCertainty": "assumed",
+          "orientation": "horizontal",
+          "orientConfidence": "high",
+          "desc": "浅蓝灰 2×2 转盘顶板 ×1（齿缘圆盘、顶面 4 凸点；顶板/底板变体按顶面凸点特征取 3679，近似假设）",
+          "connection": "装在底板中段顶面"
+        },
+        {
+          "ref": "s2-holebrick",
+          "count": 4,
+          "color": 72,
+          "footprint": [
+            [
+              2,
+              1
+            ],
+            [
+              1,
+              1
+            ]
+          ],
+          "heightPlates": [
+            3,
+            6
+          ],
+          "part": null,
+          "partAlternatives": [
+            "32000"
+          ],
+          "partCertainty": "assumed",
+          "desc": "深蓝灰 1×2 双侧孔技术砖 ×4；孔洞在砖的长侧面清晰可见（立放的墙件面上亦见 2 孔）",
+          "connection": "分立机身中段两侧：机头端一组、机尾端一组"
+        }
+      ]
+    },
+    {
+      "step": 3,
+      "page": 3,
+      "calloutComplete": true,
+      "expects": [
+        {
+          "ref": "s3-roundside",
+          "count": 2,
+          "color": 72,
+          "footprint": [
+            [
+              1,
+              1
+            ]
+          ],
+          "heightPlates": [
+            1
+          ],
+          "part": "4073",
+          "partCertainty": "shape-match",
+          "orientation": "vertical",
+          "orientConfidence": "high",
+          "desc": "深蓝灰 1×1 圆板 ×2，横向（水平径向）插入砖侧孔——红色箭头明确示意为水平插入",
+          "connection": "插入机头端双孔砖的侧面圆孔（凸点轴向水平）"
+        }
+      ]
+    },
+    {
+      "step": 4,
+      "page": 4,
+      "calloutComplete": true,
+      "expects": [
+        {
+          "ref": "s4-handleplate",
+          "count": 1,
+          "color": 25,
+          "footprint": [
+            [
+              2,
+              1
+            ]
+          ],
+          "heightPlates": [
+            1
+          ],
+          "part": "2540",
+          "partCertainty": "assumed",
+          "orientation": "horizontal",
+          "orientConfidence": "high",
+          "desc": "橙色 1×2 带侧把手板 ×1（长侧面 2 个圆杆把手；把手变体件号按目录最接近件取 2540，近似假设）",
+          "connection": "扣装在深天蓝弧面件顶面（黄色局部框内先组成小组件再上机）"
+        },
+        {
+          "ref": "s4-cslopeedge",
+          "count": 1,
+          "color": 321,
+          "footprint": [
+            [
+              2,
+              1
+            ]
+          ],
+          "heightPlates": [
+            2
+          ],
+          "part": null,
+          "partCertainty": "assumed",
+          "orientation": "horizontal",
+          "orientConfidence": "high",
+          "desc": "深天蓝 1×2 弧面/斜面件 ×1（顶面 2 凸点、前缘弧形；目录无同形件，脚印按 2×1×2 板厚记录）",
+          "connection": "位于机身前端一侧，其上叠装橙色把手件"
+        }
+      ]
+    },
+    {
+      "step": 5,
+      "page": 5,
+      "calloutComplete": true,
+      "note": "与第 4 步完全镜像：零件清单相同，装到机身前端另一侧。",
+      "expects": [
+        {
+          "ref": "s5-handleplate",
+          "count": 1,
+          "color": 25,
+          "footprint": [
+            [
+              2,
+              1
+            ]
+          ],
+          "heightPlates": [
+            1
+          ],
+          "part": "2540",
+          "partCertainty": "assumed",
+          "orientation": "horizontal",
+          "orientConfidence": "high",
+          "desc": "橙色 1×2 带侧把手板 ×1（与第 4 步镜像，把手件号近似假设同 s4）",
+          "connection": "机身前端另一侧，叠装在深天蓝弧面件上"
+        },
+        {
+          "ref": "s5-cslopeedge",
+          "count": 1,
+          "color": 321,
+          "footprint": [
+            [
+              2,
+              1
+            ]
+          ],
+          "heightPlates": [
+            2
+          ],
+          "part": null,
+          "partCertainty": "assumed",
+          "orientation": "horizontal",
+          "orientConfidence": "high",
+          "desc": "深天蓝 1×2 弧面/斜面件 ×1（与第 4 步镜像）",
+          "connection": "机身前端另一侧"
+        }
+      ]
+    },
+    {
+      "step": 6,
+      "page": 6,
+      "calloutComplete": true,
+      "expects": [
+        {
+          "ref": "s6-plate28",
+          "count": 1,
+          "color": 25,
+          "footprint": [
+            [
+              8,
+              2
+            ]
+          ],
+          "heightPlates": [
+            1
+          ],
+          "part": "3034",
+          "partCertainty": "shape-match",
+          "orientation": "horizontal",
+          "orientConfidence": "high",
+          "desc": "橙色 2×8 板 ×1",
+          "connection": "横跨机身中后段顶面、向机尾方向外挑（发动机舱基板）"
+        },
+        {
+          "ref": "s6-plate12",
+          "count": 2,
+          "color": 71,
+          "footprint": [
+            [
+              2,
+              1
+            ]
+          ],
+          "heightPlates": [
+            1
+          ],
+          "part": "3023",
+          "partCertainty": "shape-match",
+          "orientation": "horizontal",
+          "orientConfidence": "high",
+          "desc": "浅蓝灰 1×2 板 ×2（顶面 2 凸点清晰）",
+          "connection": "装在机身前段"
+        },
+        {
+          "ref": "s6-turntable2",
+          "count": 2,
+          "color": 71,
+          "footprint": [
+            [
+              2,
+              2
+            ]
+          ],
+          "heightPlates": [
+            1
+          ],
+          "part": "3679",
+          "partCertainty": "assumed",
+          "orientation": "horizontal",
+          "orientConfidence": "high",
+          "desc": "浅蓝灰 2×2 转盘顶板 ×2（齿缘圆盘；变体假设同 s2）",
+          "connection": "装在机身中段（发动机挂架位置，前后排列）"
+        }
+      ]
+    },
+    {
+      "step": 7,
+      "page": 7,
+      "calloutComplete": true,
+      "note": "本步页面上有「整机翻转」图标：模型翻面后施工。",
+      "expects": [
+        {
+          "ref": "s7-plate24",
+          "count": 1,
+          "color": 25,
+          "footprint": [
+            [
+              4,
+              2
+            ]
+          ],
+          "heightPlates": [
+            1
+          ],
+          "part": "3020",
+          "partCertainty": "shape-match",
+          "orientation": "horizontal",
+          "orientConfidence": "high",
+          "desc": "橙色 2×4 板 ×1",
+          "connection": "翻转后装在机头段（原底面一侧），向机头方向外挑"
+        }
+      ]
+    },
+    {
+      "step": 8,
+      "page": 8,
+      "calloutComplete": true,
+      "expects": [
+        {
+          "ref": "s8-fin",
+          "count": 2,
+          "color": 272,
+          "footprint": [
+            [
+              2,
+              3
+            ]
+          ],
+          "heightPlates": [
+            6
+          ],
+          "part": null,
+          "partAlternatives": [
+            "44661",
+            "35265"
+          ],
+          "partCertainty": "assumed",
+          "desc": "深蓝垂尾鳍板 ×2（Tail 2×3×2 Fin 类：侧面带孔、顶部斜切；官方号 6253365 实为 35265/44661 别名链，件号按目录最接近件近似假设；方向断言略——BrickKit 中该件按底面安装即自然直立）",
+          "connection": "并排立于机尾端，左右各一构成双垂尾"
+        }
+      ]
+    },
+    {
+      "step": 9,
+      "page": 9,
+      "calloutComplete": true,
+      "expects": [
+        {
+          "ref": "s9-plate410",
+          "count": 2,
+          "color": 15,
+          "footprint": [
+            [
+              10,
+              4
+            ]
+          ],
+          "heightPlates": [
+            1
+          ],
+          "part": "3030",
+          "partCertainty": "shape-match",
+          "orientation": "horizontal",
+          "orientConfidence": "high",
+          "desc": "白色 4×10 板 ×2（主翼）",
+          "connection": "左右对称横装在机身中段两侧，构成主机翼"
+        },
+        {
+          "ref": "s9-wedgeL",
+          "count": 1,
+          "color": 15,
+          "footprint": [
+            [
+              2,
+              2
+            ]
+          ],
+          "heightPlates": [
+            1
+          ],
+          "part": null,
+          "partAlternatives": [
+            "24299",
+            "24307"
+          ],
+          "partCertainty": "assumed",
+          "orientation": "horizontal",
+          "orientConfidence": "high",
+          "desc": "白色 2×2 楔形板 ×1（左手性；目录按 Wing 2×2 最接近件假设）",
+          "connection": "主翼前缘中段（与机身相邻处）"
+        },
+        {
+          "ref": "s9-wedgeR",
+          "count": 1,
+          "color": 15,
+          "footprint": [
+            [
+              2,
+              2
+            ]
+          ],
+          "heightPlates": [
+            1
+          ],
+          "part": null,
+          "partAlternatives": [
+            "24299",
+            "24307"
+          ],
+          "partCertainty": "assumed",
+          "orientation": "horizontal",
+          "orientConfidence": "high",
+          "desc": "白色 2×2 楔形板 ×1（右手性，与 s9-wedgeL 成对）",
+          "connection": "主翼前缘中段另一侧"
+        }
+      ]
+    },
+    {
+      "step": 10,
+      "page": 10,
+      "calloutComplete": true,
+      "expects": [
+        {
+          "ref": "s10-holebrick-white",
+          "count": 1,
+          "color": 15,
+          "footprint": [
+            [
+              2,
+              1
+            ]
+          ],
+          "heightPlates": [
+            3
+          ],
+          "part": "32000",
+          "partCertainty": "shape-match",
+          "orientation": "horizontal",
+          "orientConfidence": "high",
+          "desc": "白色 1×2 双侧孔技术砖 ×1",
+          "connection": "装在机尾翼根中段顶面（孔朝机身外侧）"
+        }
+      ]
+    },
+    {
+      "step": 11,
+      "page": 11,
+      "calloutComplete": true,
+      "note": "黄色局部框含两个子步骤：1) 圆板上弧面件 2) 组件上机。",
+      "expects": [
+        {
+          "ref": "s11-roundplate",
+          "count": 2,
+          "color": 72,
+          "footprint": [
+            [
+              1,
+              1
+            ]
+          ],
+          "heightPlates": [
+            1
+          ],
+          "part": "4073",
+          "partCertainty": "shape-match",
+          "orientation": "horizontal",
+          "orientConfidence": "high",
+          "desc": "深蓝灰 1×1 圆板 ×2",
+          "connection": "装在浅蓝灰弧面件顶面（黄色局部框子组件）"
+        },
+        {
+          "ref": "s11-curved22",
+          "count": 1,
+          "color": 71,
+          "footprint": [
+            [
+              2,
+              2
+            ]
+          ],
+          "heightPlates": [
+            2,
+            3
+          ],
+          "part": null,
+          "partAlternatives": [
+            "47457",
+            "15068"
+          ],
+          "partCertainty": "assumed",
+          "orientation": "horizontal",
+          "orientConfidence": "high",
+          "desc": "浅蓝灰 2×2 弧面件 ×1（顶面带凸点；目录按弧面砖近似假设）",
+          "connection": "子组件整体装在机尾甲板（座舱后）"
+        }
+      ]
+    },
+    {
+      "step": 12,
+      "page": 12,
+      "calloutComplete": true,
+      "note": "黄色局部框标 2x：做两组「1×2 板 + 2 圆板」。",
+      "expects": [
+        {
+          "ref": "s12-roundplate",
+          "count": 4,
+          "color": 72,
+          "footprint": [
+            [
+              1,
+              1
+            ]
+          ],
+          "heightPlates": [
+            1
+          ],
+          "part": "4073",
+          "partCertainty": "shape-match",
+          "orientation": "horizontal",
+          "orientConfidence": "high",
+          "desc": "深蓝灰 1×1 圆板 ×4",
+          "connection": "每块 1×2 板上 2 颗"
+        },
+        {
+          "ref": "s12-plate12",
+          "count": 2,
+          "color": 72,
+          "footprint": [
+            [
+              2,
+              1
+            ]
+          ],
+          "heightPlates": [
+            1
+          ],
+          "part": "3023",
+          "partCertainty": "shape-match",
+          "orientation": "horizontal",
+          "orientConfidence": "high",
+          "desc": "深蓝灰 1×2 板 ×2",
+          "connection": "子组件 ×2 并排装在机尾甲板（步骤11件两侧）"
+        }
+      ]
+    },
+    {
+      "step": 13,
+      "page": 13,
+      "calloutComplete": true,
+      "note": "黄色局部框含两个子步骤；6 圆板全部装在 2×3 板上后整体上机。",
+      "expects": [
+        {
+          "ref": "s13-roundplate",
+          "count": 6,
+          "color": 72,
+          "footprint": [
+            [
+              1,
+              1
+            ]
+          ],
+          "heightPlates": [
+            1
+          ],
+          "part": "4073",
+          "partCertainty": "shape-match",
+          "orientation": "horizontal",
+          "orientConfidence": "high",
+          "desc": "深蓝灰 1×1 圆板 ×6",
+          "connection": "盖满 2×3 板 6 颗凸点"
+        },
+        {
+          "ref": "s13-plate23",
+          "count": 1,
+          "color": 71,
+          "footprint": [
+            [
+              3,
+              2
+            ]
+          ],
+          "heightPlates": [
+            1
+          ],
+          "part": "3021",
+          "partCertainty": "shape-match",
+          "orientation": "horizontal",
+          "orientConfidence": "high",
+          "desc": "浅蓝灰 2×3 板 ×1",
+          "connection": "组件装在机尾甲板（步骤12件后方）"
+        }
+      ]
+    },
+    {
+      "step": 14,
+      "page": 14,
+      "calloutComplete": true,
+      "note": "黄色局部框：两件先组成小组件再上机；立面凸点数量 2×2 与 2×1 在渲染下难分辨。",
+      "expects": [
+        {
+          "ref": "s14-box",
+          "count": 1,
+          "color": 71,
+          "footprint": [
+            [
+              2,
+              1
+            ]
+          ],
+          "heightPlates": [
+            5,
+            6,
+            7
+          ],
+          "part": null,
+          "partCertainty": "assumed",
+          "desc": "浅蓝灰开放盒/柜件 ×1（约1×2×2砖高、无顶面凸点；目录无同形件，仅记脚印与高度范围）",
+          "connection": "安放在支架件上（黄色局部框：盒落到支架）"
+        },
+        {
+          "ref": "s14-bracket",
+          "count": 1,
+          "color": 71,
+          "footprint": [
+            [
+              2,
+              1
+            ]
+          ],
+          "heightPlates": [
+            1
+          ],
+          "part": null,
+          "partAlternatives": [
+            "99780",
+            "99781"
+          ],
+          "partCertainty": "assumed",
+          "orientation": "horizontal",
+          "orientConfidence": "medium",
+          "desc": "浅蓝灰 L 形支架件 ×1（立面带凸点；目录按 Bracket 1x2-1x2 近似假设）",
+          "connection": "支架底面接机尾甲板，盒件安在其上"
+        }
+      ]
+    },
+    {
+      "step": 15,
+      "page": 15,
+      "calloutComplete": true,
+      "expects": [
+        {
+          "ref": "s15-roundplate",
+          "count": 2,
+          "color": 72,
+          "footprint": [
+            [
+              1,
+              1
+            ]
+          ],
+          "heightPlates": [
+            1
+          ],
+          "part": "4073",
+          "partCertainty": "shape-match",
+          "orientation": "horizontal",
+          "orientConfidence": "high",
+          "desc": "深蓝灰 1×1 圆板 ×2",
+          "connection": "装在转盘顶面"
+        },
+        {
+          "ref": "s15-turntable",
+          "count": 1,
+          "color": 71,
+          "footprint": [
+            [
+              2,
+              2
+            ]
+          ],
+          "heightPlates": [
+            1
+          ],
+          "part": "3679",
+          "partCertainty": "assumed",
+          "orientation": "horizontal",
+          "orientConfidence": "high",
+          "desc": "浅蓝灰 2×2 转盘顶板 ×1（齿缘圆盘）",
+          "connection": "装在机尾甲板前缘（座舱前）"
+        }
+      ]
+    },
+    {
+      "step": 16,
+      "page": 16,
+      "calloutComplete": true,
+      "note": "页面含整机翻转图标；两块为镜像手性对，具体左右分配不断言。",
+      "expects": [
+        {
+          "ref": "s16-wedge",
+          "count": 2,
+          "color": 25,
+          "footprint": [
+            [
+              4,
+              2
+            ]
+          ],
+          "heightPlates": [
+            1
+          ],
+          "part": null,
+          "partAlternatives": [
+            "41769",
+            "41770"
+          ],
+          "partCertainty": "assumed",
+          "orientation": "horizontal",
+          "orientConfidence": "high",
+          "desc": "橙色 2×4 楔板 ×2（左右手性成对，镜像安装）",
+          "connection": "整机翻转图标：翻面后两块楔板并排装在机尾甲板"
+        }
+      ]
+    },
+    {
+      "step": 17,
+      "page": 17,
+      "calloutComplete": true,
+      "expects": [
+        {
+          "ref": "s17-plate23",
+          "count": 1,
+          "color": 25,
+          "footprint": [
+            [
+              3,
+              2
+            ]
+          ],
+          "heightPlates": [
+            1
+          ],
+          "part": "3021",
+          "partCertainty": "shape-match",
+          "orientation": "horizontal",
+          "orientConfidence": "high",
+          "desc": "橙色 2×3 板 ×1",
+          "connection": "填在机尾甲板两楔板之间"
+        }
+      ]
+    },
+    {
+      "step": 18,
+      "page": 18,
+      "calloutComplete": true,
+      "expects": [
+        {
+          "ref": "s18-cslope12",
+          "count": 2,
+          "color": 272,
+          "footprint": [
+            [
+              2,
+              1
+            ]
+          ],
+          "heightPlates": [
+            2
+          ],
+          "part": null,
+          "partAlternatives": [
+            "11477"
+          ],
+          "partCertainty": "assumed",
+          "desc": "深蓝 1×2 无凸点弧面件 ×2（目录按 Slope Curved 2x1 No Studs 近似假设）",
+          "connection": "塞入垂尾基座与甲板之间的缝隙，左右各一；插入方向渲染难辨，不断言朝向"
+        }
+      ]
+    },
+    {
+      "step": 19,
+      "page": 19,
+      "calloutComplete": true,
+      "expects": [
+        {
+          "ref": "s19-roundplate",
+          "count": 2,
+          "color": 72,
+          "footprint": [
+            [
+              1,
+              1
+            ]
+          ],
+          "heightPlates": [
+            1
+          ],
+          "part": "4073",
+          "partCertainty": "shape-match",
+          "orientation": "horizontal",
+          "orientConfidence": "high",
+          "desc": "深蓝灰 1×1 圆板 ×2",
+          "connection": "装在深灰把手板顶面"
+        },
+        {
+          "ref": "s19-handleplate",
+          "count": 1,
+          "color": 72,
+          "footprint": [
+            [
+              2,
+              1
+            ]
+          ],
+          "heightPlates": [
+            1
+          ],
+          "part": "2540",
+          "partCertainty": "assumed",
+          "orientation": "horizontal",
+          "orientConfidence": "high",
+          "desc": "深蓝灰 1×2 带侧把手板 ×1（把手件号近似假设同 s4）",
+          "connection": "装在机身中段顶面（发动机挂架位置）"
+        },
+        {
+          "ref": "s19-plate23",
+          "count": 1,
+          "color": 25,
+          "footprint": [
+            [
+              3,
+              2
+            ]
+          ],
+          "heightPlates": [
+            1
+          ],
+          "part": "3021",
+          "partCertainty": "shape-match",
+          "orientation": "horizontal",
+          "orientConfidence": "high",
+          "desc": "橙色 2×3 板 ×1",
+          "connection": "机身中段顶面"
+        },
+        {
+          "ref": "s19-plate28",
+          "count": 1,
+          "color": 25,
+          "footprint": [
+            [
+              8,
+              2
+            ]
+          ],
+          "heightPlates": [
+            1
+          ],
+          "part": "3034",
+          "partCertainty": "shape-match",
+          "orientation": "horizontal",
+          "orientConfidence": "high",
+          "desc": "橙色 2×8 板 ×1",
+          "connection": "自机翼根部向机尾方向铺满顶面"
+        }
+      ]
+    },
+    {
+      "step": 20,
+      "page": 20,
+      "calloutComplete": true,
+      "expects": [
+        {
+          "ref": "s20-roundplate",
+          "count": 2,
+          "color": 72,
+          "footprint": [
+            [
+              1,
+              1
+            ]
+          ],
+          "heightPlates": [
+            1
+          ],
+          "part": "4073",
+          "partCertainty": "shape-match",
+          "orientation": "horizontal",
+          "orientConfidence": "high",
+          "desc": "深蓝灰 1×1 圆板 ×2",
+          "connection": "装在深天蓝 1×2 板顶面"
+        },
+        {
+          "ref": "s20-plate12",
+          "count": 2,
+          "color": 321,
+          "footprint": [
+            [
+              2,
+              1
+            ]
+          ],
+          "heightPlates": [
+            1
+          ],
+          "part": "3023",
+          "partCertainty": "shape-match",
+          "orientation": "horizontal",
+          "orientConfidence": "high",
+          "desc": "深天蓝 1×2 板 ×2",
+          "connection": "装在机头段甲板（鼻锥后方）"
+        },
+        {
+          "ref": "s20-plate23",
+          "count": 1,
+          "color": 25,
+          "footprint": [
+            [
+              3,
+              2
+            ]
+          ],
+          "heightPlates": [
+            1
+          ],
+          "part": "3021",
+          "partCertainty": "shape-match",
+          "orientation": "horizontal",
+          "orientConfidence": "high",
+          "desc": "橙色 2×3 板 ×1",
+          "connection": "机身中段顶面（与步骤19板相邻）"
+        }
+      ]
+    },
+    {
+      "step": 21,
+      "page": 21,
+      "calloutComplete": true,
+      "expects": [
+        {
+          "ref": "s21-tile",
+          "count": 2,
+          "color": 321,
+          "footprint": [
+            [
+              6,
+              1
+            ],
+            [
+              8,
+              1
+            ]
+          ],
+          "heightPlates": [
+            1
+          ],
+          "part": null,
+          "partAlternatives": [
+            "6636",
+            "4162"
+          ],
+          "partCertainty": "assumed",
+          "orientation": "horizontal",
+          "orientConfidence": "high",
+          "desc": "深天蓝 1×6（或1×8）光面板 ×2（长度渲染约6-8格，给两可取值）",
+          "connection": "沿机身顶面两侧纵向铺设"
+        }
+      ]
+    },
+    {
+      "step": 22,
+      "page": 22,
+      "calloutComplete": true,
+      "expects": [
+        {
+          "ref": "s22-curved",
+          "count": 1,
+          "color": 15,
+          "footprint": [
+            [
+              3,
+              2
+            ],
+            [
+              2,
+              2
+            ]
+          ],
+          "heightPlates": [
+            2,
+            3
+          ],
+          "part": null,
+          "partAlternatives": [
+            "24309",
+            "15068"
+          ],
+          "partCertainty": "assumed",
+          "orientation": "horizontal",
+          "orientConfidence": "high",
+          "desc": "白色 2×3（或2×2）无凸点弧面板 ×1（目录按 Slope Curved 3x2 近似假设）",
+          "connection": "盖在机头段顶面（鼻锥后方）"
+        }
+      ]
+    },
+    {
+      "step": 23,
+      "page": 23,
+      "calloutComplete": true,
+      "note": "清单为 1+2+2：2×6 板一块、左右手性垂尾各两片；整机成对垂尾外观由此步与步骤8件叠合而成。",
+      "expects": [
+        {
+          "ref": "s23-plate26",
+          "count": 1,
+          "color": 321,
+          "footprint": [
+            [
+              6,
+              2
+            ]
+          ],
+          "heightPlates": [
+            1
+          ],
+          "part": "3795",
+          "partCertainty": "shape-match",
+          "orientation": "horizontal",
+          "orientConfidence": "high",
+          "desc": "深天蓝 2×6 板 ×1",
+          "connection": "铺在机身中后段顶面"
+        },
+        {
+          "ref": "s23-fin-left",
+          "count": 2,
+          "color": 321,
+          "footprint": [
+            [
+              2,
+              3
+            ]
+          ],
+          "heightPlates": [
+            6
+          ],
+          "part": null,
+          "partAlternatives": [
+            "44661",
+            "35265"
+          ],
+          "partCertainty": "assumed",
+          "desc": "深天蓝垂尾鳍板 ×2（左手性；官方号 6253365 实为 35265/44661 别名链）",
+          "connection": "与步骤8深蓝鳍片在机尾叠合/背靠背，每侧堆叠方式为目视推断，不逐片断言位置"
+        },
+        {
+          "ref": "s23-fin-right",
+          "count": 2,
+          "color": 321,
+          "footprint": [
+            [
+              2,
+              3
+            ]
+          ],
+          "heightPlates": [
+            6
+          ],
+          "part": null,
+          "partAlternatives": [
+            "44661",
+            "35265"
+          ],
+          "partCertainty": "assumed",
+          "desc": "深天蓝垂尾鳍板 ×2（右手性）",
+          "connection": "同上，左右手性各两片"
+        }
+      ]
+    },
+    {
+      "step": 24,
+      "page": 24,
+      "calloutComplete": true,
+      "expects": [
+        {
+          "ref": "s24-roundplate",
+          "count": 2,
+          "color": 321,
+          "footprint": [
+            [
+              1,
+              1
+            ]
+          ],
+          "heightPlates": [
+            1
+          ],
+          "part": "4073",
+          "partCertainty": "shape-match",
+          "orientation": "horizontal",
+          "orientConfidence": "high",
+          "desc": "深天蓝 1×1 圆板 ×2",
+          "connection": "装在翼面光面板上"
+        },
+        {
+          "ref": "s24-tile",
+          "count": 2,
+          "color": 321,
+          "footprint": [
+            [
+              6,
+              1
+            ],
+            [
+              8,
+              1
+            ]
+          ],
+          "heightPlates": [
+            1
+          ],
+          "part": null,
+          "partAlternatives": [
+            "6636",
+            "4162"
+          ],
+          "partCertainty": "assumed",
+          "orientation": "horizontal",
+          "orientConfidence": "high",
+          "desc": "深天蓝 1×6（或1×8）光面板 ×2（长度同步骤21近似）",
+          "connection": "左右机翼各一条，沿翼面纵向"
+        }
+      ]
+    },
+    {
+      "step": 25,
+      "page": 25,
+      "calloutComplete": true,
+      "expects": [
+        {
+          "ref": "s25-clippanel",
+          "count": 2,
+          "color": 272,
+          "footprint": [
+            [
+              2,
+              1
+            ]
+          ],
+          "heightPlates": [
+            2,
+            3,
+            4
+          ],
+          "part": null,
+          "partCertainty": "assumed",
+          "orientation": "vertical",
+          "orientConfidence": "medium",
+          "desc": "深蓝带双夹指小面板 ×2（目录无确认同形件；立面安装为目视推断，仅 advisory）",
+          "connection": "机尾两侧、平尾前方各一"
+        }
+      ]
+    },
+    {
+      "step": 26,
+      "page": 26,
+      "calloutComplete": true,
+      "note": "黄色局部框标 2x：叉形件+转盘底板成对做两组。",
+      "expects": [
+        {
+          "ref": "s26-hingefork",
+          "count": 2,
+          "color": 71,
+          "footprint": [
+            [
+              2,
+              1
+            ],
+            [
+              2,
+              2
+            ]
+          ],
+          "heightPlates": [
+            1,
+            2
+          ],
+          "part": null,
+          "partCertainty": "assumed",
+          "orientation": "horizontal",
+          "orientConfidence": "high",
+          "desc": "浅蓝灰铰链叉形件 ×2（带两个立墙的底板；目录无精确同形件）",
+          "connection": "黄色局部框：2×2 转盘底板落在叉形件上，组成旋转座 ×2"
+        },
+        {
+          "ref": "s26-turntablebase",
+          "count": 2,
+          "color": 71,
+          "footprint": [
+            [
+              2,
+              2
+            ]
+          ],
+          "heightPlates": [
+            1
+          ],
+          "part": null,
+          "partAlternatives": [
+            "3680",
+            "3679"
+          ],
+          "partCertainty": "assumed",
+          "orientation": "horizontal",
+          "orientConfidence": "high",
+          "desc": "浅蓝灰 2×2 转盘底板（顶面4凸点、底面中心环）×2",
+          "connection": "组成旋转座后装在机尾甲板末端，左右各一"
+        }
+      ]
+    },
+    {
+      "step": 27,
+      "page": 27,
+      "calloutComplete": true,
+      "expects": [
+        {
+          "ref": "s27-plate12",
+          "count": 1,
+          "color": 272,
+          "footprint": [
+            [
+              2,
+              1
+            ]
+          ],
+          "heightPlates": [
+            1
+          ],
+          "part": "3023",
+          "partCertainty": "shape-match",
+          "orientation": "horizontal",
+          "orientConfidence": "high",
+          "desc": "深蓝 1×2 板 ×1",
+          "connection": "架在机尾两个旋转座之间"
+        },
+        {
+          "ref": "s27-curvedwall",
+          "count": 2,
+          "color": 321,
+          "footprint": [
+            [
+              2,
+              2
+            ]
+          ],
+          "heightPlates": [
+            2,
+            3
+          ],
+          "part": null,
+          "partAlternatives": [
+            "47457"
+          ],
+          "partCertainty": "assumed",
+          "orientation": "horizontal",
+          "orientConfidence": "high",
+          "desc": "深天蓝 2×2 弧面墙件 ×2（顶面带凸点；目录按 Triple Curved 近似假设）",
+          "connection": "并排立在机尾甲板，构成尾锥"
+        }
+      ]
+    },
+    {
+      "step": 28,
+      "page": 28,
+      "calloutComplete": true,
+      "note": "页面含整机翻转图标。",
+      "expects": [
+        {
+          "ref": "s28-roundplate",
+          "count": 1,
+          "color": 72,
+          "footprint": [
+            [
+              1,
+              1
+            ]
+          ],
+          "heightPlates": [
+            1
+          ],
+          "part": "4073",
+          "partCertainty": "shape-match",
+          "orientation": "horizontal",
+          "orientConfidence": "high",
+          "desc": "深蓝灰 1×1 圆板 ×1",
+          "connection": "装在卡扣转盘底座中心"
+        },
+        {
+          "ref": "s28-clipturntable",
+          "count": 1,
+          "color": 71,
+          "footprint": [
+            [
+              2,
+              2
+            ]
+          ],
+          "heightPlates": [
+            1,
+            3
+          ],
+          "part": null,
+          "partAlternatives": [
+            "65146",
+            "3680"
+          ],
+          "partCertainty": "assumed",
+          "orientation": "horizontal",
+          "orientConfidence": "high",
+          "desc": "浅蓝灰四卡扣转盘底座 ×1（齿缘圆盘带四个卡扣；目录按 Turntable with Snapping Clips 近似假设）",
+          "connection": "整机翻转图标：翻面后装在机翼根部转盘位置（与步骤2/6转盘同轴）"
+        }
+      ]
+    },
+    {
+      "step": 29,
+      "page": 29,
+      "calloutComplete": true,
+      "note": "黄色局部框标 2x：起落架腿 ×2（步骤1/24 页面同款双卡扣结构）。",
+      "expects": [
+        {
+          "ref": "s29-wheelclip",
+          "count": 2,
+          "color": 71,
+          "footprint": [
+            [
+              2,
+              2
+            ]
+          ],
+          "heightPlates": [
+            3
+          ],
+          "part": null,
+          "partAlternatives": [
+            "2415"
+          ],
+          "partCertainty": "assumed",
+          "orientation": "horizontal",
+          "orientConfidence": "high",
+          "desc": "浅蓝灰 2×2 双轮夹板 ×2（带下挂卡扣臂；目录按 Plate 2x2 with Wheel Clips 近似假设）",
+          "connection": "黄色局部框标 2x：轮胎+轮毂装上轮夹板组成起落架腿 ×2，挂装在左右机翼根部下方"
+        },
+        {
+          "ref": "s29-tire",
+          "count": 2,
+          "color": 0,
+          "footprint": [
+            [
+              1,
+              1
+            ]
+          ],
+          "heightPlates": [
+            1,
+            2
+          ],
+          "part": null,
+          "partCertainty": "assumed",
+          "orientation": "horizontal",
+          "orientConfidence": "high",
+          "desc": "轮胎 ×2（实物为圆形胶胎，网格不可精确表达，按 1×1 黑色件近似记录——近似声明）",
+          "connection": "套在轮毂外"
+        },
+        {
+          "ref": "s29-hubround",
+          "count": 2,
+          "color": 72,
+          "footprint": [
+            [
+              1,
+              1
+            ]
+          ],
+          "heightPlates": [
+            1
+          ],
+          "part": null,
+          "partAlternatives": [
+            "4073"
+          ],
+          "partCertainty": "assumed",
+          "orientation": "horizontal",
+          "orientConfidence": "high",
+          "desc": "深蓝灰轮毂圆件 ×2（按 1×1 圆件近似）",
+          "connection": "插入轮胎中心并与轮夹板扣合"
+        }
+      ]
+    },
+    {
+      "step": 30,
+      "page": 30,
+      "calloutComplete": true,
+      "note": "页面含整机翻转图标。",
+      "expects": [
+        {
+          "ref": "s30-plate22",
+          "count": 2,
+          "color": 71,
+          "footprint": [
+            [
+              2,
+              2
+            ]
+          ],
+          "heightPlates": [
+            1
+          ],
+          "part": "3022",
+          "partCertainty": "shape-match",
+          "orientation": "horizontal",
+          "orientConfidence": "high",
+          "desc": "浅蓝灰 2×2 板 ×2（平尾）",
+          "connection": "整机翻转图标：翻面后左右各一块，装在机尾旋转座上并向后外挑"
+        }
+      ]
+    },
+    {
+      "step": 31,
+      "page": 31,
+      "calloutComplete": true,
+      "expects": [
+        {
+          "ref": "s31-canopy",
+          "count": 2,
+          "color": 0,
+          "footprint": [
+            [
+              4,
+              2
+            ]
+          ],
+          "heightPlates": [
+            2,
+            3
+          ],
+          "part": null,
+          "partAlternatives": [
+            "93606"
+          ],
+          "partCertainty": "assumed",
+          "orientation": "horizontal",
+          "orientConfidence": "high",
+          "desc": "黑色 2×4 无凸点弧面舱盖板 ×2（目录按 Slope Brick Curved 4x2 近似假设）",
+          "connection": "并排盖在座舱段顶面，组成完整舱盖"
+        }
+      ]
+    },
+    {
+      "step": 32,
+      "page": 32,
+      "calloutComplete": true,
+      "expects": [
+        {
+          "ref": "s32-tile",
+          "count": 2,
+          "color": 321,
+          "footprint": [
+            [
+              6,
+              1
+            ],
+            [
+              8,
+              1
+            ]
+          ],
+          "heightPlates": [
+            1
+          ],
+          "part": null,
+          "partAlternatives": [
+            "6636",
+            "4162"
+          ],
+          "partCertainty": "assumed",
+          "orientation": "horizontal",
+          "orientConfidence": "high",
+          "desc": "深天蓝 1×6（或1×8）光面板 ×2（长度同步骤21近似）",
+          "connection": "并排铺在机尾甲板（尾锥与平尾之间）"
+        }
+      ]
+    },
+    {
+      "step": 33,
+      "page": 33,
+      "calloutComplete": true,
+      "expects": [
+        {
+          "ref": "s33-holebrick-white",
+          "count": 2,
+          "color": 15,
+          "footprint": [
+            [
+              2,
+              1
+            ]
+          ],
+          "heightPlates": [
+            3
+          ],
+          "part": "32000",
+          "partCertainty": "shape-match",
+          "orientation": "horizontal",
+          "orientConfidence": "high",
+          "desc": "白色 1×2 双侧孔技术砖 ×2（与步骤10同件）",
+          "connection": "左右平尾外端各一"
+        }
+      ]
+    },
+    {
+      "step": 34,
+      "page": 34,
+      "calloutComplete": true,
+      "note": "最后一歩：平尾端板小翼（winglet），左右手性各一。",
+      "expects": [
+        {
+          "ref": "s34-fin-left",
+          "count": 1,
+          "color": 272,
+          "footprint": [
+            [
+              2,
+              3
+            ]
+          ],
+          "heightPlates": [
+            6
+          ],
+          "part": null,
+          "partAlternatives": [
+            "44661",
+            "35265"
+          ],
+          "partCertainty": "assumed",
+          "desc": "深蓝垂尾鳍板 ×1（左手性；与步骤8同件）",
+          "connection": "竖立于左平尾外端"
+        },
+        {
+          "ref": "s34-fin-right",
+          "count": 1,
+          "color": 272,
+          "footprint": [
+            [
+              2,
+              3
+            ]
+          ],
+          "heightPlates": [
+            6
+          ],
+          "part": null,
+          "partAlternatives": [
+            "44661",
+            "35265"
+          ],
+          "partCertainty": "assumed",
+          "desc": "深蓝垂尾鳍板 ×1（右手性）",
+          "connection": "竖立于右平尾外端"
+        }
+      ]
+    }
+  ]
+}

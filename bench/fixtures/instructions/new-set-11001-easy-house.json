@@ -1,0 +1,1028 @@
+{
+  "format": "brickkit-instructions-gt/1",
+  "set": {
+    "number": "11001",
+    "name": "LEGO Classic 11001 Bricks and Ideas",
+    "variant": "easy-house",
+    "buildTitle": "Easy Building 小洋房（p./pag. 6–11，PDF 第 6–11 页，步骤 1–9）",
+    "booklet": null,
+    "bookletNote": "PDF p1 是封面（图上有 LEGO / CLASS C / 11001；文本层只产出「11001」，CLASS C 为轮廓字）；40 页为单册，封面无册序号；p4 预览「Easy Building … p./pag. 6」；本页组（PDF 第 6–11 页）= Easy Building 的第 1 个子模型「小洋房」，p12 起已是下一个子模型（p12 页图是蓝板+蓝砖，页眉图标为两个叠放的小砖），故本组止于 p11 / 步骤 9。",
+    "docNumber": "6262053"
+  },
+  "source": {
+    "kind": "lego-official-pdf",
+    "originUrl": "https://www.lego.com/en-us/service/building-instructions/11001",
+    "pdfUrl": "https://assets.prod.dbix.i.lego.com/pdf/11001/6262053.pdf",
+    "filename": "11001.pdf",
+    "sha256": "65c0c00d05cbf8700a211f69dca3091785cae84335d2a3fb9a2bd89a5eb7fbf6",
+    "pageCount": 40,
+    "distributionNote": "PDF 本体与渲染图不入库、不分发；仅保存于本地 .tmp/p56-newset/ 缓存，仓库内只保留本摘要。"
+  },
+  "evidence": {
+    "scope": "partial-steps",
+    "steps": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9
+    ],
+    "pages": [
+      6,
+      7,
+      8,
+      9,
+      10,
+      11
+    ],
+    "pageMap": [
+      {
+        "step": 1,
+        "page": 6
+      },
+      {
+        "step": 2,
+        "page": 7
+      },
+      {
+        "step": 3,
+        "page": 7
+      },
+      {
+        "step": 4,
+        "page": 8
+      },
+      {
+        "step": 5,
+        "page": 9
+      },
+      {
+        "step": 6,
+        "page": 9
+      },
+      {
+        "step": 7,
+        "page": 10
+      },
+      {
+        "step": 8,
+        "page": 11
+      },
+      {
+        "step": 9,
+        "page": 11
+      }
+    ],
+    "pieceCount": {
+      "drawing": 18,
+      "modeled": 17,
+      "missing": [
+        "s3-glass"
+      ],
+      "note": "官方图纸本组共 18 件：17 件可建模 + 第 3 步的透明窗玻璃 1 件（官方 p39 末行「1x 6254552」）。玻璃在 steps[2].expects 内**单列**为 s3-glass（part=35315、color=47 Trans Clear、partCertainty=assumed、installed:false；编号关系与颜色依据分别见 s3-glass.aliasNote / s3-glass.colorBasis），使本夹具保持 18 件图纸真值、核对时如实暴露 1 件缺失，而不是把需求删掉。"
+    },
+    "requiredButNotModeled": [
+      {
+        "ref": "s3-glass",
+        "step": 3,
+        "page": 7,
+        "reason": "玻璃件暂不安装（任务要求）：BrickKit 目前无玻璃↔窗框的接口（目录里 60592/60601 互不记录扣合面），把该件放进框所在格会触发 validate 的 3D 穿模报错；且官方 p39 只给 element 号、未绑定 design 号。需求单列于 steps[2].expects（installed:false），不删除、不隐藏。",
+        "aliasNote": "60601 / 35315 / 35316 / 86209 的同件关系来自第三方目录交叉（URL 见 docs/phase56-11001-evidence.md §4.2），非官方认定；element→design 的身份绑定保留为假设。"
+      }
+    ],
+    "coordinateSystem": {
+      "origin": "绿色 4×4 底板 3031 的最小角 [0,0,0]",
+      "x": "+x = 房子长轴（4 格）向右",
+      "y": "y 以片计（1 格 = 1 片，底板占 y=0..1）",
+      "z": "+z = 花园方向；房子占 z=0..1（房基砖 2 行），花园带占 z=2..3（外露 8 凸点）",
+      "note": "本坐标系以官方页图的等距栅格为准：u = 左下、v = 右下 两个基向量由绿凸点反解；+x 对应图中「右上」，+z 对应图中「右下（靠观察者）」。故 p7 页图中可见的端墙（图左下那面）为 x=0 端，p11 页图中树的远端（图右上）为 x=3。"
+    },
+    "transcriber": "phase56d-worker + phase56g-review",
+    "method": "pdfjs-dist（legacy）+ tools/manual-pages.mjs 200dpi 渲染逐页 PNG；另以 600/800dpi 裁切放大做目视判读；等距基向量由绿凸点连通域反解（p7 页图 @0.72×600dpi：u=(-78,33)px、v=(55,46)px）；案物件号取自官方第 39 页 Customer Service 零件清单（element 号，实测 59 个唯一 element 号），逐 element 经 brickset 公共零件页解析 design 号。**落位（placements）先由官方页图反解，再用「同机位渲染对照」交叉验证**——判据始终是官方页图，渲染只是量具；全程未以模型文件反推图纸真值。 件号与几何复核同时对照：catalog/parts.json、catalog/parts-ldraw.json、catalog/ldraw-full/parts/*.dat（60601.dat、s\\60601s01.dat、60592.dat）、官方 p39 零件清单文本层，以及官方公开零件目录（BrickLink / Rebrickable / LEGO Pick a Brick / BrickOwl 的编号与别名关系）。",
+    "date": "2026-12-21",
+    "confidenceNotes": "· 件号（官方 element→design）：300124→3001、300424→3004、4243821→3031、302024→3020、300324→3003、4118828→3039、4595814→60592、4529247→59900、4529239→59900、6209679→24866、6254552→玻璃（别名集 60601/35315/35316/86209，件号待定，见 s3-glass.aliasNote）；以上 element 号已实测全部出现在官方第 39 页清单文本层（玻璃为末行「1x 6254552」）。· 玻璃：**官方**只给 element 号 6254552（p39 末行「1x 6254552」）与 p7 页图上的透明片示意，**未把 element 绑定到 design 号**；60601/35315/35316/86209 的同件关系来自**第三方目录交叉**（BrickLink alternate item numbers / BrickOwl 同一 BOID 716419 / PAB「Glass for Frame 1x2x2」，URL 见 docs §4.2），因此「element 6254552 ⇒ 该玻璃（design 35315/60601）」**保留为假设**；本仓库目录里**有 60601**（catalog/parts-ldraw.json，LDraw 官方几何自动提取），**没有 35315**；该件脚注 **2×1、高 5 片**、目录记 studs=0、occupies:false（4 LDU 薄板、不占格）。颜色给 47（Trans Clear，catalog/colors.json 实测），依据见 s3-glass.colorBasis（官方页图 + 第三方交叉，官方 p39 不标色）。· 玻璃与框的**固定/插入方式本次未判定**：只保留 60592.dat 明写的 top hole / bottom hole / thick frame / thin frame / bottom triangles 几何与 60601.dat 的子件+三条 z=-7 面，**不据 HISTORY 推断**「无前表面开口壳」「摩擦卡边」或唯一插入方法；BrickKit 现状是**双方无可用接口**、同格会报 3D 穿模。· 斜面件 4118828→3039 共 4 片：第 6 步 2 片、第 7 步 2 片。· 第 3 步透明玻璃是明确的第 18 件（p7 右半页清单框 1x 透明片 + 内插小图示），单列于 steps[2].expects（installed:false）；色号给 47（依据分层见 s3-glass.colorBasis，官方 p39 不标色）。· 颜色：全部按官方 LDConfig.ldr 的**数字**映射判定（LEGO Colour ID → LDraw CODE），不做同名拼接——底板/绿锥 4243821/4529239（LEGO 28 Dark Green → CODE 2 Green）、黄砖黄板黄屋脊 300124/300424/302024/300324（LEGO 24 → CODE 14 Yellow）、橙斜面 4118828（LEGO 106 Bright Orange → CODE 25 Orange）、窗框 4595814（LEGO 192 Reddish Brown → CODE 70 Reddish_Brown）、花 6209679（LEGO 221 Bright Purple → CODE 5 Dark_Pink）、玻璃 6254552（LEGO 40 → CODE 47 Trans_Clear，第三方交叉见 s3-glass.colorBasis）；初稿把绿色记为 288、把花记为 26（Magenta）均系**同名拼接**误判，已按数字映射更正。· **建模代色（≠官方精确色）**：烟囱金锥官方 LEGO 297 Warm Gold → LDraw CODE 297 Pearl_Gold，本地 catalog/colors.json 无 297，故落位用 19 Tan（s8-goldcone.colorMatch=proxy，officialColor 字段单列实际色号 297）；**本样本不是完整原色还原**。· 渲染采样不用于判色号。· 落位 placements 的证据强度：窗框位置、两层斜面朝向、烟囱锥、底板、房基砖、墙体第 1/2 层、顶层板、黄屋脊为**页图直接可判**（高）；花园三件（绿锥与两朵花）为页图色块/凸点重心反解并经同机位渲染对照复核（中，残差 ±1 格）。· **rot 只锁有图示方向依据的件**：斜面 3039（第 6/7 步，朝向决定坡向）与 1×2 墙砖（长轴沿进深方向，rot 90 与 270 等价）；底板/房基砖/2×4 板/2×2 砖等矩形对称件、圆锥 59900、五瓣花 24866、以及窗框 60592（通孔框，rot 0 与 180 仅差框内卡边朝向，页图无法可靠区分）**不锁 rot**。· 玻璃件无落位证据（不占格、由窗框定位），故不给 placements。",
+    "colourMapping": {
+      "source": "LDraw.org 官方配置 LDConfig.ldr（https://library.ldraw.org/library/official/LDConfig.ldr）",
+      "sha256": "95c8ed1b3615d56d964d48c04f979a80da69f77623a926bf3721b48ec721dc6d",
+      "bytes": 67466,
+      "ldrawConfigUpdate": "!LDRAW_ORG Configuration UPDATE 2026-12-14",
+      "cacheNote": "本地快照只缓存于 .tmp/p57-crossref/LDConfig.ldr（不入库、不分发）。",
+      "method": "第三方零件页给出每个 element 的 LEGO Colour ID（数字），官方 LDConfig.ldr 把该数字映射到 LDraw CODE（注释行「// LEGOID <数字> - <LEGO 名>」紧邻「!COLOUR <LDraw 名> CODE <数字>」）。**按数字映射，不做同名拼接。**",
+      "trap": "LEGO「Dark Green」= LEGOID 28 → LDraw CODE 2（名 Green）；LDraw CODE 288（名 Dark_Green）= LEGOID 141（Earth Green）。LEGO「Bright Purple」= LEGOID 221 → CODE 5（名 Dark_Pink）；LEGO「Warm Gold」= LEGOID 297 → CODE 297（名 Pearl_Gold）。",
+      "ldConfigExcerpt": [
+        "0                              // LEGOID  26 - Black",
+        "0 !COLOUR Black                                                 CODE     0   VALUE #1B2A34   EDGE #808080",
+        "0                              // LEGOID  28 - Dark Green",
+        "0 !COLOUR Green                                                 CODE     2   VALUE #00852B   EDGE #333333",
+        "0                              // LEGOID  21 - Bright Red",
+        "0 !COLOUR Red                                                   CODE     4   VALUE #B40000   EDGE #333333",
+        "0                              // LEGOID 221 - Bright Purple",
+        "0 !COLOUR Dark_Pink                                             CODE     5   VALUE #D3359D   EDGE #333333",
+        "0                              // LEGOID   2 - Grey",
+        "0 !COLOUR Light_Grey                                            CODE     7   VALUE #8A928D   EDGE #333333",
+        "0                              // LEGOID  27 - Dark Grey",
+        "0 !COLOUR Dark_Grey                                             CODE     8   VALUE #545955   EDGE #333333",
+        "0                              // LEGOID  24 - Bright Yellow",
+        "0 !COLOUR Yellow                                                CODE    14   VALUE #FAC80A   EDGE #333333",
+        "0                              // LEGOID   5 - Brick Yellow",
+        "0 !COLOUR Tan                                                   CODE    19   VALUE #D7BA8C   EDGE #333333",
+        "0                              // LEGOID 106 - Bright Orange",
+        "0 !COLOUR Orange                                                CODE    25   VALUE #D67923   EDGE #333333",
+        "0                              // LEGOID 138 - Sand Yellow",
+        "0 !COLOUR Dark_Tan                                              CODE    28   VALUE #897D62   EDGE #333333",
+        "0                              // LEGOID  36 - Light Yellowish Orange",
+        "0 !COLOUR Very_Light_Orange                                     CODE    68   VALUE #FDC383   EDGE #333333",
+        "0                              // LEGOID 192 - Reddish Brown",
+        "0 !COLOUR Reddish_Brown                                         CODE    70   VALUE #5F3109   EDGE #808080",
+        "0                              // LEGOID 194 - Medium Stone Grey",
+        "0 !COLOUR Light_Bluish_Grey                                     CODE    71   VALUE #969696   EDGE #333333",
+        "0                              // LEGOID 199 - Dark Stone Grey",
+        "0 !COLOUR Dark_Bluish_Grey                                      CODE    72   VALUE #646464   EDGE #333333",
+        "0                              // LEGOID  18 - Nougat",
+        "0 !COLOUR Nougat                                                CODE    92   VALUE #BB805A   EDGE #333333",
+        "0                              // LEGOID 141 - Earth Green",
+        "0 !COLOUR Dark_Green                                            CODE   288   VALUE #00451A   EDGE #808080",
+        "0                              // LEGOID   4 - Brick Red",
+        "0 !COLOUR Fabuland_Brown                                        CODE   450   VALUE #D27744   EDGE #333333",
+        "0                              // LEGOID  19 - Light Brown",
+        "0 !COLOUR Fabuland_Orange                                       CODE   509   VALUE #CF8A47   EDGE #333333",
+        "0                              // LEGOID  14 - Pastel Green",
+        "0 !COLOUR Fabuland_Lime                                         CODE   510   VALUE #ACE35A   EDGE #333333",
+        "0                              // LEGOID  41 - Transparent Red",
+        "0 !COLOUR Trans_Red                                             CODE    36   VALUE #C91A09   EDGE #660D05   ALPHA 128",
+        "0                              // LEGOID  47 - Transparent Fluorescent Reddish Orange",
+        "0 !COLOUR Trans_Neon_Orange                                     CODE    38   VALUE #FF800D   EDGE #A85100   ALPHA 128",
+        "0                              // LEGOID  40 - Transparent",
+        "0 !COLOUR Trans_Clear                                           CODE    47   VALUE #FCFCFC   EDGE #C9C9C9   ALPHA 128",
+        "0                              // LEGOID 297 - Warm Gold",
+        "0 !COLOUR Pearl_Gold                                            CODE 297   VALUE #AA7F2E   EDGE #333333                               PEARLESCENT"
+      ],
+      "keyRows": [
+        {
+          "legoId": 26,
+          "legoName": "Black",
+          "ldrawName": "Black",
+          "code": 0,
+          "value": "#1B2A34"
+        },
+        {
+          "legoId": 28,
+          "legoName": "Dark Green",
+          "ldrawName": "Green",
+          "code": 2,
+          "value": "#00852B"
+        },
+        {
+          "legoId": 21,
+          "legoName": "Bright Red",
+          "ldrawName": "Red",
+          "code": 4,
+          "value": "#B40000"
+        },
+        {
+          "legoId": 221,
+          "legoName": "Bright Purple",
+          "ldrawName": "Dark_Pink",
+          "code": 5,
+          "value": "#D3359D"
+        },
+        {
+          "legoId": 2,
+          "legoName": "Grey",
+          "ldrawName": "Light_Grey",
+          "code": 7,
+          "value": "#8A928D"
+        },
+        {
+          "legoId": 27,
+          "legoName": "Dark Grey",
+          "ldrawName": "Dark_Grey",
+          "code": 8,
+          "value": "#545955"
+        },
+        {
+          "legoId": 24,
+          "legoName": "Bright Yellow",
+          "ldrawName": "Yellow",
+          "code": 14,
+          "value": "#FAC80A"
+        },
+        {
+          "legoId": 5,
+          "legoName": "Brick Yellow",
+          "ldrawName": "Tan",
+          "code": 19,
+          "value": "#D7BA8C"
+        },
+        {
+          "legoId": 106,
+          "legoName": "Bright Orange",
+          "ldrawName": "Orange",
+          "code": 25,
+          "value": "#D67923"
+        },
+        {
+          "legoId": 138,
+          "legoName": "Sand Yellow",
+          "ldrawName": "Dark_Tan",
+          "code": 28,
+          "value": "#897D62"
+        },
+        {
+          "legoId": 36,
+          "legoName": "Light Yellowish Orange",
+          "ldrawName": "Very_Light_Orange",
+          "code": 68,
+          "value": "#FDC383"
+        },
+        {
+          "legoId": 192,
+          "legoName": "Reddish Brown",
+          "ldrawName": "Reddish_Brown",
+          "code": 70,
+          "value": "#5F3109"
+        },
+        {
+          "legoId": 194,
+          "legoName": "Medium Stone Grey",
+          "ldrawName": "Light_Bluish_Grey",
+          "code": 71,
+          "value": "#969696"
+        },
+        {
+          "legoId": 199,
+          "legoName": "Dark Stone Grey",
+          "ldrawName": "Dark_Bluish_Grey",
+          "code": 72,
+          "value": "#646464"
+        },
+        {
+          "legoId": 18,
+          "legoName": "Nougat",
+          "ldrawName": "Nougat",
+          "code": 92,
+          "value": "#BB805A"
+        },
+        {
+          "legoId": 141,
+          "legoName": "Earth Green",
+          "ldrawName": "Dark_Green",
+          "code": 288,
+          "value": "#00451A"
+        },
+        {
+          "legoId": 4,
+          "legoName": "Brick Red",
+          "ldrawName": "Fabuland_Brown",
+          "code": 450,
+          "value": "#D27744"
+        },
+        {
+          "legoId": 19,
+          "legoName": "Light Brown",
+          "ldrawName": "Fabuland_Orange",
+          "code": 509,
+          "value": "#CF8A47"
+        },
+        {
+          "legoId": 14,
+          "legoName": "Pastel Green",
+          "ldrawName": "Fabuland_Lime",
+          "code": 510,
+          "value": "#ACE35A"
+        },
+        {
+          "legoId": 41,
+          "legoName": "Transparent Red",
+          "ldrawName": "Trans_Red",
+          "code": 36,
+          "value": "#C91A09"
+        },
+        {
+          "legoId": 47,
+          "legoName": "Transparent Fluorescent Reddish Orange",
+          "ldrawName": "Trans_Neon_Orange",
+          "code": 38,
+          "value": "#FF800D"
+        },
+        {
+          "legoId": 40,
+          "legoName": "Transparent",
+          "ldrawName": "Trans_Clear",
+          "code": 47,
+          "value": "#FCFCFC"
+        },
+        {
+          "legoId": 297,
+          "legoName": "Warm Gold",
+          "ldrawName": "Pearl_Gold",
+          "code": 297,
+          "value": "#AA7F2E"
+        }
+      ],
+      "proxyNote": "本样本**不是完整原色还原**：烟囱金锥官方色号 297（Pearl_Gold）不在本地 catalog/colors.json，模型以**建模代色** 19 Tan 落位（s8-goldcone.colorMatch=proxy，已单列 actual 297）；其余 12 条为官方精确色。"
+    },
+    "colourByElement": [
+      {
+        "ref": "s1-base44",
+        "step": 1,
+        "part": "3031",
+        "legoColorId": 28,
+        "legoColorName": "Dark Green",
+        "ldrawCode": 2,
+        "ldrawColorName": "Green",
+        "appliedColor": 2,
+        "colorMatch": "exact"
+      },
+      {
+        "ref": "s1-floor24",
+        "step": 1,
+        "part": "3001",
+        "legoColorId": 24,
+        "legoColorName": "Bright Yellow",
+        "ldrawCode": 14,
+        "ldrawColorName": "Yellow",
+        "appliedColor": 14,
+        "colorMatch": "exact"
+      },
+      {
+        "ref": "s2-brick12",
+        "step": 2,
+        "part": "3004",
+        "legoColorId": 24,
+        "legoColorName": "Bright Yellow",
+        "ldrawCode": 14,
+        "ldrawColorName": "Yellow",
+        "appliedColor": 14,
+        "colorMatch": "exact"
+      },
+      {
+        "ref": "s3-windowframe",
+        "step": 3,
+        "part": "60592",
+        "legoColorId": 192,
+        "legoColorName": "Reddish Brown",
+        "ldrawCode": 70,
+        "ldrawColorName": "Reddish_Brown",
+        "appliedColor": 70,
+        "colorMatch": "exact"
+      },
+      {
+        "ref": "s3-glass",
+        "step": 3,
+        "elementNumber": "6254552",
+        "part": "35315",
+        "legoColorId": 40,
+        "legoColorName": "Transparent",
+        "ldrawCode": 47,
+        "ldrawColorName": "Trans_Clear",
+        "appliedColor": 47,
+        "colorMatch": "exact"
+      },
+      {
+        "ref": "s4-brick12",
+        "step": 4,
+        "part": "3004",
+        "legoColorId": 24,
+        "legoColorName": "Bright Yellow",
+        "ldrawCode": 14,
+        "ldrawColorName": "Yellow",
+        "appliedColor": 14,
+        "colorMatch": "exact"
+      },
+      {
+        "ref": "s5-plate24",
+        "step": 5,
+        "part": "3020",
+        "legoColorId": 24,
+        "legoColorName": "Bright Yellow",
+        "ldrawCode": 14,
+        "ldrawColorName": "Yellow",
+        "appliedColor": 14,
+        "colorMatch": "exact"
+      },
+      {
+        "ref": "s6-brick22",
+        "step": 6,
+        "part": "3003",
+        "legoColorId": 24,
+        "legoColorName": "Bright Yellow",
+        "ldrawCode": 14,
+        "ldrawColorName": "Yellow",
+        "appliedColor": 14,
+        "colorMatch": "exact"
+      },
+      {
+        "ref": "s6-slope",
+        "step": 6,
+        "part": "3039",
+        "legoColorId": 106,
+        "legoColorName": "Bright Orange",
+        "ldrawCode": 25,
+        "ldrawColorName": "Orange",
+        "appliedColor": 25,
+        "colorMatch": "exact"
+      },
+      {
+        "ref": "s7-slope",
+        "step": 7,
+        "part": "3039",
+        "legoColorId": 106,
+        "legoColorName": "Bright Orange",
+        "ldrawCode": 25,
+        "ldrawColorName": "Orange",
+        "appliedColor": 25,
+        "colorMatch": "exact"
+      },
+      {
+        "ref": "s8-goldcone",
+        "step": 8,
+        "part": "59900",
+        "legoColorId": 297,
+        "legoColorName": "Warm Gold",
+        "ldrawCode": 297,
+        "ldrawColorName": "Pearl_Gold",
+        "appliedColor": 19,
+        "colorMatch": "proxy"
+      },
+      {
+        "ref": "s8-greencone",
+        "step": 8,
+        "part": "59900",
+        "legoColorId": 28,
+        "legoColorName": "Dark Green",
+        "ldrawCode": 2,
+        "ldrawColorName": "Green",
+        "appliedColor": 2,
+        "colorMatch": "exact"
+      },
+      {
+        "ref": "s9-flower",
+        "step": 9,
+        "part": "24866",
+        "legoColorId": 221,
+        "legoColorName": "Bright Purple",
+        "ldrawCode": 5,
+        "ldrawColorName": "Dark_Pink",
+        "appliedColor": 5,
+        "colorMatch": "exact"
+      }
+    ]
+  },
+  "steps": [
+    {
+      "step": 1,
+      "page": 6,
+      "calloutComplete": true,
+      "note": "整组起始：绿 4×4 板 + 黄 2×4 砖（p6 清单 1x 黄 2×4、1x 绿 4×4 板；件图标侧壁厚约 3 片=砖，h=3）。黄砖扣在绿板靠 −z 的 2 行（房子侧），另 2 行（z=2..3）8 凸点外露成花园带。",
+      "expects": [
+        {
+          "ref": "s1-base44",
+          "count": 1,
+          "color": 2,
+          "footprint": [
+            [
+              4,
+              4
+            ]
+          ],
+          "heightPlates": [
+            1
+          ],
+          "part": "3031",
+          "orientation": "horizontal",
+          "orientConfidence": "high",
+          "partCertainty": "shape-match",
+          "placements": [
+            {
+              "at": [
+                0,
+                0,
+                0
+              ]
+            }
+          ],
+          "placementBasis": "坐标系原点定义：绿 4×4 板 3031 的最小角 [0,0,0]，占 x0..3 / z0..3 / y0..1（p6 页图绿板 16 凸点 + 板侧壁厚 1 片）。",
+          "desc": "Dark Green 4×4 板 ×1（底板；官方 4243821，LEGO Colour ID 28 → LDraw 色 2）",
+          "connection": "底层底板，凸点朝上与黄砖扣合",
+          "legoColorId": 28,
+          "legoColorName": "Dark Green",
+          "ldrawColorName": "Green",
+          "colorMatch": "exact"
+        },
+        {
+          "ref": "s1-floor24",
+          "count": 1,
+          "color": 14,
+          "footprint": [
+            [
+              4,
+              2
+            ]
+          ],
+          "heightPlates": [
+            3
+          ],
+          "part": "3001",
+          "orientation": "horizontal",
+          "orientConfidence": "high",
+          "partCertainty": "shape-match",
+          "placements": [
+            {
+              "at": [
+                0,
+                1,
+                0
+              ]
+            }
+          ],
+          "placementBasis": "p6 页图：红箭头自黄件两角指向绿板，说明黄件压住板的一半；p8/p9/p11 页图显示外露绿凸点带在**带窗那面长墙之外**，故房子占 z=0..1、花园占 z=2..3（+z 为花园方向）。黄件长轴沿 x=0..3、2 片厚（y=1..4）。",
+          "desc": "Yellow 2×4 砖 ×1（房基砖，官方 300124→3001）",
+          "connection": "扣在绿板 z=0..1 两行共 8 凸点上",
+          "legoColorId": 24,
+          "legoColorName": "Bright Yellow",
+          "ldrawColorName": "Yellow",
+          "colorMatch": "exact"
+        }
+      ]
+    },
+    {
+      "step": 2,
+      "page": 7,
+      "calloutComplete": true,
+      "note": "左侧半页（步骤 2）：清单 2x 黄 1×2 砖；两片平放于房基砖的两端（x=0 端与 x=3 端），每片的 2 颗凸点沿进深方向 z=0..1。",
+      "expects": [
+        {
+          "ref": "s2-brick12",
+          "count": 2,
+          "color": 14,
+          "footprint": [
+            [
+              1,
+              2
+            ]
+          ],
+          "heightPlates": [
+            3
+          ],
+          "part": "3004",
+          "orientation": "horizontal",
+          "orientConfidence": "high",
+          "partCertainty": "shape-match",
+          "placements": [
+            {
+              "at": [
+                0,
+                4,
+                0
+              ],
+              "rot": 90
+            },
+            {
+              "at": [
+                3,
+                4,
+                0
+              ],
+              "rot": 90
+            }
+          ],
+          "placementBasis": "p7 左半页：两片 1×2 砖分别落在房基砖长轴两端，各片顶面 2 颗凸点沿**进深方向**排（脚印 1 格 x × 2 格 z），中间留 2 格宽空位（随后由窗框占）。左右归属：p7/p8/p11 页图中可见的端墙位于图左下 ⇒ x=0 端；p11 页图花园树位于图右上 ⇒ x=3 端。（rot 90 与 rot 270 对该对称 1×2 砖几何等价，图纸只能定下长轴沿进深方向、不能区分 90 与 270。）",
+          "desc": "Yellow 1×2 砖 ×2（两端立柱第 1 层）",
+          "connection": "分别扣在房基砖 x=0 / x=3 两端的 2×2 凸点上",
+          "legoColorId": 24,
+          "legoColorName": "Bright Yellow",
+          "ldrawColorName": "Yellow",
+          "colorMatch": "exact"
+        }
+      ]
+    },
+    {
+      "step": 3,
+      "page": 7,
+      "calloutComplete": true,
+      "note": "右侧半页（步骤 3）：清单 1x 红棕窗框 + 1x 透明玻璃；窗框插在两端立柱之间、**靠花园那一格**（z=1），框口朝花园（+z）。",
+      "expects": [
+        {
+          "ref": "s3-windowframe",
+          "count": 1,
+          "color": 70,
+          "footprint": [
+            [
+              2,
+              1
+            ]
+          ],
+          "heightPlates": [
+            6
+          ],
+          "part": "60592",
+          "orientation": "horizontal",
+          "orientConfidence": "high",
+          "partCertainty": "shape-match",
+          "placements": [
+            {
+              "at": [
+                1,
+                4,
+                1
+              ]
+            }
+          ],
+          "placementBasis": "p7 右半页 + p8/p9/p11 页图 + p6 左侧的成品彩图（p6 本身是步骤 1 页；封面在 p1）：外露的绿色花园凸点带就贴在**带窗那面长墙的正前方**，故窗框必在花园一侧的墙线（z=1，框外表面与花园侧墙线齐平），而非背墙那格（z=0）。窗框沿房子长轴占中间 2 格（x=1..2），底面落在房基砖 z=1 排凸点上、框高 6 片占满第 1、2 层。",
+          "desc": "Reddish Brown 窗框 1×2×2（60592）×1（LEGO Colour ID 192 → LDraw 色 70）",
+          "connection": "插在左右立柱之间、靠花园侧那格，立于房基砖顶面",
+          "legoColorId": 192,
+          "legoColorName": "Reddish Brown",
+          "ldrawColorName": "Reddish_Brown",
+          "colorMatch": "exact"
+        },
+        {
+          "ref": "s3-glass",
+          "count": 1,
+          "part": "35315",
+          "partCertainty": "assumed",
+          "installed": false,
+          "notModeledReason": "本轮**只保留需求、不装入模型**（按任务要求）。另有两处客观限制：① 本仓库目录收录的是该件的别名 60601（catalog/parts-ldraw.json，LDraw 官方几何自动提取，sha256 588bcbf9…），**没有 35315**，故夹具用 35315 并在 aliasNote 登记 60601 为可核几何的同件别名；② BrickKit 目前**没有玻璃↔窗框的接口**（双方目录条目都不记录对方的扣合面），把 60601 放进框所在格会触发 validate 的「overlap … 3D 穿模」⇒ 需要新的接口/碰撞支持才能表达该件。",
+          "desc": "透明窗玻璃（官方 p39 element 6254552，数量 1）——脚注 2×1、高 5 片（据本仓库目录中该件的条目 size:[2,1]/h:5 与 LDraw 文件标题「Glass for Window 1 x 2 x 2 without Sill」）。编号关系分两层：**官方**只给 element 号（p39）与零件页上的「透明片」示意，**未把 element 绑定到某个 design 号**；**第三方目录交叉**把 60601（LDraw/BrickLink/Rebrickable）、35315、35316（LEGO Pick a Brick「Glass for Frame 1x2x2」）、86209（BrickOwl）列为同一件玻璃的不同编号（BrickLink 将 35315/35316 列为 60601 的 alternate item numbers；BrickOwl 将四者列为同一 BOID 716419 的 design IDs）。因此「element 6254552 ⇒ 该玻璃（design 35315/60601）」目前**保留为假设**（依第三方交叉推得），未由官方直接证实。",
+          "connection": "插入红棕窗框 60592 的开口内（官方 p7 内插小图示意）。可证实的只有几何：60592.dat 明写 \"// top hole\" 与 \"// bottom hole\" 两段空腔几何、顶部有 stug2-1x2 的 2 颗凸点、两侧分别为 \"// thick frame\" 与 \"// thin frame\"、底部有 \"// bottom triangles\" 的 45° 斜面；60601 侧：主 .dat 由子件 s\\60601s01.dat 加上三条 z=-7 的 4 型面组成（这三条补齐了子件所略的正面），子件另含两根竖条与上下圆柱边。**本轮不据此推断插入方向、卡边或固定方式**（子件标题「without Front Surface」只描述该子件，不代表整件无正面）；BrickKit 现状：目录里 60592 与 60601 **互无可用接口**（60601 条目 studs:0、无 studCells/antistudCells，antistudSource=assumed），两者同格会触发 validate 的 overlap 3D 穿模 ⇒ 该件现无法作为已连接件表达。",
+          "placementOmittedReason": "玻璃由窗框定位、且在 BrickKit 里不占格（occupies:false），官方页图也没有可分辨的独立落位证据，故不给 placements。",
+          "aliasNote": "别名编号（第三方目录交叉）：60601（LDraw / BrickLink / Rebrickable）、35315、35316（LEGO Pick a Brick「Glass for Frame 1x2x2」）、86209（BrickOwl）；可复查 URL 见 docs/phase56-11001-evidence.md §4.2。本仓库目录有 60601、无 35315。官方 p39 只给 element 号 6254552，未绑定 design 号。",
+          "color": 47,
+          "colorBasis": "颜色 47（catalog/colors.json 实测：47 = \"Trans Clear\"／透明）。依据分层：①**官方页图**：p7 右半页清单框与内插小图里该片画成**无色透明片**；②**官方 p39** 只给 element 号 6254552、**不标颜色**；③「element 6254552 属该件的 Trans-Clear」是**第三方零件目录交叉认定**（TheBasePlate / bricksandgo / bricklists 均把 6254552 列在该件的 Trans-Clear element 列表），官方未逐件标色 ⇒ 此条属第三方交叉、已如实标注。",
+          "legoColorId": 40,
+          "legoColorName": "Transparent",
+          "ldrawColorName": "Trans_Clear",
+          "colorMatch": "third-party-cross"
+        }
+      ]
+    },
+    {
+      "step": 4,
+      "page": 8,
+      "calloutComplete": true,
+      "note": "清单 2x 黄 1×2 砖；叠在两端立柱**正上方**（不错缝），中间仍留 2 格宽空位（窗框所在）。",
+      "expects": [
+        {
+          "ref": "s4-brick12",
+          "count": 2,
+          "color": 14,
+          "footprint": [
+            [
+              1,
+              2
+            ]
+          ],
+          "heightPlates": [
+            3
+          ],
+          "part": "3004",
+          "orientation": "horizontal",
+          "orientConfidence": "high",
+          "partCertainty": "shape-match",
+          "placements": [
+            {
+              "at": [
+                0,
+                7,
+                0
+              ],
+              "rot": 90
+            },
+            {
+              "at": [
+                3,
+                7,
+                0
+              ],
+              "rot": 90
+            }
+          ],
+          "placementBasis": "p8 页图：两片 1×2 砖直接叠在第 2 步两片立柱顶面（同 x、同 z、与下层对齐），砖缝上下齐平；窗框仍居中，两侧各 1 片。（rot 90 与 rot 270 对该对称 1×2 砖几何等价，图纸只能定下长轴沿进深方向、不能区分 90 与 270。）",
+          "desc": "Yellow 1×2 砖 ×2（立柱第 2 层）",
+          "connection": "分别扣在步骤 2 两端立柱的顶面凸点上",
+          "legoColorId": 24,
+          "legoColorName": "Bright Yellow",
+          "ldrawColorName": "Yellow",
+          "colorMatch": "exact"
+        }
+      ]
+    },
+    {
+      "step": 5,
+      "page": 9,
+      "calloutComplete": true,
+      "note": "左侧半页（步骤 5）：清单 1x 黄 2×4 **板**（薄板，8 凸点；官方 302024 为 Plate 2×4）。",
+      "expects": [
+        {
+          "ref": "s5-plate24",
+          "count": 1,
+          "color": 14,
+          "footprint": [
+            [
+              4,
+              2
+            ]
+          ],
+          "heightPlates": [
+            1
+          ],
+          "part": "3020",
+          "orientation": "horizontal",
+          "orientConfidence": "high",
+          "partCertainty": "shape-match",
+          "placements": [
+            {
+              "at": [
+                0,
+                10,
+                0
+              ]
+            }
+          ],
+          "placementBasis": "p9 左半页：2×4 薄板横跨在两端立柱与窗框顶面，板边与墙体外沿齐平（不外挑），占 x0..3 / z0..1 / y10..11。",
+          "desc": "Yellow 2×4 板 ×1（墙顶压缝板）",
+          "connection": "扣在两端立柱（第 2 层）与窗框顶面凸点上",
+          "legoColorId": 24,
+          "legoColorName": "Bright Yellow",
+          "ldrawColorName": "Yellow",
+          "colorMatch": "exact"
+        }
+      ]
+    },
+    {
+      "step": 6,
+      "page": 9,
+      "calloutComplete": true,
+      "note": "右侧半页（步骤 6）：清单 1x 黄 2×2 砖 + 2x 橙斜面（45° 2×2）。黄 2×2 砖居中做屋脊，两片橙斜面分列房子长轴两端、各外挑约 1 格、凸点行贴内侧、**朝外下倾**。",
+      "expects": [
+        {
+          "ref": "s6-brick22",
+          "count": 1,
+          "color": 14,
+          "footprint": [
+            [
+              2,
+              2
+            ]
+          ],
+          "heightPlates": [
+            3
+          ],
+          "part": "3003",
+          "orientation": "horizontal",
+          "orientConfidence": "high",
+          "partCertainty": "shape-match",
+          "placements": [
+            {
+              "at": [
+                1,
+                11,
+                0
+              ]
+            }
+          ],
+          "placementBasis": "p9 右半页：2×4 板顶面正中露出 4 颗黄凸点（2×2 排列），即 2×2 黄砖位于长轴中部 x=1..2、z=0..1、y=11..14。",
+          "desc": "Yellow 2×2 砖 ×1（屋脊中央）",
+          "connection": "扣在步骤 5 的 2×4 板中部 2×2 凸点上",
+          "legoColorId": 24,
+          "legoColorName": "Bright Yellow",
+          "ldrawColorName": "Yellow",
+          "colorMatch": "exact"
+        },
+        {
+          "ref": "s6-slope",
+          "count": 2,
+          "color": 25,
+          "footprint": [
+            [
+              2,
+              2
+            ]
+          ],
+          "heightPlates": [
+            3
+          ],
+          "part": "3039",
+          "orientation": "horizontal",
+          "orientConfidence": "high",
+          "partCertainty": "shape-match",
+          "placements": [
+            {
+              "at": [
+                -1,
+                11,
+                0
+              ],
+              "rot": 270
+            },
+            {
+              "at": [
+                3,
+                11,
+                0
+              ],
+              "rot": 90
+            }
+          ],
+          "placementBasis": "p9 右半页：两片橙斜面各含 2 颗凸点，且这两对凸点沿**进深方向（z）**排；两片分居黄屋脊左右、之间隔着黄屋脊的 4 颗黄凸点 ⇒ 一片凸点行在 x=0、另一片在 x=3；斜面自凸点行**向外（−x / +x）下倾**，各外挑约 1 格（屋檐伸出墙外）。",
+          "desc": "Bright Orange 45° 2×2 斜面 ×2（两端檐口；LEGO Colour ID 106 → LDraw 色 25）",
+          "connection": "凸点行分别扣在 2×4 板的 x=0 与 x=3 排凸点上",
+          "legoColorId": 106,
+          "legoColorName": "Bright Orange",
+          "ldrawColorName": "Orange",
+          "colorMatch": "exact"
+        }
+      ]
+    },
+    {
+      "step": 7,
+      "page": 10,
+      "calloutComplete": true,
+      "note": "清单 2x 橙斜面；屋顶加第 2 层屋坡，形成双层挑檐，屋脊顶露出**一组 2×2 橙凸点**（原第 6 步的黄屋脊凸点被盖住）。",
+      "expects": [
+        {
+          "ref": "s7-slope",
+          "count": 2,
+          "color": 25,
+          "footprint": [
+            [
+              2,
+              2
+            ]
+          ],
+          "heightPlates": [
+            3
+          ],
+          "part": "3039",
+          "orientation": "horizontal",
+          "orientConfidence": "high",
+          "partCertainty": "shape-match",
+          "placements": [
+            {
+              "at": [
+                0,
+                14,
+                0
+              ],
+              "rot": 270
+            },
+            {
+              "at": [
+                2,
+                14,
+                0
+              ],
+              "rot": 90
+            }
+          ],
+          "placementBasis": "p10 页图 + p11 屋顶特写：第 2 层两片斜面叠在第 6 层之上、仍**朝两端下倾**（左侧可见两层叠瓦式挑檐）；两片各露 2 颗凸点、四颗合成**屋脊顶 2×2 排列** ⇒ 一片凸点行在 x=1、另一片在 x=2（相隔 1 格），恰好盖住第 6 步黄屋脊的 4 颗凸点。",
+          "desc": "Bright Orange 45° 2×2 斜面 ×2（第 2 层屋坡；LEGO Colour ID 106 → LDraw 色 25）",
+          "connection": "凸点行分别落在第 6 步斜面凸点（x=0 / x=3）与黄屋脊凸点（x=1 / x=2）上",
+          "legoColorId": 106,
+          "legoColorName": "Bright Orange",
+          "ldrawColorName": "Orange",
+          "colorMatch": "exact"
+        }
+      ]
+    },
+    {
+      "step": 8,
+      "page": 11,
+      "calloutComplete": true,
+      "note": "左侧半页（步骤 8）：清单 1x 金锥 + 1x 绿锥。金锥立在屋顶屋脊那组 2×2 凸点中的**一格**（锥为空心，套在凸点上，特写里只剩 3 颗橙凸点可见）；绿锥立在花园带靠墙一端（外露凸点区）。",
+      "expects": [
+        {
+          "ref": "s8-goldcone",
+          "count": 1,
+          "color": 19,
+          "footprint": [
+            [
+              1,
+              1
+            ]
+          ],
+          "heightPlates": [
+            3
+          ],
+          "part": "59900",
+          "orientation": "horizontal",
+          "orientConfidence": "high",
+          "partCertainty": "assumed",
+          "placements": [
+            {
+              "at": [
+                1,
+                17,
+                0
+              ]
+            }
+          ],
+          "placementBasis": "p11 屋顶特写：锥压住屋脊 2×2 凸点组中**最靠图左上**的一格 ⇒ 该格为 x=1、z=0（+x 对应图中右上、+z 对应图中右下，故 2×2 组的左上格 = x 最小且 z 最小者）。锥底 y=17（第 2 层斜面顶面）。",
+          "desc": "Warm Gold 1×1 锥 ×1（烟囱；官方 4529247→59900；**官方色号 297 Pearl_Gold 不在本地色表，落位用建模代色 19 Tan**）",
+          "connection": "空心锥底套在屋顶屋脊 2×2 凸点组的 x=1 / z=0 那一颗凸点上",
+          "legoColorId": 297,
+          "legoColorName": "Warm Gold",
+          "ldrawColorName": "Pearl_Gold",
+          "colorMatch": "proxy",
+          "officialColor": {
+            "legoColorId": 297,
+            "legoName": "Warm Gold",
+            "ldrawCode": 297,
+            "ldrawName": "Pearl_Gold",
+            "value": "#AA7F2E"
+          },
+          "proxyColor": 19,
+          "colorBasis": "**建模代色（非官方精确色）**：官方 LEGO Colour ID 297（Warm Gold）→ LDraw CODE 297（Pearl_Gold #AA7F2E）；本地 catalog/colors.json **没有 297**，故模型以目录 19 Tan 落位。代色只保证可渲染/可核，不代表官方色号；实际色号 297 在此单列登记。"
+        },
+        {
+          "ref": "s8-greencone",
+          "count": 1,
+          "color": 2,
+          "footprint": [
+            [
+              1,
+              1
+            ]
+          ],
+          "heightPlates": [
+            3
+          ],
+          "part": "59900",
+          "orientation": "horizontal",
+          "orientConfidence": "high",
+          "partCertainty": "assumed",
+          "placements": [
+            {
+              "at": [
+                3,
+                1,
+                3
+              ]
+            }
+          ],
+          "placementBasis": "p8/p9/p11 页图 + p6 封面成品图：绿锥立在花园带**最外侧角**（图右上角 = x 最大、z 最大），即底板 x=3 / z=3 那颗外露凸点上；锥高 3 片，底 y=1。",
+          "desc": "Dark Green 1×1 锥 ×1（花园树；官方 4529239→59900，LEGO Colour ID 28 → LDraw 色 2）",
+          "connection": "立在底板外露凸点 (x=3, z=3) 上",
+          "legoColorId": 28,
+          "legoColorName": "Dark Green",
+          "ldrawColorName": "Green",
+          "colorMatch": "exact"
+        }
+      ]
+    },
+    {
+      "step": 9,
+      "page": 11,
+      "calloutComplete": true,
+      "note": "右侧半页（步骤 9）：清单 2x 紫花（LEGO Bright Purple，LDraw CODE 5 Dark_Pink；1×1 五瓣花）。一朵顶在绿锥上、一朵直接扣在底板花园带凸点上——后者与绿锥**同排（外排 z=3）**，位于绿锥沿 −x 方向相邻一格。",
+      "expects": [
+        {
+          "ref": "s9-flower",
+          "count": 2,
+          "color": 5,
+          "footprint": [
+            [
+              1,
+              1
+            ]
+          ],
+          "heightPlates": [
+            1
+          ],
+          "part": "24866",
+          "orientation": "horizontal",
+          "orientConfidence": "medium",
+          "partCertainty": "assumed",
+          "placements": [
+            {
+              "at": [
+                3,
+                4,
+                3
+              ]
+            },
+            {
+              "at": [
+                2,
+                1,
+                3
+              ]
+            }
+          ],
+          "placementBasis": "p11 右半页：两朵花一在绿锥顶、一在底板。底板那朵经同机位渲染对照复核：它与绿锥**同排（外排 z=3）**、位于绿锥沿 −x 相邻一格 ⇒ (x=2, z=3)；若落在内排 z=2，图中会明显更靠墙、且与绿锥不同排，与页图不符。绿锥顶那朵位于锥顶 (x=3, z=3) 正上方，底 y=4（锥高 3 片）。",
+          "desc": "Bright Purple 1×1 五瓣花 ×2（官方 6209679→24866，LEGO Colour ID 221 → LDraw 色 5 Dark_Pink，官方精确色）",
+          "connection": "一朵套在绿锥顶（x=3, z=3, y=4）；一朵扣在底板花园带外排凸点 (x=2, z=3) 上",
+          "legoColorId": 221,
+          "legoColorName": "Bright Purple",
+          "ldrawColorName": "Dark_Pink",
+          "colorMatch": "exact"
+        }
+      ]
+    }
+  ]
+}

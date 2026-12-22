@@ -1,0 +1,1045 @@
+{
+  "format": "brickkit-instructions-gt/1",
+  "set": {
+    "number": "60249",
+    "name": "LEGO City 60249 Street Sweeper",
+    "buildTitle": "清扫车底盘（主模型编号步骤 1–9，PDF p5–p16）",
+    "variant": "60249-street-sweeper-6305219",
+    "variantLabel": "LEGO City 60249 Street Sweeper（单造型清扫车，与来源清单一致）",
+    "booklet": null,
+    "bookletNote": "官方页面仅一本说明书（1/1），封面无册序号；文号 6305219。variant 沿用 bench/fixtures/instruction-sources.v1.json。",
+    "docNumber": "6305219",
+    "relatedDocs": []
+  },
+  "source": {
+    "kind": "lego-official-pdf",
+    "originUrl": "https://www.lego.com/en-us/service/building-instructions/60249",
+    "pdfUrl": "https://assets.prod.dbix.i.lego.com/pdf/60249/6305219.pdf",
+    "filename": "6305219.pdf",
+    "sha256": "ac473f691bef2298a7dccb0fe42b08543bf967491d3ce648985185e2a1f29726",
+    "pageCount": 48,
+    "bytes": 6574149,
+    "distributionNote": "PDF 与渲染图只缓存于本地 .tmp/p57-official/（按文号命名），不入库、不分发；本夹具只含摘要与转录文字。"
+  },
+  "evidence": {
+    "scope": "partial-steps",
+    "steps": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9
+    ],
+    "pages": [
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16
+    ],
+    "pageMap": [
+      {
+        "step": 1,
+        "page": 5
+      },
+      {
+        "step": 2,
+        "page": 6
+      },
+      {
+        "step": 3,
+        "page": 8
+      },
+      {
+        "step": 4,
+        "page": 9
+      },
+      {
+        "step": 5,
+        "page": 10
+      },
+      {
+        "step": 6,
+        "page": 13
+      },
+      {
+        "step": 7,
+        "page": 14
+      },
+      {
+        "step": 8,
+        "page": 15
+      },
+      {
+        "step": 9,
+        "page": 16
+      }
+    ],
+    "stepPageSpans": [
+      {
+        "step": 1,
+        "pages": [
+          5
+        ]
+      },
+      {
+        "step": 2,
+        "pages": [
+          6,
+          7
+        ],
+        "note": "p6 零件框+子步骤1-3，p7 为续页（把绿色子总成装到底盘右端），p7 无步骤号"
+      },
+      {
+        "step": 3,
+        "pages": [
+          8
+        ]
+      },
+      {
+        "step": 4,
+        "pages": [
+          9
+        ]
+      },
+      {
+        "step": 5,
+        "pages": [
+          10,
+          11,
+          12
+        ],
+        "note": "p10 零件框+子步骤1，p11 子步骤2-3，p12 续页（把绿色子总成装到底盘），p11/p12 无步骤号"
+      },
+      {
+        "step": 6,
+        "pages": [
+          13
+        ]
+      },
+      {
+        "step": 7,
+        "pages": [
+          14
+        ],
+        "note": "含翻转图标（旋转符号）：装配前把模型翻面；翻转视图不是另一次搭建"
+      },
+      {
+        "step": 8,
+        "pages": [
+          15
+        ]
+      },
+      {
+        "step": 9,
+        "pages": [
+          16
+        ],
+        "note": "含翻回图标（旋转符号）：把模型翻回；翻回视图不是另一次搭建"
+      }
+    ],
+    "transcriber": "phase57d-worker + 57E 颜色更正（独立核实元素号/design 号/颜色：官方 PDF 元素号与图纸目视 + 第三方 element→design/LEGO Colour ID + LDraw 官方几何与官方 LDConfig.ldr 数字色号映射；未读取任何 57C 模型、生成器或答案）",
+    "method": "官方侧：pdfjs-dist 读 6305219.pdf 文本层，册末 p46–p47 零件清单页逐条抄录 element 号与数量；步骤框渲染图只用于目视核形状（不用于判色号）。第三方侧：Brickset 的 element 零件页给出 element→design→LEGO Colour ID 与 LEGO 颜色名（该套装零件表自述取自 LEGO Customer Services replacement-parts，属第三方呈现）。几何侧：LDraw 官方零件库（本地镜像 catalog/ldraw-full）按 design 号核对名称与尺寸/高度。颜色侧：官方 LDConfig.ldr 按**数字**建立 LEGO Colour ID → LDraw CODE 映射（LEGO Colour ID 取自第三方零件页字段，映射表取自 LDraw 官方配置；不做同名拼接）。件号判定：element→design 映射与官方图纸外形、LDraw 几何三者一致才给 part，并标 partCertainty=element-design-match；LEGO design 已确认但本地目录只有同名同尺寸的 LDraw 等价件时，part 取该等价件并标 assumed。绝不按颜色单点命中，也不再用「元素号前缀截断」推 design 号。全程未读取任何 57C 模型、生成器或答案，未用模型坐标倒推。57E 更正：初稿曾据渲染采样把绿色判为 LDraw 色 288（Earth Green/Dark_Green）并「排除色 2」，属误判——LEGO「Dark Green」是 LEGO Colour ID 28 → LDraw CODE 2（名 Green），LEGO「Earth Green」才是 141 → CODE 288。现按官方数字映射全面修正，渲染采样结论已撤下。",
+    "date": "2026-12-22",
+    "coordinateSystem": {
+      "used": false,
+      "note": "本阶段不填 placements：2D 等距图无实测栅格，坐标原点/基向量未反解，故不臆造逐槽位置；仅记录相对位置与方向于 connection 字段。"
+    },
+    "confidenceNotes": "· 步骤映射以官方 PDF 文本层字号为准：p5=步骤1、p6=步骤2、p8=步骤3、p9=步骤4、p10=步骤5、p13=步骤6、p14=步骤7、p15=步骤8、p16=步骤9；p7/p11/p12 无步骤号为续页，跨页步骤零件只记一次。· 第7步翻转、第9步翻回是同一底盘的不同视角，不重复记件。· 15 条期望全部有官方 element 号（册末 p46/p47），数量与官方零件清单一致，合计 25 件。· element→design：13 条由 brickset.com/parts/<element> 直接给出 design 号且与 LDraw 官方几何、官方图纸外形三者一致，标 element-design-match；2 条（6252042→28554、6206248→31493）design 号已确认，但 LDraw 无同名 design 号、本地目录只有等价件（3024 / 32064），part 取等价件并标 assumed。· 颜色：全部 15 条按官方 LDConfig.ldr 的**数字**映射判定——第三方零件页给出 LEGO Colour ID（26 黑 / 28 绿 / 24 黄 / 41 透红 / 194 浅灰 / 5 沙色 / 21 红 / 199 深灰），官方 LDConfig.ldr 把这些数字映射到 LDraw CODE（0 / 2 / 14 / 36 / 71 / 19 / 4 / 72）。绿色为 LEGO Colour ID 28（LEGO 名 Dark Green）→ LDraw CODE 2（LDraw 名 Green，#00852B）；LDraw CODE 288（名 Dark_Green）对应 LEGO Colour ID 141（Earth Green），本套装未使用。初稿据渲染采样判 288 并「排除色 2」属误判，已撤下；渲染采样只作旁证，不用于排除色号。· 尺寸与高度在设计号确认后按 LDraw 官方几何补齐（此前 4 条留空的 footprint/heightPlates 现已可确认）。· 判定从不只凭颜色，均以形状/尺寸为据。",
+    "limitations": [
+      "只转录主模型编号步骤 1–9（底盘），不含 p3 app 介绍、p4 人仔+绿桶配件、p44 完成展示页，也不覆盖步骤 10–34。",
+      "scope=partial-steps：不得据此输出整机准确率。",
+      "未填 placements：无可靠坐标系；connection 为相对位置/方向描述，非硬校验字段。",
+      "2 条件号为 assumed（LEGO design 号已由 element→design 映射确认，但本地目录无该 design 号，part 取 LDraw 同名等价件 3024 / 32064）。",
+      "element→design 映射来源为第三方（Brickset），非 LEGO 官方页面；官方侧只直接给出 element 号与零件图示，两者靠 LDraw 官方几何与图纸外形三方对齐交叉验证。",
+      "颜色以 LDraw 色号表述，映射依据是官方 LDConfig.ldr 的数字对照（LEGO Colour ID → LDraw CODE），逐条记录在 evidence.colourMapping 与每条期望的 legoColorId 字段；渲染采样只作旁证，不用于排除色号。",
+      "仅本地缓存 PDF 可用；离线测试不读 out，真实 PDF 缺失时 t.skip。"
+    ],
+    "partIdSources": [
+      {
+        "kind": "official",
+        "id": "lego-instructions-pdf",
+        "ref": "LEGO 官方说明书 6305219.pdf（60249 Street Sweeper），册末零件清单页 p46–p47",
+        "note": "官方唯一直接给出 element 号与数量的来源；同页零件图示给出形状与颜色（官方渲染色可采样）。"
+      },
+      {
+        "kind": "official-geometry",
+        "id": "ldraw-official-library",
+        "ref": "LDraw 官方零件库（本地镜像 catalog/ldraw-full，CC BY 2.0/4.0）",
+        "note": "按 design 号核对官方几何、名称与尺寸/高度；用于把第三方 design 号与外形对齐（如 31493.dat 是 32064c.dat 的官方别名）。"
+      },
+      {
+        "kind": "third-party",
+        "id": "brickset",
+        "ref": "https://brickset.com/parts/<elementNumber> 与 https://brickset.com/sets/60249-1/Street-Sweeper 零件表",
+        "note": "第三方来源：给出 element→design→颜色 映射；其套装零件表自述取自 LEGO Customer Services replacement-parts 官方数据，但页面本身非 LEGO 官方站点。"
+      }
+    ],
+    "elementDesignCrossRef": [
+      {
+        "ref": "s1-black-tech-1x2",
+        "step": 1,
+        "page": 5,
+        "elementNumber": "3200026",
+        "designId": "32000",
+        "part": "32000",
+        "partCertainty": "element-design-match",
+        "color": 0,
+        "colorName": "Black 黑",
+        "count": 1,
+        "elementSource": "official-pdf-p46p47",
+        "designSource": "brickset-element-page",
+        "geometrySource": "ldraw-official-library",
+        "legoColorId": 26,
+        "legoColorName": "Black",
+        "ldrawColorName": "Black",
+        "colourSource": "ldconfig-numeric-map"
+      },
+      {
+        "ref": "s1-darkgray-plate-2x10",
+        "step": 1,
+        "page": 5,
+        "elementNumber": "4210678",
+        "designId": "3832",
+        "part": "3832",
+        "partCertainty": "element-design-match",
+        "color": 72,
+        "colorName": "Dark Bluish Grey 深蓝灰",
+        "count": 1,
+        "elementSource": "official-pdf-p46p47",
+        "designSource": "brickset-element-page",
+        "geometrySource": "ldraw-official-library",
+        "legoColorId": 199,
+        "legoColorName": "Dark Stone Grey",
+        "ldrawColorName": "Dark_Bluish_Grey",
+        "colourSource": "ldconfig-numeric-map"
+      },
+      {
+        "ref": "s2-green-plate-1x4",
+        "step": 2,
+        "page": 6,
+        "elementNumber": "371028",
+        "designId": "3710",
+        "part": "3710",
+        "partCertainty": "element-design-match",
+        "color": 2,
+        "colorName": "Dark Green 深绿",
+        "count": 2,
+        "elementSource": "official-pdf-p46p47",
+        "designSource": "brickset-element-page",
+        "geometrySource": "ldraw-official-library",
+        "legoColorId": 28,
+        "legoColorName": "Dark Green",
+        "ldrawColorName": "Green",
+        "colourSource": "ldconfig-numeric-map"
+      },
+      {
+        "ref": "s2-yellow-hinge",
+        "step": 2,
+        "page": 6,
+        "elementNumber": "4501232",
+        "designId": "48336",
+        "part": "48336",
+        "partCertainty": "element-design-match",
+        "color": 14,
+        "colorName": "Bright Yellow 黄",
+        "count": 1,
+        "elementSource": "official-pdf-p46p47",
+        "designSource": "brickset-element-page",
+        "geometrySource": "ldraw-official-library",
+        "legoColorId": 24,
+        "legoColorName": "Bright Yellow",
+        "ldrawColorName": "Yellow",
+        "colourSource": "ldconfig-numeric-map"
+      },
+      {
+        "ref": "s2-red-trans-1x1",
+        "step": 2,
+        "page": 6,
+        "elementNumber": "6252042",
+        "designId": "28554",
+        "part": "3024",
+        "partCertainty": "assumed",
+        "color": 36,
+        "colorName": "Trans Red 透明红",
+        "count": 2,
+        "elementSource": "official-pdf-p46p47",
+        "designSource": "brickset-element-page",
+        "geometrySource": "ldraw-official-library",
+        "legoColorId": 41,
+        "legoColorName": "Transparent Red",
+        "ldrawColorName": "Trans_Red",
+        "colourSource": "ldconfig-numeric-map"
+      },
+      {
+        "ref": "s3-gray-wedge-2stud",
+        "step": 3,
+        "page": 8,
+        "elementNumber": "4494475",
+        "designId": "47457",
+        "part": "47457",
+        "partCertainty": "element-design-match",
+        "color": 71,
+        "colorName": "Light Bluish Grey 浅蓝灰",
+        "count": 2,
+        "elementSource": "official-pdf-p46p47",
+        "designSource": "brickset-element-page",
+        "geometrySource": "ldraw-official-library",
+        "legoColorId": 194,
+        "legoColorName": "Medium Stone Grey",
+        "ldrawColorName": "Light_Bluish_Grey",
+        "colourSource": "ldconfig-numeric-map"
+      },
+      {
+        "ref": "s3-tan-plate-1stud",
+        "step": 3,
+        "page": 8,
+        "elementNumber": "6092587",
+        "designId": "15573",
+        "part": "15573",
+        "partCertainty": "element-design-match",
+        "color": 19,
+        "colorName": "Tan 沙色",
+        "count": 2,
+        "elementSource": "official-pdf-p46p47",
+        "designSource": "brickset-element-page",
+        "geometrySource": "ldraw-official-library",
+        "legoColorId": 5,
+        "legoColorName": "Brick Yellow",
+        "ldrawColorName": "Tan",
+        "colourSource": "ldconfig-numeric-map"
+      },
+      {
+        "ref": "s4-red-tile-1x4",
+        "step": 4,
+        "page": 9,
+        "elementNumber": "243121",
+        "designId": "2431",
+        "part": "2431",
+        "partCertainty": "element-design-match",
+        "color": 4,
+        "colorName": "Red 红",
+        "count": 1,
+        "elementSource": "official-pdf-p46p47",
+        "designSource": "brickset-element-page",
+        "geometrySource": "ldraw-official-library",
+        "legoColorId": 21,
+        "legoColorName": "Bright Red",
+        "ldrawColorName": "Red",
+        "colourSource": "ldconfig-numeric-map"
+      },
+      {
+        "ref": "s5-green-1x1-brick",
+        "step": 5,
+        "page": 10,
+        "elementNumber": "300528",
+        "designId": "3005",
+        "part": "3005",
+        "partCertainty": "element-design-match",
+        "color": 2,
+        "colorName": "Dark Green 深绿",
+        "count": 4,
+        "elementSource": "official-pdf-p46p47",
+        "designSource": "brickset-element-page",
+        "geometrySource": "ldraw-official-library",
+        "legoColorId": 28,
+        "legoColorName": "Dark Green",
+        "ldrawColorName": "Green",
+        "colourSource": "ldconfig-numeric-map"
+      },
+      {
+        "ref": "s5-green-4x4-plate",
+        "step": 5,
+        "page": 10,
+        "elementNumber": "4243821",
+        "designId": "3031",
+        "part": "3031",
+        "partCertainty": "element-design-match",
+        "color": 2,
+        "colorName": "Dark Green 深绿",
+        "count": 1,
+        "elementSource": "official-pdf-p46p47",
+        "designSource": "brickset-element-page",
+        "geometrySource": "ldraw-official-library",
+        "legoColorId": 28,
+        "legoColorName": "Dark Green",
+        "ldrawColorName": "Green",
+        "colourSource": "ldconfig-numeric-map"
+      },
+      {
+        "ref": "s5-green-1x2-axle-hole",
+        "step": 5,
+        "page": 10,
+        "elementNumber": "6206248",
+        "designId": "31493",
+        "part": "32064",
+        "partCertainty": "assumed",
+        "color": 2,
+        "colorName": "Dark Green 深绿",
+        "count": 2,
+        "elementSource": "official-pdf-p46p47",
+        "designSource": "brickset-element-page",
+        "geometrySource": "ldraw-official-library",
+        "legoColorId": 28,
+        "legoColorName": "Dark Green",
+        "ldrawColorName": "Green",
+        "colourSource": "ldconfig-numeric-map"
+      },
+      {
+        "ref": "s6-green-plate-4x8",
+        "step": 6,
+        "page": 13,
+        "elementNumber": "4277361",
+        "designId": "3035",
+        "part": "3035",
+        "partCertainty": "element-design-match",
+        "color": 2,
+        "colorName": "Dark Green 深绿",
+        "count": 1,
+        "elementSource": "official-pdf-p46p47",
+        "designSource": "brickset-element-page",
+        "geometrySource": "ldraw-official-library",
+        "legoColorId": 28,
+        "legoColorName": "Dark Green",
+        "ldrawColorName": "Green",
+        "colourSource": "ldconfig-numeric-map"
+      },
+      {
+        "ref": "s7-lightgray-wheel-pin",
+        "step": 7,
+        "page": 14,
+        "elementNumber": "4211569",
+        "designId": "6157",
+        "part": "6157",
+        "partCertainty": "element-design-match",
+        "color": 71,
+        "colorName": "Light Bluish Grey 浅蓝灰",
+        "count": 2,
+        "elementSource": "official-pdf-p46p47",
+        "designSource": "brickset-element-page",
+        "geometrySource": "ldraw-official-library",
+        "legoColorId": 194,
+        "legoColorName": "Medium Stone Grey",
+        "ldrawColorName": "Light_Bluish_Grey",
+        "colourSource": "ldconfig-numeric-map"
+      },
+      {
+        "ref": "s8-black-1x2-plate",
+        "step": 8,
+        "page": 15,
+        "elementNumber": "302326",
+        "designId": "3023",
+        "part": "3023",
+        "partCertainty": "element-design-match",
+        "color": 0,
+        "colorName": "Black 黑",
+        "count": 2,
+        "elementSource": "official-pdf-p46p47",
+        "designSource": "brickset-element-page",
+        "geometrySource": "ldraw-official-library",
+        "legoColorId": 26,
+        "legoColorName": "Black",
+        "ldrawColorName": "Black",
+        "colourSource": "ldconfig-numeric-map"
+      },
+      {
+        "ref": "s9-lightgray-wedge",
+        "step": 9,
+        "page": 16,
+        "elementNumber": "4509915",
+        "designId": "30363",
+        "part": "30363",
+        "partCertainty": "element-design-match",
+        "color": 71,
+        "colorName": "Light Bluish Grey 浅蓝灰",
+        "count": 1,
+        "elementSource": "official-pdf-p46p47",
+        "designSource": "brickset-element-page",
+        "geometrySource": "ldraw-official-library",
+        "legoColorId": 194,
+        "legoColorName": "Medium Stone Grey",
+        "ldrawColorName": "Light_Bluish_Grey",
+        "colourSource": "ldconfig-numeric-map"
+      }
+    ],
+    "colourMapping": {
+      "source": "LDraw.org 官方配置 LDConfig.ldr（https://library.ldraw.org/library/official/LDConfig.ldr）",
+      "sha256": "95c8ed1b3615d56d964d48c04f979a80da69f77623a926bf3721b48ec721dc6d",
+      "bytes": 67466,
+      "ldrawConfigUpdate": "!LDRAW_ORG Configuration UPDATE 2026-12-14",
+      "cacheNote": "本地快照只缓存于 .tmp/p57-crossref/LDConfig.ldr（不入库、不分发）。",
+      "method": "LDConfig.ldr 的每条颜色由紧邻的注释行「// LEGOID <数字> - <LEGO 颜色名>」与下一行「!COLOUR <LDraw 名> CODE <数字> VALUE #… EDGE #…」组成；按**数字**建立 LEGO Colour ID → LDraw CODE 映射，绝不做同名拼接。",
+      "trap": "LEGO「Dark Green」是 LEGOID 28 → LDraw CODE 2（LDraw 名为 Green）；LEGO「Earth Green」才是 LEGOID 141 → LDraw CODE 288（LDraw 名 Dark_Green）。按名拼接会把两者互换——本仓库 57D 初稿正是因此把绿色误判为 288。另：LEGO「Brick Yellow」(5) → CODE 19（Tan），LEGO「Sand Yellow」(138) → CODE 28（Dark_Tan）。",
+      "ldrawNameVsLegoName": "LDraw 颜色名与 LEGO 颜色名只有部分同名；判定一律以数字映射为准。",
+      "ldConfigExcerpt": [
+        "0                              // LEGOID  26 - Black",
+        "0 !COLOUR Black                                                 CODE     0   VALUE #1B2A34   EDGE #808080",
+        "0                              // LEGOID  28 - Dark Green",
+        "0 !COLOUR Green                                                 CODE     2   VALUE #00852B   EDGE #333333",
+        "0                              // LEGOID  21 - Bright Red",
+        "0 !COLOUR Red                                                   CODE     4   VALUE #B40000   EDGE #333333",
+        "0                              // LEGOID 221 - Bright Purple",
+        "0 !COLOUR Dark_Pink                                             CODE     5   VALUE #D3359D   EDGE #333333",
+        "0                              // LEGOID   2 - Grey",
+        "0 !COLOUR Light_Grey                                            CODE     7   VALUE #8A928D   EDGE #333333",
+        "0                              // LEGOID  24 - Bright Yellow",
+        "0 !COLOUR Yellow                                                CODE    14   VALUE #FAC80A   EDGE #333333",
+        "0                              // LEGOID   5 - Brick Yellow",
+        "0 !COLOUR Tan                                                   CODE    19   VALUE #D7BA8C   EDGE #333333",
+        "0                              // LEGOID 138 - Sand Yellow",
+        "0 !COLOUR Dark_Tan                                              CODE    28   VALUE #897D62   EDGE #333333",
+        "0                              // LEGOID  36 - Light Yellowish Orange",
+        "0 !COLOUR Very_Light_Orange                                     CODE    68   VALUE #FDC383   EDGE #333333",
+        "0                              // LEGOID 194 - Medium Stone Grey",
+        "0 !COLOUR Light_Bluish_Grey                                     CODE    71   VALUE #969696   EDGE #333333",
+        "0                              // LEGOID 199 - Dark Stone Grey",
+        "0 !COLOUR Dark_Bluish_Grey                                      CODE    72   VALUE #646464   EDGE #333333",
+        "0                              // LEGOID 141 - Earth Green",
+        "0 !COLOUR Dark_Green                                            CODE   288   VALUE #00451A   EDGE #808080",
+        "0                              // LEGOID   4 - Brick Red",
+        "0 !COLOUR Fabuland_Brown                                        CODE   450   VALUE #D27744   EDGE #333333",
+        "0                              // LEGOID  19 - Light Brown",
+        "0 !COLOUR Fabuland_Orange                                       CODE   509   VALUE #CF8A47   EDGE #333333",
+        "0                              // LEGOID  14 - Pastel Green",
+        "0 !COLOUR Fabuland_Lime                                         CODE   510   VALUE #ACE35A   EDGE #333333",
+        "0                              // LEGOID  41 - Transparent Red",
+        "0 !COLOUR Trans_Red                                             CODE    36   VALUE #C91A09   EDGE #660D05   ALPHA 128",
+        "0                              // LEGOID  40 - Transparent",
+        "0 !COLOUR Trans_Clear                                           CODE    47   VALUE #FCFCFC   EDGE #C9C9C9   ALPHA 128",
+        "0                              // LEGOID 297 - Warm Gold",
+        "0 !COLOUR Pearl_Gold                                            CODE 297   VALUE #AA7F2E   EDGE #333333                               PEARLESCENT"
+      ],
+      "keyRows": [
+        {
+          "legoId": 26,
+          "legoName": "Black",
+          "ldrawName": "Black",
+          "code": 0,
+          "value": "#1B2A34",
+          "edge": "#808080"
+        },
+        {
+          "legoId": 28,
+          "legoName": "Dark Green",
+          "ldrawName": "Green",
+          "code": 2,
+          "value": "#00852B",
+          "edge": "#333333"
+        },
+        {
+          "legoId": 21,
+          "legoName": "Bright Red",
+          "ldrawName": "Red",
+          "code": 4,
+          "value": "#B40000",
+          "edge": "#333333"
+        },
+        {
+          "legoId": 221,
+          "legoName": "Bright Purple",
+          "ldrawName": "Dark_Pink",
+          "code": 5,
+          "value": "#D3359D",
+          "edge": "#333333"
+        },
+        {
+          "legoId": 2,
+          "legoName": "Grey",
+          "ldrawName": "Light_Grey",
+          "code": 7,
+          "value": "#8A928D",
+          "edge": "#333333"
+        },
+        {
+          "legoId": 24,
+          "legoName": "Bright Yellow",
+          "ldrawName": "Yellow",
+          "code": 14,
+          "value": "#FAC80A",
+          "edge": "#333333"
+        },
+        {
+          "legoId": 5,
+          "legoName": "Brick Yellow",
+          "ldrawName": "Tan",
+          "code": 19,
+          "value": "#D7BA8C",
+          "edge": "#333333"
+        },
+        {
+          "legoId": 138,
+          "legoName": "Sand Yellow",
+          "ldrawName": "Dark_Tan",
+          "code": 28,
+          "value": "#897D62",
+          "edge": "#333333"
+        },
+        {
+          "legoId": 36,
+          "legoName": "Light Yellowish Orange",
+          "ldrawName": "Very_Light_Orange",
+          "code": 68,
+          "value": "#FDC383",
+          "edge": "#333333"
+        },
+        {
+          "legoId": 194,
+          "legoName": "Medium Stone Grey",
+          "ldrawName": "Light_Bluish_Grey",
+          "code": 71,
+          "value": "#969696",
+          "edge": "#333333"
+        },
+        {
+          "legoId": 199,
+          "legoName": "Dark Stone Grey",
+          "ldrawName": "Dark_Bluish_Grey",
+          "code": 72,
+          "value": "#646464",
+          "edge": "#333333"
+        },
+        {
+          "legoId": 141,
+          "legoName": "Earth Green",
+          "ldrawName": "Dark_Green",
+          "code": 288,
+          "value": "#00451A",
+          "edge": "#808080"
+        },
+        {
+          "legoId": 4,
+          "legoName": "Brick Red",
+          "ldrawName": "Fabuland_Brown",
+          "code": 450,
+          "value": "#D27744",
+          "edge": "#333333"
+        },
+        {
+          "legoId": 19,
+          "legoName": "Light Brown",
+          "ldrawName": "Fabuland_Orange",
+          "code": 509,
+          "value": "#CF8A47",
+          "edge": "#333333"
+        },
+        {
+          "legoId": 14,
+          "legoName": "Pastel Green",
+          "ldrawName": "Fabuland_Lime",
+          "code": 510,
+          "value": "#ACE35A",
+          "edge": "#333333"
+        },
+        {
+          "legoId": 41,
+          "legoName": "Transparent Red",
+          "ldrawName": "Trans_Red",
+          "code": 36,
+          "value": "#C91A09",
+          "edge": "#660D05"
+        },
+        {
+          "legoId": 40,
+          "legoName": "Transparent",
+          "ldrawName": "Trans_Clear",
+          "code": 47,
+          "value": "#FCFCFC",
+          "edge": "#C9C9C9"
+        },
+        {
+          "legoId": 297,
+          "legoName": "Warm Gold",
+          "ldrawName": "Pearl_Gold",
+          "code": 297,
+          "value": "#AA7F2E",
+          "edge": "#333333"
+        }
+      ]
+    }
+  },
+  "steps": [
+    {
+      "step": 1,
+      "page": 5,
+      "calloutComplete": true,
+      "note": "PDF p5，步骤号 1。零件框 2 件；把黑色 1×2 带孔 Technic 砖（element 3200026→design 32000）装到深灰 2×10 板（element 4210678→design 3832）的一端。",
+      "expects": [
+        {
+          "ref": "s1-black-tech-1x2",
+          "count": 1,
+          "color": 0,
+          "footprint": [
+            2,
+            1
+          ],
+          "heightPlates": 3,
+          "part": "32000",
+          "partCertainty": "element-design-match",
+          "elementNumber": "3200026",
+          "partBasis": "官方 p46 元素号 3200026（1x，黑 1×2 带两孔砖）；第三方 element→design：Brickset 零件页 brickset.com/parts/3200026 → design 32000（LEGO 名 BRICK 1X2 W. 2 HOLES Ø4.87）；LDraw 官方几何 32000=Technic Brick 1x2 with Holes size[2,1]h3，与官方 p5 零件框（顶 2 凸点+侧 2 圆孔）一致；颜色：LEGO Colour ID 26（LEGO 名 Black）→ 官方 LDConfig.ldr 数字映射 = LDraw CODE 0（Black #1B2A34）。",
+          "desc": "黑色 1×2 Technic 砖，顶面 2 凸点、侧面 2 圆孔（LEGO design 32000）",
+          "connection": "装在 2×10 灰板左上端；顶面凸点朝上，侧孔外露",
+          "designId": "32000",
+          "legoColorId": 26,
+          "legoColorName": "Black",
+          "ldrawColorName": "Black"
+        },
+        {
+          "ref": "s1-darkgray-plate-2x10",
+          "count": 1,
+          "color": 72,
+          "footprint": [
+            10,
+            2
+          ],
+          "heightPlates": 1,
+          "part": "3832",
+          "partCertainty": "element-design-match",
+          "elementNumber": "4210678",
+          "partBasis": "官方 p46 元素号 4210678（1x，深灰 2×10 板）；第三方 element→design：Brickset 零件页 brickset.com/parts/4210678 → design 3832（PLATE 2X10，Dark Stone Grey）；LDraw 官方几何 3832=Plate 2x10 size[10,2]h1，与官方 p5 零件框 2 排×10 列=20 凸点一致。首版「按元素号前缀截断推件号」（42106→3832）不可靠，本条改由 element→design 映射直接确认；颜色：LEGO Colour ID 199（LEGO 名 Dark Stone Grey）→ 官方 LDConfig.ldr 数字映射 = LDraw CODE 72（Dark_Bluish_Grey #646464）。",
+          "desc": "深灰 2×10 板，20 凸点（底盘主板；LEGO design 3832）",
+          "connection": "底盘基准长板；黑砖装在其左上端",
+          "designId": "3832",
+          "legoColorId": 199,
+          "legoColorName": "Dark Stone Grey",
+          "ldrawColorName": "Dark_Bluish_Grey"
+        }
+      ]
+    },
+    {
+      "step": 2,
+      "page": 6,
+      "calloutComplete": true,
+      "note": "PDF p6–p7（步骤号 2 在 p6；p7 为续页）。零件框 3 件各只记一次；红件为透明红（色 36，element 6252042→design 28554），黄件为带把手 1×2 板（4501232→48336）。",
+      "expects": [
+        {
+          "ref": "s2-green-plate-1x4",
+          "count": 2,
+          "color": 2,
+          "footprint": [
+            4,
+            1
+          ],
+          "heightPlates": 1,
+          "part": "3710",
+          "partCertainty": "element-design-match",
+          "elementNumber": "371028",
+          "partBasis": "官方 p46 元素号 371028（2x）；第三方 element→design：Brickset 零件页 brickset.com/parts/371028 → design 3710（PLATE 1X4，Dark Green）；LDraw 官方几何 3710=Plate 1x4 size[4,1]h1，与官方 p6 零件框 4 凸点一排一致。颜色：LEGO Colour ID 28（LEGO 名 Dark Green）→ 官方 LDConfig.ldr 数字映射 = LDraw CODE 2（Green #00852B）。",
+          "desc": "绿色 1×4 板，4 凸点一排（LEGO design 3710，LEGO 色 28 Dark Green → LDraw 色 2）",
+          "connection": "第一块与透明红 1×1、黄色件拼成条状；第二块叠在上层（子步骤3）",
+          "designId": "3710",
+          "legoColorId": 28,
+          "legoColorName": "Dark Green",
+          "ldrawColorName": "Green"
+        },
+        {
+          "ref": "s2-yellow-hinge",
+          "count": 1,
+          "color": 14,
+          "elementNumber": "4501232",
+          "partBasis": "官方 p47 元素号 4501232（1x，黄色带把手 1×2 板）；第三方 element→design：Brickset 零件页 brickset.com/parts/4501232 → design 48336（PLATE 1X2 W. STICK 3.18）；LDraw 官方几何 48336=Plate 1x2 with Handle Type 2 size[2,1]h1，与官方 p6 零件框（1×2 板+侧向凸起把手）一致；颜色：LEGO Colour ID 24（LEGO 名 Bright Yellow）→ 官方 LDConfig.ldr 数字映射 = LDraw CODE 14（Yellow #FAC80A）。",
+          "desc": "黄色带侧向把手的 1×2 板，2 凸点（LEGO design 48336）",
+          "connection": "位于两块绿色 1×4 板之间，圆端朝左下",
+          "designId": "48336",
+          "part": "48336",
+          "partCertainty": "element-design-match",
+          "footprint": [
+            2,
+            1
+          ],
+          "heightPlates": 1,
+          "legoColorId": 24,
+          "legoColorName": "Bright Yellow",
+          "ldrawColorName": "Yellow"
+        },
+        {
+          "ref": "s2-red-trans-1x1",
+          "count": 2,
+          "color": 36,
+          "footprint": [
+            1,
+            1
+          ],
+          "heightPlates": 1,
+          "elementNumber": "6252042",
+          "partBasis": "官方 p47 元素号 6252042（2x，透明红 1×1 板）；第三方 element→design：Brickset 零件页 brickset.com/parts/6252042 → design 28554（PLATE 1X1，Transparent Red）。LEGO design 号已确认为 28554；但 LDraw 官方零件库无 28554（同名同尺寸件为 3024 Plate 1x1 size[1,1]h1），本地目录可用的只有 3024，故 part=3024 并标 assumed（形状等价，非同一 design 号）。颜色：LEGO Colour ID 41（LEGO 名 Transparent Red）→ 官方 LDConfig.ldr 数字映射 = LDraw CODE 36（Trans_Red #C91A09）。",
+          "desc": "透明红 1×1 板，1 凸点（色 36 Trans Red；LEGO design 28554，LDraw 等价件 3024）",
+          "connection": "分别接在第一块绿色 1×4 板的两端",
+          "designId": "28554",
+          "part": "3024",
+          "partCertainty": "assumed",
+          "legoColorId": 41,
+          "legoColorName": "Transparent Red",
+          "ldrawColorName": "Trans_Red"
+        }
+      ]
+    },
+    {
+      "step": 3,
+      "page": 8,
+      "calloutComplete": true,
+      "note": "PDF p8，步骤号 3。零件框 2 类共 4 件（浅灰 2×2 弧面板 4494475→47457 ×2 + 沙色 1×2 单凸点板 6092587→15573 ×2）；棕黄件为居中单凸点（非连接点）。",
+      "expects": [
+        {
+          "ref": "s3-gray-wedge-2stud",
+          "count": 2,
+          "color": 71,
+          "elementNumber": "4494475",
+          "partBasis": "官方 p47 元素号 4494475（2x，浅灰弧面板）；第三方 element→design：Brickset 零件页 brickset.com/parts/4494475 → design 47457（PLATES W. BOWS 2X2，Medium Stone Grey）；LDraw 官方几何 47457=Slope Brick Curved 2x2x2/3 Triple with Two Top Studs size[2,2]h2，与官方 p8 零件框（2×2 弧面、顶 2 凸点）一致；颜色：LEGO Colour ID 194（LEGO 名 Medium Stone Grey）→ 官方 LDConfig.ldr 数字映射 = LDraw CODE 71（Light_Bluish_Grey #969696）。",
+          "desc": "浅灰 2×2 弧面板，顶 2 凸点（LEGO design 47457）",
+          "connection": "装在底盘左端黑色带孔砖旁",
+          "designId": "47457",
+          "part": "47457",
+          "partCertainty": "element-design-match",
+          "footprint": [
+            2,
+            2
+          ],
+          "heightPlates": 2,
+          "legoColorId": 194,
+          "legoColorName": "Medium Stone Grey",
+          "ldrawColorName": "Light_Bluish_Grey"
+        },
+        {
+          "ref": "s3-tan-plate-1stud",
+          "count": 2,
+          "color": 19,
+          "elementNumber": "6092587",
+          "partBasis": "官方 p47 元素号 6092587（2x，棕黄 1×2 带单凸点板）；第三方 element→design：Brickset 零件页 brickset.com/parts/6092587 → design 15573（PLATE 1X2, W/ 1 KNOB，Brick Yellow）；LDraw 官方几何 15573=Plate 1x2 with Groove with 1 Centre Stud, without Understud size[2,1]h1，与官方 p8 零件框（1×2 板、中央单凸点）一致；颜色：LEGO Colour ID 5（LEGO 名 Brick Yellow）→ 官方 LDConfig.ldr 数字映射 = LDraw CODE 19（Tan #D7BA8C）。",
+          "desc": "沙色 1×2 带居中单凸点板（LEGO design 15573 jumper，色 19）",
+          "connection": "沿灰色底盘骨架分布",
+          "designId": "15573",
+          "part": "15573",
+          "partCertainty": "element-design-match",
+          "footprint": [
+            2,
+            1
+          ],
+          "heightPlates": 1,
+          "legoColorId": 5,
+          "legoColorName": "Brick Yellow",
+          "ldrawColorName": "Tan"
+        }
+      ]
+    },
+    {
+      "step": 4,
+      "page": 9,
+      "calloutComplete": true,
+      "note": "PDF p9，步骤号 4。零件框 1 件；红色 1×4 长条（element 243121→design 2431）。",
+      "expects": [
+        {
+          "ref": "s4-red-tile-1x4",
+          "count": 1,
+          "color": 4,
+          "footprint": [
+            4,
+            1
+          ],
+          "heightPlates": 1,
+          "part": "2431",
+          "partCertainty": "element-design-match",
+          "elementNumber": "243121",
+          "partBasis": "官方 p47 元素号 243121（1x，红色长条）；第三方 element→design：Brickset 零件页 brickset.com/parts/243121 → design 2431（FLAT TILE 1X4，Bright Red）；LDraw 官方几何 2431=Tile 1x4 with Groove size[4,1]h1，与官方 p9 零件框一致；颜色：LEGO Colour ID 21（LEGO 名 Bright Red）→ 官方 LDConfig.ldr 数字映射 = LDraw CODE 4（Red #B40000）。",
+          "desc": "红色 1×4 长条砖/板（LEGO design 2431）",
+          "connection": "纵向沿底盘中段顶部放置",
+          "designId": "2431",
+          "legoColorId": 21,
+          "legoColorName": "Bright Red",
+          "ldrawColorName": "Red"
+        }
+      ]
+    },
+    {
+      "step": 5,
+      "page": 10,
+      "calloutComplete": true,
+      "note": "PDF p10–p12（步骤号 5 在 p10；p11 子步骤2-3，p12 续页，零件只记一次）。绿 1×2 件（element 6206248→design 31493）侧面是十字轴孔非侧凸点（已修正）；绿件 LEGO Colour ID 28（Dark Green）→ LDraw 色 2。",
+      "expects": [
+        {
+          "ref": "s5-green-1x1-brick",
+          "count": 4,
+          "color": 2,
+          "footprint": [
+            1,
+            1
+          ],
+          "heightPlates": 3,
+          "part": "3005",
+          "partCertainty": "element-design-match",
+          "elementNumber": "300528",
+          "partBasis": "官方 p46 元素号 300528（4x）；第三方 element→design：Brickset 零件页 brickset.com/parts/300528 → design 3005（BRICK 1X1，Dark Green）；LDraw 官方几何 3005=Brick 1x1 size[1,1]h3，与官方 p10 零件框一致；颜色：LEGO Colour ID 28（LEGO 名 Dark Green）→ 官方 LDConfig.ldr 数字映射 = LDraw CODE 2（Green #00852B）。",
+          "desc": "绿色 1×1 砖，1 凸点（LEGO design 3005，LEGO 色 28 Dark Green → LDraw 色 2）",
+          "connection": "在绿色 4×4 底板上分布于后左/前左等空位（子步骤2-3）",
+          "designId": "3005",
+          "legoColorId": 28,
+          "legoColorName": "Dark Green",
+          "ldrawColorName": "Green"
+        },
+        {
+          "ref": "s5-green-4x4-plate",
+          "count": 1,
+          "color": 2,
+          "footprint": [
+            4,
+            4
+          ],
+          "heightPlates": 1,
+          "part": "3031",
+          "partCertainty": "element-design-match",
+          "elementNumber": "4243821",
+          "partBasis": "官方 p46 元素号 4243821（1x）；第三方 element→design：Brickset 零件页 brickset.com/parts/4243821 → design 3031（PLATE 4X4，Dark Green）；LDraw 官方几何 3031=Plate 4x4 size[4,4]h1，与官方 p10 零件框 16 凸点一致；同一 element 4243821 在 11001 样本中也出现：官方数字映射同为 LEGO Colour ID 28 → LDraw CODE 2；但 11001 样本夹具当前记的是色 288，属该样本待更正的独立问题（本次不改动他人样本，仅在此披露）。颜色：LEGO Colour ID 28（LEGO 名 Dark Green）→ 官方 LDConfig.ldr 数字映射 = LDraw CODE 2（Green #00852B）。",
+          "desc": "绿色 4×4 板，16 凸点（LEGO design 3031，LEGO 色 28 Dark Green → LDraw 色 2）",
+          "connection": "绿色子总成的底板",
+          "designId": "3031",
+          "legoColorId": 28,
+          "legoColorName": "Dark Green",
+          "ldrawColorName": "Green"
+        },
+        {
+          "ref": "s5-green-1x2-axle-hole",
+          "count": 2,
+          "color": 2,
+          "footprint": [
+            2,
+            1
+          ],
+          "heightPlates": 3,
+          "elementNumber": "6206248",
+          "partBasis": "官方 p46 元素号 6206248（2x，绿 1×2 带十字轴孔砖）；第三方 element→design：Brickset 零件页 brickset.com/parts/6206248 → design 31493（BRICK 1X2 WITH CROSS HOLE，Dark Green）。LEGO design 号已确认为 31493；LDraw 官方库中 31493.dat 是 32064c.dat 的官方别名（Technic Brick 1x2 with Axlehole with Open Sides and Bottom Stud），本地目录可用件为 32064（size[2,1]h3），故 part=32064 并标 assumed。侧面为十字轴孔非侧凸点（首版误记已修正）；颜色：LEGO Colour ID 28（LEGO 名 Dark Green）→ 官方 LDConfig.ldr 数字映射 = LDraw CODE 2（Green #00852B）。",
+          "desc": "绿色 1×2 Technic 砖，顶面 2 凸点、侧面十字轴孔（非侧凸点；LEGO design 31493，LDraw 别名 32064；LEGO 色 28 → LDraw 色 2）",
+          "connection": "在绿色 4×4 底板上排成凸起行（后右/前左）",
+          "designId": "31493",
+          "part": "32064",
+          "partCertainty": "assumed",
+          "legoColorId": 28,
+          "legoColorName": "Dark Green",
+          "ldrawColorName": "Green"
+        }
+      ]
+    },
+    {
+      "step": 6,
+      "page": 13,
+      "calloutComplete": true,
+      "note": "PDF p13，步骤号 6。零件框 1 件；绿色 4×8 板（element 4277361→design 3035，LEGO 色 28 → LDraw 色 2）。",
+      "expects": [
+        {
+          "ref": "s6-green-plate-4x8",
+          "count": 1,
+          "color": 2,
+          "footprint": [
+            8,
+            4
+          ],
+          "heightPlates": 1,
+          "part": "3035",
+          "partCertainty": "element-design-match",
+          "elementNumber": "4277361",
+          "partBasis": "官方 p46 元素号 4277361（1x，绿色长板）；第三方 element→design：Brickset 零件页 brickset.com/parts/4277361 → design 3035（PLATE 4X8，Dark Green）；LDraw 官方几何 3035=Plate 4x8 size[8,4]h1，与官方 p13 零件框 8×4=32 凸点一致。首版「按元素号前缀截断推件号」（42773→3035）不可靠，本条改由 element→design 映射直接确认；颜色：LEGO Colour ID 28（LEGO 名 Dark Green）→ 官方 LDConfig.ldr 数字映射 = LDraw CODE 2（Green #00852B）。",
+          "desc": "绿色 4×8 板（32 凸点；LEGO design 3035，LEGO 色 28 Dark Green → LDraw 色 2）",
+          "connection": "盖在底盘前/中段上方，覆盖步骤5的绿色子总成",
+          "designId": "3035",
+          "legoColorId": 28,
+          "legoColorName": "Dark Green",
+          "ldrawColorName": "Green"
+        }
+      ]
+    },
+    {
+      "step": 7,
+      "page": 14,
+      "calloutComplete": true,
+      "note": "PDF p14，步骤号 7。零件框 2 件浅灰两轮销板（element 4211569→design 6157，色 71）；页上有翻转图标，翻转视图不是重复搭建。",
+      "expects": [
+        {
+          "ref": "s7-lightgray-wheel-pin",
+          "count": 2,
+          "color": 71,
+          "elementNumber": "4211569",
+          "partBasis": "官方 p47 元素号 4211569（2x，浅灰两轮销板）；第三方 element→design：Brickset 零件页 brickset.com/parts/4211569 → design 6157（LEGO 名 BEARING ELEMENT 2X2 2/3）；LDraw 官方几何 6157=Plate 2x2 with 2 Wheel Pins Extended without Wishbones size[3,2]h2。官方 p14 零件框（2×2 板+两端轮销+顶 2 凸点）与 design 6157 三源一致；颜色：LEGO Colour ID 194（LEGO 名 Medium Stone Grey）→ 官方 LDConfig.ldr 数字映射 = LDraw CODE 71（Light_Bluish_Grey #969696）。",
+          "desc": "浅灰 2×2 两轮销板（顶 2 凸点、两端轮销；LEGO design 6157）",
+          "connection": "分别装在绿色车体两端；此步先翻面再装",
+          "designId": "6157",
+          "part": "6157",
+          "partCertainty": "element-design-match",
+          "footprint": [
+            3,
+            2
+          ],
+          "heightPlates": 2,
+          "legoColorId": 194,
+          "legoColorName": "Medium Stone Grey",
+          "ldrawColorName": "Light_Bluish_Grey"
+        }
+      ]
+    },
+    {
+      "step": 8,
+      "page": 15,
+      "calloutComplete": true,
+      "note": "PDF p15，步骤号 8。零件框 2 件黑色 1×2 板（element 302326→design 3023）。",
+      "expects": [
+        {
+          "ref": "s8-black-1x2-plate",
+          "count": 2,
+          "color": 0,
+          "footprint": [
+            2,
+            1
+          ],
+          "heightPlates": 1,
+          "part": "3023",
+          "partCertainty": "element-design-match",
+          "elementNumber": "302326",
+          "partBasis": "官方 p47 元素号 302326（2x，小黑块）；第三方 element→design：Brickset 零件页 brickset.com/parts/302326 → design 3023（PLATE 1X2，Black）；LDraw 官方几何 3023=Plate 1x2 size[2,1]h1，与官方 p15 零件框一致；颜色：LEGO Colour ID 26（LEGO 名 Black）→ 官方 LDConfig.ldr 数字映射 = LDraw CODE 0（Black #1B2A34）。",
+          "desc": "黑色 1×2 板，顶面 2 凸点（LEGO design 3023）",
+          "connection": "分别装在两端灰色机械总成上方（左后与右前各一）",
+          "designId": "3023",
+          "legoColorId": 26,
+          "legoColorName": "Black",
+          "ldrawColorName": "Black"
+        }
+      ]
+    },
+    {
+      "step": 9,
+      "page": 16,
+      "calloutComplete": true,
+      "note": "PDF p16，步骤号 9。零件框 1 件浅灰 18° 斜板（element 4509915→design 30363，色 71）；页上有翻回图标，翻回视图不是重复搭建。",
+      "expects": [
+        {
+          "ref": "s9-lightgray-wedge",
+          "count": 1,
+          "color": 71,
+          "elementNumber": "4509915",
+          "partBasis": "官方 p47 元素号 4509915（1x，浅灰斜板）；第三方 element→design：Brickset 零件页 brickset.com/parts/4509915 → design 30363（ROOF TILE 2X4X1, 18°，Medium Stone Grey）；LDraw 官方几何 30363=Slope Brick 18 4x2 size[2,4]h3，与官方 p16 零件框（抬起端 2 凸点）一致；颜色：LEGO Colour ID 194（LEGO 名 Medium Stone Grey）→ 官方 LDConfig.ldr 数字映射 = LDraw CODE 71（Light_Bluish_Grey #969696）。",
+          "desc": "浅灰 18° 斜板 2×4，抬起端 2 凸点（LEGO design 30363）",
+          "connection": "纵向置于绿色平台顶部，窄的抬起端朝左后、宽端朝右前",
+          "designId": "30363",
+          "part": "30363",
+          "partCertainty": "element-design-match",
+          "footprint": [
+            2,
+            4
+          ],
+          "heightPlates": 3,
+          "legoColorId": 194,
+          "legoColorName": "Medium Stone Grey",
+          "ldrawColorName": "Light_Bluish_Grey"
+        }
+      ]
+    }
+  ]
+}

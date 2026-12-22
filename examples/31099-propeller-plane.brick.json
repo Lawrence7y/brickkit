@@ -1,0 +1,557 @@
+{
+  "format": "brickbuild",
+  "version": "0.2",
+  "meta": {
+    "name": "31099 Propeller Plane（按官方说明书结构还原的 BrickKit 样例）",
+    "author": "brickkit",
+    "front": "+z",
+    "sourceSet": "31099",
+    "sourceUrl": "https://www.lego.com/en-us/service/building-instructions/31099",
+    "scope": "按官方说明书整体结构还原（机身/机翼/尾翼/起落架/螺旋桨轴），非逐件复刻",
+    "description": "依据 LEGO Creator 3-in-1 31099 Propeller Plane 官方说明书（lego.com/en-us/service/building-instructions/31099，3 册 112 页）的结构还原的 BrickKit 样例模型。官方零件清单 50 unique lots / 128 件来自 LEGO Customer Services 替换件页。本模型按机身脊梁—机翼—机身主色板—机头轴孔砖—螺旋桨轴—起落架轮夹板—尾翼七大模块搭建，零件编号取自官方清单，但具体搭法为 BrickKit 等价实现，不是逐页复刻。颜色映射：LEGO Dark Azur → LDraw 321 Dark Azure（本次新增，值取自 LDraw 官方 LDConfig.ldr CODE 321 VALUE #469BC3）；LEGO Earth Blue → LDraw 272 Dark Blue。偏差披露：官方 66199（Wheel Fork 2×2）实为 2415 的同件双 design 号（Brick Owl 2415/66199），已以 2415 装入；官方 6253365（Rudder 2×3×2）实为 35265，而 35265 是 44661 的 LDraw Alias（!KEYWORDS BrickLink 44661），已以 44661 装入。官方 3464b（Wheel Centre）在目录中无 wheel 接口，2415 轮夹板无轮销接口，因此轮毂/轮胎无法以合法扣合装配，本模型省略轮毂与轮胎，仅保留起落架轮夹板（2415）。螺旋桨 15790 经 4519 轴合法扣合到机头 32064 轴孔砖上，但该件在目录中是单实心盒（分解盒覆盖率仅 0.5，needsManualBoxes=true），包围盒 8×18×1 覆盖整个三叶圆盘；即使用官方 .dat 三角面生成 131 个精细多盒，仍有 7 个盒与 spine 重叠。要让螺旋桨的 z 范围（局部 0..1）避开 spine（z 0..10），其 at z 必须 ≤ -1，而 snapPart 唯一决定的 at z = 0（机头在 spine stud 18 即 z0.5），所有合法变体（nose rot 0/90/180/270、轴 4519/3705/3706/3707）均无法净空，故只装到轴、未装桨叶。"
+  },
+  "parts": [
+    {
+      "id": "spine",
+      "part": "3832",
+      "color": 71,
+      "at": [
+        0,
+        0,
+        0
+      ],
+      "rootAt": [
+        0,
+        0,
+        0
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 1,
+      "module": "fuselage",
+      "note": "机身脊梁 2×10 浅灰板",
+      "evidence": [
+        "official-instructions-31099",
+        "bricklink-inventory-31099"
+      ]
+    },
+    {
+      "id": "wing",
+      "part": "14181",
+      "color": 15,
+      "at": [
+        -1,
+        1,
+        3
+      ],
+      "rootAt": [
+        -1,
+        1,
+        3
+      ],
+      "rot": 0,
+      "snot": 0,
+      "step": 2,
+      "module": "wing",
+      "note": "白色 4×9 主机翼板",
+      "evidence": [
+        "official-instructions-31099",
+        "bricklink-inventory-31099"
+      ]
+    },
+    {
+      "id": "body",
+      "part": "3795",
+      "color": 321,
+      "rot": 90,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        0,
+        2,
+        6
+      ],
+      "snap": {
+        "on": "wing",
+        "stud": 12,
+        "receptor": 0,
+        "rot": 90
+      },
+      "step": 3,
+      "module": "fuselage",
+      "note": "机身 Dark Azure 2×6 板",
+      "evidence": [
+        "official-instructions-31099",
+        "bricklink-inventory-31099"
+      ]
+    },
+    {
+      "id": "nose",
+      "part": "32064",
+      "color": 321,
+      "rot": 0,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        0,
+        1,
+        0
+      ],
+      "snap": {
+        "on": "spine",
+        "stud": 18,
+        "receptor": 0,
+        "rot": 0
+      },
+      "step": 4,
+      "module": "nose",
+      "note": "机头 Dark Azure 1×2 轴孔砖",
+      "evidence": [
+        "official-instructions-31099",
+        "bricklink-inventory-31099"
+      ]
+    },
+    {
+      "id": "axle",
+      "part": "4519",
+      "color": 0,
+      "rot": 90,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        0.5,
+        1.5,
+        -1
+      ],
+      "snap": {
+        "on": "nose",
+        "stud": 2,
+        "receptor": 0,
+        "under": true,
+        "rot": 0
+      },
+      "mount": "nose",
+      "step": 4,
+      "module": "nose",
+      "note": "螺旋桨黑轴 3L（插入机头轴孔）",
+      "evidence": [
+        "official-instructions-31099",
+        "bricklink-inventory-31099"
+      ]
+    },
+    {
+      "id": "gearL",
+      "part": "2415",
+      "color": 71,
+      "rot": 0,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        -1,
+        2,
+        5
+      ],
+      "snap": {
+        "on": "wing",
+        "stud": 2,
+        "receptor": 0,
+        "rot": 0
+      },
+      "step": 5,
+      "module": "gear_l",
+      "note": "左起落架轮夹板",
+      "evidence": [
+        "official-instructions-31099",
+        "bricklink-inventory-31099"
+      ]
+    },
+    {
+      "id": "gearR",
+      "part": "2415",
+      "color": 71,
+      "rot": 0,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        2,
+        2,
+        5
+      ],
+      "snap": {
+        "on": "wing",
+        "stud": 24,
+        "receptor": 0,
+        "rot": 0
+      },
+      "step": 5,
+      "module": "gear_r",
+      "note": "右起落架轮夹板",
+      "evidence": [
+        "official-instructions-31099",
+        "bricklink-inventory-31099"
+      ]
+    },
+    {
+      "id": "tail",
+      "part": "44661",
+      "color": 15,
+      "rot": 0,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        1,
+        2,
+        2
+      ],
+      "snap": {
+        "on": "wing",
+        "stud": 14,
+        "receptor": 0,
+        "rot": 0
+      },
+      "step": 7,
+      "module": "tail",
+      "note": "白色垂直尾翼 2×3×2",
+      "evidence": [
+        "official-instructions-31099",
+        "bricklink-inventory-31099"
+      ]
+    },
+    {
+      "id": "bpl1",
+      "part": "3023",
+      "color": 321,
+      "rot": 0,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        0,
+        3,
+        11
+      ],
+      "snap": {
+        "on": "body",
+        "stud": 0,
+        "receptor": 0,
+        "rot": 0
+      },
+      "step": 8,
+      "module": "fuselage",
+      "note": "机身 Dark Azure 1×2 板",
+      "evidence": [
+        "official-instructions-31099",
+        "bricklink-inventory-31099"
+      ]
+    },
+    {
+      "id": "bpl2",
+      "part": "3024",
+      "color": 321,
+      "rot": 0,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        0,
+        3,
+        10
+      ],
+      "snap": {
+        "on": "body",
+        "stud": 2,
+        "receptor": 0,
+        "rot": 0
+      },
+      "step": 8,
+      "module": "fuselage",
+      "note": "机身 Dark Azure 1×1 板",
+      "evidence": [
+        "official-instructions-31099",
+        "bricklink-inventory-31099"
+      ]
+    },
+    {
+      "id": "tile1",
+      "part": "2431",
+      "color": 321,
+      "rot": 0,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        1,
+        3,
+        10
+      ],
+      "snap": {
+        "on": "body",
+        "stud": 3,
+        "receptor": 0,
+        "rot": 0
+      },
+      "step": 9,
+      "module": "fuselage",
+      "note": "机身 Dark Azure 1×4 光面砖",
+      "evidence": [
+        "official-instructions-31099",
+        "bricklink-inventory-31099"
+      ]
+    },
+    {
+      "id": "btile1",
+      "part": "6636",
+      "color": 321,
+      "rot": 0,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        0,
+        3,
+        9
+      ],
+      "snap": {
+        "on": "body",
+        "stud": 4,
+        "receptor": 0,
+        "rot": 0
+      },
+      "step": 9,
+      "module": "fuselage",
+      "note": "机身 Dark Azure 1×6 光面砖",
+      "evidence": [
+        "official-instructions-31099",
+        "bricklink-inventory-31099"
+      ]
+    },
+    {
+      "id": "wpl1",
+      "part": "3023",
+      "color": 321,
+      "rot": 0,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        -1,
+        2,
+        3
+      ],
+      "snap": {
+        "on": "wing",
+        "stud": 0,
+        "receptor": 0,
+        "rot": 0
+      },
+      "step": 10,
+      "module": "wing",
+      "note": "左翼 Dark Azure 1×2 板",
+      "evidence": [
+        "official-instructions-31099",
+        "bricklink-inventory-31099"
+      ]
+    },
+    {
+      "id": "wpl2",
+      "part": "3024",
+      "color": 321,
+      "rot": 0,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        -1,
+        2,
+        4
+      ],
+      "snap": {
+        "on": "wing",
+        "stud": 1,
+        "receptor": 0,
+        "rot": 0
+      },
+      "step": 10,
+      "module": "wing",
+      "note": "左翼 Dark Azure 1×1 板",
+      "evidence": [
+        "official-instructions-31099",
+        "bricklink-inventory-31099"
+      ]
+    },
+    {
+      "id": "wq1",
+      "part": "25269",
+      "color": 272,
+      "rot": 0,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        -1,
+        2,
+        6
+      ],
+      "snap": {
+        "on": "wing",
+        "stud": 3,
+        "receptor": 0,
+        "rot": 0
+      },
+      "step": 11,
+      "module": "wing",
+      "note": "机翼 Earth Blue 1/4 圆光面砖",
+      "evidence": [
+        "official-instructions-31099",
+        "bricklink-inventory-31099"
+      ]
+    },
+    {
+      "id": "wr1",
+      "part": "4073",
+      "color": 72,
+      "rot": 0,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        0,
+        2,
+        4
+      ],
+      "snap": {
+        "on": "wing",
+        "stud": 5,
+        "receptor": 0,
+        "rot": 0
+      },
+      "step": 11,
+      "module": "wing",
+      "note": "机翼深灰 1×1 圆板",
+      "evidence": [
+        "official-instructions-31099",
+        "bricklink-inventory-31099"
+      ]
+    },
+    {
+      "id": "wwedgeL",
+      "part": "24299",
+      "color": 15,
+      "rot": 0,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        0,
+        3,
+        7
+      ],
+      "snap": {
+        "on": "body",
+        "stud": 8,
+        "receptor": 0,
+        "rot": 0
+      },
+      "step": 12,
+      "module": "wing",
+      "note": "机翼左楔板 2×2",
+      "evidence": [
+        "official-instructions-31099",
+        "bricklink-inventory-31099"
+      ]
+    },
+    {
+      "id": "wwedgeR",
+      "part": "24307",
+      "color": 15,
+      "rot": 0,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        0,
+        3,
+        7
+      ],
+      "snap": {
+        "on": "body",
+        "stud": 9,
+        "receptor": 0,
+        "rot": 0
+      },
+      "step": 12,
+      "module": "wing",
+      "note": "机翼右楔板 2×2",
+      "evidence": [
+        "official-instructions-31099",
+        "bricklink-inventory-31099"
+      ]
+    },
+    {
+      "id": "panel",
+      "part": "23969",
+      "color": 71,
+      "rot": 0,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        0,
+        1,
+        2
+      ],
+      "snap": {
+        "on": "spine",
+        "stud": 14,
+        "receptor": 0,
+        "rot": 0
+      },
+      "step": 6,
+      "module": "fuselage",
+      "note": "机身浅灰 1×2 面板",
+      "evidence": [
+        "official-instructions-31099",
+        "bricklink-inventory-31099"
+      ]
+    }
+  ],
+  "steps": [
+    {
+      "n": 1,
+      "title": "机身脊梁"
+    },
+    {
+      "n": 2,
+      "title": "主机翼"
+    },
+    {
+      "n": 3,
+      "title": "机身主色板"
+    },
+    {
+      "n": 4,
+      "title": "机头轴孔砖与螺旋桨轴（先插轴，再将机头整体扣到脊梁）"
+    },
+    {
+      "n": 5,
+      "title": "起落架轮夹板"
+    },
+    {
+      "n": 6,
+      "title": "机身面板"
+    },
+    {
+      "n": 7,
+      "title": "垂直尾翼"
+    },
+    {
+      "n": 8,
+      "title": "机身装饰板"
+    },
+    {
+      "n": 9,
+      "title": "机身光面砖"
+    },
+    {
+      "n": 10,
+      "title": "翼面细节"
+    },
+    {
+      "n": 11,
+      "title": "翼面圆板与圆砖"
+    },
+    {
+      "n": 12,
+      "title": "机翼楔板"
+    }
+  ]
+}

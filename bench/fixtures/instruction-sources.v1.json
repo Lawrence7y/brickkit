@@ -1,0 +1,244 @@
+{
+  "format": "brickkit-instruction-sources/1",
+  "version": 1,
+  "generatedAt": "2026-12-22",
+  "purpose": "Phase 57A official LEGO Building Instructions source checklist. Development reference only: these sources are NOT used for real blind tests, scoring, or model rebuilds.",
+  "distributionNote": "Official PDFs and rendered images live only in the local .tmp/p57-official/ cache (named by document number). They are never committed, distributed, or embedded here. This fixture stores only metadata, hashes and page readings.",
+  "collection": {
+    "method": "For each set: fetched the official LEGO HTTPS building-instructions page; extracted buildingInstructions[].pdf.pdfUrl from the page's embedded official JSON (not from a filename guess); downloaded the PDF to .tmp/p57-official/<docNumber>.pdf; inspected with pdfjs-dist legacy (page count + text layer + font-size-tagged step numbers); rendered cover and page-structure pages at 300 dpi with @napi-rs/canvas for visual reading. Step numbers are read from the large-font numeral on each page; page numbers are the small-font numeral at the page corner. They are distinct and must not be conflated.",
+    "officialHosts": [
+      "https://www.lego.com/",
+      "https://assets.prod.dbix.i.lego.com/"
+    ],
+    "excludedExistingSets": ["31099", "11001", "31100", "31062", "60239"],
+    "selectionRules": [
+      "Official page lists exactly one building-instruction booklet (sequence 1/1, isAdditionalInfoBooklet=false): no multi-model variant ambiguity.",
+      "Prefer small/medium single-model vehicles or buildings that can be built independently and transcribed piece by piece.",
+      "Do not infer model identity from PDF filename or page title; confirm from cover text, cover image and completion-display page.",
+      "Distinguish page type: comic intro, app intro, bag preview, accessory/minifigure assembly, numbered main-model steps, completion display (no step number), promo, parts list, feedback. Page numbers are NOT step numbers."
+    ]
+  },
+  "recommended": {
+    "id": "60249-6305219",
+    "set": "60249",
+    "docNumber": "6305219",
+    "reason": "Smallest page count (48), single unambiguous booklet (1/1), clear single-model street sweeper. The chassis numbered steps 1-9 are on PDF pages 5-16 (verified); best first candidate for next-phase piece-by-piece transcription.",
+    "measuredPages": {
+      "cover": 1,
+      "comicIntro": [2],
+      "appIntro": [3],
+      "minifigureAndBinAccessory": [4],
+      "mainModelNumberedSteps": { "pdfPageRange": [5, 43], "stepRange": [1, 34] },
+      "completionDisplay": [44],
+      "promo": [45],
+      "partsList": [46, 47],
+      "feedback": 48
+    },
+    "limitations": [
+      "PDF cover text layer contains only the set number (60249); document number 6305219 is confirmed from the official pdfUrl and last-page text, not from the cover image.",
+      "Page numbers (small font at page corner) are NOT step numbers (large numeral in the step box): e.g. p5=step1, p6=step2, p16=step9, p43=step34, p44 has no step number (completion display).",
+      "Visual readings are descriptive (model category and livery), not a piece-level ground truth; no parts were transcribed or counted here."
+    ]
+  },
+  "sources": [
+    {
+      "id": "60177-6222318",
+      "set": {
+        "number": "60177",
+        "name": "Airshow Jet",
+        "theme": "City",
+        "category": "vehicle",
+        "variant": "60177-airshow-jet-6222318",
+        "variantLabel": "LEGO City 60177 Airshow Jet（单造型喷气式飞机）"
+      },
+      "officialPage": "https://www.lego.com/en-us/service/building-instructions/60177",
+      "pdfUrl": "https://assets.prod.dbix.i.lego.com/pdf/60177/6222318.pdf",
+      "docNumber": "6222318",
+      "booklet": {
+        "sequence": "1/1",
+        "total": 1,
+        "additional": false,
+        "note": "Official page lists one booklet (1/1); cover image alt='Airshow Jet'; no multi-model alternative booklet on the set page."
+      },
+      "sha256": "6157c1fa63c9c1e026c8f0c3f3a10978f1d2ae2efd774195b2718d805ca8858b",
+      "bytes": 5437125,
+      "pageCount": 56,
+      "coverReading": {
+        "pdfPage": 1,
+        "textLayer": "60177",
+        "officialAlt": "Airshow Jet",
+        "visual": "LEGO City box artwork: a red/white/dark-blue jet aircraft with transparent canopy and a white-helmeted pilot minifigure, sky/clouds background, CITY branding, set number 60177 in white.",
+        "method": "pdfjs-dist 300 dpi render + visual reading; text layer cross-check"
+      },
+      "completionDisplay": {
+        "pdfPage": 54,
+        "textLayer": "54",
+        "stepNumber": null,
+        "visual": "Completion display page (no step number): completed red/white/dark-blue jet viewed front-left with the pilot in the cockpit and a green arrow closing the transparent canopy; only the small-font page number 54 is present.",
+        "method": "pdfjs-dist 300 dpi render + visual reading + font-size-tagged text layer (no large-font step numeral on this page)"
+      },
+      "docNumberEvidence": {
+        "pdfPage": 56,
+        "detail": "Document number 6222318 appears in the last-page text layer; it is also the filename in the official pdfUrl."
+      },
+      "referencePage": {
+        "pdfPage": 55,
+        "type": "parts-list/customer-service",
+        "detail": "Element quantities and numbers printed; used only as a part-number reference, not a build step."
+      },
+      "pageStructure": {
+        "cover": 1,
+        "comicIntro": [2],
+        "minifigureAssembly": [3],
+        "mainModelNumberedSteps": { "pdfPageRange": [4, 53], "stepRange": [1, 44], "evidence": "p4 large-font '1' + page '4'; p53 large-font '44' + page '53'" },
+        "completionDisplay": [54],
+        "partsList": [55],
+        "feedback": 56
+      },
+      "independentSteps": {
+        "pdfPageRange": [4, 53],
+        "note": "Main-model numbered steps 1-44 on PDF pages 4-53; p3 is minifigure assembly (accessory), p54 is completion display with no step number. Page numbers (small font) are not step numbers (large font)."
+      },
+      "constraints": {
+        "singleBooklet": true,
+        "multiModel": false,
+        "verifiedPerBooklet": true,
+        "note": "Single booklet confirmed on official page; no filename/title-based model inference."
+      }
+    },
+    {
+      "id": "60249-6305219",
+      "set": {
+        "number": "60249",
+        "name": "Street Sweeper",
+        "theme": "City",
+        "category": "vehicle",
+        "variant": "60249-street-sweeper-6305219",
+        "variantLabel": "LEGO City 60249 Street Sweeper（单造型清扫车）"
+      },
+      "officialPage": "https://www.lego.com/en-us/service/building-instructions/60249",
+      "pdfUrl": "https://assets.prod.dbix.i.lego.com/pdf/60249/6305219.pdf",
+      "docNumber": "6305219",
+      "booklet": {
+        "sequence": "1/1",
+        "total": 1,
+        "additional": false,
+        "note": "Official page lists one booklet (1/1); cover image alt='Street Sweeper'; no multi-model alternative booklet on the set page."
+      },
+      "sha256": "ac473f691bef2298a7dccb0fe42b08543bf967491d3ce648985185e2a1f29726",
+      "bytes": 6574149,
+      "pageCount": 48,
+      "coverReading": {
+        "pdfPage": 1,
+        "textLayer": "60249",
+        "officialAlt": "Street Sweeper",
+        "visual": "LEGO City box artwork: a white-and-green street-sweeper/garbage truck with transparent cab, blue rotating brushes, rear lifting mechanism, a green waste bin and an orange-uniformed minifigure; set number 60249 in white.",
+        "method": "pdfjs-dist 300 dpi render + visual reading; text layer cross-check"
+      },
+      "completionDisplay": {
+        "pdfPage": 44,
+        "textLayer": "44",
+        "stepNumber": null,
+        "visual": "Completion display page (no step number): the completed white/green street sweeper with the cab/roof assembly shown being attached (red arrows, 'opening the roof'); only the small-font page number 44 is present.",
+        "method": "pdfjs-dist 300 dpi render + visual reading + font-size-tagged text layer (no large-font step numeral on this page)"
+      },
+      "docNumberEvidence": {
+        "pdfPage": 48,
+        "detail": "Document number 6305219 appears in the last-page text layer; it is also the filename in the official pdfUrl."
+      },
+      "referencePage": {
+        "pdfPage": 47,
+        "type": "parts-list/customer-service",
+        "detail": "Element quantities and numbers printed (parts list spans PDF pages 46-47); used only as a part-number reference, not a build step."
+      },
+      "pageStructure": {
+        "cover": 1,
+        "comicIntro": [2],
+        "appIntro": [3],
+        "minifigureAndBinAccessory": [4],
+        "mainModelNumberedSteps": { "pdfPageRange": [5, 43], "stepRange": [1, 34], "evidence": "p5 large-font '1' + page '5'; p6 large-font '2'; p16 large-font '9'; p43 large-font '34' + page '43'" },
+        "completionDisplay": [44],
+        "promo": [45],
+        "partsList": [46, 47],
+        "feedback": 48
+      },
+      "independentSteps": {
+        "pdfPageRange": [5, 43],
+        "note": "Main-model numbered steps 1-34 on PDF pages 5-43; p2 comic intro, p3 app intro (Instructions PLUS), p4 minifigure+bin accessory, p44 completion display (no step number), p45 promo, p46-47 parts list, p48 feedback. Chassis steps 1-9 (p5-16) transcribed in bench/fixtures/instructions/60249-chassis-6305219.json."
+      },
+      "constraints": {
+        "singleBooklet": true,
+        "multiModel": false,
+        "verifiedPerBooklet": true,
+        "note": "Single booklet confirmed on official page; no filename/title-based model inference."
+      }
+    },
+    {
+      "id": "60179-6222282",
+      "set": {
+        "number": "60179",
+        "name": "Ambulance Helicopter",
+        "theme": "City",
+        "category": "vehicle",
+        "variant": "60179-ambulance-helicopter-6222282",
+        "variantLabel": "LEGO City 60179 Ambulance Helicopter（单造型救护直升机）"
+      },
+      "officialPage": "https://www.lego.com/en-us/service/building-instructions/60179",
+      "pdfUrl": "https://assets.prod.dbix.i.lego.com/pdf/60179/6222282.pdf",
+      "docNumber": "6222282",
+      "booklet": {
+        "sequence": "1/1",
+        "total": 1,
+        "additional": false,
+        "note": "Official page lists one booklet (1/1); cover image alt='Ambulance Helicopter'; no multi-model alternative booklet on the set page."
+      },
+      "sha256": "7857b7d2d6eb2984befb6608c0c8ac566d7af733f5441f69533c361e2259ce3a",
+      "bytes": 12229327,
+      "pageCount": 84,
+      "coverReading": {
+        "pdfPage": 1,
+        "textLayer": "60179",
+        "officialAlt": "Ambulance Helicopter",
+        "visual": "LEGO City box artwork: a yellow-and-red rescue helicopter flying in snowy mountains with rotor, skids and blue star-of-life emblems; red panel labeled 'AMBULANCE'; emergency-worker minifigures; set number 60179 in white.",
+        "method": "pdfjs-dist 300 dpi render + visual reading; text layer cross-check"
+      },
+      "completionDisplay": {
+        "pdfPage": 77,
+        "textLayer": "77",
+        "stepNumber": null,
+        "visual": "Completion display page (no step number): completed yellow/red/gray helicopter viewed from above-front-left with four-blade main rotor, 'AMBULANCE' side panel, snowflake emblems, white-helmeted pilot and rescue minifigures, with the cockpit/nose section being attached; only the small-font page number 77 is present.",
+        "method": "pdfjs-dist 300 dpi render + visual reading + font-size-tagged text layer (no large-font step numeral on this page)"
+      },
+      "docNumberEvidence": {
+        "pdfPage": 84,
+        "detail": "Document number 6222282 appears in the last-page text layer; it is also the filename in the official pdfUrl."
+      },
+      "referencePage": {
+        "pdfPage": 83,
+        "type": "parts-list/customer-service",
+        "detail": "Element quantities and numbers printed (parts list spans PDF pages 78-81 and 83); used only as a part-number reference, not a build step."
+      },
+      "pageStructure": {
+        "cover": 1,
+        "comicIntro": [2],
+        "bagPreview": [3],
+        "accessoryAssembly": [4, 5],
+        "mainModelNumberedSteps": { "pdfPageRange": [6, 76], "stepRange": [1, 73], "evidence": "p6 large-font '1' + page '6'; p76 large-font '73' + page '76'" },
+        "completionDisplay": [77],
+        "partsList": [78, 79, 80, 81, 83],
+        "promo": [82],
+        "feedback": 84
+      },
+      "independentSteps": {
+        "pdfPageRange": [6, 76],
+        "note": "Main-model numbered steps 1-73 on PDF pages 6-76; p2 comic intro, p3 bag-number preview (bag1 to sub-build, bag2 to helicopter), p4-5 accessory minifigures/snowboard, p77 completion display (no step number), p78-81+p83 parts list, p82 promo, p84 feedback. Page numbers (small font) are not step numbers (large font)."
+      },
+      "constraints": {
+        "singleBooklet": true,
+        "multiModel": false,
+        "verifiedPerBooklet": true,
+        "note": "Single booklet confirmed on official page; no filename/title-based model inference."
+      }
+    }
+  ]
+}

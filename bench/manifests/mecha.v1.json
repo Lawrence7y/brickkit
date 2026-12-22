@@ -67,8 +67,8 @@
     },
     "colors": {
       "path": "catalog/colors.json",
-      "blob": "ac4f51ca31932c07ea0bb8b8b111b4ca166af9b2",
-      "bytes": 4025
+      "blob": "a8bc3e9467fe5f05c1c203a57955124f3d1fd6d3",
+      "bytes": 4121
     },
     "interfaces": {
       "path": "catalog/interfaces.json",
@@ -466,21 +466,15 @@
   ],
   "expectationDigest": "299d08021ba04f3da1cc9d211e5c3a2122cc38bb",
   "frozen": {
-    "at": "2026-12-16T05:50:19.225Z",
-    "reason": "Phase33 有意新增105件已验证零件：catalog/parts-ldraw.json 与 catalog/ldraw/manifest.json 追加105条部件绑定；src/core/core.js 为既有装配支撑/扣合校验改动；src/core/diff/render-session.js 为按模型 localParts 注入改动；判定标准/期望/门禁/负样本/照片未变",
+    "at": "2026-12-22T02:53:17.178Z",
+    "reason": "56H recovery: catalog color 321 Dark Azure added to catalog/colors.json; re-pin catalog.colors input binding to resync photo baselines (expectation/gateProbes/negatives untouched)",
     "hashAlgorithm": "sha1-git-blob-lf-v1",
     "acceptedInputChanges": [
       {
-        "trail": "catalog.partsLdraw",
-        "path": "catalog/parts-ldraw.json",
-        "from": "cb562115a947e2f65a01fa3e400f19b089f293c2",
-        "to": "c542e525e7fa3774bfe97ff06978cc8e028d94ab"
-      },
-      {
-        "trail": "catalog.ldrawManifest",
-        "path": "catalog/ldraw/manifest.json",
-        "from": "a0ce5a4df5d962e73fddb1d46bcafce7c296fce1",
-        "to": "046301f163563766676c9de5192ba5593e57a132"
+        "trail": "catalog.colors",
+        "path": "catalog/colors.json",
+        "from": "ac4f51ca31932c07ea0bb8b8b111b4ca166af9b2",
+        "to": "a8bc3e9467fe5f05c1c203a57955124f3d1fd6d3"
       }
     ]
   }

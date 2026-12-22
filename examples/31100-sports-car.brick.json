@@ -1,0 +1,727 @@
+{
+  "format": "brickbuild",
+  "version": "0.2",
+  "meta": {
+    "name": "31100 Sports Car（按官方说明书结构还原的 BrickKit 样例）",
+    "author": "brickkit",
+    "front": "+z",
+    "sourceSet": "31100",
+    "sourceUrl": "https://www.lego.com/en-us/service/building-instructions/31100",
+    "scope": "按官方说明书整体结构还原（底盘/车身/车顶/翼面细节），非逐件复刻",
+    "description": "依据 LEGO Creator 3-in-1 31100 Sports Car 官方说明书（lego.com/en-us/service/building-instructions/31100，3 册）的结构还原的 BrickKit 样例模型。官方零件清单 134 件来自 LEGO Customer Services 替换件页。本模型按 1×12 带孔纵梁底盘—甲板—红色车身板—白色车顶—翼面细节模块搭建，零件编号取自官方清单，但具体搭法为 BrickKit 等价实现，不是逐页复刻。偏差披露：官方 21712（Angle Plate 1×2/2×2）实为 44728 的同件四 design 号之一（Brick Owl 21712/44728/86644/92411），已以 44728 装入（step 20）。官方 24341（Tyre Low Wide Ø24×14）实为 89201 的同轮胎双 design 号，两者均已在目录且有 wheel 语义；但轮毂 55982 与轮胎 89201 的实测轮心高度不一致（cy 2.63 vs 3.75，超 0.08 容差），rimTyreMatches 返回 false；官方轮毂 40687（Wheel Suspension 2×4）在目录中无 wheel 接口（其 3-8cylo 轮销不在 wpin 图元白名单），因此轮组无法以合法扣合装配，本模型省略轮毂与轮胎。颜色映射：LEGO Bright Red → LDraw 4 Red。"
+  },
+  "parts": [
+    {
+      "id": "frameL",
+      "part": "3895",
+      "color": 0,
+      "at": [
+        0,
+        0,
+        0
+      ],
+      "rootAt": [
+        0,
+        0,
+        0
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 1,
+      "module": "chassis",
+      "note": "底盘左纵梁 1×12 黑带孔砖",
+      "evidence": [
+        "official-instructions-31100",
+        "bricklink-inventory-31100"
+      ]
+    },
+    {
+      "id": "frameR",
+      "part": "3895",
+      "color": 0,
+      "at": [
+        1,
+        0,
+        0
+      ],
+      "rootAt": [
+        1,
+        0,
+        0
+      ],
+      "rot": 90,
+      "snot": 0,
+      "step": 1,
+      "module": "chassis",
+      "note": "底盘右纵梁 1×12 黑带孔砖",
+      "evidence": [
+        "official-instructions-31100",
+        "bricklink-inventory-31100"
+      ]
+    },
+    {
+      "id": "deck",
+      "part": "3795",
+      "color": 0,
+      "rot": 90,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        0,
+        3,
+        6
+      ],
+      "snap": {
+        "on": "frameL",
+        "stud": 0,
+        "receptor": 0,
+        "rot": 90
+      },
+      "step": 2,
+      "module": "chassis",
+      "note": "底盘 2×6 黑板",
+      "evidence": [
+        "official-instructions-31100",
+        "bricklink-inventory-31100"
+      ]
+    },
+    {
+      "id": "bodyR1",
+      "part": "3021",
+      "color": 4,
+      "rot": 0,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        0,
+        4,
+        11
+      ],
+      "snap": {
+        "on": "deck",
+        "stud": 0,
+        "receptor": 0,
+        "rot": 0
+      },
+      "step": 3,
+      "module": "body",
+      "note": "车身红 2×3 板（前）",
+      "evidence": [
+        "official-instructions-31100",
+        "bricklink-inventory-31100"
+      ]
+    },
+    {
+      "id": "bodyR2",
+      "part": "3021",
+      "color": 4,
+      "rot": 0,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        0,
+        4,
+        9
+      ],
+      "snap": {
+        "on": "deck",
+        "stud": 4,
+        "receptor": 0,
+        "rot": 0
+      },
+      "step": 3,
+      "module": "body",
+      "note": "车身红 2×3 板（中）",
+      "evidence": [
+        "official-instructions-31100",
+        "bricklink-inventory-31100"
+      ]
+    },
+    {
+      "id": "bodyR3",
+      "part": "3022",
+      "color": 4,
+      "rot": 0,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        0,
+        4,
+        7
+      ],
+      "snap": {
+        "on": "deck",
+        "stud": 8,
+        "receptor": 0,
+        "rot": 0
+      },
+      "step": 4,
+      "module": "body",
+      "note": "车身红 2×2 板",
+      "evidence": [
+        "official-instructions-31100",
+        "bricklink-inventory-31100"
+      ]
+    },
+    {
+      "id": "bodyR4",
+      "part": "3023",
+      "color": 4,
+      "rot": 0,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        0,
+        4,
+        6
+      ],
+      "snap": {
+        "on": "deck",
+        "stud": 10,
+        "receptor": 0,
+        "rot": 0
+      },
+      "step": 5,
+      "module": "body",
+      "note": "车身红 1×2 板",
+      "evidence": [
+        "official-instructions-31100",
+        "bricklink-inventory-31100"
+      ]
+    },
+    {
+      "id": "roof",
+      "part": "3710",
+      "color": 15,
+      "rot": 0,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        0,
+        5,
+        11
+      ],
+      "snap": {
+        "on": "bodyR1",
+        "stud": 0,
+        "receptor": 0,
+        "rot": 0
+      },
+      "step": 7,
+      "module": "roof",
+      "note": "白色车顶 1×4 板",
+      "evidence": [
+        "official-instructions-31100",
+        "bricklink-inventory-31100"
+      ]
+    },
+    {
+      "id": "grille",
+      "part": "2412a",
+      "color": 0,
+      "rot": 0,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        0,
+        3,
+        5
+      ],
+      "snap": {
+        "on": "frameL",
+        "stud": 6,
+        "receptor": 0,
+        "rot": 0
+      },
+      "step": 10,
+      "module": "front",
+      "note": "前格栅 1×2 光面砖",
+      "evidence": [
+        "official-instructions-31100",
+        "bricklink-inventory-31100"
+      ]
+    },
+    {
+      "id": "tile1",
+      "part": "3070b",
+      "color": 0,
+      "rot": 0,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        0,
+        3,
+        4
+      ],
+      "snap": {
+        "on": "frameL",
+        "stud": 7,
+        "receptor": 0,
+        "rot": 0
+      },
+      "step": 10,
+      "module": "front",
+      "note": "前部 1×1 光面砖",
+      "evidence": [
+        "official-instructions-31100",
+        "bricklink-inventory-31100"
+      ]
+    },
+    {
+      "id": "tile2",
+      "part": "3069b",
+      "color": 0,
+      "rot": 0,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        0,
+        3,
+        3
+      ],
+      "snap": {
+        "on": "frameL",
+        "stud": 8,
+        "receptor": 0,
+        "rot": 0
+      },
+      "step": 10,
+      "module": "front",
+      "note": "前部 1×2 光面砖",
+      "evidence": [
+        "official-instructions-31100",
+        "bricklink-inventory-31100"
+      ]
+    },
+    {
+      "id": "tile3",
+      "part": "2431",
+      "color": 0,
+      "rot": 0,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        0,
+        3,
+        2
+      ],
+      "snap": {
+        "on": "frameL",
+        "stud": 9,
+        "receptor": 0,
+        "rot": 0
+      },
+      "step": 11,
+      "module": "front",
+      "note": "前部 1×4 光面砖",
+      "evidence": [
+        "official-instructions-31100",
+        "bricklink-inventory-31100"
+      ]
+    },
+    {
+      "id": "tile4",
+      "part": "6636",
+      "color": 0,
+      "rot": 0,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        0,
+        3,
+        1
+      ],
+      "snap": {
+        "on": "frameL",
+        "stud": 10,
+        "receptor": 0,
+        "rot": 0
+      },
+      "step": 11,
+      "module": "front",
+      "note": "前部 1×6 光面砖",
+      "evidence": [
+        "official-instructions-31100",
+        "bricklink-inventory-31100"
+      ]
+    },
+    {
+      "id": "tile5",
+      "part": "3024",
+      "color": 0,
+      "rot": 0,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        0,
+        3,
+        0
+      ],
+      "snap": {
+        "on": "frameL",
+        "stud": 11,
+        "receptor": 0,
+        "rot": 0
+      },
+      "step": 12,
+      "module": "front",
+      "note": "前部 1×1 光面砖",
+      "evidence": [
+        "official-instructions-31100",
+        "bricklink-inventory-31100"
+      ]
+    },
+    {
+      "id": "tile6",
+      "part": "3623",
+      "color": 0,
+      "rot": 0,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        1,
+        3,
+        4
+      ],
+      "snap": {
+        "on": "frameR",
+        "stud": 7,
+        "receptor": 0,
+        "rot": 0
+      },
+      "step": 12,
+      "module": "front",
+      "note": "右纵梁 1×3 光面砖",
+      "evidence": [
+        "official-instructions-31100",
+        "bricklink-inventory-31100"
+      ]
+    },
+    {
+      "id": "tile7",
+      "part": "3666",
+      "color": 0,
+      "rot": 0,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        1,
+        3,
+        0
+      ],
+      "snap": {
+        "on": "frameR",
+        "stud": 11,
+        "receptor": 0,
+        "rot": 0
+      },
+      "step": 12,
+      "module": "front",
+      "note": "右纵梁 1×6 光面砖",
+      "evidence": [
+        "official-instructions-31100",
+        "bricklink-inventory-31100"
+      ]
+    },
+    {
+      "id": "roof2",
+      "part": "3460",
+      "color": 15,
+      "rot": 0,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        0,
+        5,
+        12
+      ],
+      "snap": {
+        "on": "bodyR1",
+        "stud": 1,
+        "receptor": 0,
+        "rot": 0
+      },
+      "step": 13,
+      "module": "roof",
+      "note": "车顶 1×8 白色板",
+      "evidence": [
+        "official-instructions-31100",
+        "bricklink-inventory-31100"
+      ]
+    },
+    {
+      "id": "rpl",
+      "part": "3023",
+      "color": 4,
+      "rot": 0,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        0,
+        5,
+        9
+      ],
+      "snap": {
+        "on": "bodyR2",
+        "stud": 0,
+        "receptor": 0,
+        "rot": 0
+      },
+      "step": 14,
+      "module": "roof",
+      "note": "车顶红 1×2 板",
+      "evidence": [
+        "official-instructions-31100",
+        "bricklink-inventory-31100"
+      ]
+    },
+    {
+      "id": "rpl2",
+      "part": "3022",
+      "color": 4,
+      "rot": 0,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        2,
+        5,
+        9
+      ],
+      "snap": {
+        "on": "bodyR2",
+        "stud": 4,
+        "receptor": 0,
+        "rot": 0
+      },
+      "step": 14,
+      "module": "roof",
+      "note": "车顶红 2×2 板",
+      "evidence": [
+        "official-instructions-31100",
+        "bricklink-inventory-31100"
+      ]
+    },
+    {
+      "id": "rpl3",
+      "part": "3021",
+      "color": 4,
+      "rot": 0,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        0,
+        5,
+        7
+      ],
+      "snap": {
+        "on": "bodyR3",
+        "stud": 0,
+        "receptor": 0,
+        "rot": 0
+      },
+      "step": 15,
+      "module": "roof",
+      "note": "车顶红 2×3 板",
+      "evidence": [
+        "official-instructions-31100",
+        "bricklink-inventory-31100"
+      ]
+    },
+    {
+      "id": "rpl4",
+      "part": "3710",
+      "color": 4,
+      "rot": 0,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        0,
+        5,
+        6
+      ],
+      "snap": {
+        "on": "bodyR4",
+        "stud": 0,
+        "receptor": 0,
+        "rot": 0
+      },
+      "step": 16,
+      "module": "roof",
+      "note": "车顶红 1×4 板",
+      "evidence": [
+        "official-instructions-31100",
+        "bricklink-inventory-31100"
+      ]
+    },
+    {
+      "id": "slope1",
+      "part": "11477",
+      "color": 15,
+      "rot": 0,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        0,
+        6,
+        11
+      ],
+      "snap": {
+        "on": "roof",
+        "stud": 0,
+        "receptor": 0,
+        "rot": 0
+      },
+      "step": 18,
+      "module": "roof",
+      "note": "车顶白色弧坡 2×1",
+      "evidence": [
+        "official-instructions-31100",
+        "bricklink-inventory-31100"
+      ]
+    },
+    {
+      "id": "slope2",
+      "part": "15068",
+      "color": 15,
+      "rot": 0,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        1,
+        6,
+        11
+      ],
+      "snap": {
+        "on": "roof",
+        "stud": 1,
+        "receptor": 0,
+        "rot": 0
+      },
+      "step": 18,
+      "module": "roof",
+      "note": "车顶白色弧坡 2×2",
+      "evidence": [
+        "official-instructions-31100",
+        "bricklink-inventory-31100"
+      ]
+    },
+    {
+      "id": "wedge",
+      "part": "24299",
+      "color": 15,
+      "rot": 0,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        3,
+        6,
+        11
+      ],
+      "snap": {
+        "on": "roof",
+        "stud": 3,
+        "receptor": 0,
+        "rot": 0
+      },
+      "step": 19,
+      "module": "roof",
+      "note": "车顶白色楔板 2×2",
+      "evidence": [
+        "official-instructions-31100",
+        "bricklink-inventory-31100"
+      ]
+    },
+    {
+      "id": "bracket",
+      "part": "44728",
+      "color": 0,
+      "rot": 180,
+      "up": "+y",
+      "snot": 0,
+      "at": [
+        -1,
+        4,
+        0
+      ],
+      "snap": {
+        "on": "tile5",
+        "stud": 0,
+        "receptor": 0,
+        "rot": 180
+      },
+      "step": 20,
+      "module": "chassis",
+      "note": "官方 21712 = 44728 Bracket 1×2-2×2",
+      "evidence": [
+        "official-instructions-31100",
+        "bricklink-inventory-31100"
+      ]
+    }
+  ],
+  "steps": [
+    {
+      "n": 1,
+      "title": "底盘纵梁"
+    },
+    {
+      "n": 2,
+      "title": "甲板"
+    },
+    {
+      "n": 3,
+      "title": "车身红色板"
+    },
+    {
+      "n": 4,
+      "title": "车身红 2×2 板"
+    },
+    {
+      "n": 5,
+      "title": "车身红 1×2 板"
+    },
+    {
+      "n": 7,
+      "title": "白色车顶"
+    },
+    {
+      "n": 10,
+      "title": "前部光面砖"
+    },
+    {
+      "n": 11,
+      "title": "前部光面砖"
+    },
+    {
+      "n": 12,
+      "title": "前部光面砖"
+    },
+    {
+      "n": 13,
+      "title": "车顶加宽"
+    },
+    {
+      "n": 14,
+      "title": "车顶红板"
+    },
+    {
+      "n": 15,
+      "title": "车顶红板"
+    },
+    {
+      "n": 16,
+      "title": "车顶红板"
+    },
+    {
+      "n": 18,
+      "title": "车顶弧坡"
+    },
+    {
+      "n": 19,
+      "title": "车顶楔板"
+    },
+    {
+      "n": 20,
+      "title": "底盘支架（官方 21712）"
+    }
+  ]
+}

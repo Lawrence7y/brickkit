@@ -1,0 +1,293 @@
+{
+  "format": "brickkit-instructions-gt/1",
+  "set": {
+    "number": "31099",
+    "name": "LEGO Creator 3-in-1 31099 Propeller Plane",
+    "buildTitle": "Propeller Plane（盒面主模型：封面目视确认带红色桨毂的三叶螺旋桨飞机）",
+    "booklet": null,
+    "bookletNote": "封面仅标注「31099」「3 IN 1」与文号 6308554，未标注册序号/第几册；本夹具只声明它是官方 31099 说明书中封面展示红桨毂螺旋桨飞机的那一册，不臆断册序。",
+    "docNumber": "6308554",
+    "variant": "propeller",
+    "variantNote": "本夹具对应盒面主模型 Propeller Plane（红色桨毂三叶螺旋桨），非 6308553 无桨替代造型，也非 6308555/6309240。"
+  },
+  "source": {
+    "kind": "lego-official-pdf",
+    "originUrl": "https://assets.prod.dbix.i.lego.com/pdf/31099/6308554.pdf",
+    "downloadPage": "https://www.lego.com/en-us/service/building-instructions/31099",
+    "filename": "6308554.pdf",
+    "sha256": "5530542880d3995686fc4a773c3590c48f68ba23ee2085c84f4c5c124f4589cd",
+    "pageCount": 48,
+    "distributionNote": "PDF 与渲染 PNG 仅存本地 .tmp/p56-propeller/、.tmp/p56-31099-official/，不入库、不分发；仓库内只保留本摘要与文号。"
+  },
+  "evidence": {
+    "scope": "partial-steps",
+    "steps": [1, 2, 3, 4, 5, 6, 7, 8, 9],
+    "pages": [4, 5, 6, 7, 8, 9, 10, 11],
+    "pageMap": [
+      { "step": 1, "page": 4 },
+      { "step": 2, "page": 4 },
+      { "step": 3, "page": 5 },
+      { "step": 4, "page": 6 },
+      { "step": 5, "page": 7 },
+      { "step": 6, "page": 8 },
+      { "step": 7, "page": 9 },
+      { "step": 8, "page": 10 },
+      { "step": 9, "page": 11 }
+    ],
+    "transcriber": "phase56f-worker",
+    "method": "pdfjs-dist(legacy) 读取文本层核对页数/步骤号/文号；tools/manual-pages.mjs 以 150/300 DPI 渲染逐页 PNG，关键零件框另做裁剪放大目视计数凸点并用像素采样辅助辨色；对照协调者提供的 300 DPI 拼图 .tmp/p56-audit-6308554(-full).png 与官方原页逐项复核；楔板手性用 .tmp/p56-6308554-wedge-review.png（官方 p7/p8 零件框放大）与 catalog/ldraw/parts/{24299,24307}.dat 凸点列 x=-10/+10 复核。件号/手性经 catalog/parts.json + catalog/parts-ldraw.json（含 LDraw .dat 实物图定义）核对；册末第 46-47 页零件清单仅作辅助鉴别（其印的是 LEGO element ID 非 LDraw 件号，清单数量是全套装口径，非逐步真值）。所有逐步事实独立取自 6308554 原始图纸，未使用当前 19 件模型反推。",
+    "date": "2026-12-21",
+    "confidenceNotes": "· 第 1 页封面目视可见红色桨毂的三叶螺旋桨；第 48 页版权页 ©2020 The LEGO Group.，右下角文号 6308554，PDF 文本层亦含 6308554。· 第 2-3 页为 intro（小人/二维码/获取说明），非搭建步骤：PDF 文本层里的 1/2/3/4 是页内图示编号，不是搭建步骤号。· 第 4 页同页含搭建步骤 1 与 2；第 5-11 页每页一个搭建步骤（3-9）；第 12 页为整机阶段总览（无新步骤号）。· LEGO 步骤页不印零件设计号，part 字段是按目录外形的推断；partCertainty='shape-match' 表示外形唯一吻合，'assumed' 表示近似/别名假设。· 修正记录（本次对照协调者 300 DPI 拼图与原页复核）：步骤 3/4 原误判为灰色 4×6 / 白色 2×12 长条板，实为同一白色异形带缺口翼板 4×9（14181）；步骤 5/6 原误判为灰色支架 + 1×8/10 梁，实为白色 2×2 左右楔板（24299/24307）各一 + 蓝色 1×6 光面板（6636）各一；步骤 7 原误判为 1×8/10 光面板 ×2，实为较短 1×4 光面板（2431）×2；步骤 8 原把一侧写成 3710 直板且把左右手性混为任一，实为 3023 板 ×2 + 41769 ×2 + 41770 ×2（共六件，手性不可混）；步骤 9 原误判为铰链 + 2×8 板，实为 1×4 板（3710）×1 + 2×6 板（3795）×1 + 倒弧面（24201）×2。· 图纸渲染色与 LDraw 色号并非一一对应：橙色取 25，蓝色取 321，白色取 15；精确色号不确定处在 desc 内说明。· 步骤 5/6 楔板手性有可复核几何证据：catalog/ldraw/parts/24299.dat 的凸点列 stug-1x2.dat 位于 x=-10，24307.dat 位于 x=+10（两者共用子件 s/24299s01.dat，右件以 x 镜像 -1 0 0 放置）。将 .tmp/p56-6308554-wedge-review.png 中官方 p7/p8 零件框楔板宽边对齐同侧后，p7 凸点在左列、p8 凸点在右列，与 24299(左)/24307(右) 一致；件号仍为按外形与目录几何的推断，图纸不印件号，故 partCertainty='assumed'，跨步手性数量由测试断言一左一右。· 子步骤（步骤 5/6 的黄色 1-2 分格、步骤 9 的 1-2-3 阶段）与 ×2 重复组按页内可见编号保留在 note/desc。",
+    "limitations": [
+      "证据只覆盖连续前 9 个主步骤（步骤 1-9，页 4-11），不是全册；scope 保持 partial-steps，overall 不出整机准确率。",
+      "步骤 5/6 左右楔板手性有几何证据（24299.dat 凸点列 x=-10、24307.dat 凸点列 x=+10；p7/p8 零件框宽边对齐后凸点分别左列/右列），但件号是按外形与目录几何的推断、非图纸印出，故两件均标 assumed。",
+      "橙色渲染色介于目录 25(Orange) 与 191(Bright Light Orange) 之间，统一取 25 并在 desc 标注不确定性；蓝色渲染色近 321(Dark Azure)，与 1/73 等有歧义，取 321 并标注。",
+      "册末零件清单（第 46-47 页）印的是 LEGO element ID 而非 LDraw 件号，且其数量是全套装口径；仅用于辅助鉴别形状/颜色，不作为逐步数量真值。",
+      "连接位置/朝向按图纸红色箭头与视图目视转录，orientation 只给中低置信或省略，不作硬校验。",
+      "未读取、未分发 PDF/图片入库；临时文件仅在本机 .tmp/p56-propeller/ 与 .tmp/p56-audit-*.png。"
+    ]
+  },
+  "steps": [
+    {
+      "step": 1,
+      "page": 4,
+      "calloutComplete": true,
+      "note": "第 4 页左栏步骤 1：零件框标 1x，橙色 2×3 板。图纸为盒面主模型起始件。",
+      "expects": [
+        {
+          "ref": "p4-s1-orange-plate23",
+          "count": 1,
+          "color": 25,
+          "footprint": [[3, 2]],
+          "heightPlates": [1],
+          "part": "3021",
+          "partCertainty": "shape-match",
+          "orientation": "horizontal",
+          "orientConfidence": "high",
+          "desc": "橙色 2×3 板 ×1（放大裁剪确认 6 凸点、2 排×3 列；渲染橙介于目录 25/191 之间，取 25）",
+          "connection": "平放，作为后续机身/机翼结构的起始板"
+        }
+      ]
+    },
+    {
+      "step": 2,
+      "page": 4,
+      "calloutComplete": true,
+      "note": "第 4 页右栏步骤 2：零件框标 1x，浅灰 1×2 板；页内含翻转/旋转提示图标；结果图显示该板叠在橙色板上。",
+      "expects": [
+        {
+          "ref": "p4-s2-gray-plate12",
+          "count": 1,
+          "color": 71,
+          "footprint": [[2, 1]],
+          "heightPlates": [1],
+          "part": "3023",
+          "partCertainty": "assumed",
+          "orientation": "horizontal",
+          "orientConfidence": "high",
+          "desc": "浅灰 1×2 板 ×1（零件框见 2 个凸点；浅gray 取 71，邻接深灰 72 不能排除）",
+          "connection": "叠在步骤 1 橙色 2×3 板上（结果图），步骤图含翻转/旋转提示"
+        }
+      ]
+    },
+    {
+      "step": 3,
+      "page": 5,
+      "calloutComplete": true,
+      "note": "第 5 页步骤 3：零件框标 1x，白色异形带缺口翼板 4×9（14181）；中部有旋转/翻转提示；结果图见其与橙色板相接。原误判为灰色 4×6 长条板，经 300 DPI 拼图与原页复核更正。",
+      "expects": [
+        {
+          "ref": "p5-s3-wing49",
+          "count": 1,
+          "color": 15,
+          "footprint": [[9, 4]],
+          "heightPlates": [1],
+          "part": "14181",
+          "partCertainty": "shape-match",
+          "desc": "白色异形带缺口翼板 4×9 ×1（14181：LDraw 'Wing 4 x 9 with Stud Notches'，目录实物图确认带缺口异形；渲染白取 15）",
+          "connection": "与橙色板相接，步骤图含旋转/翻转提示；为机翼主板"
+        }
+      ]
+    },
+    {
+      "step": 4,
+      "page": 6,
+      "calloutComplete": true,
+      "note": "第 6 页步骤 4：零件框标 1x，与步骤 3 相同的白色异形带缺口翼板 4×9（14181）；中部见橙色 2×3 板作定位参照。原误判为白色 2×12 长条板，经复核更正。",
+      "expects": [
+        {
+          "ref": "p6-s4-wing49",
+          "count": 1,
+          "color": 15,
+          "footprint": [[9, 4]],
+          "heightPlates": [1],
+          "part": "14181",
+          "partCertainty": "shape-match",
+          "desc": "白色异形带缺口翼板 4×9 ×1（14181，与步骤 3 同件同形；渲染白取 15；目录实物图/原页复核确认）",
+          "connection": "机翼对称侧主板的对应件，橙色 2×3 板位于其中部作参照"
+        }
+      ]
+    },
+    {
+      "step": 5,
+      "page": 7,
+      "calloutComplete": true,
+      "note": "第 7 页步骤 5：黄色子步骤框标 1、2。零件框标 1x 的两件：白色 2×2 左楔板（24299）、蓝色 1×6 光面板（6636）。子步骤 1 装楔板，子步骤 2 装光面板。原误判为灰色支架 + 1×8/10 梁，经复核更正。",
+      "expects": [
+        {
+          "ref": "p7-s5-wedge-left",
+          "count": 1,
+          "color": 15,
+          "footprint": [[2, 2]],
+          "heightPlates": [1],
+          "part": "24299",
+          "partCertainty": "assumed",
+          "desc": "白色 2×2 左楔板 ×1（24299：LDraw 'Wing 2 x 2 Left'，凸点列 x=-10；目录实物图为一排 2 凸点 + 斜楔；渲染白取 15；p7 零件框宽边对齐后凸点在左列，与 24299 一致；件号按外形推断，图纸不印件号，标 assumed）",
+          "connection": "黄色子步骤 1：先置于机翼结构一侧；与步骤 6 右楔板成左右对"
+        },
+        {
+          "ref": "p7-s5-tile16",
+          "count": 1,
+          "color": 321,
+          "footprint": [[6, 1]],
+          "heightPlates": [1],
+          "part": "6636",
+          "partCertainty": "shape-match",
+          "desc": "蓝色 1×6 光面板 ×1（6636：LDraw 'Tile 1 x 6'，目录实物图为 6 格光面无凸点；渲染色近 321；原误判为 1×8/10 梁已更正）",
+          "connection": "黄色子步骤 2：装在楔板上，与底板成斜向"
+        }
+      ]
+    },
+    {
+      "step": 6,
+      "page": 8,
+      "calloutComplete": true,
+      "note": "第 8 页步骤 6：黄色子步骤框标 1、2。零件框标 1x 的两件：白色 2×2 右楔板（24307）、蓝色 1×6 光面板（6636）。结果图见两条平行蓝色长条（含步骤 5 的一条）。原误判为灰色支架 + 1×8/10 梁，经复核更正。",
+      "expects": [
+        {
+          "ref": "p8-s6-wedge-right",
+          "count": 1,
+          "color": 15,
+          "footprint": [[2, 2]],
+          "heightPlates": [1],
+          "part": "24307",
+          "partCertainty": "assumed",
+          "desc": "白色 2×2 右楔板 ×1（24307：LDraw 'Wing 2 x 2 Right'，凸点列 x=+10，与步骤 5 左楔板成镜像；渲染白取 15；p8 零件框宽边对齐后凸点在右列，与 24307 一致；件号按外形推断，标 assumed）",
+          "connection": "黄色子步骤 1：作为第二条蓝光面板的外端支座，与步骤 5 左楔板成左右对"
+        },
+        {
+          "ref": "p8-s6-tile16",
+          "count": 1,
+          "color": 321,
+          "footprint": [[6, 1]],
+          "heightPlates": [1],
+          "part": "6636",
+          "partCertainty": "shape-match",
+          "desc": "蓝色 1×6 光面板 ×1（6636，与步骤 5 同件；两条平行光面板之一；渲染色近 321）",
+          "connection": "黄色子步骤 2：纵向装在楔板上，与步骤 5 蓝板平行"
+        }
+      ]
+    },
+    {
+      "step": 7,
+      "page": 9,
+      "calloutComplete": true,
+      "note": "第 7 页步骤 7：零件框标 2x，较短蓝色 1×4 光面板（2431）；结果图中蓝色光面板成对增加。原误判为 1×8/10 光面板 ×2，经复核更正。",
+      "expects": [
+        {
+          "ref": "p9-s7-tile14",
+          "count": 2,
+          "color": 321,
+          "footprint": [[4, 1]],
+          "heightPlates": [1],
+          "part": "2431",
+          "partCertainty": "shape-match",
+          "desc": "蓝色 1×4 光面板 ×2（2431：LDraw 'Tile 1 x 4 with Groove'，目录实物图为 4 格光面；零件框标 2x；渲染色近 321）",
+          "connection": "成对装在机翼/机身结构上的平行槽内"
+        }
+      ]
+    },
+    {
+      "step": 8,
+      "page": 10,
+      "calloutComplete": true,
+      "note": "第 8 页步骤 8：零件框标 2x 的三类蓝色零件——1×2 板 ×2、右向 2×4 翼板 41769 ×2、左向 2×4 翼板 41770 ×2（共六件）。红色箭头示意 1×2 板装在前端外露凸点上。原把一侧写成 3710 直板且把手性混为任一，经复核更正：手性必须分别断言，不可混。",
+      "expects": [
+        {
+          "ref": "p10-s8-plate12",
+          "count": 2,
+          "color": 321,
+          "footprint": [[2, 1]],
+          "heightPlates": [1],
+          "part": "3023",
+          "partCertainty": "shape-match",
+          "desc": "蓝色 1×2 板 ×2（3023；零件框标 2x；红色箭头指向前端两颗外露凸点；渲染色近 321）",
+          "connection": "分别装在前端与后端外露白色凸点上（页内红色箭头示意前端）"
+        },
+        {
+          "ref": "p10-s8-wing-right",
+          "count": 2,
+          "color": 321,
+          "footprint": [[4, 2]],
+          "heightPlates": [1],
+          "part": "41769",
+          "partCertainty": "shape-match",
+          "desc": "蓝色右向 2×4 翼板/楔板 ×2（41769：LDraw 'Wing 2 x 4 Right'；目录实物图为带斜边的 2×4 楔形，非 3710 直板；零件框标 2x；渲染色近 321）",
+          "connection": "成对构成机翼一侧的斜缘（右侧手性）"
+        },
+        {
+          "ref": "p10-s8-wing-left",
+          "count": 2,
+          "color": 321,
+          "footprint": [[4, 2]],
+          "heightPlates": [1],
+          "part": "41770",
+          "partCertainty": "shape-match",
+          "desc": "蓝色左向 2×4 翼板/楔板 ×2（41770：LDraw 'Wing 2 x 4 Left'，与 41769 镜像；零件框标 2x；渲染色近 321；手性不可与右向混用）",
+          "connection": "成对构成机翼另一侧的斜缘（左侧手性）"
+        }
+      ]
+    },
+    {
+      "step": 9,
+      "page": 11,
+      "calloutComplete": true,
+      "note": "第 11 页步骤 9：白色预览框展示完成子组件；零件框标 2x 倒弧面（24201）、1x 蓝色 1×4 板（3710）、1x 蓝色 2×6 板（3795，6 排凸点）；主图分 1-2-3 三个可见子阶段。原误判为铰链 + 2×8 板，经复核更正。",
+      "expects": [
+        {
+          "ref": "p11-s9-curved",
+          "count": 2,
+          "color": 321,
+          "footprint": [[2, 1]],
+          "heightPlates": [2],
+          "part": "24201",
+          "partCertainty": "shape-match",
+          "desc": "蓝色倒弧面 ×2（24201：LDraw 'Slope Brick Curved 2 x 1 Inverted'，目录实物图为 2×1 倒转弧面砖、高 2 板，非铰链；零件框标 2x；渲染色近 321）",
+          "connection": "子阶段 2：分别装在主板下端两侧，形成弧形段"
+        },
+        {
+          "ref": "p11-s9-plate14",
+          "count": 1,
+          "color": 321,
+          "footprint": [[4, 1]],
+          "heightPlates": [1],
+          "part": "3710",
+          "partCertainty": "shape-match",
+          "desc": "蓝色 1×4 板 ×1（3710：LDraw 'Plate 1 x 4'；零件框标 1x、4 凸点；渲染色近 321）",
+          "connection": "子阶段 3：横装在主板下端，与主体成 T 形"
+        },
+        {
+          "ref": "p11-s9-plate26",
+          "count": 1,
+          "color": 321,
+          "footprint": [[6, 2]],
+          "heightPlates": [1],
+          "part": "3795",
+          "partCertainty": "shape-match",
+          "desc": "蓝色 2×6 板 ×1（3795：LDraw 'Plate 2 x 6'，目录实物图确认为 6 排凸点 ×2 排；零件框标 1x；渲染色近 321；原误判为 2×8 板已更正）",
+          "connection": "子阶段 1：作为子组件底板，后续装倒弧面与 1×4 板"
+        }
+      ]
+    }
+  ]
+}
