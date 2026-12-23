@@ -43,8 +43,19 @@ const server = http.createServer((req, res) => {
     const qIdx = rawUrl.indexOf('?');
     let urlPath = qIdx >= 0 ? rawUrl.slice(0, qIdx) : rawUrl;
     if (urlPath === '/' || urlPath === '/index.html') urlPath = '/dist/viewer.html';
-    // 页面没有 favicon：回 204 而不是 404，避免控制台里一条永久的资源错误
+    // 兜底：旧缓存页面若仍请求 /favicon.ico，回 204；新页面已内联 data: SVG 图标
     if (urlPath === '/favicon.ico') { res.writeHead(204).end(); return; }
+    // 纯静态托管没有照片会话服务：回 200 + {ok:false}，让 initSession 干净退出。
+    // 若回 404，浏览器控制台会留下消不掉的 "Failed to load resource: 404"。
+    if (urlPath === '/api/info' && req.method === 'GET') {
+      const body = JSON.stringify({ ok: false, mode: 'static', reason: 'no-photo-session' });
+      res.writeHead(200, {
+        'content-type': 'application/json; charset=utf-8',
+        'content-length': Buffer.byteLength(body),
+        'cache-control': 'no-store',
+      }).end(body);
+      return;
+    }
 
     const resolved = safeJoin(ROOT, urlPath);
     if (resolved.error) {

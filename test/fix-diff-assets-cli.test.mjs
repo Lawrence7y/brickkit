@@ -548,6 +548,11 @@ test('A09 + query (tools/serve.mjs): /?perf=1 返回 200，GET /% 返回 400 且
     assert.equal(qRes.status, 200);
     assert.match(String(qRes.headers['content-type'] || ''), /text\/html/);
     assert.match(qRes.body, /<html/i);
+    assert.match(qRes.body, /<link rel="icon" href="data:image\/svg\+xml,/, '模板内联图标应避免外部 favicon 404');
+
+    const apiInfo = await rawHttpGet(port, '/api/info');
+    assert.equal(apiInfo.status, 200, '纯静态服务探测 /api/info 应回 200 以避免控制台 404');
+    assert.deepEqual(JSON.parse(apiInfo.body), { ok: false, mode: 'static', reason: 'no-photo-session' });
 
     const badRes = await rawHttpGet(port, '/%');
     assert.equal(badRes.status, 400);

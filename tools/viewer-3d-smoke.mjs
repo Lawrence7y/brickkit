@@ -228,9 +228,14 @@ const COLLECT = () => {
     for (const [pid, sid] of S.plan.partSub) out.partSub[pid] = sid;
     out.mechs = S.mechs.map((m) => ({ id: m.m.id, type: m.m.type, label: m.m.label || m.m.id, lo: m.lo, hi: m.hi, cur: m.cur, parts: m.m.parts.slice() }));
     out.subs = [...S.plan.subs.values()].map((v) => ({ id: v.id, label: v.label, attachStep: v.attachStep, parts: v.parts.length, steps: v.steps.slice() }));
-    const q = (s) => { const el = document.querySelector(s); return el ? el.textContent.trim() : null; };
+    const q = (s) => {
+      const el = document.querySelector(s);
+      if (!el) return null;
+      const raw = (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA') ? el.value : el.textContent;
+      return String(raw ?? '').trim();
+    };
     out.dom = {
-      name: q('#m-name'), meta: q('#m-meta'), stepNum: q('#step-num'), stepTitle: q('#step-title'),
+      name: q('#model-name'), meta: q('#stage-badge'), stepNum: q('#step-num'), stepTitle: q('#step-title'),
       chip: q('#check-chip'), bomStep: q('#bom-count'),
     };
     const all = document.querySelector('[data-bomtab="all"]');
@@ -509,7 +514,7 @@ async function judgeModel(rec) {
     if (!a.numeric) { fail('attach-numeric', '子组件 ' + a.id + '：装配步前后数值不可用', { sub: a.id }); continue; }
     const n = a.numeric;
     if (!n.stagedCount) fail('attach-not-staged', '子组件 ' + a.id + '：装配前没有「单独摆放」的子组件零件（staged=0），子组件不是独立呈现的', { sub: a.id });
-    if (n.visibleAfter !== n.objsTotal) fail('attach-incomplete', '子组件 ' + a.id + '：装配步后只显示 ' + n.visibleAfter + '/' + n.objsTotal + ' 件，整件没合上', { sub: a.id });
+    if (n.visibleTotalAfter !== n.objsTotal) fail('attach-incomplete', '子组件 ' + a.id + '：装配步后只显示 ' + n.visibleTotalAfter + '/' + n.objsTotal + ' 件，整件没合上', { sub: a.id });
     if (n.afterStaged > 0) fail('attach-still-staged', '子组件 ' + a.id + '：装配步后仍有 ' + n.afterStaged + ' 件停留在未装配摆放状态', { sub: a.id });
     if (a.pixelDiff && a.pixelDiff.ratio < 0.005) fail('attach-no-visual-change', '子组件 ' + a.id + '：装配步前后画面几乎一致（差异 ' + (a.pixelDiff.ratio * 100).toFixed(2) + '%）', { sub: a.id });
   }
@@ -570,7 +575,7 @@ function buildMd(report) {
     const ex = exList.length ? exList.map(p).join(' / ') : '—';
     const fb = m.geom ? (m.geom.fallback ? m.geom.fallback + '/' + ((m.geom.ldraw || 0) + (m.geom.fallback || 0)) : '0') : '—';
     const at = m.attached && m.attached.length
-      ? m.attached.map((a) => a.id + ':' + (a.numeric ? (a.numeric.stagedCount ? '前独立' : '前未独立') + '/' + (a.numeric.visibleAfter === a.numeric.objsTotal ? '后合上' : '后缺件') : 'N/A')).join('<br>')
+      ? m.attached.map((a) => a.id + ':' + (a.numeric ? (a.numeric.stagedCount ? '前独立' : '前未独立') + '/' + (a.numeric.visibleTotalAfter === a.numeric.objsTotal ? '后合上' : '后缺件') : 'N/A')).join('<br>')
       : '—';
     const mc = m.mechs && m.mechs.length
       ? m.mechs.map((x) => x.id + ':' + (x.numeric ? x.numeric.moved + '/' + x.numeric.parts + ' 动' : 'N/A')).join('<br>')
@@ -648,7 +653,7 @@ function buildMd(report) {
   L.push('');
   L.push('- 每个模型用 `node cli/brickkit.mjs viewer <model> -o out/conn-3d/<model>.viewer.html` 生成查看器（嵌入预烘焙 LDraw 几何），打开 `file://...#shot=1&...`；`__shotReady` 在第 4 帧置 true 后才截图。');
   L.push('- 像素判定：截图取 `#c` 画布（omitBackground，透明底），用 sharp 转 raw 统计 —— 不透明像素 = alpha>16；非白像素 = 不透明且非近白（>245,>245,>245）。');
-  L.push('- 结构判定：页面内读 `window.brickkit.state`，逐零件读 `group.matrix` 位置、`visible`、`staged`，以及 `window.__geomStat`、`#m-meta`/`#bom-count`/`#step-num` 文案。');
+  L.push('- 结构判定：页面内读 `window.brickkit.state`，逐零件读 `group.matrix` 位置、`visible`、`staged`，以及 `window.__geomStat`、`#model-name`/`#stage-badge`/`#bom-count`/`#step-num` 文案。');
   L.push('- 装配步对比：同一模型分别以 `step=<子组件最后一步>` 与 `step=<装配步>` 两次独立加载截图，对比零件矩阵位移与像素差异。');
   L.push('- 机关对比：以 `mech=<id>:<lo>` 与 `mech=<id>:<hi>` 两次独立加载截图，对比该机关零件的位移与画面差异。');
   L.push('- 取样分级（时间预算限制）：全项 = cottage / mecha（多机位 + 两种爆炸 + 装配步 + 机关）；P1 = 60239.fixed / trex.reconstructed / 60239 / demo-ext-part（4 张）；P2 = lantern v9 / v3 / symmetric / 60239.sub-front-bumper（3 张）；P3 = 其余 7 个 lantern 变体（1 张 az0 冒烟，只出数值，未逐张肉眼核对）。');

@@ -1,4 +1,4 @@
-// 实时三点摄影棚光源、真实投影（PCFSoftShadowMap）与物理平滑球面运镜轨道。
+// 实时三点摄影棚光源、真实投影（PCFShadowMap）与物理平滑球面运镜轨道。
 import * as THREE from 'three';
 
 export const LIGHT_PRESETS = Object.freeze({
@@ -180,7 +180,7 @@ export function createLightingRig({ scene, renderer, shot = false, onDirty = () 
     renderer.toneMappingExposure = shot ? 1.0 : initPreset.exposure;
     if (!shot) {
       renderer.shadowMap.enabled = true;
-      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      renderer.shadowMap.type = THREE.PCFShadowMap;
     }
   }
 

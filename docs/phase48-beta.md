@@ -33,7 +33,7 @@ node tools/check-beta.mjs --dir out/beta --verify-sources --browser --json
 
 [build-beta.mjs](../tools/build-beta.mjs) 只读白名单输入并把产物写入 `out/beta/`。[check-beta.mjs](../tools/check-beta.mjs) 的默认模式 `node tools/check-beta.mjs --dir out/beta` 是离线包只读黑盒检查：只读取发布包，不读当前源码、不重建、不核对来源；`--browser` 追加 `file://` 页面加载、入口可见、无网络请求、图片解码和 `#view=book` 检查，`--json` 只改变报告格式。浏览器缺失时 `--browser` 记失败，不能按跳过处理。
 
-带 `--verify-sources` 的严格检查必须在完整同版源码检出中、刚用 `npm run build` 构建 viewer 并生成 `out/beta/` 后运行。它按当前源码和构建输入重算清单来源指纹、交付文件 sha256、候选版本与页面一致性，校验的是自洽性；不重建、不改包，也不是签名或外部真实性证明。当前 HEAD 不含该接入，不能单独复现候选功能，须使用随候选包提供的同版源码 ZIP。
+带 `--verify-sources` 的严格检查必须在完整同版源码检出中、刚用 `npm run build` 构建 viewer 并生成 `out/beta/` 后运行。它按当前源码和构建输入重算清单来源指纹、交付文件 sha256、候选版本与页面一致性，校验的是自洽性；不重建、不改包，也不是签名或外部真实性证明。当前 HEAD 已包含该接入，可在本源码检出内直接复跑严格核验；对外发布时仍须随候选包提供同版源码 ZIP，便于第三方独立复现。
 
 完整顶层回归需在**该次** `npm test` 上命令级设置 `BRICKKIT_SLOW_TESTS=1`，不要导出或持久化到后续命令；E2E 单独运行，不继承该变量。
 
