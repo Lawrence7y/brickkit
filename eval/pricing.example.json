@@ -1,0 +1,11 @@
+{
+  "model": "<填入被测模型名，例如 provider/model-id>",
+  "protocol": "openai",
+  "currency": "USD",
+  "unit": "per_1M_tokens",
+  "inputPer1M": null,
+  "outputPer1M": null,
+  "source": "<填入官方价格页 URL 或账单依据；禁止写猜测值>",
+  "asOf": "<YYYY-MM-DD>",
+  "note": "本文件只是模板。真实压测前复制为本地文件并填入可核验单价；inputPer1M/outputPer1M 为 null 时报告只给 Token 用量、不计算成本。"
+}

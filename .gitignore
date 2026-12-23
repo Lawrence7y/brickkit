@@ -33,3 +33,20 @@ audit-run/
 # 本地重型审计快照目录（含 node_modules/patch/zip 副本，保留本地不入库；仅保留小型归档 legacy-prd-v2-brickvlm）
 audit/*
 !audit/legacy-prd-v2-brickvlm/
+
+# 本地 AI Eval / Trace / Bench 原始与临时产物（默认报告写 out/，已由上面的 out/ 忽略）
+eval/results/
+*.raw.log
+*.raw.jsonl
+*.trace.raw.json
+*.trace.raw.jsonl
+*.trace.raw.ndjson
+eval/.cache/
+eval/tmp/
+eval/*.local.json
+eval/*.secrets.json
+
+# 本地环境变量与凭证（示例文件可提交）
+.env
+.env.*
+!.env.example
