@@ -23,6 +23,7 @@ const BINARY_KEY = /^(?:base64|data|b64_json)$/i;
 const IMAGE_URI_KEY = /^(?:dataUri|image_url|url)$/i;
 
 const SECRET_VALUE_PATTERNS = Object.freeze([
+  { type: 'partial-key', re: /\b(?:api\s+key|key)\s*:\s*\*{3,}[A-Za-z0-9]{4}\b/gi },
   { type: 'bearer-token', re: /\bBearer\s+[A-Za-z0-9._~+/=-]{10,}/gi },
   { type: 'api-key-token', re: /\b(?:sk|pk|rk)-[A-Za-z0-9_-]{12,}\b/g },
   { type: 'jwt-token', re: /\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\b/g },

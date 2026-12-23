@@ -196,6 +196,53 @@ function isRecord(value) {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
 }
 
+const ONLINE_OBS_SECTIONS = Object.freeze(['inventory', 'surfaces', 'cavities', 'assemblies']);
+const FORBIDDEN_PLACEMENT_KEYS = Object.freeze(['at', 'position', 'coordinates', 'placement', 'rootAt']);
+
+/**
+ * 线上 VLM adapter 专属严格层（不修改底层 v1/v2 schema 的宽松兼容契约）。
+ * - 默认拦截：未声明的 evidence 照片、缺失/空 evidence、越界 confidence、模型手填三维坐标、非对象条目；
+ * - strictObservations: true 额外强制每条 inventory/surface/cavity/assembly 显式携带 confidence（0..1）。
+ */
+function validateOnlineObservations(observations, baseReport, { strictObservations = false } = {}) {
+  const errors = [...(baseReport?.errors || [])];
+  const warnings = [...(baseReport?.warnings || [])];
+  for (const w of warnings) {
+    if (w.code === 'obs-evidence-unknown') {
+      errors.push({ code: 'obs-evidence-unknown', msg: w.msg, owner: w.owner, photo: w.photo });
+    }
+  }
+  for (const field of ONLINE_OBS_SECTIONS) {
+    if (observations[field] === undefined || observations[field] === null) continue;
+    if (!Array.isArray(observations[field])) {
+      errors.push({ code: 'obs-section-not-array', msg: `线上 ${field} 必须是数组` });
+      continue;
+    }
+    observations[field].forEach((item, index) => {
+      const owner = `${field}[${index}]`;
+      if (!isRecord(item)) {
+        errors.push({ code: 'obs-entry-invalid', msg: `${owner} 必须是 JSON 对象` });
+        return;
+      }
+      const ev = item.evidence;
+      if (!Array.isArray(ev) || ev.length === 0 || !ev.every((id) => typeof id === 'string' && id.trim())) {
+        errors.push({ code: 'obs-evidence-required', msg: `${owner} 必须携带非空 evidence 照片 ID 数组` });
+      }
+      if (item.confidence !== undefined || strictObservations) {
+        if (typeof item.confidence !== 'number' || !Number.isFinite(item.confidence) || item.confidence < 0 || item.confidence > 1) {
+          errors.push({ code: 'obs-confidence-invalid', msg: `${owner} 的 confidence 必须是 0..1 的有限数值` });
+        }
+      }
+      for (const key of FORBIDDEN_PLACEMENT_KEYS) {
+        if (Object.hasOwn(item, key)) {
+          errors.push({ code: 'obs-coordinate-forbidden', msg: `${owner} 不得由模型输出三维坐标/位置字段 ${key}` });
+        }
+      }
+    });
+  }
+  return { ok: errors.length === 0, version: baseReport?.version ?? null, errors, warnings };
+}
+
 /** endpoint 既可以是完整 URL，也可以是 base URL；已带协议路径时不重复拼接。 */
 function resolveEndpoint(endpoint, protocol) {
   const base = String(endpoint || '').replace(/\/+$/, '');
@@ -281,17 +328,17 @@ function extractAssistantText(protocol, payload) {
     const blocks = Array.isArray(payload.content) ? payload.content : [];
     const text = blocks
       .map((block) => (isRecord(block) ? block.text : null))
-      .filter((value) => typeof value === 'string' && value)
+      .filter((value) => typeof value === 'string' && value.trim())
       .join('\n');
     return text || null;
   }
   const choice = Array.isArray(payload.choices) ? payload.choices[0] : null;
   const content = choice?.message?.content ?? choice?.text ?? payload.output_text ?? null;
-  if (typeof content === 'string') return content || null;
+  if (typeof content === 'string') return content.trim() ? content : null;
   if (Array.isArray(content)) {
     const text = content
       .map((block) => (isRecord(block) ? (block.text ?? block.content) : block))
-      .filter((value) => typeof value === 'string' && value)
+      .filter((value) => typeof value === 'string' && value.trim())
       .join('\n');
     return text || null;
   }
@@ -305,22 +352,53 @@ function extractAssistantText(protocol, payload) {
 export function extractVlmJson(text) {
   const raw = String(text ?? '').trim();
   if (!raw) return null;
-  const candidates = [];
-  const fence = raw.match(/```(?:json|JSON)?\s*([\s\S]*?)```/);
-  if (fence) candidates.push(fence[1]);
-  candidates.push(raw);
-  const firstBrace = raw.indexOf('{');
-  const lastBrace = raw.lastIndexOf('}');
-  if (firstBrace >= 0 && lastBrace > firstBrace) candidates.push(raw.slice(firstBrace, lastBrace + 1));
-  for (const candidate of candidates) {
+
+  // 1) 显式 Markdown 代码围栏优先（取第一个可解析为 JSON 对象的围栏）。
+  for (const m of raw.matchAll(/```(?:json)?\s*([\s\S]*?)```/gi)) {
     try {
-      const parsed = JSON.parse(String(candidate).trim());
+      const parsed = JSON.parse(String(m[1]).trim());
       if (isRecord(parsed)) return parsed;
-    } catch {
-      // 换下一个候选
+    } catch { /* 继续尝试其他候选 */ }
+  }
+
+  // 2) 整段就是 JSON。
+  try {
+    const whole = JSON.parse(raw);
+    if (isRecord(whole)) return whole;
+  } catch { /* 进入前后寒暄兜底 */ }
+
+  // 3) 扫描顶层平衡的 {...} 块（跳过字符串内部的括号），避免被散文里的 {模板} / {x} 撑坏切片。
+  // 恰好找到 1 个合法 JSON 对象才采用；≥2 个不同/相同对象视为歧义，fail-closed。
+  const validObjects = [];
+  let depth = 0;
+  let start = -1;
+  let inString = false;
+  let escaped = false;
+  for (let i = 0; i < raw.length; i++) {
+    const ch = raw[i];
+    if (inString) {
+      if (escaped) escaped = false;
+      else if (ch === '\\') escaped = true;
+      else if (ch === '"') inString = false;
+      continue;
+    }
+    if (ch === '"') { inString = true; continue; }
+    if (ch === '{') {
+      if (depth === 0) start = i;
+      depth += 1;
+    } else if (ch === '}' && depth > 0) {
+      depth -= 1;
+      if (depth === 0 && start >= 0) {
+        const slice = raw.slice(start, i + 1);
+        try {
+          const parsed = JSON.parse(slice);
+          if (isRecord(parsed)) validObjects.push(parsed);
+        } catch { /* 散文中的 {模板} 之类非法片段忽略 */ }
+        start = -1;
+      }
     }
   }
-  return null;
+  return validObjects.length === 1 ? validObjects[0] : null;
 }
 
 async function readResponseJson(response) {
@@ -358,6 +436,7 @@ export function createHttpVlmAdapter(config = {}) {
     timeoutMs: config.timeoutMs ?? 60000,
     headers: config.headers ?? {},
     maxTokens: config.maxTokens ?? 4096,
+    strictObservations: config.strictObservations ?? false,
   };
 
   return async function httpVlmAdapter(input = {}, invocationOptions = {}) {
@@ -370,6 +449,7 @@ export function createHttpVlmAdapter(config = {}) {
     const timeoutMs = Number(pick('timeoutMs')) || 60000;
     const headers = pick('headers');
     const maxTokens = Number(input?.maxTokens ?? pick('maxTokens')) || 4096;
+    const strictObservations = pick('strictObservations') === true;
 
     if (!endpoint || !apiKey) {
       return pendingResult(
@@ -396,61 +476,86 @@ export function createHttpVlmAdapter(config = {}) {
     });
     const url = resolveEndpoint(endpoint, protocol);
 
-    let response;
     let timerId = null;
+    let timedOut = false;
+    let lastHttpStatus = null;
+    let payload = null;
+    let httpStatus = 0;
     const controller = typeof AbortController === 'function' ? new AbortController() : null;
     try {
       const timeout = new Promise((_resolve, reject) => {
         timerId = setTimeout(() => {
+          timedOut = true;
           try { controller?.abort(); } catch { /* 忽略 abort 失败 */ }
-          const error = new Error(`VLM HTTP 请求超时（${timeoutMs}ms）`);
+          const error = new Error(`VLM HTTP 请求或响应体读取超时（${timeoutMs}ms）`);
           error.code = 'vlm-timeout';
           reject(error);
         }, timeoutMs);
-        // 不用 `unref()`：这个定时器是超时判定的唯一推进源，解引用会让进程在它触发前
-        // 就判定「事件循环空了」，于是超时既不被观察到、也不被上报——那是另一种静默丢数。
       });
-      response = await Promise.race([
-        fetchImpl(url, {
-          method: 'POST',
-          headers: buildHeaders(protocol, apiKey, headers),
-          body: JSON.stringify(body),
-          ...(controller ? { signal: controller.signal } : {}),
-        }),
+      // 单一总超时覆盖 fetch（响应头）以及后续完整 body 读取，绝不提前撤销定时器。
+      const stage = await Promise.race([
+        (async () => {
+          const response = await fetchImpl(url, {
+            method: 'POST',
+            headers: buildHeaders(protocol, apiKey, headers),
+            body: JSON.stringify(body),
+            ...(controller ? { signal: controller.signal } : {}),
+          });
+          const status = Number(response?.status ?? 0);
+          lastHttpStatus = status || null;
+          const okStatus = typeof response?.ok === 'boolean' ? response.ok : (status >= 200 && status < 300);
+          if (!okStatus) {
+            let excerpt = '';
+            try {
+              excerpt = typeof response?.text === 'function' ? String(await response.text()).slice(0, 400) : '';
+            } catch (err) {
+              if (timedOut) throw err;
+            }
+            return { kind: 'http-status', httpStatus: status, bodyExcerpt: excerpt };
+          }
+          try {
+            const data = await readResponseJson(response);
+            return { kind: 'json', httpStatus: status, payload: data };
+          } catch (err) {
+            if (timedOut || err?.name === 'AbortError' || err?.code === 'vlm-timeout') throw err;
+            const wrapped = new Error(`VLM 响应体不是合法 JSON：${String(err?.message || err)}`);
+            wrapped.code = 'vlm-invalid-response-json';
+            throw wrapped;
+          }
+        })(),
         timeout,
       ]);
+
+      if (stage.kind === 'http-status') {
+        return adapterError('http-status', `VLM HTTP 返回 ${stage.httpStatus || '(未知状态码)'}，按 fail-closed 处理`, {
+          protocol, model, httpStatus: stage.httpStatus, bodyExcerpt: stage.bodyExcerpt,
+        });
+      }
+      payload = stage.payload;
+      httpStatus = stage.httpStatus;
     } catch (error) {
-      return adapterError(
-        error?.code === 'vlm-timeout' ? 'timeout' : 'network-error',
-        String(error?.message || error),
-        { protocol, model, imageCount: images.length },
-      );
+      const statusExtra = lastHttpStatus !== null ? { httpStatus: lastHttpStatus } : {};
+      if (timedOut || error?.code === 'vlm-timeout') {
+        // 非 2xx 状态码在 header 阶段已明确失败，即使错误正文卡住也保留 http-status 语义。
+        if (lastHttpStatus !== null && !(lastHttpStatus >= 200 && lastHttpStatus < 300)) {
+          return adapterError('http-status', `VLM HTTP 返回 ${lastHttpStatus}（错误正文读取超时），按 fail-closed 处理`, {
+            protocol, model, httpStatus: lastHttpStatus, bodyExcerpt: '',
+          });
+        }
+        return adapterError('timeout', String(error?.message || `VLM HTTP 超时（${timeoutMs}ms）`), {
+          protocol, model, imageCount: images.length, ...statusExtra,
+        });
+      }
+      if (error?.code === 'vlm-invalid-response-json') {
+        return adapterError('invalid-response-json', error.message, { protocol, model, ...statusExtra });
+      }
+      return adapterError('network-error', String(error?.message || error), {
+        protocol, model, imageCount: images.length, ...statusExtra,
+      });
     } finally {
       if (timerId) clearTimeout(timerId);
     }
-
-    const httpStatus = Number(response?.status ?? 0);
-    const okStatus = typeof response?.ok === 'boolean' ? response.ok : (httpStatus >= 200 && httpStatus < 300);
-    if (!okStatus) {
-      let excerpt = '';
-      try {
-        excerpt = typeof response?.text === 'function' ? String(await response.text()).slice(0, 400) : '';
-      } catch {
-        excerpt = '';
-      }
-      return adapterError('http-status', `VLM HTTP 返回 ${httpStatus || '(未知状态码)'}，按 fail-closed 处理`, {
-        protocol, model, httpStatus, bodyExcerpt: excerpt,
-      });
-    }
-
-    let payload = null;
-    try {
-      payload = await readResponseJson(response);
-    } catch (error) {
-      return adapterError('invalid-response-json', `VLM 响应体不是合法 JSON：${String(error?.message || error)}`, {
-        protocol, model, httpStatus,
-      });
-    }
+    lastHttpStatus = httpStatus;
 
     const text = extractAssistantText(protocol, payload);
     if (!text) {
@@ -478,12 +583,17 @@ export function createHttpVlmAdapter(config = {}) {
       }, { protocol, model, httpStatus });
     }
     if (!report.ok) return invalidObservations(report, { protocol, model, httpStatus });
+    const onlineReport = validateOnlineObservations(observations, report, { strictObservations });
+    if (!onlineReport.ok) return invalidObservations(onlineReport, { protocol, model, httpStatus });
 
     return {
       status: 'complete',
       observations,
-      observationReport: report,
-      response: { protocol, model, httpStatus, text },
+      observationReport: onlineReport,
+      response: {
+        protocol, model, httpStatus, text,
+        ...(isRecord(payload?.usage) ? { usage: payload.usage } : {}),
+      },
       verdict: { ok: true, code: 'http-vlm-complete' },
     };
   };

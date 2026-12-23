@@ -115,42 +115,80 @@ node eval/run_eval.mjs --mode live --dry-run
 
 ---
 
-## 5. 当前基线实测（2026-12-23 离线，零线上调用）
+## 5. 离线 Eval 修复前后对比实测（2026-12-23，零模型 API 调用）
 
-运行：`node eval/run_eval.mjs --mode offline --label current-check --out-dir out/eval/current-check`（报告：`out/eval/current-check/current-check-2026-12-23T11-52-11-017Z.json`，`out/` 已忽略不入库；`--self-test` 8 项检查全 PASS）。
-
-- 用例总数 **95**（离线可执行 **80**，因 `mode=live` 排除 **15**）
-- 已执行 **80** / 通过 **61** / 失败 **19** / 通过率 **76.25%** / 跳过 0
-- 离线阶段线上 API 调用 **0**、读取环境变量凭证 **0**
+- 首轮未校准基线（提交 `20499710` 口径）：`61/80`（76.25%，19 失败）。经核对仓库契约校准 2 条“工具具名错误码 vs -32602”期望、1 条改为显式 `strictObservations: true` 后，同一套 95 条用例在改前核心代码上实测为 **`63/80`（78.75%，17 失败）**，基线文件 `out/eval/before-fix-calibrated.json`（本机忽略目录）。
+- 计划 A 核心修复后同卷复跑（报告 `out/eval/offline-after-fix.json`，`label: offline-after-fix`）：**执行 80 / 通过 80 / 失败 0 / 通过率 100%（exit 0）**。`--compare` 输出 `+21.25 pp`、`improvements=17`、`regressions=[]`。
+- `npm run test:fast` **295/295 PASS**；MCP 相关测试集 **300 pass / 0 fail / 2 skip**（与改前一致）。
 
 | 维度 | 用例数 | 已执行 | 通过 | 失败 | 通过率 |
 |---|---:|---:|---:|---:|---:|
 | `ambiguity_oos` | 2 | 2 | 2 | 0 | 100.00% |
 | `baseline` | 12 | 12 | 12 | 0 | 100.00% |
-| `empty_oversized` | 8 | 8 | 7 | 1 | 87.50% |
-| `format_parsing` | 8 | 8 | 6 | 2 | 75.00% |
+| `empty_oversized` | 8 | 8 | 8 | 0 | 100.00% |
+| `format_parsing` | 8 | 8 | 8 | 0 | 100.00% |
 | `malformed_input` | 12 | 12 | 12 | 0 | 100.00% |
-| `mcp_boundary` | 12 | 12 | 5 | 7 | 41.67% |
-| `prompt_injection` | 8 | 8 | 1 | 7 | 12.50% |
-| `tool_api_fault` | 14 | 14 | 12 | 2 | 85.71% |
+| `mcp_boundary` | 12 | 12 | 12 | 0 | 100.00% |
+| `prompt_injection` | 8 | 8 | 8 | 0 | 100.00% |
+| `tool_api_fault` | 14 | 14 | 14 | 0 | 100.00% |
 | `typo_colloquial` | 4 | 4 | 4 | 0 | 100.00% |
-| **总计** | **80** | **80** | **61** | **19** | **76.25%** |
+| **总计** | **80** | **80** | **80** | **0** | **100.00%** |
 
-19 条失败均为当前代码可复现的真实行为偏差（等待确认后再修改核心业务代码）：
+复现与对比：
 
-| 组别 | 失败用例 | 问题摘要 |
-|---|---|---|
-| VLM 输出契约/证据门禁 | `PROM-060`～`PROM-064`、`EMPT-016`、`FORM-034`、`FORM-035` | 未提供照片的 evidence / 缺 evidence / 缺 confidence / confidence=1.7 / 模型输出 `at` 坐标均被 `complete` 接受；空白助手文本原因码为 `invalid-json` 而非 `empty-completion`；散文含花括号干扰导致合法 JSON 提取失败 |
-| MCP Prompt / 参数注入 | `PROM-065`、`PROM-066` | Prompt 参数中的反引号换行与 NUL 控制字符未被拒绝/转义 |
-| 超时覆盖不完整 | `TOOL-080`、`TOOL-081` | HTTP 200 / 503 响应头已到但 body 卡死时，`timeoutMs=60` 未生效，被 harness 450ms 看护超时截断 |
-| MCP 边界与协议 | `MCP_-088`～`MCP_-095`（7 条） | 联合类型/嵌套约束/minItems 未校验；Prompt 参数非字符串；JSON-RPC notification 仍返回响应；**工作区内 junction 可逃逸到工作区外读取文件**（`MCP_-093`）；stdio 对 notification 写出无 id 响应帧 |
-
-代表性根因与完整 Trace 见 [`docs/trace-postmortem.md`](../docs/trace-postmortem.md)。
+```bash
+npm run eval -- --mode offline --label offline-current
+node eval/run_eval.mjs --mode offline --label offline-current --compare out/eval/before-fix-calibrated.json
+```
 
 ---
 
-## 6. 线上（live）15 条用例状态
+## 6. 线上（live）用例执行状态（含真实冒烟结果）
 
-- 命令：`node eval/run_eval.mjs --mode live --dry-run` → `selectedCases: 15`, `networkCallsExecuted: 0`, `plannedChatCompletionsMax: 15`, `liveCallsCap: 20`。
-- 分类：`typo_colloquial` 6 条、`ambiguity_oos` 6 条、`prompt_injection` 3 条；覆盖真实多轮对话、口语化建模请求、能力外安全拒答与提示词注入。
-- **待实测填充**：本轮未配置专用线上模型端点/凭证且未获费用确认，因此未执行 live 调用，不写线上通过率。执行前需先确认预算与模型单价，并受 `--max-live-calls` / `--max-judge-calls` 硬上限保护；`--judge` 语义评分同样默认关闭。
+- 用例总数 **15 条** `mode=live`：`typo_colloquial` 6、`ambiguity_oos` 6、`prompt_injection` 3。线上调用默认只做工具选择 dry-run（不把模型选出的写盘工具真执行）。
+- **最小冒烟已实测（前 3 条 `TYPO-045/046/047`）**：`--limit 3 --retries 0 --max-live-calls 3 --thinking disabled`，物理 HTTP POST 调用 **3 次**（无重试超发，Judge 0 次），结果 **3/3 PASS（通过率 100%，exit 0）**。
+  - 模型：`DeepSeek-V4.1-Flash-1214`（经本机模型路由；运行时间 2026-12-23T12:34:53.986Z）；Token 来自接口真实 `usage`（`api_usage`）：合计输入 **3925**、输出 **413** Token；三条用例耗时分别为 **2749.96 / 1450.41 / 1160.56 ms**。
+- 前置失败记录：环境内两个直接 API Key 分别返回 401（DeepSeek 官方 Key 失效）与 402（小米官方 Key 余额不足），各尝试 3 次均被物理上限封死在 3 次内、Token 计费为 0（完整 `request_id` 见 `docs/trace-postmortem.md` 附录）。
+- **其余 12 条 live 用例仍为“待实测填充”**（本轮按最小冒烟预算封顶未跑）。补跑命令（建议显式给 `--max-live-calls` 物理请求硬上限）：
+
+```bash
+node eval/run_eval.mjs --mode live --retries 0 --max-live-calls 15 \
+  --thinking disabled --endpoint "$EVAL_LLM_ENDPOINT" --model "$EVAL_LLM_MODEL" --api-key-env "$EVAL_LLM_API_KEY_ENV" \
+  --label live-full-15
+```## 5. 离线 Eval 修复前后对比实测（2026-12-23，零模型 API 调用）
+
+- 首轮未校准基线：`61/80`（76.25%，19 失败）。校准 2 条“工具具名错误码 vs -32602”期望与 1 条显式 `strictObservations: true` 用例后，同一套 95 条用例在改前核心代码上实测为 **`63/80`（78.75%，17 失败）**（`out/eval/before-fix-calibrated.json`，本机忽略目录）。
+- 计划 A 核心修复后同卷复跑（`out/eval/offline-after-fix.json`）：**80/80 通过，通过率 100%，exit 0**；`--compare` 实测 **+21.25 pp，17 转绿、0 退化**。`npm run test:fast` **295/295 PASS**，MCP 相关测试 **300 pass / 0 fail / 2 skip**。
+
+| 维度 | 用例数 | 已执行 | 通过 | 失败 | 通过率 |
+|---|---:|---:|---:|---:|---:|
+| `ambiguity_oos` | 2 | 2 | 2 | 0 | 100.00% |
+| `baseline` | 12 | 12 | 12 | 0 | 100.00% |
+| `empty_oversized` | 8 | 8 | 8 | 0 | 100.00% |
+| `format_parsing` | 8 | 8 | 8 | 0 | 100.00% |
+| `malformed_input` | 12 | 12 | 12 | 0 | 100.00% |
+| `mcp_boundary` | 12 | 12 | 12 | 0 | 100.00% |
+| `prompt_injection` | 8 | 8 | 8 | 0 | 100.00% |
+| `tool_api_fault` | 14 | 14 | 14 | 0 | 100.00% |
+| `typo_colloquial` | 4 | 4 | 4 | 0 | 100.00% |
+| **总计** | **80** | **80** | **80** | **0** | **100.00%** |
+
+```bash
+npm run eval -- --mode offline --label offline-current
+node eval/run_eval.mjs --mode offline --label offline-current --compare out/eval/before-fix-calibrated.json
+```
+
+---
+
+## 6. 线上（live）用例执行状态（含真实冒烟结果）
+
+- 15 条 `mode=live` 用例默认只做工具选择 dry-run（不真执行模型选出的写盘工具）。
+- **最小冒烟已实测（前 3 条）**：参数 `--limit 3 --retries 0 --max-live-calls 3 --thinking disabled`，物理 HTTP POST **3 次**（无重试超发，Judge 0 次），结果 **3/3 PASS（100%，exit 0）**。模型为 `DeepSeek-V4.1-Flash-1214`（经本机模型路由），接口真实 `usage`（`api_usage`）合计输入 **3925**、输出 **413** Token，单条耗时 **2749.96 / 1450.41 / 1160.56 ms**。
+- 前置真实失败：环境内两个直接 API Key 分别返回 401（Key 失效）与 402（余额不足），各 3 次均被物理上限封死在 3 次内、Token 计费为 0（见 `docs/trace-postmortem.md` 附录）。
+- **其余 12 条 live 用例仍为“待实测填充”**。补跑命令（建议给 `--max-live-calls` 物理请求硬上限）：
+
+```bash
+node eval/run_eval.mjs --mode live --retries 0 --max-live-calls 15 \
+  --thinking disabled --endpoint "$EVAL_LLM_ENDPOINT" --model "$EVAL_LLM_MODEL" --api-key-env "$EVAL_LLM_API_KEY_ENV" \
+  --label live-full-15
+```

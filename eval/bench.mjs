@@ -150,8 +150,9 @@ async function liveHttpCallOnce({ endpoint, apiKey, model, promptSpec, opts }) {
     messages: finalMessages,
     stream: opts.stream,
     temperature: 0,
-    max_tokens: maxTokens,
+    [opts.maxTokensParam || 'max_tokens']: maxTokens,
     ...(opts.stream && opts.streamUsage ? { stream_options: { include_usage: true } } : {}),
+    ...(opts.thinkingType ? { thinking: { type: opts.thinkingType } } : {}),
   };
 
   const maxAttempts = (opts.retries || 0) + 1;
@@ -239,6 +240,17 @@ async function liveHttpCallOnce({ endpoint, apiKey, model, promptSpec, opts }) {
         inputTokens, outputTokens, tokenSource,
         cost, costBasis: cost === null ? 'price-not-configured' : (tokenSource === 'api_usage' ? 'api_usage*price' : 'estimated_tokens*price'),
         attempts: attempt, malformedEvents: state.malformedEvents, responseChars: state.outputText.length,
+        cacheHitTokens: (() => {
+          const v = state.usage?.prompt_cache_hit_tokens ?? state.usage?.prompt_tokens_details?.cached_tokens;
+          return Number.isFinite(Number(v)) ? Number(v) : null;
+        })(),
+        cacheMissTokens: (() => {
+          const v = state.usage?.prompt_cache_miss_tokens;
+          if (Number.isFinite(Number(v))) return Number(v);
+          const p = Number(state.usage?.prompt_tokens);
+          const cached = state.usage?.prompt_tokens_details?.cached_tokens;
+          return Number.isFinite(p) && Number.isFinite(Number(cached)) ? Math.max(0, p - Number(cached)) : null;
+        })(),
       };
     } catch (error) {
       const latencyMs = +(performance.now() - t0).toFixed(3);
@@ -297,6 +309,10 @@ function aggregateCell(rows, plannedCount, wallMs, currency, pricesConfigured) {
     costPer1000: avgCost === null ? null : +((avgCost * 1000).toFixed(4)),
     currency,
     costSource: avgCost === 0 ? '0 model API calls (local tool chain)' : costSourceKinds.join('+') || 'unavailable',
+    promptCacheHitTokens: okRows.length && okRows.every((r) => r.cacheHitTokens !== undefined && r.cacheHitTokens !== null)
+      ? okRows.reduce((a, r) => a + r.cacheHitTokens, 0) : null,
+    promptCacheMissTokens: okRows.length && okRows.every((r) => r.cacheMissTokens !== undefined && r.cacheMissTokens !== null)
+      ? okRows.reduce((a, r) => a + r.cacheMissTokens, 0) : null,
   };
 }
 
@@ -330,6 +346,8 @@ function defaultBenchOptions(opts = {}) {
     maxTokens: opts.maxTokens || null,
     timeoutMs: opts.timeoutMs ?? 60000,
     retries: opts.retries ?? 0,
+    thinkingType: opts.thinkingType || null,
+    maxTokensParam: opts.maxTokensParam || 'max_tokens',
     stream: opts.stream !== false,
     streamUsage: opts.streamUsage !== false,
     warmup: opts.warmup ?? (mode === 'live' ? 0 : 1),
@@ -489,6 +507,7 @@ export async function runBench(userOpts = {}) {
       modelVersion: opts.mode === 'live' ? opts.model : 'working-tree',
       protocol: opts.mode === 'live' ? (opts.stream ? 'openai-compatible SSE stream' : 'openai-compatible non-stream JSON') : 'MCP tools/call in-process handleMessage',
       cacheStatus: opts.cacheStatus,
+      thinkingMode: opts.thinkingType || 'provider-default',
       image: imageMeta ? { sha256: imageMeta.sha256, bytes: imageMeta.bytes } : null,
     },
     pricing: {
@@ -503,7 +522,7 @@ export async function runBench(userOpts = {}) {
     parameters: {
       profiles: opts.profiles, concurrency: opts.concurrency, requestsPerCell: opts.requests,
       maxRequests: opts.maxRequests, maxCost: opts.maxCost, timeoutMs: opts.timeoutMs,
-      retries: opts.retries, warmup: opts.warmup, stream: opts.stream, maxTokens: opts.maxTokens,
+      retries: opts.retries, warmup: opts.warmup, stream: opts.stream, maxTokens: opts.maxTokens, thinkingType: opts.thinkingType,
     },
     totals: {
       plannedRequests: opts.plannedRequests || plannedRequests,
@@ -543,7 +562,7 @@ export function renderBenchMarkdown(report, { includeLivePending = report.mode =
   const lines = [
     `# ${report.mode === 'local' ? '本地确定性工具链' : '线上模型'}延迟与成本压测报告`,
     '',
-    `> ${report.mode === 'local' ? '**实测性质说明**：本表测量 BrickKit 进程内 MCP 工具链（handleMessage → schema 校验 → 工具 handler），未调用大模型 API，因此 TTFT 与 Token 记 N/A、模型 API 成本为 0。它**不能**替代线上 LLM 推理压测。下方线上 LLM 表格因未获付费调用确认而保留“待实测填充”。' : '**线上模型实测**：TTFT 取首个非空 content/tool_call delta，非首字节到达时间；E2E 分位数只对成功请求统计，超时单独计入错误率与超时率。'}`,
+    `> ${report.mode === 'local' ? '**实测性质说明**：本表测量 BrickKit 进程内 MCP 工具链（handleMessage → schema 校验 → 工具 handler），未调用大模型 API，因此 TTFT 与 Token 记 N/A、模型 API 成本为 0。它**不能**替代线上 LLM 推理压测。线上 LLM 表格中未实测的档位或并发保留“待实测填充”，已实测部分单独标注样本量。' : '**线上模型实测**：TTFT 取首个非空 content/tool_call delta，非首字节到达时间；E2E 分位数只对成功请求统计，超时单独计入错误率与超时率。'}`,
     '',
     '## 测试环境与价格元信息',
     '',
@@ -554,6 +573,8 @@ export function renderBenchMarkdown(report, { includeLivePending = report.mode =
     `| 协议 | ${report.environment.protocol} |`,
     `| 运行环境 | Node ${report.environment.node} · ${report.environment.os} · ${report.environment.cpus} 逻辑核 |`,
     `| 缓存状态 | ${report.environment.cacheStatus} |`,
+    `| 思考模式 (thinking) | ${report.environment.thinkingMode || 'provider-default'} |`,
+    `| API 缓存 Token 汇总 | ${report.cells.some((c) => c.promptCacheHitTokens !== null) ? report.cells.map((c) => `${c.profile}/c${c.concurrency}: hit=${c.promptCacheHitTokens}, miss=${c.promptCacheMissTokens}`).join('；') : 'N/A（非模型链路或接口未返回缓存 Token 字段）'} |`,
     `| 并发 / 抽样参数 | concurrency=[${report.parameters.concurrency.join(', ')}] · 每 (profile, 并发) 计划样本=${report.parameters.requestsPerCell} · warmup=${report.parameters.warmup} |`,
     `| 预算与保护 | maxRequests=${report.parameters.maxRequests}, maxCost=${report.parameters.maxCost ?? 'null'} (${report.pricing.currency}), timeout=${report.parameters.timeoutMs}ms, retries=${report.parameters.retries} |`,
     `| 单价（每百万 Token） | 输入 ${report.pricing.inputPerMtok ?? '未配置'} / 输出 ${report.pricing.outputPerMtok ?? '未配置'} ${report.pricing.currency} |`,
@@ -733,6 +754,7 @@ function parseArgs(argv) {
     if (k === '--self-test') { o.selfTest = true; continue; }
     if (k === '--dry-run') { o.dryRun = true; continue; }
     if (k === '--no-stream') { o.stream = false; continue; }
+    if (k === '--no-thinking') { o.thinkingType = 'disabled'; continue; }
     if (k === '--no-stream-usage') { o.streamUsage = false; continue; }
     const v = need(i, k); i++;
     if (k === '--mode') o.mode = v;
@@ -747,6 +769,14 @@ function parseArgs(argv) {
     else if (k === '--warmup') o.warmup = Number(v);
     else if (k === '--endpoint') o.endpoint = v;
     else if (k === '--model') o.model = v;
+    else if (k === '--max-tokens-param') {
+      if (v !== 'max_tokens' && v !== 'max_completion_tokens') throw new Error('--max-tokens-param 只支持 max_tokens 或 max_completion_tokens');
+      o.maxTokensParam = v;
+    }
+    else if (k === '--thinking') {
+      if (v !== 'disabled' && v !== 'enabled') throw new Error('--thinking 只支持 disabled 或 enabled');
+      o.thinkingType = v;
+    }
     else if (k === '--api-key-env') o.apiKeyEnv = v;
     else if (k === '--image') o.image = path.resolve(v);
     else if (k === '--input-price-per-mtok') o.inputPricePerMtok = Number(v);

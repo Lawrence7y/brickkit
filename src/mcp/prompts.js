@@ -50,6 +50,14 @@ export const MCP_PROMPTS = [
   },
 ];
 
+// 普通参数渲染保持不变；仅对会破坏 Markdown 代码段/行结构或加粗语法的字符做转义。
+function safeCode(value) {
+  return String(value).replace(/`/g, '\u0060').replace(/\r\n?|\n/g, '\\n');
+}
+function safeInline(value) {
+  return String(value).replace(/`/g, '\u0060').replace(/\*/g, '\\*').replace(/\r\n?|\n/g, '\\n');
+}
+
 function createInvalidParamsError(msg) {
   const err = new Error(msg);
   err.code = -32602;
@@ -90,7 +98,13 @@ export function getMcpPrompt(name, rawArgs = {}) {
   const args = {};
   for (const argDef of def.arguments) {
     const val = rawArgs?.[argDef.name];
-    const s = val === undefined || val === null ? '' : String(val).trim();
+    if (val !== undefined && val !== null && typeof val !== 'string') {
+      throw createInvalidParamsError(`Prompt "${name}" 参数 ${argDef.name} 必须是字符串（MCP prompt arguments 值类型为 string）`);
+    }
+    if (typeof val === 'string' && val.includes('\u0000')) {
+      throw createInvalidParamsError(`Prompt "${name}" 参数 ${argDef.name} 不得包含 NUL 控制字符`);
+    }
+    const s = val === undefined || val === null ? '' : val.trim();
     if (argDef.required && !s) {
       throw createInvalidParamsError(`Prompt "${name}" 缺少必填参数：${argDef.name}`);
     }
@@ -100,10 +114,10 @@ export function getMcpPrompt(name, rawArgs = {}) {
   let text = '';
   if (name === 'reconstruct-from-photos') {
     const availLine = args.colorAvailabilityPath
-      ? `- 选件时务必携带 \`colorAvailabilityPath: "${args.colorAvailabilityPath}"\`，并可用 \`color_availability_check\` 提前确认冷门件与颜色是否在现实中可买。`
+      ? `- 选件时务必携带 \`colorAvailabilityPath: "${safeCode(args.colorAvailabilityPath)}"\`，并可用 \`color_availability_check\` 提前确认冷门件与颜色是否在现实中可买。`
       : '- 选件后建议用 `colors_list` 核对 LDraw 色号，避免使用目录外色号。';
     const bomLine = args.bomPath
-      ? `- 已知 BOM/零件袋位于 \`${args.bomPath}\`：请在 \`check_photos\` 传入 \`bomPath\` 限定候选范围，并用 \`bom_bag_check\` 随时防止超用或遗漏。`
+      ? `- 已知 BOM/零件袋位于 \`${safeCode(args.bomPath)}\`：请在 \`check_photos\` 传入 \`bomPath\` 限定候选范围，并用 \`bom_bag_check\` 随时防止超用或遗漏。`
       : '- 若关键结构件或隐藏内部构造存在歧义，先用 `grill_scan` 提取高增益问题向我确认，再用 `grill_apply` 锁死真值。';
     const useChoices = args.choiceDims && !args.observationsPath;
     if (useChoices && (typeof rawArgs.choiceDims !== 'string' || !parseDimsOverride(args.choiceDims))) {
@@ -119,7 +133,7 @@ export function getMcpPrompt(name, rawArgs = {}) {
       '4. 在动手摆件前先规划模块拆分（底盘/核心骨架/外观壳/独立子组件/可开合部分）、内部必须预留的空腔位置，以及支撑大悬臂的错缝内部骨架（标 `status: "inferred"`）。',
     ];
     // 传了 observationsPath 才插入这一段：无参数时提示词逐字与旧版一致。
-    const obsPath = JSON.stringify(args.observationsPath);
+    const obsPath = safeCode(JSON.stringify(args.observationsPath));
     const obsLine = args.observationsPath
       ? `- 本次提供了 observations v2 清单 ${obsPath}：初稿脚手架带它生成 —— \`scaffold_generate(photosPath: <本任务的 photos.json>, dir: ${JSON.stringify(args.photosDir)}, outPath: <脚手架 .mjs 输出路径>, partAccurate: true, observationsPath: ${obsPath})\`。显式写 \`partAccurate: true\`，不要同时传 \`l4: true\` 或 \`noVisualHull: true\`，也不要改成内联 \`observations\`。清单只能来自这个文件：不要自编几何，也不要为了凑通过改写 \`region\` 数字。`
       : '';
@@ -131,11 +145,11 @@ export function getMcpPrompt(name, rawArgs = {}) {
       : [];
 
     text = [
-      `请使用 BrickKit MCP 从实拍照片目录 \`${args.photosDir}\` 重建乐高模型 **${args.modelName}**。请严格按以下六阶段推进，每步依据工具返回的数值与图像决策：`,
+      `请使用 BrickKit MCP 从实拍照片目录 \`${safeCode(args.photosDir)}\` 重建乐高模型 **${safeInline(args.modelName)}**。请严格按以下六阶段推进，每步依据工具返回的数值与图像决策：`,
       '',
       '### 阶段 0：建档、机位检查与背景掩膜',
       `1. 先读资源 \`brickkit://docs/vlm-playbook\`（如尚未阅读）掌握全部红线。`,
-      `2. 调用 \`photo_init\` 扫描 \`${args.photosDir}\` 生成初始 \`photos.json\`，再调 \`check_photos\` 核对环绕/顶底/可开合机位完整性。`,
+      `2. 调用 \`photo_init\` 扫描 \`${safeCode(args.photosDir)}\` 生成初始 \`photos.json\`，再调 \`check_photos\` 核对环绕/顶底/可开合机位完整性。`,
       buildMaskInstruction(args.backgroundMode, args.photosDir),
       '',
       useChoices ? '### 阶段 1：按已确认的尺寸看图选择局部表面形状' : '### 阶段 1：尺度反解、模块拆解与隐藏支撑推理',
@@ -162,9 +176,9 @@ export function getMcpPrompt(name, rawArgs = {}) {
       '11. 确保 `model_validate(seamAudit: true, motionAudit: true, assemblyAudit: true)` 零错误且 `diff_run` 满足 `overall.score >= 0.6` 与 `structuralGate.passed === true` 后，再用 `export_bundle` 导出 `.viewer.html`、`.booklet.pdf` 与 `.ldr`/`.mpd`。',
     ].join('\n');
   } else if (name === 'refine-model-regions') {
-    const focus = args.focusArea ? `\n- **重点排查区域/问题描述**：${args.focusArea}` : '';
+    const focus = args.focusArea ? `\n- **重点排查区域/问题描述**：${safeInline(args.focusArea)}` : '';
     text = [
-      `请对现有模型 \`${args.modelPath}\` 对照照片清单 \`${args.photosPath}\`（目录 \`${args.photosDir}\`）执行精密视觉与物理精修。${focus}`,
+      `请对现有模型 \`${safeCode(args.modelPath)}\` 对照照片清单 \`${args.photosPath}\`（目录 \`${safeCode(args.photosDir)}\`）执行精密视觉与物理精修。${focus}`,
       '',
       '按以下闭环逐轮推进：',
       '1. 先跑基线诊断（防锚定）：并发或依次调用 `model_validate(seamAudit: true, motionAudit: true)`、`convert_diagnose` 与 `diff_run(includeImages: true, maxImages: 4)`。若触发 `thicknessMismatch`、`hasHorizontalAsymmetry` 或 `seamDiagnosis.hasDetachedCantilevers`，优先修结构骨架而非仅换色。',
@@ -175,14 +189,14 @@ export function getMcpPrompt(name, rawArgs = {}) {
     ].join('\n');
   } else if (name === 'verify-and-rig-mechanisms') {
     const scopeLine = args.module
-      ? `- 本次聚焦模块 \`${args.module}\`：先调用 \`mechanism_discover(modelPath: "${args.modelPath}", module: "${args.module}")\`。`
-      : `- 全模型扫描：先调用 \`mechanism_discover(modelPath: "${args.modelPath}")\` 列出所有模块及铰接候选。`;
+      ? `- 本次聚焦模块 \`${safeCode(args.module)}\`：先调用 \`mechanism_discover(modelPath: "${safeCode(args.modelPath)}", module: "${safeCode(args.module)}")\`。`
+      : `- 全模型扫描：先调用 \`mechanism_discover(modelPath: "${safeCode(args.modelPath)}")\` 列出所有模块及铰接候选。`;
     const writeLine = args.outPath
-      ? `写回路径 \`${args.outPath}\``
+      ? `写回路径 \`${safeCode(args.outPath)}\``
       : '测试确认无误后给出写回模型的可执行变更方案或原地更新';
 
     text = [
-      `请对模型 \`${args.modelPath}\` 进行可开合/可拆卸机构发现、刚性锁死排查与运动扫掠验证：`,
+      `请对模型 \`${safeCode(args.modelPath)}\` 进行可开合/可拆卸机构发现、刚性锁死排查与运动扫掠验证：`,
       '',
       scopeLine,
       '1. 若结果中 `rigidLocks` 非空，必须先调 `studs_inspect` 查看被顶/侧凸点扣死的零件，并用 `model_edit` 把刚性锁死连接替换为光面件或留出活动间隙（不能硬写 `hinge` 掩盖锁死）。',
@@ -195,17 +209,17 @@ export function getMcpPrompt(name, rawArgs = {}) {
       ? Number(args.colorFilter)
       : null;
     const queryLine = args.query
-      ? `- 按描述 \`${args.query}\` 调 \`catalog_search(query: "${args.query}", includeImage: true, dualView: true${args.colorAvailabilityPath ? `, colorAvailabilityPath: "${args.colorAvailabilityPath}"` : ''}${colorFilterNum !== null ? `, colorFilter: ${colorFilterNum}` : ''})\` 生成另一组候选图版横向对比。`
+      ? `- 按描述 \`${safeCode(args.query)}\` 调 \`catalog_search(query: "${safeCode(args.query)}", includeImage: true, dualView: true${args.colorAvailabilityPath ? `, colorAvailabilityPath: "${safeCode(args.colorAvailabilityPath)}"` : ''}${colorFilterNum !== null ? `, colorFilter: ${colorFilterNum}` : ''})\` 生成另一组候选图版横向对比。`
       : '- 如几何初筛未直接命中，按目测尺寸/接口关键词（如 `1x2 clip`、`snot`、`bracket`、`slope`）补充调用 `catalog_search(includeImage: true, all: true)` 扩大图版选件。';
     const availLine = args.colorAvailabilityPath
-      ? `- 最后调用 \`color_availability_check(availabilityPath: "${args.colorAvailabilityPath}", part: <候选件号>, color: <目标LDraw色号>)\` 验证该零件×颜色是否买得到；买不到时选用返回的 Top-3 Lab 近似可买色。`
+      ? `- 最后调用 \`color_availability_check(availabilityPath: "${safeCode(args.colorAvailabilityPath)}", part: <候选件号>, color: <目标LDraw色号>)\` 验证该零件×颜色是否买得到；买不到时选用返回的 Top-3 Lab 近似可买色。`
       : '- 调用 `colors_list` 核对 `sample_color` 命中的 LDraw 色号与中文色名。';
 
     text = [
-      `请针对局部特写照片 \`${args.photoPath}\` 执行看图选件与取色：`,
+      `请针对局部特写照片 \`${safeCode(args.photoPath)}\` 执行看图选件与取色：`,
       '',
       '1. 如有需要看清凸点数、斜面弧度或把柄/夹口细节，先调 `photo_crop(showGrid: true)` 放大主体部位，并用 `sample_color` 取其 CIELAB 主色。',
-      `2. 调用 \`identify_part(imagePath: "${args.photoPath}", topK: 8, includeImage: true, dualView: true${args.colorAvailabilityPath ? `, colorAvailabilityPath: "${args.colorAvailabilityPath}"` : ''})\` 获取离线几何+颜色候选清单及 \`3/4 + TOP\` 双视角对比图版。`,
+      `2. 调用 \`identify_part(imagePath: "${safeCode(args.photoPath)}", topK: 8, includeImage: true, dualView: true${args.colorAvailabilityPath ? `, colorAvailabilityPath: "${safeCode(args.colorAvailabilityPath)}"` : ''})\` 获取离线几何+颜色候选清单及 \`3/4 + TOP\` 双视角对比图版。`,
       queryLine,
       availLine,
       '3. 最终汇报选定件号、LDraw 色号、关键判定依据（尺寸/接口/外观对比）以及是否存在现实缺色替代建议。',

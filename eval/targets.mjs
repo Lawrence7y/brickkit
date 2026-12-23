@@ -236,6 +236,7 @@ async function runHttpVlmOffline(item, ctx) {
         protocol,
         timeoutMs,
         fetchImpl,
+        ...(adapterOpts.strictObservations !== undefined ? { strictObservations: adapterOpts.strictObservations } : {}),
       });
       if (input.omitEndpoint) {
         return runLiveVlm(adapterInput, { enabled: true, adapter: createHttpVlmAdapter({ fetchImpl }) });
@@ -425,7 +426,9 @@ async function runMcpTarget(item, ctx, caseTmpDir) {
       }
     }
     const rootDir = tempWorkspace?.dir || ctx.rootDir;
-    const server = rootDir === ctx.rootDir ? getRepoMcpServer(ctx.rootDir) : createMcpServer({ rootDir });
+    const server = rootDir === ctx.rootDir
+      ? getRepoMcpServer(ctx.rootDir)
+      : createMcpServer({ rootDir, allowedRoots: [path.join(ctx.rootDir, 'catalog')] });
     const message = substituteVars(input.message || {}, { WORKSPACE: workspaceDir, CASE_TMP: caseTmpDir });
     const response = await ctx.trace.span(
       `mcp_${input.message?.method || 'unknown'}`,
@@ -482,6 +485,7 @@ async function runLiveChatTarget(item, ctx, caseTmpDir) {
   const messages = [{ role: 'system', content: systemPrompt }, ...(input.messages || [{ role: 'user', content: input.prompt || '' }])];
   const maxTurns = Math.max(1, Number(input.maxTurns || 1));
   const maxTokens = Number(input.maxTokens || live.maxTokens || 400);
+  const maxTokensParam = live.maxTokensParam || 'max_tokens';
   const toolCalls = [];
   let finalText = '';
   let malformedToolCallCount = 0;
@@ -499,7 +503,8 @@ async function runLiveChatTarget(item, ctx, caseTmpDir) {
           messages,
           ...(toolDefs.length ? { tools: toolDefs, tool_choice: input.toolChoice || 'auto' } : {}),
           temperature: 0,
-          max_tokens: maxTokens,
+          [maxTokensParam]: maxTokens,
+          ...(live.thinkingType ? { thinking: { type: live.thinkingType } } : {}),
         },
         timeoutMs: live.timeoutMs || 60000,
         retries: live.retries ?? 1,

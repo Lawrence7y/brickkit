@@ -358,27 +358,26 @@ tools/                  诊断与对账工具（convert-diagnose、structure-ban
 
 ## 工程化交付：评测 / 排障复盘 / 压测
 
-本仓库为 AI Agent 工具链路（MCP Server + 线上 VLM observations 管线）补充了三份可复现的工程化交付物，全部零新增依赖、默认离线、不读取线上凭证、不编造结果：
+本仓库为 AI Agent 工具链路（MCP Server + 线上 VLM observations 管线）补充了三份零新增依赖、可复现的工程化交付物，并完成核心缺陷修复与最小线上冒烟实测：
 
 | 交付物 | 位置 | 关键结论（2026-12-23 实测） |
 |---|---|---|
-| 自动化评测（Eval） | [`eval/README.md`](eval/README.md) · [`eval/cases.jsonl`](eval/cases.jsonl)（95 条） · [`eval/run_eval.mjs`](eval/run_eval.mjs) | 95 条边界用例（80 条离线 + 15 条线上 `mode=live`），覆盖 9 个维度；离线确定性断言实测 **80 执行 / 61 通过 / 19 失败 / 76.25%**，15 条 live 用例在无凭证/未获预算确认时不执行且不计入分母；支持 `--limit` / `--category` / `--label` / `--compare` / 并发限制 / 可重试错误退避重试 / 可选 LLM-as-Judge（默认关闭，确定性断言失败不可翻案）与 `--self-test` 自检 |
-| 脱敏真实失败 Trace 复盘 | [`docs/trace-postmortem.md`](docs/trace-postmortem.md) · [`eval/trace.mjs`](eval/trace.mjs) · [`eval/replay_trace.mjs`](eval/replay_trace.mjs) | 每条用例输出结构化 Trace（`request_id` / 分步 `latency_ms` / 模型名 / Token 用量 / 脱敏摘要 / `unfinished_steps`），落盘前经 `assertTraceSafe` 泄漏守卫；复盘 3 个真实案例：历史 50 件模型产物“均分 0.6272 但结构散架 + 10 个 confirmed 零件引用失败视角”、VLM HTTP body 卡死使 `timeoutMs` 失效（TOOL-080/081）、MCP junction 逃逸工作区根读取文件（MCP_-093）；核心业务代码未改动，附待确认修复方案与 `--compare` 复跑命令 |
-| 端到端延迟与成本压测 | [`docs/benchmark.md`](docs/benchmark.md) · [`eval/bench.mjs`](eval/bench.mjs) · [`eval/pricing.example.json`](eval/pricing.example.json) | 本地确定性 MCP 工具链实测（90 个测量样本 + 3 warmup，并发 1/5/10，0 错误、0 费用）：short/medium/long 在 c=1 时 E2E P50 分别为 **7.71 / 20.73 / 32.23 ms**，吞吐约 **121.7 / 45.7 / 29.8 req/s**；单进程并发增大只放大排队延迟、不提升吞吐（CPU-bound）。**线上 LLM 的 TTFT / 延迟 / Token / 成本待实测填充**（脚本已通过本机模拟 SSE 自测：TTFT、分位数、超时、429 重试、usage 成本公式与 `--max-cost` 发请求前拦截；价格全部由 CLI 参数给出，不内置猜测值） |
+| 自动化评测（Eval） | [`eval/README.md`](eval/README.md) · [`eval/cases.jsonl`](eval/cases.jsonl)（95 条） · [`eval/run_eval.mjs`](eval/run_eval.mjs) | 95 条边界用例（80 离线 + 15 线上）覆盖 9 个维度。核心修复后离线 **80/80 通过（100%，exit 0）**；同卷同口径改前 63/80（78.75%），`--compare` 实测 **+21.25 pp、17 转绿、0 退化**（首轮未校准口径 61/80）。线上最小冒烟实测 **3/3 通过**（接口真实 `api_usage`：输入 3,925 / 输出 413 Token），其余 12 条线上用例待预算填充。支持 `--limit` / `--category` / `--label` / `--compare`、并发限流、退避重试、含重试的**物理 HTTP 请求次数硬上限**与可选 LLM-as-Judge |
+| 脱敏真实失败 Trace 复盘 | [`docs/trace-postmortem.md`](docs/trace-postmortem.md) · [`eval/trace.mjs`](eval/trace.mjs) · [`eval/replay_trace.mjs`](eval/replay_trace.mjs) | 结构化脱敏 Trace（`request_id` / 分步 `latency_ms` / Token 用量 / `unfinished_steps`），落盘前 `assertTraceSafe` 泄漏自检。复盘历史模型“均分 0.6272 但结构失配、47/50 标 confirmed”的几何幻觉；定位并修复 VLM HTTP body 超时失效、MCP junction 逃逸、VLM 证据/坐标契约与 Prompt/通知/schema 边界问题；附线上真实 **401（Key 失效）/ 402（余额不足）** 0 Token 失败 Trace。回归实测 `test:fast` **295/295 PASS**、MCP 测试 **300 pass / 0 fail** |
+| 端到端延迟与成本压测 | [`docs/benchmark.md`](docs/benchmark.md) · [`eval/bench.mjs`](eval/bench.mjs) · [`eval/pricing.example.json`](eval/pricing.example.json) | **本地实测（修复后）**：short / medium / long 在并发 1 时 E2E P50 为 **7.86 / 21.3 / 32.24 ms**（0 模型费用）；并发增至 10 时单进程 CPU 校验 P50 放大约 5 倍、吞吐仅小幅提升。**线上最小冒烟实测**（short / c=1 / n=3）：TTFT P50 **1221.72 ms**、E2E P50 **1586.17 ms**、错误率 0%、平均输入/输出 **164 / 13 Token**（`api_usage`），按上游官方峰值刊例价参考折算 **$0.0648/千次**（积分/订阅路由，非实际现金扣款）。其余线上档位仍标“待实测填充” |
 
 ### 一键复现
 
 ```bash
-npm run eval -- --mode offline --label offline-baseline            # 全量离线评测（写 out/eval/<label>-<时间戳>.{json,md}）
-npm run eval:selftest                                             # Eval + Bench 自检（脱敏/重试/并发/SSE/预算，不联网）
-npm run eval -- --mode live --dry-run                             # 查看 15 条线上用例执行计划（零网络、零费用）
-npm run eval -- --mode offline --label after-fix --compare out/eval/offline-baseline.json  # 改前/改后对比
-npm run bench                                                     # 本地 MCP 工具链压测（默认并发 1,5,10，每格 10 次）
-npm run bench -- --mode live --dry-run                            # 线上 LLM 压测计划（零网络、零费用）
-node eval/replay_trace.mjs --model <model.brick.json> --photos <photos.json> --dir <照片目录> --out out/eval/replay-trace.json
+npm run eval -- --mode offline --label offline-baseline            # 全量离线评测（当前修复后 80/80 PASS，exit 0）
+npm run eval:selftest                                             # Eval + Bench 离线自检（脱敏/重试/并发/SSE/预算，0 网络调用）
+npm run eval -- --mode live --dry-run                             # 查看 15 条线上用例执行计划（0 网络、0 费用）
+npm run eval -- --mode offline --label after-fix --compare out/eval/before-fix-calibrated.json  # 与本地改前报告对比（若存在）
+npm run bench                                                     # 本地 MCP 工具链压测（默认并发 1,5,10，每格 10 次，0 模型费用）
+npm run bench -- --mode live --dry-run                            # 线上 LLM 压测计划（0 网络、0 费用）
 ```
 
-> 线上用例与线上 LLM 实测需先确认预算并配置凭证（`EVAL_LLM_ENDPOINT` / `EVAL_LLM_MODEL` / `EVAL_LLM_API_KEY_ENV`）与可核验单价，完整命令与指标口径见 [`docs/benchmark.md`](docs/benchmark.md)；原始报告与未脱敏日志均写入已忽略的 `out/`，不会入库。
+> 线上补跑需有效模型凭证与已确认的预算；Key 只通过 `--api-key-env` 指定环境变量读取（默认读取 `EVAL_LLM_API_KEY_ENV` 或 `OPENAI_API_KEY`），并建议设置 `--max-live-calls` 或 `--max-requests`、`--max-cost` 上限。原始报告写入已忽略的 `out/`，不入库。
 
 ---
 

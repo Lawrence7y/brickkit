@@ -68,6 +68,20 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const DEFAULT_ROOT = path.resolve(__dirname, '../..');
 
+function matchesJsonType(value, type) {
+  if (type === 'array') return Array.isArray(value);
+  if (type === 'object') return typeof value === 'object' && value !== null && !Array.isArray(value);
+  if (type === 'string') return typeof value === 'string';
+  if (type === 'boolean') return typeof value === 'boolean';
+  if (type === 'number') return typeof value === 'number' && Number.isFinite(value);
+  if (type === 'integer') return Number.isInteger(value);
+  if (type === 'null') return value === null;
+  return true;
+}
+
+/**
+ * JSON-RPC 层只做参数类型 / enum 校验（仓库约定：数值范围、长度等业务约束由工具 handler 返回具名业务错误码）。
+ */
 function validateSchemaArgs(args, schema) {
   if (!schema) return null;
   if (args === undefined || args === null) args = {};
@@ -89,15 +103,28 @@ function validateSchemaArgs(args, schema) {
   for (const [k, def] of Object.entries(props)) {
     const v = args[k];
     if (v === undefined) continue;
-    if (def.type === 'string' && typeof v !== 'string') return `参数 ${k} 必须是 string`;
-    if (def.type === 'boolean' && typeof v !== 'boolean') return `参数 ${k} 必须是 boolean`;
-    if (def.type === 'number' && (typeof v !== 'number' || !Number.isFinite(v))) return `参数 ${k} 必须是有限 number`;
-    if (def.type === 'integer' && (!Number.isInteger(v))) return `参数 ${k} 必须是 integer`;
-    if (def.type === 'array' && !Array.isArray(v)) return `参数 ${k} 必须是 array`;
-    if (def.type === 'object' && (typeof v !== 'object' || v === null || Array.isArray(v))) return `参数 ${k} 必须是 object`;
+    if (def.type !== undefined) {
+      const types = Array.isArray(def.type) ? def.type : [def.type];
+      if (!types.some((t) => matchesJsonType(v, t))) {
+        return `参数 ${k} 类型应为 ${types.join(' / ')}，收到 ${Array.isArray(v) ? 'array' : typeof v}`;
+      }
+    }
     if (Array.isArray(def.enum) && !def.enum.includes(v)) return `参数 ${k} 必须是 [${def.enum.join(', ')}] 之一，收到 ${v}`;
   }
   return null;
+}
+
+/** 解析符号链接/junction 后的真实路径；不存在的尾段通过最近已存在祖先的真实路径拼接。 */
+function canonicalizeForBoundary(targetPath) {
+  const abs = path.resolve(targetPath);
+  try {
+    return fs.realpathSync.native(abs);
+  } catch (err) {
+    if (err?.code !== 'ENOENT' && err?.code !== 'ENOTDIR') throw err;
+    const parent = path.dirname(abs);
+    if (parent === abs) throw err;
+    return path.resolve(canonicalizeForBoundary(parent), path.basename(abs));
+  }
 }
 
 export function createMcpServer({ rootDir = DEFAULT_ROOT, allowedRoots = [] } = {}) {
@@ -107,11 +134,22 @@ export function createMcpServer({ rootDir = DEFAULT_ROOT, allowedRoots = [] } = 
     const rel = path.relative(base, target);
     return rel === '' || (!rel.startsWith('..') && !path.isAbsolute(rel));
   };
+  const CANONICAL_SAFE_ROOTS = SAFE_ROOTS.map((base) => canonicalizeForBoundary(base));
   const resolveFile = (p) => {
     if (typeof p !== 'string' || !p.trim()) throw new Error('文件路径不能为空');
     const abs = path.isAbsolute(p) ? path.resolve(p) : path.resolve(ROOT, p);
     if (!SAFE_ROOTS.some((base) => isWithin(base, abs))) {
       throw new Error(`路径越界：拒绝访问工作区与临时目录之外的路径 (${p})`);
+    }
+    // 防 symlink / junction 绕过：不仅看词法路径，还看解析后的真实落点（含写入路径的最近已存在祖先）。
+    let canonical;
+    try {
+      canonical = canonicalizeForBoundary(abs);
+    } catch {
+      throw new Error(`路径越界：无法解析目标路径的真实位置 (${p})`);
+    }
+    if (!CANONICAL_SAFE_ROOTS.some((base) => isWithin(base, canonical))) {
+      throw new Error(`路径越界：目标真实路径超出工作区与允许目录 (${p})`);
     }
     return abs;
   };
@@ -2179,19 +2217,21 @@ export function createMcpServer({ rootDir = DEFAULT_ROOT, allowedRoots = [] } = 
 
   async function handleMessage(msg) {
     if (!msg || typeof msg !== 'object' || msg.jsonrpc !== '2.0' || typeof msg.method !== 'string') {
-      return {
+      return reply({
         jsonrpc: '2.0',
         id: msg && msg.id !== undefined ? msg.id : null,
         error: { code: -32600, message: 'Invalid Request' },
-      };
+      });
     }
 
     const { id, method, params = {} } = msg;
     const isNotification = id === undefined;
+    // JSON-RPC 2.0：notification（无 id）绝不产生响应帧（writeResponse 对 null 直接跳过）。
+    const reply = (payload) => (isNotification ? null : payload);
 
     try {
       if (method === 'initialize') {
-        return {
+        return reply({
           jsonrpc: '2.0',
           id,
           result: {
@@ -2203,7 +2243,7 @@ export function createMcpServer({ rootDir = DEFAULT_ROOT, allowedRoots = [] } = 
             },
             serverInfo: { name: 'brickkit-mcp', version: '0.3.0' },
           },
-        };
+        });
       }
       if (method === 'notifications/initialized' || method === 'notifications/cancelled') {
         return null;
@@ -2212,24 +2252,24 @@ export function createMcpServer({ rootDir = DEFAULT_ROOT, allowedRoots = [] } = 
         return isNotification ? null : { jsonrpc: '2.0', id, result: {} };
       }
       if (method === 'tools/list') {
-        return {
+        return reply({
           jsonrpc: '2.0',
           id,
           result: {
             tools: TOOLS.map(({ name, description, inputSchema }) => ({ name, description, inputSchema })),
           },
-        };
+        });
       }
       if (method === 'tools/call') {
         const name = params?.name;
         const toolArgs = params?.arguments ?? {};
         if (typeof name !== 'string' || !toolMap.has(name)) {
-          return { jsonrpc: '2.0', id, error: { code: -32602, message: `未知工具：${name}` } };
+          return reply({ jsonrpc: '2.0', id, error: { code: -32602, message: `未知工具：${name}` } });
         }
         const tool = toolMap.get(name);
         const schemaErr = validateSchemaArgs(toolArgs, tool.inputSchema);
         if (schemaErr) {
-          return { jsonrpc: '2.0', id, error: { code: -32602, message: `参数校验失败（${name}）：${schemaErr}` } };
+          return reply({ jsonrpc: '2.0', id, error: { code: -32602, message: `参数校验失败（${name}）：${schemaErr}` } });
         }
         try {
           const out = await tool.handler(toolArgs);
@@ -2250,7 +2290,7 @@ export function createMcpServer({ rootDir = DEFAULT_ROOT, allowedRoots = [] } = 
               });
             }
           }
-          return {
+          return reply({
             jsonrpc: '2.0',
             id,
             result: {
@@ -2258,10 +2298,10 @@ export function createMcpServer({ rootDir = DEFAULT_ROOT, allowedRoots = [] } = 
               structuredContent: cleanOut,
               isError: cleanOut?.ok === false,
             },
-          };
+          });
         } catch (err) {
           const payload = { ok: false, error: String(err?.message || err) };
-          return {
+          return reply({
             jsonrpc: '2.0',
             id,
             result: {
@@ -2269,58 +2309,58 @@ export function createMcpServer({ rootDir = DEFAULT_ROOT, allowedRoots = [] } = 
               structuredContent: payload,
               isError: true,
             },
-          };
+          });
         }
       }
       if (method === 'resources/list') {
-        return {
+        return reply({
           jsonrpc: '2.0',
           id,
           result: {
             resources: RESOURCES.map(({ uri, name, description, mimeType }) => ({ uri, name, description, mimeType })),
           },
-        };
+        });
       }
       if (method === 'resources/read') {
         const uri = params?.uri;
         if (typeof uri !== 'string' || !resourceMap.has(uri)) {
-          return { jsonrpc: '2.0', id, error: { code: -32002, message: `找不到资源：${uri}` } };
+          return reply({ jsonrpc: '2.0', id, error: { code: -32002, message: `找不到资源：${uri}` } });
         }
         const res = resourceMap.get(uri);
-        return {
+        return reply({
           jsonrpc: '2.0',
           id,
           result: {
             contents: [{ uri: res.uri, mimeType: res.mimeType, text: res.read() }],
           },
-        };
+        });
       }
       if (method === 'prompts/list') {
-        return { jsonrpc: '2.0', id, result: { prompts: listMcpPrompts() } };
+        return reply({ jsonrpc: '2.0', id, result: { prompts: listMcpPrompts() } });
       }
       if (method === 'prompts/get') {
         const promptName = params?.name;
         const promptArgs = params?.arguments ?? {};
         if (typeof promptName !== 'string' || !promptName.trim()) {
-          return { jsonrpc: '2.0', id, error: { code: -32602, message: 'prompts/get 缺少必填参数 name' } };
+          return reply({ jsonrpc: '2.0', id, error: { code: -32602, message: 'prompts/get 缺少必填参数 name' } });
         }
         try {
           const promptRes = getMcpPrompt(promptName, promptArgs);
-          return { jsonrpc: '2.0', id, result: promptRes };
+          return reply({ jsonrpc: '2.0', id, result: promptRes });
         } catch (err) {
-          return {
+          return reply({
             jsonrpc: '2.0',
             id,
             error: { code: Number.isInteger(err?.code) ? err.code : -32602, message: String(err?.message || err) },
-          };
+          });
         }
       }
 
       if (isNotification) return null;
-      return { jsonrpc: '2.0', id, error: { code: -32601, message: `Method not found: ${method}` } };
+      return reply({ jsonrpc: '2.0', id, error: { code: -32601, message: `Method not found: ${method}` } });
     } catch (err) {
       if (isNotification) return null;
-      return { jsonrpc: '2.0', id, error: { code: -32603, message: String(err?.message || err) } };
+      return reply({ jsonrpc: '2.0', id, error: { code: -32603, message: String(err?.message || err) } });
     }
   }
 

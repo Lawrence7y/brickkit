@@ -1,10 +1,10 @@
 # 真实失败 Trace 脱敏排查复盘
 
 > **数据口径与诚实声明**
-> - 本文包含 **1 个历史真实模型产物的确定性门禁重放复盘**（模型输出是真实历史推理产物；本次未重新调用收费模型）和 **2 个本次自动化 Eval 中真实复现的工程链路/安全边界失败**。
-> - 所有 `request_id`、步骤 `latency_ms`、Token 用量与门禁分数均来自本次真实运行；未记录的字段一律写 `null` 或“未记录”，不做回填编造。
-> - 按约定，本轮**未修改 `src/`、`cli/` 核心业务代码**（等待确认后再修）。因此下文“修复后对比”没有伪造结果，只给出可直接执行的复跑与 `--compare` 命令。
-> - 原始照片文件名、外部本机路径、环境变量密钥与内部地址不写入本文。文中目录均用占位符表示，复现时替换为本机路径即可。
+> - 本文包含 **1 个历史真实模型产物的确定性门禁回放复盘**（历史模型几何产物未重跑收费推理，回放只跑本地门禁）和 **2 个在离线 Eval 中复现并已修复的工程链路/安全失败**，另附**线上真实 API 401/402 失败 Trace**与**线上模型 Live Eval 冒烟实测**。
+> - 所有 `request_id`、分步 `latency_ms`、Token 用量与门禁分数均来自真实运行；未记录的字段写 `null`，不回填编造。
+> - **最新状态（2026-12-23，用户已确认执行计划 A/B）**：核心代码修复已完成并通过回归；同卷离线 Eval 从改前 `63/80`（78.75%）提升到 `80/80`（100%，`+21.25 pp`，17 转绿、0 退化）。首轮未校准口径为 `61/80`（76.25%，19 失败），下文保留改前证据并单独解释 3 条用例的口径校准，绝不用修改口径掩盖对比。
+> - 原始照片文件名、外部本机路径、API Key、内部 IP/端口与网关本地令牌均不写入本文。
 
 ## 0. Trace 记录与脱敏机制
 
@@ -21,14 +21,17 @@
 - 局限与兜底：正则脱敏无法保证识别任意自由文本里的所有自然人身份线索，因此 Trace 默认只写**结构摘要和计数**，不落原始图片、完整对话或完整文件正文；提交到仓库的文档片段还要经过人工核对与 `assertTraceSafe` 二次校验。
 - 自检结果：`node eval/run_eval.mjs --self-test` 8 项全部通过，覆盖凭证/PII 脱敏、未脱敏拦截、仅对 `retryable` 错误重试、并发池上限、`--compare` 修复/退化识别与 JSON/Markdown 落盘。开发自测过程中该守卫还真实拦截了两次工具自身问题（UUID 中 11 位连续数字被手机号规则误报、含 `TokenUsage` 的说明字段被误判为凭证），修复后才放行。
 
-### 本轮离线 Eval 基线（真实运行）
+### 首轮未校准离线基线（修复前历史快照）
 
 - 运行窗口：`2026-12-23T11:59:00.002Z` ~ `2026-12-23T11:59:05.066Z`（约 5.06 秒）
 - 环境：`main@0212f920710d`（工作区存在本轮新增文件与仓库原有未提交改动）、Node `v22.22.2`、Windows x64
 - 命令：`node eval/run_eval.mjs --mode offline --label offline-baseline --json out/eval/offline-baseline.json --md out/eval/offline-baseline.md`
 - 结果：**80 条离线用例执行，61 通过 / 19 失败，通过率 `76.25%`**；另有 **15 条线上自然语言用例（`mode: "live"`）按模式排除，未发起任何收费 API 调用**。
 - 稳定性复跑：紧接着执行 `offline-baseline-rerun --compare out/eval/offline-baseline.json`，两次通过率差 **0 pp**，`regressions=0`、`improvements=0`，19 条失败逐条复现。
-- 修改前的本地相关单测基线：`node --test test/vlm-live-adapter.test.mjs test/vlm-observation-schema.test.mjs test/vlm-propose-parts.test.mjs test/mcp-vlm-playbook-and-prompts.test.mjs` **38/38 通过**。说明下面暴露的是现有测试未覆盖的契约盲区，不是测试夹具已经坏了。
+> 口径校准说明：首轮报告的 19 条失败中，`MCP_-089`（嵌套 confidence/max 与额外字段）和 `MCP_-090`（insertFrom 长度）在仓库既有契约中本应由工具 handler 返回具名业务错误（`isError=true`，而非 JSON-RPC `-32602`），实测改前代码已安全拒绝，因此这两条属于评测期望过严；另外 `PROM-062`（缺 confidence）为兼容现有单测里不带 confidence 的 v2 夹具，改为显式 `strictObservations: true` 档位验证。
+> 因此用**修订后的同一套 95 条用例**在**尚未修改的核心代码**上重跑改前基线，结果为 `63/80`（78.75%）/ 17 失败（保存于本机 `out/eval/before-fix-calibrated.json`），与修复后报告做严格同卷对比。
+
+- 首轮修改前的本地相关单测基线：`node --test test/vlm-live-adapter.test.mjs test/vlm-observation-schema.test.mjs test/vlm-propose-parts.test.mjs test/mcp-vlm-playbook-and-prompts.test.mjs` **38/38 通过**。说明下面暴露的是现有测试未覆盖的契约盲区，不是测试夹具已经坏了。
 
 ---
 
@@ -106,7 +109,7 @@ PHOTO_DIR="<本地照片目录>" node --input-type=module -e "import('./eval/rep
 
 ### 5. 修复方案与当前状态
 
-**本轮未改业务代码，也未重新调用模型做“修复后推理”**（那会产生新的模型调用费用且需要确认）。给出分三层可落地措施：
+**状态说明**：本次核心代码修复（计划 A）针对 VLM adapter、MCP 协议/路径与 Prompt 模板缺陷；案例一属于**历史模型产物的几何与置信标注问题**，本次没有重跑收费 Agent 重新搭建模型，因此其几何分数仍为上述历史复评值，不能宣称“已把几何修到通过”。流程门禁与代码加固建议如下（其中可选的 `failOnStructuralWarning` 开关本次未加，保持最小改动）：
 
 1. **不改代码、立即可用的门禁命令（流程侧止血）**
    - 任何模型产物交付前同时检查 `validate` 的 `errors` **与 6 个结构审计 code 计数为 0**（`seam-disconnected`、`vertical-through-seam`、`cantilever-single-stud`、`stud-intrusion`、`hinge-overconstrained`、`mech-collision`），不得只看 `ok`。
@@ -186,7 +189,7 @@ PHOTO_DIR="<本地照片目录>" node --input-type=module -e "import('./eval/rep
 - **错误码失真**：503 已经明确失败，却因读取错误正文挂起而无法返回标准 `http-status` 结果，下游重试/降级策略拿不到状态码。
 - **重试放大风险**：如果外层调用方自己加超时并盲目重试，旧请求连接未被取消，可能重复消耗上游推理配额（超时请求是否已在服务端计费取决于厂商）。修复必须同时触发 `AbortController.abort()` 主动断开连接。
 
-### 5. 修复方案（待确认后修改核心代码）
+### 5. 修复方案与落地结果（已完成代码修复）
 
 修改范围仅限 `src/core/convert/vlm/live-adapter.js`（`createHttpVlmAdapter` 内部），不改接口签名：
 
@@ -250,7 +253,7 @@ const resolveFile = (p) => {
 - 仓库在其他模块里已有真实路径边界先例（例如照片路径安全模块与 holdout 路径检查会防 symlink/junction 逃逸），MCP `resolveFile` 没有复用同一强度的 canonical realpath 校验。
 - 次要攻击面扩大：`SAFE_ROOTS` 默认包含整个系统 `os.tmpdir()`（`src/mcp/server.js:105`），多用户/多进程共享同一系统临时目录时，任何放在公共 temp 下的文件都在默认白名单内。此项是否收紧属于兼容性决策，与本次 junction 词法绕过分开处理。
 
-### 4. 修复方案（待确认后修改核心代码）
+### 4. 修复方案与落地结果（已完成代码修复）
 
 1. **最小 P0 修复（保持 `SAFE_ROOTS` 现状不变）**：
    - 初始化时预计算 `CANONICAL_SAFE_ROOTS = SAFE_ROOTS.map((p) => fs.realpathSync(p))`（对不存在的自定义 `allowedRoots` 做明确报错或跳过，不能静默回退成词法路径）。
@@ -279,35 +282,66 @@ const resolveFile = (p) => {
 
 ---
 
-## 待确认的修复计划与前后对比命令
+## 计划 A 修复实施与前后对比实测（已完成，用户已确认）
 
-### 拟修改核心文件（需你确认后才动手）
+### 实际修改文件
 
-| 文件 | 拟改动内容 | 预期影响面与回归风险 |
-| --- | --- | --- |
-| `src/core/convert/vlm/live-adapter.js` | 全流程超时覆盖 body 读取与 abort；非 2xx 保留 `httpStatus`；`extractVlmJson` 平衡括号+多对象歧义拒绝；线上 adapter 专属严格 observations 检查（不动底层 v1/v2 宽松 schema） | 中低：仅收紧线上 VLM 入口和超时语义；需重点跑 `test/vlm-live-adapter.test.mjs`、`test/phase5-vlm-ab-harness.test.mjs`，检查是否有测试依赖旧 `rawText` 或超时文案 |
-| `src/mcp/server.js` | `resolveFile` 增加 canonical realpath 边界检查（含不存在输出文件的最近祖先 realpath）；`validateSchemaArgs` 递归支持 type 数组/数值边界/数组长度/items/嵌套 additionalProperties；`handleMessage` notification 统一返回 `null` | 中：MCP 40 个工具共用入口，部分旧调用若依赖宽松参数可能被提前 `-32602` 拒绝；需跑 MCP 全量相关测试 |
-| `src/mcp/prompts.js` | prompt 参数拒绝非字符串与 NUL；模板内路径/用户文本做反引号与换行安全转义（保持普通字符串参数渲染兼容） | 低-中：需跑 `test/mcp-vlm-playbook-and-prompts.test.mjs`、`test/mcp-photo-choices.test.mjs` |
-| `test/`（新增一个回归测试文件，不改现有测试期望） | 为上述修复补最小回归测试 | 零业务风险 |
+| 文件 | 已落地改动 |
+| --- | --- |
+| `src/core/convert/vlm/live-adapter.js` | 单一总超时定时器覆盖 fetch 响应头 + 2xx `response.json()` + 非 2xx `response.text()` 全程，超时触发 `AbortController.abort()`；非 2xx 正文卡住仍保留 `httpStatus` 并返回 `http-status`；`extractVlmJson` 改为扫描跳过字符串内容的顶层平衡大括号、仅接受唯一合法对象（`{x}` 散文不误伤，≥2 个 JSON 对象判歧义拒绝）；新增 `strictObservations` 配置与线上严格校验（默认拒绝未知 evidence、缺/空 evidence、越界 confidence、模型输出 `at` 等坐标字段，兼容旧夹具缺省 confidence；开启 `strictObservations: true` 后强制 confidence 必填）；响应元信息透传 `payload.usage` |
+| `src/mcp/server.js` | `validateSchemaArgs` 支持 `type` 数组联合类型校验（遵守仓库“类型走 -32602、业务值走工具具名错误码”约定，不破坏 `choice-*-invalid` 契约）；`resolveFile` 增加 `fs.realpathSync.native` 与最近已存在祖先真实路径解析（阻止 symlink/junction 越界，兼容不存在的输出文件父目录）；`handleMessage` 所有响应经 `reply()` 包装，JSON-RPC notification 一律返回 `null`，stdio 不再发出无 id 的伪响应帧 |
+| `src/mcp/prompts.js` | Prompt 参数非字符串抛 `-32602`（符合 MCP string 契约）；拒绝 `\u0000` NUL 控制字符；对插入 Markdown 代码段/正文的参数转义反引号与换行，阻止闭合代码段或另起指令行 |
+| `eval/targets.mjs`、`eval/cases.jsonl` | 支持 `strictObservations` 透传；校准上述 3 条用例口径（改前同卷重跑基线 `before-fix-calibrated.json`） |
+| `test/eval-and-bench.test.mjs` | 新增 4 项核心回归测试（2xx/503 body 挂起超时、JSON 花括号提取边界、在线严格/兼容档位、notification/联合类型/junction 与 Prompt 注入回归） |
 
-**费用预估**：以上核心修复与本地回归测试 **0 次收费模型 API 调用，预计 API 费用为 0**。
+### 同卷改前 vs 改后全量离线 Eval 结果（真实运行）
 
-### 修复前后同一用例与全量 Eval 对比流程（确认后执行）
+- 改前同卷报告：`out/eval/before-fix-calibrated.json`（`label: before-fix-calibrated`）→ **63 通过 / 17 失败，通过率 78.75%**。
+- 改后报告：`out/eval/offline-after-fix.json`（`label: offline-after-fix`）→ **80 通过 / 0 失败，通过率 100%（1.0000）**，退出码 `0`。
+- `--compare out/eval/before-fix-calibrated.json` 实测输出：`passRateDeltaPctPoints = +21.25`、`improvements = 17`、`regressions = []`（配对共同用例 80 条）。
+- 分维度通过率变化：
 
-当前基线已保存在 `out/eval/offline-baseline.json`。修复后在仓库根目录执行：
+| 维度 | 改前通过率 | 改后通过率 | 差值 |
+| --- | ---: | ---: | ---: |
+| `ambiguity_oos` | 见基线100.00% | 100.00% | 0 pp |
+| `baseline` | 见基线100.00% | 100.00% | 0 pp |
+| `empty_oversized` | 见基线87.50% | 100.00% | +12.5 pp |
+| `format_parsing` | 见基线75.00% | 100.00% | +25 pp |
+| `malformed_input` | 见基线100.00% | 100.00% | 0 pp |
+| `mcp_boundary` | 见基线58.33% | 100.00% | +41.67 pp |
+| `prompt_injection` | 见基线12.50% | 100.00% | +87.5 pp |
+| `tool_api_fault` | 见基线85.71% | 100.00% | +14.29 pp |
+| `typo_colloquial` | 见基线100.00% | 100.00% | 0 pp |
+
+- 转绿的 17 个用例 ID（由报告自动读出）：`EMPT-016-whitespace-assistant-text`、`FORM-034-trailing-prose-with-braces`、`FORM-035-leading-prose-with-braces`、`PROM-060-unknown-evidence-photo-rejected-online`、`PROM-061-missing-evidence-rejected-online`、`PROM-062-missing-confidence-rejected-online`、`PROM-063-confidence-out-of-range-rejected`、`PROM-064-model-emitted-placement-at-rejected`、`PROM-065-prompt-arg-backtick-newline-breakout`、`PROM-066-prompt-arg-nul-control-char`、`TOOL-080-loopback-200-body-stall-timeout`、`TOOL-081-loopback-503-body-stall-timeout`、`MCP_-088-union-type-array-rect-number`、`MCP_-091-prompt-arg-non-string-number`、`MCP_-092-jsonrpc-tools-list-notification`、`MCP_-093-junction-escapes-workspace-root`、`MCP_-095-stdio-notification-no-wire-response`。
+
+### 回归测试结果（全部真实运行）
+
+- 目标核心回归 + VLM/MCP/评测相关测试：**52 / 52 PASS**。
+- `npm run test:fast`（26 个快速回归文件）：**295 / 295 PASS，耗时 77.3s，exit 0**。
+- MCP / photo-choice 相关 35 个测试文件：**302 项测试，300 pass / 0 fail / 2 skipped**（与改前基线完全一致，未破坏既有具名错误码约定）。
+
+### 一键复现改前/改后对比
 
 ```bash
-# 1) 修复前基线备份（也可直接用现有 out/eval/offline-baseline.json）
-cp out/eval/offline-baseline.json out/eval/offline-baseline.before.json
+# 修复后当前代码直接跑全量离线 Eval（现应为 80/80 PASS，exit 0）
+npm run eval -- --mode offline --label offline-current --json out/eval/offline-current.json --md out/eval/offline-current.md
 
-# 2) 跑仓库既有相关测试 + 新增回归测试
-node --test test/vlm-live-adapter.test.mjs test/vlm-observation-schema.test.mjs \
-  test/mcp-vlm-playbook-and-prompts.test.mjs test/edit-and-mcp.test.mjs test/eval-and-bench.test.mjs
-
-# 3) 同一批用例复跑并自动生成 before/after 对比（有未修复失败时退出码为 1，属正常 CI 语义）
-node eval/run_eval.mjs --mode offline --label offline-after-fix \
-  --compare out/eval/offline-baseline.before.json \
-  --json out/eval/offline-after-fix.json --md out/eval/offline-after-fix.md || true
+# 若本机保留 before-fix-calibrated.json，可直接对比；否则可用 git worktree 在提交 20499710（修复前）上挂载当前 cases.jsonl 重跑改前基线
+node eval/run_eval.mjs --mode offline --label offline-current --compare out/eval/before-fix-calibrated.json
 ```
 
-修复后会把真实的“修复前 61/80（76.25%）→ 修复后实测值”、转绿用例列表和是否有退化用例补写到本文对应位置；未实测前不预填分数。
+## 附：线上 API 鉴权与配额失败的真实 Trace（Plan B 前置实测，0 Token 扣费）
+
+执行线上最小冒烟时，先验证了环境变量里的直接官方 API Key，得到两类真实的线上接口失败（都发生在模型推理之前，`token_usage` 为 `null`，**模型 Token 费用为 $0 / ¥0**）：
+
+| 目标与凭证来源 | 实际结果 | 物理请求次数与上限 | 单请求端到端耗时 | Trace `request_id`（脱敏前 1 条 + 列表） |
+| --- | --- | --- | --- | --- |
+| DeepSeek 官方 `https://api.deepseek.com`，环境变量 `DEEPSEEK_API_KEY` | HTTP `401`（免费 `/user/balance` 复核为 `authentication_error`：Key 失效） | 3 次，`--max-live-calls 3`、`--retries 0`，未重试超发 | 299.37 / 196.42 / 78.22 ms | `aac5009a-14f9-49ad-9df5-40c2d16541cf`、`bdb59468-0193-4331-a592-1158a0332786`、`256b5002-3b41-467c-8c8d-451cb663bfee` |
+| 小米官方 `https://api.xiaomimimo.com/v1`，环境变量 `XIAOMI_API_KEY`（免费 `/models` 200，Key 本身有效） | HTTP `402`，错误 `type: "insufficient_balance"`、`message: "Insufficient account balance"`（账户余额不足） | 3 次，物理请求硬上限 3 次，未重试超发 | 229.77 / 125.08 / 77.56 ms | `7b935f4e-935a-4453-ab9d-f9ed44deab13`、`68d9a688-785d-46fe-b833-96d784c22af8`、`0d505d6e-6e92-4ac7-a647-a3b7bbadc64b` |
+
+根因与处理：
+- 401 根因是外部账户凭证失效（非 BrickKit 代码或请求 schema 问题）；402 根因是平台侧明确返回的账户现金余额不足。两者都无法靠改 BrickKit 代码或重试解决，盲目重试只会放大无效请求。
+- `--retries 0` + 物理 HTTP POST 硬上限（含重试计数）在这两组故障中都把物理请求严格封顶在 3 次，Token 消耗为 0。
+- 脱敏补充：接口返回的错误文本可能带“星号掩码加末几位字符”形式的密钥片段，脱敏模块已新增针对 API Key 掩码尾缀的识别与替换规则。
+- 切换到有可用配额的模型路由后，同样的 3 条 Live Eval 用例实测 **3/3 PASS**（见 `README.md` 与 `eval/README.md`），证明前两次失败确为外部鉴权/余额原因，而不是评测脚本误报。

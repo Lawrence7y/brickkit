@@ -287,6 +287,8 @@ function defaultOptions(opts = {}) {
     endpoint: opts.endpoint || process.env.EVAL_LLM_ENDPOINT || null,
     model: opts.model || process.env.EVAL_LLM_MODEL || null,
     apiKeyEnv: opts.apiKeyEnv || process.env.EVAL_LLM_API_KEY_ENV || 'OPENAI_API_KEY',
+    thinkingType: opts.thinkingType || null,
+    maxTokensParam: opts.maxTokensParam || 'max_tokens',
   };
 }
 
@@ -367,6 +369,8 @@ export async function runEval(userOpts = {}) {
               executeTools: opts.executeTools,
               timeoutMs: opts.timeoutMs,
               retries: opts.retries,
+              thinkingType: opts.thinkingType,
+              maxTokensParam: opts.maxTokensParam,
             },
             budgetedFetch: liveBudgetedFetch,
           };
@@ -429,7 +433,13 @@ export async function runEval(userOpts = {}) {
           skipReason = '执行中达到 --max-live-calls 上限，已停止后续线上请求';
         } else {
           status = 'fail';
-          errorInfo = { message: redactString(String(error?.message || error)), code: error?.code || 'EXECUTION_ERROR' };
+          errorInfo = {
+            message: redactString(String(error?.message || error)),
+            code: error?.code || 'EXECUTION_ERROR',
+            ...(Number.isFinite(Number(error?.status)) ? { httpStatus: Number(error.status) } : {}),
+            ...(error?.reason ? { reason: String(error.reason) } : {}),
+            ...(error?.bodyExcerpt ? { bodyExcerpt: redactString(String(error.bodyExcerpt)).slice(0, 300) } : {}),
+          };
           trace.addEventStep('case_exception', performance.now() - t0, { status: 'error', error: errorInfo });
         }
       } finally {
@@ -479,7 +489,18 @@ export async function runEval(userOpts = {}) {
       executeTools: opts.executeTools,
       maxLiveCalls: opts.maxLiveCalls,
       timeoutMs: opts.timeoutMs,
+      thinkingType: opts.thinkingType,
+      maxTokensParam: opts.maxTokensParam,
     },
+    liveTokenUsage: (() => {
+      const tus = caseResults.map((c) => c.trace?.token_usage).filter(Boolean);
+      if (!tus.length) return null;
+      return {
+        inputTokens: tus.reduce((a, u) => a + (u.input_tokens || 0), 0),
+        outputTokens: tus.reduce((a, u) => a + (u.output_tokens || 0), 0),
+        source: tus.every((u) => u.source === 'api_usage') ? 'api_usage' : 'mixed_or_estimated',
+      };
+    })(),
     environment: { node: process.version, platform: `${process.platform} ${process.arch}`, git: gitMeta(ROOT) },
     liveApiCalls: { physicalHttpPostAttemptsReserved: liveBudget.used, chatPhysicalCap: liveBudget.max, judgePhysicalHttpPostAttemptsReserved: judgeBudget.used, judgePhysicalCap: judgeBudget.max, unit: 'physical HTTP POST attempts including retries' },
     summary: buildSummary(caseResults, filtered.length - modeMatched.length),
@@ -529,6 +550,14 @@ function parseArgs(argv) {
     else if (a === '--md') opts.mdPath = path.resolve(v);
     else if (a === '--endpoint') opts.endpoint = v;
     else if (a === '--model') opts.model = v;
+    else if (a === '--max-tokens-param') {
+      if (v !== 'max_tokens' && v !== 'max_completion_tokens') throw new Error('--max-tokens-param 只支持 max_tokens 或 max_completion_tokens');
+      opts.maxTokensParam = v;
+    }
+    else if (a === '--thinking') {
+      if (v !== 'disabled' && v !== 'enabled') throw new Error('--thinking 只支持 disabled 或 enabled');
+      opts.thinkingType = v;
+    }
     else if (a === '--api-key-env') opts.apiKeyEnv = v;
     else if (a === '--max-live-calls') opts.maxLiveCalls = Number(v);
     else if (a === '--max-judge-calls') opts.maxJudgeCalls = Number(v);

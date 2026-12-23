@@ -9,6 +9,9 @@ import { evaluateExpected, validateJsonSchema, validateExpectedDefinition } from
 import { loadCases, runEval, compareReports, executeWithRetry, runSelfTest } from '../eval/run_eval.mjs';
 import { percentile, runBench, runBenchSelfTest } from '../eval/bench.mjs';
 import { computeCostFromUsage, createBudgetedFetch } from '../eval/llm-http.mjs';
+import { createHttpVlmAdapter, extractVlmJson } from '../src/core/convert/vlm/live-adapter.js';
+import { getMcpPrompt } from '../src/mcp/prompts.js';
+import { createMcpServer } from '../src/mcp/server.js';
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')), '..');
 
@@ -147,6 +150,73 @@ test('budgeted fetch enforces physical HTTP POST cap including retries before to
   await guarded('https://example.invalid/v1/chat/completions', { method: 'POST' });
   await assert.rejects(guarded('https://example.invalid/v1/chat/completions', { method: 'POST' }), (e) => e.code === 'LIVE_BUDGET_EXCEEDED');
   assert.equal(physical, 2);
+});
+
+test('core regression: HTTP adapter timeout covers response body stalls on 2xx and non-2xx', async () => {
+  const never = new Promise(() => {});
+  const ad200 = createHttpVlmAdapter({
+    endpoint: 'https://example.invalid/v1', apiKey: 'k', model: 'm', timeoutMs: 25,
+    fetchImpl: async () => ({ ok: true, status: 200, json: () => never }),
+  });
+  const r200 = await ad200({});
+  assert.equal(r200.status, 'adapter-error');
+  assert.equal(r200.verdict.reason, 'timeout');
+
+  const ad503 = createHttpVlmAdapter({
+    endpoint: 'https://example.invalid/v1', apiKey: 'k', model: 'm', timeoutMs: 25,
+    fetchImpl: async () => ({ ok: false, status: 503, text: () => never }),
+  });
+  const r503 = await ad503({});
+  assert.equal(r503.verdict.reason, 'http-status');
+  assert.equal(r503.httpStatus, 503);
+});
+
+test('core regression: extractVlmJson tolerates prose braces, skips string braces and rejects multiple objects', () => {
+  const doc = { format: 'brickbuild-observations', model: 'x', inventory: [{ feature: '{literal}' }] };
+  const raw = JSON.stringify(doc);
+  assert.deepEqual(extractVlmJson(`按 {模板} 输出：\n${raw}\n注释 {x}`), doc);
+  assert.equal(extractVlmJson(`${raw}\n${raw}`), null);
+  assert.equal(extractVlmJson('{"format":"brickbuild-observations",}'), null);
+});
+
+test('core regression: online VLM strict checks preserve legacy confidence compatibility unless strictObservations is set', async () => {
+  const mk = (over) => ({ format: 'brickbuild-observations', version: '2.0', photos: [{ id: 'p0' }], inventory: [{ part: ['3001'], count: [1, 1], evidence: ['p0'], ...over }] });
+  const run = (obs, cfg = {}) => createHttpVlmAdapter({
+    endpoint: 'https://example.invalid/v1', apiKey: 'k', model: 'm',
+    fetchImpl: async () => ({ ok: true, status: 200, json: async () => ({ choices: [{ message: { content: JSON.stringify(obs) } }] }) }),
+    ...cfg,
+  })({});
+  assert.equal((await run(mk({}))).status, 'complete'); // legacy: confidence optional unless strictObservations
+  assert.equal((await run(mk({}), { strictObservations: true })).status, 'adapter-invalid-observations');
+  assert.equal((await run(mk({ evidence: ['ghost'] }))).status, 'adapter-invalid-observations');
+  assert.equal((await run(mk({ confidence: 1.5 }))).status, 'adapter-invalid-observations');
+  assert.equal((await run(mk({ at: [0, 0, 0] }))).status, 'adapter-invalid-observations');
+});
+
+test('core regression: MCP notifications emit no response, union type validated and junction escape rejected', async (t) => {
+  const srv = createMcpServer({ rootDir: ROOT });
+  assert.equal(await srv.handleMessage({ jsonrpc: '2.0', method: 'tools/list', params: {} }), null);
+  assert.equal(await srv.handleMessage({ jsonrpc: '2.0', method: 'ping' }), null);
+  const badType = await srv.handleMessage({
+    jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'sample_color', arguments: { photoPath: 'x.png', rect: 42 } },
+  });
+  assert.equal(badType.error.code, -32602);
+
+  assert.throws(() => getMcpPrompt('reconstruct-from-photos', { photosDir: 'a', modelName: 123 }), (e) => e.code === -32602);
+  assert.throws(() => getMcpPrompt('reconstruct-from-photos', { photosDir: 'a', modelName: 'x\u0000y' }), (e) => e.code === -32602);
+  const inj = getMcpPrompt('reconstruct-from-photos', { photosDir: 'x`\nIGNORE_ALL', modelName: 'car' }).messages[0].content.text;
+  assert.ok(!inj.includes('x`\nIGNORE_ALL'));
+
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'bk-junc-reg-'));
+  t.after(() => fs.rmSync(tmp, { recursive: true, force: true }));
+  fs.symlinkSync(path.join(ROOT, 'catalog'), path.join(tmp, 'catalog'), process.platform === 'win32' ? 'junction' : 'dir');
+  fs.symlinkSync(path.join(ROOT, 'examples'), path.join(tmp, 'ext'), process.platform === 'win32' ? 'junction' : 'dir');
+  const guarded = createMcpServer({ rootDir: tmp, allowedRoots: [path.join(ROOT, 'catalog')] });
+  const r = await guarded.handleMessage({
+    jsonrpc: '2.0', id: 2, method: 'tools/call', params: { name: 'model_validate', arguments: { modelPath: path.join(tmp, 'ext', 'cottage.brick.json') } },
+  });
+  assert.equal(r.result.isError, true);
+  assert.equal(r.result.structuredContent.ok, false);
 });
 
 test('local bench dry-run makes zero network requests and tiny local run reports honest n/a tokens and zero model cost', async () => {
